@@ -58,16 +58,27 @@ export function Prompts() {
       />
 
       <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col', gap: 'lg' }))}>
-        <div className={cm.cn('grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(6),
+            cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { px: 320 }]),
+            cm.when({ from: 'lg' }).alignItems('start'),
+          )}
+        >
           <div className={cm.flex({ direction: 'col', gap: 'lg' })}>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
-                'h-12 rounded-xl bg-surface-container-lowest border border-outline-variant/15',
+                cm.h(12),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-on-surface-variant')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
                 search
               </span>
               <input
@@ -82,13 +93,17 @@ export function Prompts() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.fontWeight('medium'),
-                  'bg-transparent border-none outline-none text-on-surface placeholder:text-on-surface-variant/60',
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
                 )}
               />
             </div>
 
             {promptsState.loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('prompts.loading', {}, { defaultValue: 'Loading prompts…' })}
               </p>
             ) : filtered.length === 0 ? (
@@ -108,7 +123,13 @@ export function Prompts() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
-                      'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30',
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('secondary'),
+                      cm.textColor('white'),
+                      cm.shadow('lg'),
+                      cm.shadowColor('primary', 30),
                     )}
                   >
                     <span className="material-symbols-outlined">auto_awesome</span>
@@ -124,24 +145,36 @@ export function Prompts() {
                     className={cm.cn(
                       cm.flex({ direction: 'col', gap: 'sm' }),
                       cm.sp('p', 5),
-                      'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 15),
+                      cm.shadow('sm'),
                     )}
                   >
                     <p
                       className={cm.cn(
                         cm.textSize('base'),
-                        'font-mono text-on-surface leading-relaxed',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {prompt.prompt}
                     </p>
                     {prompt.negative && (
-                      <p className={cm.cn(cm.textSize('xs'), 'font-mono text-error')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('error'),
+                        )}
+                      >
                         {t('prompts.negativeLabel', {}, { defaultValue: 'NEG' })}: {prompt.negative}
                       </p>
                     )}
                     <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-                      <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+                      <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
                         {prompt.tags.map((tag) => (
                           <span
                             key={tag}
@@ -149,7 +182,11 @@ export function Prompts() {
                               cm.fontWeight('semibold'),
                               cm.textSize('xs'),
                               cm.sp('px', 2),
-                              'rounded-full bg-primary-container/30 text-primary uppercase tracking-widest',
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary-container', 30),
+                              cm.textColor('primary'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
                             )}
                           >
                             {tag}
@@ -158,7 +195,11 @@ export function Prompts() {
                       </div>
                       <div className={cm.flex({ align: 'center', gap: 'xs' })}>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {t(
                             'prompts.lastUsed',
@@ -176,7 +217,12 @@ export function Prompts() {
                             cm.textSize('xs'),
                             cm.sp('px', 3),
                             cm.sp('py', 1),
-                            'rounded-full bg-primary text-on-primary uppercase tracking-widest disabled:opacity-50',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.when({ on: 'disabled' }).opacity(50),
                           )}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -198,7 +244,16 @@ export function Prompts() {
             data-mol-id="prompts-community-picks"
             className={cm.cn(
               cm.sp('p', 6),
-              'hidden lg:flex flex-col rounded-2xl bg-surface-container-low border border-outline-variant/15 shadow-sm lg:sticky lg:top-24',
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('flex'),
+              cm.flexDirection('col'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.when({ from: 'lg' }).position('sticky'),
+              cm.when({ from: 'lg' }).offset('top', 24),
             )}
           >
             <h3
@@ -206,10 +261,10 @@ export function Prompts() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
-              <span className="material-symbols-outlined text-primary">explore</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>explore</span>
               {t('prompts.communityPicks.title', {}, { defaultValue: 'Community Picks' })}
             </h3>
             <div
@@ -227,14 +282,20 @@ export function Prompts() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('p', 3),
-                    'rounded-xl bg-surface-container-lowest border border-outline-variant/15 hover:border-primary/40 transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'text-on-surface truncate',
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
                     )}
                   >
                     {prompt.tags[0]
@@ -252,7 +313,9 @@ export function Prompts() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-mono text-on-surface-variant line-clamp-2',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineClamp(2),
                     )}
                   >
                     {prompt.prompt}
@@ -267,7 +330,11 @@ export function Prompts() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-center rounded-lg text-primary hover:bg-surface-container-highest transition-colors',
+                cm.textAlign('center'),
+                cm.cornerRadius('lg'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.transition('colors'),
               )}
             >
               {t('prompts.communityPicks.browse', {}, { defaultValue: 'Browse Explore' })}

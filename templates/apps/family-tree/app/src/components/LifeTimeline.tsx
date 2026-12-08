@@ -33,7 +33,7 @@ export function LifeTimeline({ events }: LifeTimelineProps) {
 
   if (events.length === 0) {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'lifeTimeline.empty',
           {},
@@ -71,7 +71,7 @@ export function LifeTimeline({ events }: LifeTimelineProps) {
   }
 
   return (
-    <ol className={cm.cn(cm.flex({ direction: 'col' }), 'gap-0')} data-mol-id="life-timeline">
+    <ol className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(0))} data-mol-id="life-timeline">
       {events.map((e, idx) => {
         const isLast = idx === events.length - 1
         return (
@@ -80,22 +80,42 @@ export function LifeTimeline({ events }: LifeTimelineProps) {
             className={cm.cn(cm.flex({ gap: 'md' }))}
           >
             <div
-              className={cm.cn(cm.shrink0, cm.flex({ direction: 'col', align: 'center' }), 'w-12')}
+              className={cm.cn(
+                cm.shrink0,
+                cm.flex({ direction: 'col', align: 'center' }),
+                cm.w(12),
+              )}
             >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'tabular-nums uppercase tracking-widest text-on-surface-variant',
+                  cm.tabularNumbers,
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {e.date ? formatFullDate(e.date)?.split(', ')[0] : '—'}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'tabular-nums text-on-surface-variant/70')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface-variant', 70),
+                )}
+              >
                 {e.date ? e.date.slice(0, 4) : ''}
               </p>
               <div
-                className={cm.cn(cm.sp('mt', 1), cm.w(3), cm.h(3), cm.roundedFull, 'shrink-0 z-10')}
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.w(3),
+                  cm.h(3),
+                  cm.roundedFull,
+                  cm.flexShrink(0),
+                  cm.zIndex(10),
+                )}
                 style={{ backgroundColor: KIND_COLOR[e.kind] }}
                 aria-hidden="true"
               />
@@ -104,7 +124,10 @@ export function LifeTimeline({ events }: LifeTimelineProps) {
                   className={cm.cn(
                     cm.flex1,
                     cm.w(0),
-                    'border-l-2 border-outline-variant/40 mt-1 min-h-10',
+                    cm.borderWidth(2, 'left'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.sp('mt', 1),
+                    cm.minH(10),
                   )}
                   aria-hidden="true"
                 />
@@ -113,7 +136,7 @@ export function LifeTimeline({ events }: LifeTimelineProps) {
 
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('pb', 6))}>
               <span
-                className={cm.cn('material-symbols-outlined text-base')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 style={{ color: KIND_COLOR[e.kind] }}
                 aria-hidden="true"
               >

@@ -28,19 +28,95 @@ interface KindStyle {
 }
 
 const KIND_STYLES: Record<NimbusFileKind, KindStyle> = {
-  folder: { glyph: 'folder', color: 'text-primary', tile: 'bg-primary-container/10' },
-  document: { glyph: 'description', color: 'text-primary', tile: 'bg-primary-container/10' },
-  spreadsheet: { glyph: 'table_chart', color: 'text-success', tile: 'bg-success-light' },
-  presentation: { glyph: 'co_present', color: 'text-warning', tile: 'bg-warning-light' },
-  image: { glyph: 'image', color: 'text-tertiary', tile: 'bg-tertiary-container/10' },
-  video: { glyph: 'movie', color: 'text-error', tile: 'bg-error-light' },
-  audio: { glyph: 'graphic_eq', color: 'text-error', tile: 'bg-error-light' },
-  archive: { glyph: 'folder_zip', color: 'text-foreground-secondary', tile: 'bg-border' },
-  code: { glyph: 'code', color: 'text-tertiary', tile: 'bg-tertiary-container/10' },
+  folder: {
+    glyph: 'folder',
+    get color() {
+      return getClassMap().textColor('primary')
+    },
+    get tile() {
+      return getClassMap().bgColor('primary-container', 10)
+    },
+  },
+  document: {
+    glyph: 'description',
+    get color() {
+      return getClassMap().textColor('primary')
+    },
+    get tile() {
+      return getClassMap().bgColor('primary-container', 10)
+    },
+  },
+  spreadsheet: {
+    glyph: 'table_chart',
+    get color() {
+      return getClassMap().textColor('success')
+    },
+    get tile() {
+      return getClassMap().bgColor('success-light')
+    },
+  },
+  presentation: {
+    glyph: 'co_present',
+    get color() {
+      return getClassMap().textColor('warning')
+    },
+    get tile() {
+      return getClassMap().bgColor('warning-light')
+    },
+  },
+  image: {
+    glyph: 'image',
+    get color() {
+      return getClassMap().textColor('tertiary')
+    },
+    get tile() {
+      return getClassMap().bgColor('tertiary-container', 10)
+    },
+  },
+  video: {
+    glyph: 'movie',
+    get color() {
+      return getClassMap().textColor('error')
+    },
+    get tile() {
+      return getClassMap().bgColor('error-light')
+    },
+  },
+  audio: {
+    glyph: 'graphic_eq',
+    get color() {
+      return getClassMap().textColor('error')
+    },
+    get tile() {
+      return getClassMap().bgColor('error-light')
+    },
+  },
+  archive: {
+    glyph: 'folder_zip',
+    get color() {
+      return getClassMap().textColor('foreground-secondary')
+    },
+    get tile() {
+      return getClassMap().bgColor('border')
+    },
+  },
+  code: {
+    glyph: 'code',
+    get color() {
+      return getClassMap().textColor('tertiary')
+    },
+    get tile() {
+      return getClassMap().bgColor('tertiary-container', 10)
+    },
+  },
   generic: {
     glyph: 'insert_drive_file',
-    color: 'text-on-surface-variant',
-    tile: 'bg-surface-container-high',
+    get color() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+    get tile() {
+      return getClassMap().bgColor('surface-container-high')
+    },
   },
 }
 
@@ -57,7 +133,11 @@ export function NimbusFileTypeIcon({ kind, size = 'md', bare = false }: NimbusFi
   const style = KIND_STYLES[kind] ?? KIND_STYLES.generic
 
   const tileSize =
-    size === 'lg' ? 'w-16 h-16 text-3xl' : size === 'sm' ? 'w-8 h-8 text-base' : 'w-10 h-10 text-xl'
+    size === 'lg'
+      ? cm.cn(cm.w(16), cm.h(16), cm.textSize('3xl'))
+      : size === 'sm'
+        ? cm.cn(cm.w(8), cm.h(8), cm.textSize('base'))
+        : cm.cn(cm.w(10), cm.h(10), cm.textSize('xl'))
 
   if (bare) {
     return (
@@ -83,7 +163,7 @@ export function NimbusFileTypeIcon({ kind, size = 'md', bare = false }: NimbusFi
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.roundedFull,
-        'rounded-xl',
+        cm.cornerRadius('xl'),
         tileSize,
         style.tile,
         style.color,

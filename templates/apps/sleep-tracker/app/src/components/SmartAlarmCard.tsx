@@ -65,13 +65,20 @@ export function SmartAlarmCard({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-all',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accent, opacity: enabled ? 1 : 0.7 }}
     >
       <div
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.flex1}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 1))}>
@@ -80,7 +87,11 @@ export function SmartAlarmCard({
                 className={cm.cn(
                   cm.sp('px', 2),
                   cm.fontWeight('bold'),
-                  'text-[10px] py-0.5 rounded-full uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-accent-amber-pill)',
@@ -92,7 +103,10 @@ export function SmartAlarmCard({
             ) : null}
             <span
               className={cm.cn(
-                'text-[10px] uppercase tracking-widest font-bold',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
                 cm.accentCardLabel({ tone: 'custom' }),
               )}
             >
@@ -101,7 +115,12 @@ export function SmartAlarmCard({
           </div>
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
             <span
-              className={cm.cn('text-5xl font-extrabold tracking-tighter text-on-surface')}
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('on-surface'),
+              )}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {hourMin}
@@ -110,13 +129,15 @@ export function SmartAlarmCard({
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {ampm}
             </span>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('smartAlarmCard.window', { window }, { defaultValue: 'Wake window: {{window}}' })}
           </p>
         </div>
@@ -131,21 +152,44 @@ export function SmartAlarmCard({
             { defaultValue: 'Toggle alarm {{label}}' },
           )}
           className={cm.cn(
-            'relative shrink-0 transition-all',
-            'h-7 w-12 rounded-full',
-            enabled ? 'bg-gradient-to-r from-primary to-secondary' : 'bg-surface-container',
+            cm.position('relative'),
+            cm.flexShrink(0),
+            cm.transition('all'),
+            cm.h(7),
+            cm.w(12),
+            cm.cornerRadius('full'),
+            enabled
+              ? cm.cn(
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                )
+              : cm.bgColor('surface-container'),
           )}
         >
           <span
             className={cm.cn(
-              'absolute top-1 h-5 w-5 rounded-full bg-surface shadow-md transition-transform',
-              enabled ? 'translate-x-6' : 'translate-x-1',
+              cm.position('absolute'),
+              cm.offset('top', 1),
+              cm.h(5),
+              cm.w(5),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              enabled ? cm.translateX(6) : cm.translateX(1),
             )}
           />
         </button>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 4), 'flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.sp('mt', 4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         {DAYS.map((label, idx) => {
           const active = daysOfWeek.includes(idx)
           return (
@@ -153,10 +197,19 @@ export function SmartAlarmCard({
               key={`${id}-day-${idx}`}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-8 w-8 rounded-full text-xs font-bold transition-colors',
+                cm.h(8),
+                cm.w(8),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'border-2 border-outline-variant text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.borderWidth(2),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-label={t(`smartAlarmCard.day.${DAY_KEYS[idx]}`, {}, { defaultValue: label })}
             >
@@ -171,10 +224,13 @@ export function SmartAlarmCard({
             cm.sp('py', 1),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'rounded-full bg-surface-container text-on-surface-variant ml-auto',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('ml', 'auto'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             music_note
           </span>
           {t(`smartAlarmCard.sound.${sound}`, {}, { defaultValue: sound })}

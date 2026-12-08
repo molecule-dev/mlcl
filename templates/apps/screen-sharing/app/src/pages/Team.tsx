@@ -39,10 +39,34 @@ interface EnrichedMember {
 }
 
 const ROLE_TINT: Record<EnrichedMember['role'], string> = {
-  owner: 'bg-fuchsia-100 text-fuchsia-700 ring-fuchsia-200',
-  admin: 'bg-violet-100 text-violet-700 ring-violet-200',
-  member: 'bg-cyan-100 text-cyan-700 ring-cyan-200',
-  viewer: 'bg-surface-secondary text-foreground ring-border',
+  get owner() {
+    return getClassMap().cn(
+      getClassMap().bgColor('fuchsia-100'),
+      getClassMap().textColor('fuchsia-700'),
+      getClassMap().ringColor('fuchsia-200'),
+    )
+  },
+  get admin() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-100'),
+      getClassMap().textColor('violet-700'),
+      getClassMap().ringColor('violet-200'),
+    )
+  },
+  get member() {
+    return getClassMap().cn(
+      getClassMap().bgColor('cyan-100'),
+      getClassMap().textColor('cyan-700'),
+      getClassMap().ringColor('cyan-200'),
+    )
+  },
+  get viewer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground'),
+      getClassMap().ringColor('border'),
+    )
+  },
 }
 
 function unwrapWorkspace(payload: unknown): WorkspaceRow | null {
@@ -199,16 +223,35 @@ export function Team() {
   }
 
   return (
-    <div data-mol-id="team-page" className={cm.cn(cm.stack(8), cm.maxW('2xl'), 'mx-auto')}>
+    <div
+      data-mol-id="team-page"
+      className={cm.cn(cm.stack(8), cm.maxW('2xl'), cm.sp('mx', 'auto'))}
+    >
       <header className={cm.stack(2)}>
         <span
           className={cm.cn(
-            'inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-on-surface-variant w-fit',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
+            cm.w('fit'),
           )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-base text-[var(--color-brand-gradient-from)]',
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.textColor({ var: '--color-brand-gradient-from' }),
             )}
           >
             groups
@@ -219,7 +262,12 @@ export function Team() {
           data-mol-id="team-workspace-name"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl md:text-5xl tracking-tight leading-[1.05] font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {workspace?.name ??
@@ -227,14 +275,16 @@ export function Team() {
         </h1>
       </header>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(2))}
+      >
         <StatTile
           id="members"
           icon="groups"
           label={t('nav.members', {}, { defaultValue: 'Members' })}
           value={totalMembers.toString()}
           accent="var(--color-brand-gradient-from)"
-          tile="bg-violet-50 text-violet-600"
+          tile={cm.cn(cm.bgColor('violet-50'), cm.textColor('violet-600'))}
         />
         <StatTile
           id="pending"
@@ -242,7 +292,7 @@ export function Team() {
           label={t('team.stat.pending', {}, { defaultValue: 'Pending invites' })}
           value={pendingCount.toString()}
           accent="var(--color-amber-500)"
-          tile="bg-warning-light text-warning"
+          tile={cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))}
         />
       </section>
 
@@ -251,13 +301,20 @@ export function Team() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(3),
-          'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-sm uppercase tracking-widest text-on-surface-variant',
+            cm.textSize('sm'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('team.invite.title', {}, { defaultValue: 'Invite a teammate' })}
@@ -265,7 +322,7 @@ export function Team() {
         <form
           data-mol-id="team-invite-form"
           onSubmit={handleInvite}
-          className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}
         >
           <div
             className={cm.cn(
@@ -273,10 +330,18 @@ export function Team() {
               cm.flex1,
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'min-w-[280px] rounded-full border border-outline-variant bg-surface-container-lowest focus-within:ring-2 focus-within:ring-[var(--color-brand-gradient-from)]/40',
+              cm.minW({ px: 280 }),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor({ var: '--color-brand-gradient-from' }, 40),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-on-surface-variant')}>mail</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
+              mail
+            </span>
             <input
               type="email"
               data-mol-id="team-invite-email"
@@ -292,7 +357,10 @@ export function Team() {
               className={cm.cn(
                 cm.flex1,
                 cm.textSize('sm'),
-                'bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant',
+                cm.bgColor('transparent'),
+                cm.outline('none'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
           </div>
@@ -306,7 +374,11 @@ export function Team() {
               cm.textSize('sm'),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
             )}
           >
             <option value="admin">{t('team.role.admin', {}, { defaultValue: 'Admin' })}</option>
@@ -322,10 +394,19 @@ export function Team() {
               cm.textSize('sm'),
               cm.sp('px', 5),
               cm.sp('py', 2),
-              'rounded-full text-white bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] shadow-md shadow-[var(--color-brand-gradient-from)]/30 hover:opacity-90 disabled:opacity-40 transition-opacity',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+              cm.gradientTo({ var: '--color-brand-gradient-to' }),
+              cm.shadow('md'),
+              cm.shadowColor({ var: '--color-brand-gradient-from' }, 30),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.transition('opacity'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>send</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>send</span>
             {inviting
               ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
               : t('nav.invite', {}, { defaultValue: 'Send invite' })}
@@ -335,7 +416,7 @@ export function Team() {
           <p
             data-mol-id="team-invite-success"
             role="status"
-            className={cm.cn(cm.textSize('xs'), 'text-success')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
           >
             {inviteMessage}
           </p>
@@ -344,7 +425,7 @@ export function Team() {
           <p
             data-mol-id="team-invite-error"
             role="alert"
-            className={cm.cn(cm.textSize('xs'), 'text-error')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
           >
             {inviteMessage}
           </p>
@@ -355,19 +436,26 @@ export function Team() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(3),
-          'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-sm uppercase tracking-widest text-on-surface-variant',
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.members', {}, { defaultValue: 'Members' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('team.list.count', { count: totalMembers }, { defaultValue: '{{count}} total' })}
           </span>
         </header>
@@ -375,7 +463,7 @@ export function Team() {
           <p
             data-mol-id="team-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
           >
             {error}
           </p>
@@ -385,7 +473,12 @@ export function Team() {
               <li
                 key={i}
                 aria-hidden="true"
-                className={cm.cn('h-14 rounded-xl bg-surface-container animate-pulse')}
+                className={cm.cn(
+                  cm.h(14),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container'),
+                  cm.animation('pulse'),
+                )}
               />
             ))}
           </ul>
@@ -398,7 +491,10 @@ export function Team() {
             )}
           </p>
         ) : (
-          <ul data-mol-id="team-members" className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul
+            data-mol-id="team-members"
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}
+          >
             {members.map((m) => (
               <li
                 key={m.id}
@@ -411,18 +507,25 @@ export function Team() {
                     cm.w(11),
                     cm.h(11),
                     cm.fontWeight('bold'),
-                    'rounded-full bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] text-white text-sm shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                    cm.gradientTo({ var: '--color-brand-gradient-to' }),
+                    cm.textColor('white'),
+                    cm.textSize('sm'),
+                    cm.flexShrink(0),
                   )}
                 >
                   {m.initials}
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {m.name || m.email || t('status.member', {}, { defaultValue: 'Member' })}
@@ -430,20 +533,49 @@ export function Team() {
                     {m.status === 'pending' && (
                       <span
                         className={cm.cn(
-                          'inline-flex items-center gap-1 rounded-full bg-warning-light ring-1 ring-amber-200 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-warning',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('warning-light'),
+                          cm.ring(1),
+                          cm.ringColor('amber-200'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('warning'),
                         )}
                       >
                         {t('status.pending', {}, { defaultValue: 'Pending' })}
                       </span>
                     )}
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {m.email}
                   </div>
                 </div>
                 <span
                   className={cm.cn(
-                    'inline-flex items-center gap-1 rounded-full ring-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.cornerRadius('full'),
+                    cm.ring(1),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     ROLE_TINT[m.role],
                   )}
                 >
@@ -481,7 +613,11 @@ function StatTile({
         cm.flex({ align: 'center', gap: 3 }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
@@ -490,15 +626,23 @@ function StatTile({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(11),
           cm.h(11),
-          'rounded-xl shrink-0',
+          cm.cornerRadius('xl'),
+          cm.flexShrink(0),
           tile,
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>{icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{icon}</span>
       </div>
       <div>
         <div className={cm.accentCardLabel({ tone: 'custom' })}>{label}</div>
-        <div className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <div
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {value}
         </div>
       </div>

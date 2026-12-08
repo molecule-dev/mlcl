@@ -36,25 +36,38 @@ function DashboardTopNavBar({
         cm.flex({ justify: 'between', align: 'center' }),
         cm.w('full'),
         cm.sp('py', 4),
-        'pl-4 pr-4 md:pr-8 sticky top-0 z-40 bg-surface/80 backdrop-blur-xl',
+        cm.sp('pl', 4),
+        cm.sp('pr', 4),
+        cm.when({ from: 'md' }).sp('pr', 8),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
         <button
           className={cm.cn(
             cm.sp('p', 2),
             cm.roundedFull,
-            'hover:bg-surface-container transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
           aria-label={t('topNavBar.previousMonth', {}, { defaultValue: 'Previous month' })}
           onClick={prevMonth}
         >
-          <span className={cm.cn('material-symbols-outlined text-on-surface-variant')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
             chevron_left
           </span>
         </button>
         <span
-          className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'font-manrope text-primary')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('base'),
+            'font-manrope',
+            cm.textColor('primary'),
+          )}
         >
           {t(
             'dashboardTopNavBar.currentMonth',
@@ -66,17 +79,25 @@ function DashboardTopNavBar({
           className={cm.cn(
             cm.sp('p', 2),
             cm.roundedFull,
-            'hover:bg-surface-container transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
           aria-label={t('topNavBar.nextMonth', {}, { defaultValue: 'Next month' })}
           onClick={nextMonth}
         >
-          <span className={cm.cn('material-symbols-outlined text-on-surface-variant')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
             chevron_right
           </span>
         </button>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 sm:gap-6 shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center' }),
+          cm.gap(2),
+          cm.when({ from: 'sm' }).gap(6),
+          cm.flexShrink(0),
+        )}
+      >
         <Link
           to="/notifications"
           aria-label={t(
@@ -92,7 +113,11 @@ function DashboardTopNavBar({
             cm.flex({ align: 'center' }),
             cm.sp('p', 2),
             cm.roundedFull,
-            'gap-2 relative text-foreground-secondary hover:opacity-80 transition-colors',
+            cm.gap(2),
+            cm.position('relative'),
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} data-icon="notifications">
@@ -105,7 +130,10 @@ function DashboardTopNavBar({
                 cm.roundedFull,
                 cm.w(2),
                 cm.h(2),
-                'absolute top-2 right-2 bg-tertiary',
+                cm.position('absolute'),
+                cm.offset('top', 2),
+                cm.offset('right', 2),
+                cm.bgColor('tertiary'),
               )}
             ></span>
           )}
@@ -115,7 +143,22 @@ function DashboardTopNavBar({
             clipping at 390px. */}
         <Link
           className={cm.cn(
-            'hidden sm:inline-flex bg-gradient-to-br from-primary to-primary-container text-white px-6 py-2.5 rounded-full font-manrope font-semibold text-sm shadow-sm hover:shadow-md transition-all active:scale-95',
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('inline-flex'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
+            cm.sp('px', 6),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('full'),
+            'font-manrope',
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale(95),
           )}
           to="/transactions/new"
         >

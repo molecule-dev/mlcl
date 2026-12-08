@@ -12,8 +12,13 @@ export interface MobileNavItem {
   icon: string
 }
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 interface MobileNavShellProps {
   /** Logo/wordmark target — defaults to `/dashboard`. */
@@ -83,10 +88,16 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
           cm.h(14),
           cm.sp('px', 2),
-          'sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
           <button
             type="button"
             data-mol-id="nav-toggle"
@@ -97,8 +108,12 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-11 w-11 shrink-0 text-on-surface-variant hover:bg-surface-container',
-              FOCUS_RING,
+              cm.h(11),
+              cm.w(11),
+              cm.flexShrink(0),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              FOCUS_RING(),
             )}
           >
             <span
@@ -111,13 +126,17 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
           <Link
             to={logoTo}
             className={cm.cn(
-              'rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              cm.cornerRadius('default'),
+              cm.when({ on: 'focus-visible' }).outline(),
+              cm.when({ on: 'focus-visible' }).outline(2),
+              cm.when({ on: 'focus-visible' }).outlineOffset(2),
+              cm.when({ on: 'focus-visible' }).outlineColor('primary'),
             )}
           >
             <BrandWordmark as="span" size="sm" />
           </Link>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.flexShrink(0))}>
           <Link
             to="/profile"
             aria-label={t('statusPageLayout.profile', {}, { defaultValue: 'Profile' })}
@@ -125,8 +144,12 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-9 w-9 shrink-0 text-xs font-bold',
-              FOCUS_RING,
+              cm.h(9),
+              cm.w(9),
+              cm.flexShrink(0),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              FOCUS_RING(),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -144,7 +167,7 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
       </header>
 
       {drawerOpen ? (
-        <div className="fixed inset-0 z-50">
+        <div className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50))}>
           {/* Backdrop: click to dismiss (not tab-reachable — Escape and the
               × button are the keyboard paths). */}
           <button
@@ -152,7 +175,14 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
             tabIndex={-1}
             aria-label={t('mobileNav.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
             onClick={closeDrawer}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/40"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 40),
+            )}
           />
           <div
             id="vigil-nav-drawer"
@@ -162,7 +192,15 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
             data-mol-id="mobile-nav-drawer"
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-surface-container-low shadow-xl p-4',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.w(72),
+              cm.maxW({ vw: 85 }),
+              cm.overflow('auto', 'y'),
+              cm.bgColor('surface-container-low'),
+              cm.shadow('xl'),
+              cm.sp('p', 4),
             )}
           >
             <div
@@ -176,8 +214,11 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'h-11 w-11 text-on-surface-variant hover:bg-surface-container',
-                  FOCUS_RING,
+                  cm.h(11),
+                  cm.w(11),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  FOCUS_RING(),
                 )}
               >
                 <span
@@ -201,11 +242,19 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
                     className={cm.cn(
                       cm.flex({ align: 'center' }),
                       cm.sp('px', 3),
-                      'min-h-[44px] gap-3 py-2.5 rounded-lg text-sm font-medium',
+                      cm.minH({ px: 44 }),
+                      cm.gap(3),
+                      cm.sp('py', 2.5),
+                      cm.cornerRadius('lg'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
                       isActive
-                        ? 'bg-primary-container/40 text-primary'
-                        : 'text-on-surface-variant hover:bg-surface-container',
-                      FOCUS_RING,
+                        ? cm.cn(cm.bgColor('primary-container', 40), cm.textColor('primary'))
+                        : cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
+                      FOCUS_RING(),
                     )}
                   >
                     <span
@@ -224,7 +273,7 @@ export function MobileNavShell({ logoTo = '/dashboard', navItems }: MobileNavShe
       ) : null}
 
       {/* The routed page (layout route children). */}
-      <div className={cm.cn(cm.flex1, 'min-h-0 overflow-y-auto')}>
+      <div className={cm.cn(cm.flex1, cm.minH(0), cm.overflow('auto', 'y'))}>
         <Outlet />
       </div>
     </div>

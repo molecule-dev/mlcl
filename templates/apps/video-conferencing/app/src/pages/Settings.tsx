@@ -96,10 +96,17 @@ export function Settings() {
   return (
     <div className={cm.stack(8)}>
       <header className={cm.stack(2)}>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subtitle',
             {},
@@ -108,7 +115,12 @@ export function Settings() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-[220px_1fr]')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'md' }).gridTemplate([{ px: 220 }, { fr: 1 }]),
+        )}
+      >
         <nav className={cm.stack(1)}>
           {SECTIONS.map((section) => (
             <button
@@ -121,10 +133,21 @@ export function Settings() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl transition-colors text-left',
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                cm.textAlign('left'),
                 active === section.id
-                  ? 'bg-primary-container/40 text-primary border-l-4 border-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('primary-container', 40),
+                      cm.textColor('primary'),
+                      cm.borderWidth(4, 'left'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>
@@ -139,7 +162,9 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           {active === 'profile' && (
@@ -164,7 +189,7 @@ export function Settings() {
                 ariaLabel="Username"
               />
               {saveError && (
-                <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+                <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                   {saveError}
                 </p>
               )}
@@ -172,7 +197,7 @@ export function Settings() {
                 <p
                   role="status"
                   data-testid="profile-saved"
-                  className={cm.cn(cm.textSize('sm'), 'text-success')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
                 >
                   {t('common.profileSavedPeriod', {}, { defaultValue: 'Profile saved.' })}
                 </p>
@@ -188,7 +213,11 @@ export function Settings() {
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'self-start bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50',
+                  cm.alignSelf('start'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {saving
@@ -221,7 +250,7 @@ export function Settings() {
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -239,14 +268,17 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 5),
-                    'bg-surface rounded-xl border border-outline-variant/40',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <div className={cm.stack(1)}>
                     <h4 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                       {integration.name}
                     </h4>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {integration.description}
                     </p>
                   </div>
@@ -257,10 +289,14 @@ export function Settings() {
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
                       cm.roundedFull,
-                      'transition-colors',
+                      cm.transition('colors'),
                       integration.connected
-                        ? 'bg-success/15 text-success'
-                        : 'bg-primary text-on-primary hover:bg-primary-dark',
+                        ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
+                        : cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                          ),
                     )}
                   >
                     {integration.connected
@@ -277,14 +313,22 @@ export function Settings() {
             cm.sp('p', 8),
             // Third grid child: spans the full row from md up, otherwise it
             // would wrap into the 220px nav column and cram the toggle.
-            'md:col-span-2 bg-surface-container-low rounded-xl',
+            cm.when({ from: 'md' }).columnSpan(2),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
           )}
         >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},
@@ -319,7 +363,9 @@ function SettingsField({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -333,7 +379,15 @@ function SettingsField({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.textSize('sm'),
-          'rounded-xl bg-surface border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none transition-all',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.transition('all'),
         )}
       />
     </label>
@@ -348,7 +402,9 @@ function ReadonlyField({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -358,7 +414,11 @@ function ReadonlyField({ label, value }: { label: string; value: string }) {
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.textSize('sm'),
-          'rounded-xl bg-surface border border-outline-variant/40 text-on-surface-variant',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {value}
@@ -372,7 +432,9 @@ function SettingsToggle({ label, defaultEnabled }: { label: string; defaultEnabl
   const [enabled, setEnabled] = useState(defaultEnabled)
   return (
     <div className={cm.flex({ align: 'center', justify: 'between', gap: 4 })}>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+      <span
+        className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('on-surface'))}
+      >
         {label}
       </span>
       <Switch

@@ -167,7 +167,12 @@ export function PickList() {
         <Link
           to="/orders"
           className={cm.cn(
-            'inline-flex min-h-[36px] items-center self-start text-primary hover:underline',
+            cm.display('inline-flex'),
+            cm.minH({ px: 36 }),
+            cm.alignItems('center'),
+            cm.alignSelf('start'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('pickList.back', {}, { defaultValue: 'Back to orders' })}
@@ -182,24 +187,41 @@ export function PickList() {
   return (
     <div className={cm.stack(6)} data-testid="picklist-page">
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
           <Link
             to={`/orders/${orderId}`}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[11px] font-bold uppercase tracking-[0.22em] text-on-surface-variant hover:text-on-surface',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} data-icon="arrow_back">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+              data-icon="arrow_back"
+            >
               arrow_back
             </span>
             {t('pickList.back', {}, { defaultValue: 'Back to order' })}
           </Link>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             <h1
-              className={cm.cn('font-mono text-3xl font-extrabold tracking-wider text-on-surface')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
+              )}
             >
               PICK · {order.externalOrderId ?? orderId.slice(0, 8)}
             </h1>
@@ -217,10 +239,24 @@ export function PickList() {
             cm.h(12),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-gradient-to-br from-secondary to-secondary-light text-on-secondary shadow shadow-secondary/30 hover:opacity-95 disabled:opacity-50 transition-all uppercase tracking-wider',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('secondary'),
+            cm.gradientTo('secondary-light'),
+            cm.textColor('on-secondary'),
+            cm.shadow(),
+            cm.shadowColor('secondary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.transition('all'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="check_circle">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+            data-icon="check_circle"
+          >
             check_circle
           </span>
           {t('pickList.completeCta', {}, { defaultValue: 'Complete pick' })}
@@ -231,7 +267,9 @@ export function PickList() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
           cm.sp('p', 5),
-          'rounded-2xl text-on-primary flex-wrap',
+          cm.cornerRadius('2xl'),
+          cm.textColor('on-primary'),
+          cm.flexWrap('wrap'),
         )}
         style={{
           backgroundImage:
@@ -242,23 +280,48 @@ export function PickList() {
         <div className={cm.stack(1)}>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-[0.22em] text-on-primary/70',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('on-primary', 70),
             )}
           >
             {t('pickList.progress.eyebrow', {}, { defaultValue: 'Pick progress' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tabular-nums tracking-tight')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+            )}
+          >
             {totalPicked}
-            <span className={cm.cn('text-on-primary/60')}> / {totalRequested}</span>
-            <span className={cm.cn('text-base text-on-primary/70 font-bold ml-2')}>
+            <span className={cm.cn(cm.textColor('on-primary', 60))}> / {totalRequested}</span>
+            <span
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('on-primary', 70),
+                cm.fontWeight('bold'),
+                cm.sp('ml', 2),
+              )}
+            >
               · {completionPercent}%
             </span>
           </p>
         </div>
-        <div className={cm.cn('w-1/2 min-w-[160px]')}>
-          <div className={cm.cn('h-3 rounded-full bg-surface/15 overflow-hidden')}>
+        <div className={cm.cn(cm.w('1/2'), cm.minW({ px: 160 }))}>
+          <div
+            className={cm.cn(
+              cm.h(3),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.overflow('hidden'),
+            )}
+          >
             <div
-              className={cm.cn('h-full bg-secondary transition-all')}
+              className={cm.cn(cm.h('full'), cm.bgColor('secondary'), cm.transition('all'))}
               style={{ width: `${completionPercent}%` }}
             />
           </div>
@@ -267,19 +330,23 @@ export function PickList() {
 
       <article
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-testid="picklist-items"
       >
         {!loading && entries.length === 0 ? (
           <p
-            className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-sm')}
+            className={cm.cn(cm.sp('p', 6), cm.textMuted, cm.textSize('sm'))}
             data-testid="picklist-empty-list"
           >
             {t('pickList.empty', {}, { defaultValue: 'No items on this order.' })}
           </p>
         ) : (
-          <div className={cm.cn('divide-y divide-outline-variant/50')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
             {entries.map((entry) => (
               <PickListItem key={entry.id} entry={entry} onToggle={toggle} />
             ))}

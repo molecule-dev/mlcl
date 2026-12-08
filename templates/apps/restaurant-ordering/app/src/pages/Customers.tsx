@@ -143,15 +143,26 @@ export function Customers() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('customers.eyebrow', {}, { defaultValue: 'Guest directory' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('nav.guests', {}, { defaultValue: 'Guests' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'customers.subheading',
               {},
@@ -168,11 +179,16 @@ export function Customers() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-full bg-surface-container-low',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               search
@@ -185,7 +201,11 @@ export function Customers() {
               placeholder={t('customers.searchPlaceholder', {}, { defaultValue: 'Search guests' })}
               className={cm.cn(
                 cm.textSize('sm'),
-                'bg-transparent border-none focus:ring-0 placeholder:text-on-surface-variant w-56',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.w(56),
               )}
             />
           </label>
@@ -199,10 +219,18 @@ export function Customers() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-flex items-center gap-2 disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               person_add
             </span>
             {creating
@@ -215,25 +243,32 @@ export function Customers() {
       {error ? (
         <p
           data-testid="customers-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
       {loading && customers.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('customers.loading', {}, { defaultValue: 'Loading guests…' })}
         </p>
       ) : customers.length === 0 ? (
         <p
           data-testid="customers-empty"
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('customers.empty', {}, { defaultValue: 'No guests in your directory yet.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {customers.map((c) => (
             <Link
               key={c.id}
@@ -241,7 +276,12 @@ export function Customers() {
               data-testid={`customers-row-${c.id}`}
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('all'),
               )}
             >
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -252,7 +292,12 @@ export function Customers() {
                       cm.w(12),
                       cm.h(12),
                       cm.roundedFull,
-                      'bg-gradient-to-br from-primary to-tertiary text-on-primary font-extrabold font-display',
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('tertiary'),
+                      cm.textColor('on-primary'),
+                      cm.fontWeight('extrabold'),
+                      cm.fontFamily('display'),
                     )}
                   >
                     {initials(c.name)}
@@ -262,12 +307,12 @@ export function Customers() {
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('semibold'),
-                        'font-display',
+                        cm.fontFamily('display'),
                       )}
                     >
                       {c.name}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {c.email ?? '—'}
                     </p>
                   </div>
@@ -280,24 +325,36 @@ export function Customers() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'uppercase tracking-widest bg-tertiary/15 text-tertiary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('tertiary', 15),
+                      cm.textColor('tertiary'),
                     )}
                   >
                     VIP
                   </span>
                 ) : null}
               </div>
-              <dl className={cm.cn(cm.sp('mt', 5), cm.grid({ gap: 'sm' }), 'grid-cols-2')}>
+              <dl className={cm.cn(cm.sp('mt', 5), cm.grid({ gap: 'sm' }), cm.gridColumns(2))}>
                 <div>
                   <dt
                     className={cm.cn(
-                      'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('customers.visitsLabel', {}, { defaultValue: 'Visits' })}
                   </dt>
                   <dd
-                    className={cm.cn(cm.textSize('xl'), 'font-extrabold tabular-nums font-display')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.fontFamily('display'),
+                    )}
                   >
                     {c.total_visits ?? 0}
                   </dd>
@@ -305,19 +362,34 @@ export function Customers() {
                 <div>
                   <dt
                     className={cm.cn(
-                      'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('customers.lifetimeLabel', {}, { defaultValue: 'Lifetime' })}
                   </dt>
                   <dd
-                    className={cm.cn(cm.textSize('xl'), 'font-extrabold tabular-nums font-display')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.fontFamily('display'),
+                    )}
                   >
                     {fmtUsd(Number(c.total_spent ?? 0))}
                   </dd>
                 </div>
               </dl>
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'customers.lastVisit',
                   { date: formatDate(c.last_visit_at) },

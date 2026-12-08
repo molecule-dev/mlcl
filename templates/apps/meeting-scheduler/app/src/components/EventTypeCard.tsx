@@ -40,7 +40,13 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col' }),
-        'gap-5 bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 hover:-translate-y-0.5 transition-transform',
+        cm.gap(5),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(4, 'top'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
       style={{ borderTopColor: accent }}
     >
@@ -50,7 +56,7 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
             cm.sp('p', 3),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'shadow-sm',
+            cm.shadow('sm'),
           )}
           style={{
             backgroundColor: `color-mix(in srgb, ${accent} 12%, transparent)`,
@@ -71,10 +77,12 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
             cm.sp('py', 1),
             cm.roundedFull,
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             eventType.active
-              ? 'bg-success-container text-on-success-container'
-              : 'bg-surface-container text-on-surface-variant',
+              ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+              : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
           )}
         >
           {eventType.active
@@ -84,10 +92,19 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
       </div>
 
       <div className={cm.stack(2)}>
-        <h3 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {eventType.name}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-2')}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.lineClamp(2))}
+        >
           {eventType.description ||
             t(
               'eventTypeCard.noDescription',
@@ -101,12 +118,23 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.duration', {}, { defaultValue: 'Duration' })}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-on-surface tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'common.minutesMin',
               { minutes: eventType.duration_minutes },
@@ -119,7 +147,7 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -135,17 +163,20 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 4),
-          'border-t border-outline-variant/40',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <span
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
-            'font-mono text-on-surface-variant truncate',
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
+            cm.textTruncate,
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             link
           </span>
           /book/{eventType.slug}
@@ -155,7 +186,8 @@ export function EventTypeCard({ eventType, bookingsThisWeek }: EventTypeCardProp
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('eventTypeCard.editLink', {}, { defaultValue: 'Edit →' })}

@@ -208,15 +208,17 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settings.heading', {}, { defaultValue: 'Tune your dashboard' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.persistNote',
             {},
@@ -228,10 +230,18 @@ export function Settings() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         <nav
           className={cm.cn(
-            'lg:col-span-4 bg-surface-container-lowest rounded-2xl',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
             cm.sp('p', 3),
             cm.stack(1),
           )}
@@ -247,11 +257,22 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 3),
-                  'rounded-xl',
-                  'transition-colors text-left w-full',
+                  cm.cornerRadius('xl'),
+                  cm.transition('colors'),
+                  cm.textAlign('left'),
+                  cm.w('full'),
                   isActive
-                    ? 'bg-primary/10 text-primary border-l-4 border-l-primary'
-                    : 'border-l-4 border-l-transparent hover:bg-surface-container-low',
+                    ? cm.cn(
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.borderWidth(4, 'left'),
+                        cm.borderColor('primary', 'left'),
+                      )
+                    : cm.cn(
+                        cm.borderWidth(4, 'left'),
+                        cm.borderColor('transparent', 'left'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
                 aria-pressed={isActive}
               >
@@ -275,12 +296,16 @@ export function Settings() {
 
         <div
           className={cm.cn(
-            'lg:col-span-8 bg-surface-container-lowest rounded-2xl',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
             cm.sp('p', 6),
             cm.stack(6),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t(`settings.section.${active.key}.label`, {}, { defaultValue: active.defaultLabel })}
           </h2>
 
@@ -293,7 +318,10 @@ export function Settings() {
                     <p
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -320,10 +348,14 @@ export function Settings() {
                               cm.roundedFull,
                               cm.fontWeight('semibold'),
                               cm.textSize('sm'),
-                              'transition-colors',
+                              cm.transition('colors'),
                               selected
-                                ? 'bg-primary text-on-primary'
-                                : 'bg-surface-container text-on-surface hover:bg-surface-container-high',
+                                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                                : cm.cn(
+                                    cm.bgColor('surface-container'),
+                                    cm.textColor('on-surface'),
+                                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                                  ),
                             )}
                             aria-pressed={selected}
                           >
@@ -343,12 +375,15 @@ export function Settings() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('settings.language.label', {}, { defaultValue: 'Language' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -376,8 +411,11 @@ export function Settings() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('p', 4),
-                      'rounded-xl',
-                      'bg-surface-container hover:bg-surface-container-low transition-colors w-full',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                      cm.w('full'),
                     )}
                     aria-pressed={enabled}
                   >
@@ -391,10 +429,15 @@ export function Settings() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
                         enabled
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface text-on-surface-variant',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                          : cm.cn(cm.bgColor('surface'), cm.textColor('on-surface-variant')),
                       )}
                     >
                       {enabled

@@ -138,7 +138,9 @@ function Analytics() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'tracking-widest uppercase text-primary',
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
+            cm.textColor('primary'),
           )}
         >
           {t('analytics.eyebrow', {}, { defaultValue: 'Last 14 days' })}
@@ -146,7 +148,10 @@ function Analytics() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl tracking-tight text-on-background leading-tight',
+            cm.textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
+            cm.lineHeight('tight'),
           )}
         >
           {t(
@@ -160,7 +165,7 @@ function Analytics() {
       {loading ? (
         <div
           data-mol-id="analytics-loading"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t('analytics.loading', {}, { defaultValue: 'Crunching numbers…' })}
         </div>
@@ -168,14 +173,14 @@ function Analytics() {
         <div
           data-mol-id="analytics-error"
           role="alert"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-error')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('error'))}
         >
           {error}
         </div>
       ) : !summary ? (
         <div
           data-mol-id="analytics-empty"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t(
             'analytics.empty',
@@ -188,7 +193,11 @@ function Analytics() {
       ) : (
         <>
           <div
-            className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'md:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 6 }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
             data-mol-id="analytics-kpis"
           >
             {KPIS.map((kpi) => {
@@ -200,7 +209,11 @@ function Analytics() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 3 }),
                     cm.sp('p', 5),
-                    'rounded-2xl bg-surface-container-lowest hover:-translate-y-0.5 transition-transform shadow-sm',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.transition('transform'),
+                    cm.shadow('sm'),
                     cm.accentCard({ tone: 'primary' }),
                   )}
                 >
@@ -212,18 +225,23 @@ function Analytics() {
                       data-mol-id={`analytics-kpi-${kpi.key}-value`}
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-4xl tabular-nums tracking-tight text-on-surface',
+                        cm.textSize('4xl'),
+                        cm.tabularNumbers,
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {kpi.value}
                     </span>
                     {kpi.unit && (
-                      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                      >
                         {kpi.unit}
                       </span>
                     )}
                   </div>
-                  <svg viewBox="0 0 200 48" className="w-full h-12">
+                  <svg viewBox="0 0 200 48" className={cm.cn(cm.w('full'), cm.h(12))}>
                     <path
                       d={path}
                       fill="none"
@@ -243,12 +261,17 @@ function Analytics() {
             })}
           </div>
 
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'lg:grid-cols-12')}>
+          <div
+            className={cm.cn(cm.grid({ cols: 1, gap: 6 }), cm.when({ from: 'lg' }).gridColumns(12))}
+          >
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 4 }),
                 cm.sp('p', 6),
-                'lg:col-span-8 rounded-2xl bg-surface-container-lowest shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(8),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
               data-mol-id="analytics-trend-chart"
             >
@@ -257,16 +280,17 @@ function Analytics() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('lg'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('analytics.trend.title', {}, { defaultValue: 'Conversations per day' })}
                 </h2>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('analytics.trend.range', {}, { defaultValue: 'Last 14 days' })}
                 </span>
               </div>
-              <svg viewBox="0 0 600 220" className="w-full h-56">
+              <svg viewBox="0 0 600 220" className={cm.cn(cm.w('full'), cm.h(56))}>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <line
                     key={i}
@@ -294,7 +318,10 @@ function Analytics() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 4 }),
                 cm.sp('p', 6),
-                'lg:col-span-4 rounded-2xl bg-surface-container-lowest shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(4),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
               data-mol-id="analytics-channels"
             >
@@ -302,13 +329,14 @@ function Analytics() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('lg'),
-                  'text-on-surface tracking-tight',
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('analytics.channels.title', {}, { defaultValue: 'By channel' })}
               </h2>
               {Object.keys(channels).length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('analytics.channels.empty', {}, { defaultValue: 'No channel data yet.' })}
                 </p>
               ) : (
@@ -323,13 +351,20 @@ function Analytics() {
                         className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}
                       >
                         <div className={cm.flex({ justify: 'between', align: 'baseline' })}>
-                          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface capitalize')}>
+                          <span
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.textColor('on-surface'),
+                              cm.textTransform('capitalize'),
+                            )}
+                          >
                             {channel}
                           </span>
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'tabular-nums text-on-surface-variant',
+                              cm.tabularNumbers,
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {c}
@@ -340,11 +375,16 @@ function Analytics() {
                             cm.h(2),
                             cm.w('full'),
                             cm.roundedFull,
-                            'bg-surface-container overflow-hidden',
+                            cm.bgColor('surface-container'),
+                            cm.overflow('hidden'),
                           )}
                         >
                           <div
-                            className="h-full rounded-full bg-primary"
+                            className={cm.cn(
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary'),
+                            )}
                             style={{ width: `${Math.max(4, share * 100)}%` }}
                           />
                         </div>
@@ -360,7 +400,9 @@ function Analytics() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 4 }),
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             data-mol-id="analytics-quality"
           >
@@ -368,7 +410,8 @@ function Analytics() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('lg'),
-                'text-on-surface tracking-tight',
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('analytics.quality.title', {}, { defaultValue: 'Quality signals' })}
@@ -379,14 +422,15 @@ function Analytics() {
                 className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}
               >
                 <div className={cm.flex({ justify: 'between', align: 'baseline' })}>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                     {t('analytics.quality.helpful', {}, { defaultValue: 'Helpful feedback rate' })}
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'tabular-nums text-on-surface',
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {Math.round(summary.helpfulRate * 100)}%
@@ -407,14 +451,15 @@ function Analytics() {
                 className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}
               >
                 <div className={cm.flex({ justify: 'between', align: 'baseline' })}>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                     {t('analytics.quality.resolution', {}, { defaultValue: 'Resolution rate' })}
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'tabular-nums text-on-surface',
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {Math.round(summary.resolutionRate * 100)}%

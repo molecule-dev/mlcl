@@ -113,18 +113,28 @@ export function Objectives() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-[0.22em] text-indigo-700',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('indigo-700'),
             )}
           >
             {t('objectives.eyebrow', {}, { defaultValue: 'Company plan' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-heading-ink)' }}
           >
             {t('objectives.heading', {}, { defaultValue: 'All objectives' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'objectives.subheading',
               { count: objectives.length },
@@ -143,10 +153,21 @@ export function Objectives() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl whitespace-nowrap shrink-0 text-white bg-gradient-to-br from-indigo-600 to-sky-500 shadow-lg shadow-indigo-500/30 hover:scale-[1.02] active:scale-[0.99] transition-transform',
+            cm.cornerRadius('xl'),
+            cm.whiteSpace('nowrap'),
+            cm.flexShrink(0),
+            cm.textColor('white'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('indigo-600'),
+            cm.gradientTo('sky-500'),
+            cm.shadow('lg'),
+            cm.shadowColor('indigo-500', 30),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.transition('transform'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]">add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
           {t('objectives.new', {}, { defaultValue: 'New objective' })}
         </Link>
       </header>
@@ -155,10 +176,15 @@ export function Objectives() {
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center', gap: 'md' }),
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 flex-wrap',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.flexWrap('wrap'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => {
             const active = filter === f.key
             return (
@@ -171,10 +197,16 @@ export function Objectives() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full whitespace-nowrap transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.whiteSpace('nowrap'),
+                  cm.transition('colors'),
                   active
-                    ? 'text-white shadow-sm'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.textColor('white'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
                 style={active ? { backgroundColor: 'var(--color-nav-bg)' } : undefined}
               >
@@ -188,11 +220,25 @@ export function Objectives() {
           })}
         </div>
         <div
-          className={cm.cn(cm.flex({ align: 'center' }), 'relative max-w-xs flex-1 min-w-[200px]')}
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.position('relative'),
+            cm.maxW('xs'),
+            cm.flexFactor(1),
+            cm.minW({ px: 200 }),
+          )}
         >
           <span
             aria-hidden
-            className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[18px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant', 60),
+              cm.textSize({ px: 18 }),
+            )}
           >
             search
           </span>
@@ -209,7 +255,14 @@ export function Objectives() {
               cm.w('full'),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'pl-9 pr-4 bg-surface-container-low rounded-xl border-none focus:ring-2 focus:ring-indigo-500/30 outline-none',
+              cm.sp('pl', 9),
+              cm.sp('pr', 4),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+              cm.outline('none'),
             )}
           />
         </div>
@@ -220,7 +273,12 @@ export function Objectives() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-light border border-red-200 text-error text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-light'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
+            cm.textColor('error'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -231,7 +289,11 @@ export function Objectives() {
         {loading ? (
           <p
             data-testid="objectives-loading"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant col-span-2')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.columnSpan(2),
+            )}
           >
             {t('objectives.loading', {}, { defaultValue: 'Loading objectives…' })}
           </p>
@@ -242,16 +304,26 @@ export function Objectives() {
               cm.sp('p', 8),
               cm.stack(2),
               cm.textCenter,
-              'col-span-2 bg-surface-container-low rounded-2xl border border-dashed border-outline-variant',
+              cm.columnSpan(2),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-[40px] text-on-surface-variant/60 mx-auto"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 40 }),
+                cm.textColor('on-surface-variant', 60),
+                cm.sp('mx', 'auto'),
+              )}
               aria-hidden
             >
               {objectives.length === 0 ? 'flag' : 'search_off'}
             </span>
-            <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {objectives.length === 0
                 ? t('objectives.emptyTitle', {}, { defaultValue: 'No objectives yet' })
                 : t(
@@ -260,7 +332,7 @@ export function Objectives() {
                     { defaultValue: 'No objectives match those filters yet.' },
                   )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {objectives.length === 0
                 ? t(
                     'objectives.emptyBody',
@@ -285,10 +357,15 @@ export function Objectives() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'rounded-xl text-white bg-gradient-to-br from-indigo-600 to-sky-500 inline-flex',
+                    cm.cornerRadius('xl'),
+                    cm.textColor('white'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('indigo-600'),
+                    cm.gradientTo('sky-500'),
+                    cm.display('inline-flex'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px]">add</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
                   {t('objectives.new', {}, { defaultValue: 'New objective' })}
                 </Link>
               </div>

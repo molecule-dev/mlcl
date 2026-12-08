@@ -59,7 +59,10 @@ function ResetPassword() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'bg-background font-body text-on-surface antialiased',
+        cm.bgColor('background'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       {/* Hero Background Texture (Subtle Architectural Detail) */}
@@ -67,13 +70,25 @@ function ResetPassword() {
         <div
           className={cm.cn(
             cm.roundedFull,
-            'absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-primary-fixed/20 blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('top', { percent: -10 }),
+            cm.offset('left', { percent: -10 }),
+            cm.w({ percent: 40 }),
+            cm.h({ percent: 40 }),
+            cm.bgColor('primary-fixed', 20),
+            cm.blur({ px: 120 }),
           )}
         ></div>
         <div
           className={cm.cn(
             cm.roundedFull,
-            'absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-secondary-container/30 blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('bottom', { percent: -10 }),
+            cm.offset('right', { percent: -10 }),
+            cm.w({ percent: 40 }),
+            cm.h({ percent: 40 }),
+            cm.bgColor('secondary-container', 30),
+            cm.blur({ px: 120 }),
           )}
         ></div>
       </div>
@@ -83,14 +98,19 @@ function ResetPassword() {
           cm.maxW('md'),
           cm.sp('px', 6),
           cm.sp('py', 10),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         {/* Main Login Card */}
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest/80 backdrop-blur-xl rounded-xl md:p-12 shadow-[0_20px_40px_rgba(26,27,32,0.06)]',
+            cm.bgColor('surface-container-lowest', 80),
+            cm.backdropBlur('xl'),
+            cm.cornerRadius('xl'),
+            cm.when({ from: 'md' }).sp('p', 12),
+            cm.shadow({ x: 0, y: 20, blur: 40, color: { rgb: [26, 27, 32], alpha: 0.06 } }),
           )}
         >
           {/* Brand Identity */}
@@ -101,11 +121,14 @@ function ResetPassword() {
                 cm.h(12),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.sp('mb', 6),
-                'architect-gradient rounded-xl shadow-lg shadow-primary/20',
+                'architect-gradient',
+                cm.cornerRadius('xl'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 20),
               )}
             >
               <span
-                className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+                className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
                 data-icon="architecture"
               >
                 architecture
@@ -114,7 +137,11 @@ function ResetPassword() {
             <h1
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-on-surface font-headline uppercase',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('headline'),
+                cm.textTransform('uppercase'),
               )}
             >
               {t('resetPassword.title', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -124,7 +151,8 @@ function ResetPassword() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.sp('mt', 2),
-                'text-on-surface-variant tracking-wide',
+                cm.textColor('on-surface-variant'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('resetPassword.tagline', {}, { defaultValue: 'PRECISION ARCHITECTED DATA' })}
@@ -142,7 +170,9 @@ function ResetPassword() {
                     cm.sp('py', 3),
                     cm.textSize('xs'),
                     cm.textCenter,
-                    'bg-error-container text-on-error-container rounded-xl',
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.cornerRadius('xl'),
                   )}
                 >
                   {error}
@@ -157,7 +187,9 @@ function ResetPassword() {
                     cm.sp('py', 3),
                     cm.textSize('xs'),
                     cm.textCenter,
-                    'bg-tertiary-container text-on-tertiary-container rounded-xl',
+                    cm.bgColor('tertiary-container'),
+                    cm.textColor('on-tertiary-container'),
+                    cm.cornerRadius('xl'),
                   )}
                 >
                   {t(
@@ -179,7 +211,10 @@ function ResetPassword() {
                   <label
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-[0.05em] text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.05 }),
+                      cm.textColor('on-surface-variant'),
                     )}
                     htmlFor="password"
                   >
@@ -193,7 +228,19 @@ function ResetPassword() {
                       cm.sp('px', 4),
                       cm.sp('py', 4),
                       cm.textSize('sm'),
-                      'bg-surface-container-lowest ghost-border rounded-xl text-on-surface placeholder:text-outline/50 transition-all duration-300 focus:ring-0 focus:border-primary border-transparent outline-none ring-0 appearance-none',
+                      cm.bgColor('surface-container-lowest'),
+                      'ghost-border',
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.when({ part: 'placeholder' }).textColor('outline', 50),
+                      cm.transition('all'),
+                      cm.duration(300),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.borderColor('transparent'),
+                      cm.outline('none'),
+                      cm.ring(0),
+                      cm.appearance,
                     )}
                     id="password"
                     placeholder={t('auth.passwordMask', {}, { defaultValue: '••••••••' })}
@@ -205,7 +252,14 @@ function ResetPassword() {
                   <div
                     className={cm.cn(
                       cm.w(0),
-                      'absolute bottom-0 left-0 h-[2px] bg-primary transition-all duration-300 group-focus-within:w-full',
+                      cm.position('absolute'),
+                      cm.offset('bottom', 0),
+                      cm.offset('left', 0),
+                      cm.h({ px: 2 }),
+                      cm.bgColor('primary'),
+                      cm.transition('all'),
+                      cm.duration(300),
+                      cm.when({ group: 'focus-within' }).w('full'),
                     )}
                   ></div>
                 </div>
@@ -217,7 +271,16 @@ function ResetPassword() {
                 cm.w('full'),
                 cm.sp('py', 4),
                 cm.fontWeight('bold'),
-                'architect-gradient text-white rounded-xl shadow-lg shadow-primary/10 hover:shadow-primary/20 transition-all duration-300 active:scale-[0.98] tracking-tight',
+                'architect-gradient',
+                cm.textColor('white'),
+                cm.cornerRadius('xl'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 10),
+                cm.when({ on: 'hover' }).shadowColor('primary', 20),
+                cm.transition('all'),
+                cm.duration(300),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.letterSpacing('tight'),
               )}
               type="submit"
               disabled={loading}
@@ -231,7 +294,7 @@ function ResetPassword() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <Link className={cm.fve93886cd} to="/login">
@@ -241,13 +304,16 @@ function ResetPassword() {
           </div>
         </div>
         {/* Secondary Meta Links */}
-        <div className={cm.cn(cm.sp('mt', 6), cm.flex({ justify: 'center' }), 'gap-6')}>
+        <div className={cm.cn(cm.sp('mt', 6), cm.flex({ justify: 'center' }), cm.gap(6))}>
           {/* Decorative brand label (matches Login/Signup) — not a link; it
               previously opened the Terms modal, which was misleading */}
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-outline',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('outline'),
             )}
           >
             {t('nav.security', {}, { defaultValue: 'Security' })}
@@ -258,7 +324,10 @@ function ResetPassword() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-outline',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('outline'),
             )}
             title={t('resetPassword.versionHint', {}, { defaultValue: 'App version' })}
           >
@@ -267,14 +336,18 @@ function ResetPassword() {
         </div>
       </main>
       {/* Shared Component: Footer */}
-      <footer className={cm.cn(cm.w('full'), cm.sp('py', 6), 'mt-auto')}>
+      <footer className={cm.cn(cm.w('full'), cm.sp('py', 6), cm.sp('mt', 'auto'))}>
         <div
           className={cm.cn(
             cm.sp('px', 8),
             cm.w('full'),
-            'max-w-7xl',
+            cm.maxW('7xl'),
             cm.mxAuto,
-            'flex flex-col md:flex-row justify-between items-center',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.justifyContent('between'),
+            cm.alignItems('center'),
           )}
         >
           <span
@@ -282,7 +355,11 @@ function ResetPassword() {
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               cm.sp('mb', 4),
-              "uppercase tracking-widest text-foreground-tertiary font-['Inter'] md:mb-0",
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
+              cm.fontFamily('Inter'),
+              cm.when({ from: 'md' }).sp('mb', 0),
             )}
           >
             {t(
@@ -291,7 +368,7 @@ function ResetPassword() {
               { defaultValue: '© {{year}} {{appName}}. Precision Architected.' },
             )}
           </span>
-          <div className={cm.cn(cm.flex({}), 'gap-8')}>
+          <div className={cm.cn(cm.flex({}), cm.gap(8))}>
             <button type="button" className={cm.fv64c8657e} onClick={openPrivacy}>
               {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
             </button>
@@ -303,7 +380,10 @@ function ResetPassword() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                "uppercase tracking-widest text-foreground-tertiary font-['Inter']",
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('foreground-tertiary'),
+                cm.fontFamily('Inter'),
               )}
             >
               {t('nav.security', {}, { defaultValue: 'Security' })}

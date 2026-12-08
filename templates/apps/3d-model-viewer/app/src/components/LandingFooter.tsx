@@ -15,7 +15,10 @@ function LandingFooter() {
         cm.w('full'),
         cm.sp('py', 16),
         cm.sp('px', 8),
-        'mt-24 bg-surface-secondary border-t border-border',
+        cm.sp('mt', 24),
+        cm.bgColor('surface-secondary'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
       )}
     >
       <div
@@ -23,11 +26,21 @@ function LandingFooter() {
           cm.grid({ cols: 2, gap: 8 }),
           cm.maxW('7xl'),
           cm.mxAuto,
-          'md:grid-cols-4 lg:grid-cols-6',
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.when({ from: 'lg' }).gridColumns(6),
         )}
       >
-        <div className={cm.cn('col-span-2 lg:col-span-2')}>
-          <Link className={cm.cn('text-xl font-black text-foreground mb-4 inline-block')} to="/">
+        <div className={cm.cn(cm.columnSpan(2), cm.when({ from: 'lg' }).columnSpan(2))}>
+          <Link
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('black'),
+              cm.textColor('foreground'),
+              cm.sp('mb', 4),
+              cm.display('inline-block'),
+            )}
+            to="/"
+          >
             {t('landingFooter.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </Link>
           <p
@@ -35,7 +48,7 @@ function LandingFooter() {
               cm.textSize('sm'),
               cm.sp('mb', 6),
               cm.maxW('xs'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
           >
             {t(
@@ -47,7 +60,7 @@ function LandingFooter() {
               },
             )}
           </p>
-          <div className={cm.cn(cm.textSize('xs'), 'text-foreground-tertiary')}>
+          <div className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-tertiary'))}>
             {t(
               'footer.copyright',
               { year: new Date().getFullYear(), appName: APP_NAME },
@@ -61,7 +74,7 @@ function LandingFooter() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.sp('mb', 2),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('nav.product', {}, { defaultValue: 'Product' })}
@@ -70,7 +83,12 @@ function LandingFooter() {
           tools/pricing/learning/careers/etc. were removed because they 404'd. */}
           <Link
             className={cm.cn(
-              'text-on-surface-variant hover:text-primary text-sm transition-colors inline-block py-2',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
             )}
             to="/models"
           >
@@ -78,7 +96,12 @@ function LandingFooter() {
           </Link>
           <Link
             className={cm.cn(
-              'text-on-surface-variant hover:text-primary text-sm transition-colors inline-block py-2',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
             )}
             to="/upload"
           >
@@ -91,14 +114,19 @@ function LandingFooter() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.sp('mb', 2),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('form.company', {}, { defaultValue: 'Company' })}
           </span>
           <Link
             className={cm.cn(
-              'text-on-surface-variant hover:text-primary text-sm transition-colors inline-block py-2',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
             )}
             to="/about"
           >
@@ -111,14 +139,20 @@ function LandingFooter() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.sp('mb', 2),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('landingFooter.legalHeading', {}, { defaultValue: 'Legal' })}
           </span>
           <LegalModalLinks
             linkClassName={cm.cn(
-              'text-on-surface-variant hover:text-primary text-sm transition-colors text-left py-2 inline-block',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.textAlign('left'),
+              cm.sp('py', 2),
+              cm.display('inline-block'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}

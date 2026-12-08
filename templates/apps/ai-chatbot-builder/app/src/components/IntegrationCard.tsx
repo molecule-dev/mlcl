@@ -12,7 +12,13 @@ export default function IntegrationCard() {
     <article
       className={cm.cn(
         cm.sp('p', 6),
-        'group bg-surface-container-lowest rounded-[1.5rem] transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 1.5 }),
+        cm.transition('all'),
+        cm.duration(300),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('primary', 5),
       )}
       data-mol-id="card-discord"
     >
@@ -22,11 +28,14 @@ export default function IntegrationCard() {
           cm.h(14),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 5),
-          'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-high'),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
         )}
       >
         <span
-          className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-primary-container')}
+          className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('primary-container'))}
         >
           forum
         </span>
@@ -38,7 +47,8 @@ export default function IntegrationCard() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.sp('mb', 6),
-          'text-on-surface-variant leading-relaxed',
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
         )}
       >
         {t(
@@ -63,7 +73,10 @@ export default function IntegrationCard() {
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'rounded-xl bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-high'),
+          cm.textColor('on-surface-variant'),
+          cm.cursor('not-allowed'),
         )}
       >
         {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}

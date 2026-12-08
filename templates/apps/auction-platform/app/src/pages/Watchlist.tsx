@@ -212,10 +212,24 @@ export function Watchlist() {
     >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('watchlist.eyebrow', {}, { defaultValue: 'Saved lots' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('watchlist.heading', {}, { defaultValue: 'Watchlist' })}
           </h1>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -228,25 +242,43 @@ export function Watchlist() {
         </div>
       </header>
 
-      <div className={cm.cn('grid grid-cols-1 xl:grid-cols-12 gap-6 items-start')}>
-        <div className={cm.cn('xl:col-span-9 min-w-0 stack-y space-y-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'xl' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'xl' }).columnSpan(9),
+            cm.minW(0),
+            'stack-y',
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           {items === null ? (
             <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textMuted)}>
               {t('watchlist.loading', {}, { defaultValue: 'Loading watchlist…' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : items.length === 0 ? (
             <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.stack(3))}>
               <span
                 className={cm.cn(
-                  'material-symbols-outlined text-5xl text-on-surface-variant mx-auto',
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mx', 'auto'),
                 )}
                 aria-hidden="true"
               >
                 visibility_off
               </span>
-              <p className={cm.cn('font-bold')}>
+              <p className={cm.cn(cm.fontWeight('bold'))}>
                 {t('watchlist.empty', {}, { defaultValue: 'No watched auctions yet.' })}
               </p>
               <Link
@@ -257,7 +289,14 @@ export function Watchlist() {
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.mxAuto,
-                  'min-h-11 rounded-full text-sm font-semibold text-primary border border-primary/40 hover:bg-primary/10',
+                  cm.minH(11),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary', undefined, 40),
+                  cm.when({ on: 'hover' }).bgColor('primary', 10),
                 )}
               >
                 {t('watchlist.browseCta', {}, { defaultValue: 'Browse live auctions →' })}
@@ -267,11 +306,14 @@ export function Watchlist() {
             <section
               className={cm.cn(
                 cm.grid({ gap: 'md' }),
-                'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+                cm.when({ from: 'xl' }).gridColumns(4),
               )}
             >
               {items.map((it) => (
-                <div key={it.id} className={cm.cn('relative')}>
+                <div key={it.id} className={cm.cn(cm.position('relative'))}>
                   <AuctionCard
                     id={it.id}
                     title={it.title}
@@ -298,14 +340,22 @@ export function Watchlist() {
                     )}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'absolute top-3 right-3 z-10 w-9 h-9 rounded-full backdrop-blur-md transition-colors',
+                      cm.position('absolute'),
+                      cm.offset('top', 3),
+                      cm.offset('right', 3),
+                      cm.zIndex(10),
+                      cm.w(9),
+                      cm.h(9),
+                      cm.cornerRadius('full'),
+                      cm.backdropBlur('md'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       background: 'color-mix(in srgb, var(--color-primary) 95%, transparent)',
                       color: 'var(--color-on-primary)',
                     }}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-lg')} aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                       {removing[it.id] ? 'hourglass_empty' : 'close'}
                     </span>
                   </button>
@@ -318,11 +368,15 @@ export function Watchlist() {
         {/* Alerts rail — the Stitch watchlist's right sidebar, fed by the
             watched lots' real clocks. */}
         <aside
-          className={cm.cn('xl:col-span-3 stack-y space-y-3')}
+          className={cm.cn(
+            cm.when({ from: 'xl' }).columnSpan(3),
+            'stack-y',
+            cm.spaceBetween(3, 'vertical'),
+          )}
           aria-label={t('watchlist.alertsLabel', {}, { defaultValue: 'Alerts' })}
         >
-          <h3 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'font-bold')}>
-            <span className={cm.cn('material-symbols-outlined text-primary')} aria-hidden="true">
+          <h3 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('bold'))}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               notifications
             </span>
             {t('watchlist.alertsHeading', {}, { defaultValue: 'Alerts' })}
@@ -332,11 +386,15 @@ export function Watchlist() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ align: 'start', gap: 'sm' }),
-                'rounded-xl border border-outline-variant/40 bg-surface text-on-surface-variant',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-xl text-success')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'), cm.textColor('success'))}
                 aria-hidden="true"
               >
                 task_alt
@@ -358,30 +416,48 @@ export function Watchlist() {
                   className={cm.cn(
                     cm.sp('p', 3),
                     cm.flex({ align: 'start', gap: 'sm' }),
-                    'relative overflow-hidden rounded-xl border shadow-sm',
+                    cm.position('relative'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.shadow('sm'),
                   )}
                   style={{ background: tone.bg, borderColor: tone.border }}
                 >
                   <span
-                    className={cm.cn('absolute left-0 top-0 bottom-0 w-1')}
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('left', 0),
+                      cm.offset('top', 0),
+                      cm.offset('bottom', 0),
+                      cm.w(1),
+                    )}
                     style={{ background: tone.fg }}
                     aria-hidden="true"
                   />
                   <span
-                    className={cm.cn('material-symbols-outlined text-xl')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                     aria-hidden="true"
                     style={{ color: tone.fg }}
                   >
                     {a.icon}
                   </span>
-                  <div className={cm.cn(cm.stack(1), 'flex-1 min-w-0')}>
-                    <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+                  <div className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW(0))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {a.title}
                     </p>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant leading-relaxed line-clamp-2',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
+                        cm.lineClamp(2),
                       )}
                     >
                       {a.body}
@@ -389,7 +465,11 @@ export function Watchlist() {
                     <Link
                       to={a.to}
                       data-mol-id={`watchlist-alert-${a.id}`}
-                      className={cm.cn(cm.textSize('xs'), 'font-bold hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       style={{ color: tone.fg }}
                     >
                       {t('watchlist.alertViewCta', {}, { defaultValue: 'View auction →' })}

@@ -230,11 +230,11 @@ export function Profile() {
       data-mol-id="profile-page"
       className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.grid({ cols: 12, gap: 'lg' }))}
     >
-      <aside className={cm.cn('col-span-12 md:col-span-3')}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 1))}>
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.subheading',
             { appName: APP_NAME },
@@ -259,12 +259,17 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block w-full text-left rounded-md transition-colors',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('md'),
+                  cm.transition('colors'),
                   isActive
-                    ? cm.cn('bg-primary-container', cm.textPrimary)
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
                     : cm.cn(
-                        'text-on-surface-variant',
-                        'hover:bg-surface-container hover:text-on-surface',
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
                       ),
                 )}
               >
@@ -279,9 +284,11 @@ export function Profile() {
         </nav>
       </aside>
 
-      <main className={cm.cn('col-span-12 md:col-span-9', cm.stack(4))}>
+      <main
+        className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(9), cm.stack(4))}
+      >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('profile.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : (
@@ -296,7 +303,11 @@ export function Profile() {
                     {t('nav.identity', {}, { defaultValue: 'Identity' })}
                   </h2>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'profile.identity.subheading',
@@ -314,7 +325,11 @@ export function Profile() {
                       { defaultValue: 'Avatar with initials {{initials}}' },
                     )}
                     className={cm.cn(
-                      'h-20 w-20 grid place-items-center text-on-primary',
+                      cm.h(20),
+                      cm.w(20),
+                      cm.display('grid'),
+                      cm.placeItems('center'),
+                      cm.textColor('on-primary'),
                       cm.roundedFull,
                       cm.textSize('2xl'),
                       cm.fontWeight('bold'),
@@ -338,7 +353,13 @@ export function Profile() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -353,7 +374,9 @@ export function Profile() {
                   >
                     {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
                     {emailSaving ? (
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
                       </span>
                     ) : null}
@@ -369,14 +392,20 @@ export function Profile() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                   {emailError ? (
                     <span
                       data-mol-id="profile-email-error"
                       role="alert"
-                      className={cm.cn(cm.textSize('xs'), 'text-error')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
                     >
                       {emailError}
                     </span>
@@ -396,7 +425,13 @@ export function Profile() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -413,7 +448,11 @@ export function Profile() {
                     {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
                   </h2>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'profile.preferences.subheading',
@@ -447,15 +486,22 @@ export function Profile() {
                           )}
                           aria-pressed={isActive}
                           className={cm.cn(
-                            'h-10 w-10 grid place-items-center transition-transform hover:scale-105',
+                            cm.h(10),
+                            cm.w(10),
+                            cm.display('grid'),
+                            cm.placeItems('center'),
+                            cm.transition('transform'),
+                            cm.when({ on: 'hover' }).scale(105),
                             cm.roundedFull,
-                            isActive ? 'ring-2 ring-offset-2 ring-on-surface' : '',
+                            isActive
+                              ? cm.cn(cm.ring(2), cm.ringOffset(2), cm.ringColor('on-surface'))
+                              : '',
                           )}
                           style={{ backgroundColor: `var(--color-speaker-${s.key})` }}
                         >
                           {isActive ? (
                             <span
-                              className={cm.cn('material-symbols-outlined text-on-primary')}
+                              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'))}
                               aria-hidden="true"
                               style={{ fontSize: 20 }}
                             >
@@ -480,7 +526,13 @@ export function Profile() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   >
                     {TIMEZONES.map((tz) => (
@@ -504,7 +556,13 @@ export function Profile() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
                     )}
                   />
                 </label>
@@ -525,7 +583,11 @@ export function Profile() {
                     )}
                   </h2>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'profile.notifications.subheading',
@@ -587,7 +649,7 @@ export function Profile() {
               <p
                 data-mol-id="profile-error"
                 role="alert"
-                className={cm.cn(cm.textSize('sm'), 'text-error')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
               >
                 {error}
               </p>
@@ -596,7 +658,7 @@ export function Profile() {
               <p
                 data-mol-id="profile-saved"
                 role="status"
-                className={cm.cn(cm.textSize('sm'), 'text-success')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
               >
                 {t('common.profileSavedPeriod', {}, { defaultValue: 'Profile saved.' })}
               </p>
@@ -613,7 +675,11 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:bg-surface-container rounded-md transition-colors disabled:opacity-50',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.cornerRadius('md'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -627,7 +693,12 @@ export function Profile() {
                   cm.sp('px', 5),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md hover:opacity-90 transition-opacity disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {saving
@@ -658,10 +729,10 @@ function Toggle({
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }))}>
-      <div className={cm.cn('min-w-0', cm.stack(1))}>
+      <div className={cm.cn(cm.minW(0), cm.stack(1))}>
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{label}</p>
         {hint ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{hint}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{hint}</p>
         ) : null}
       </div>
       {/* Shared accessible switch (role=switch, 40x40 touch hit-area). The

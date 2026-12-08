@@ -34,17 +34,49 @@ interface BrandWordmarkProps {
 }
 
 const SIZE_CLASS: Record<NonNullable<BrandWordmarkProps['size']>, string> = {
-  sm: 'text-lg',
-  md: 'text-2xl',
-  lg: 'text-3xl',
-  xl: 'text-5xl',
+  get sm() {
+    return getClassMap().textSize('lg')
+  },
+  get md() {
+    return getClassMap().textSize('2xl')
+  },
+  get lg() {
+    return getClassMap().textSize('3xl')
+  },
+  get xl() {
+    return getClassMap().textSize('5xl')
+  },
 }
 
 const MARK_SIZE: Record<NonNullable<BrandWordmarkProps['size']>, string> = {
-  sm: 'w-6 h-6 text-[16px]',
-  md: 'w-8 h-8 text-[20px]',
-  lg: 'w-10 h-10 text-[24px]',
-  xl: 'w-14 h-14 text-[32px]',
+  get sm() {
+    return getClassMap().cn(
+      getClassMap().w(6),
+      getClassMap().h(6),
+      getClassMap().textSize({ px: 16 }),
+    )
+  },
+  get md() {
+    return getClassMap().cn(
+      getClassMap().w(8),
+      getClassMap().h(8),
+      getClassMap().textSize({ px: 20 }),
+    )
+  },
+  get lg() {
+    return getClassMap().cn(
+      getClassMap().w(10),
+      getClassMap().h(10),
+      getClassMap().textSize({ px: 24 }),
+    )
+  },
+  get xl() {
+    return getClassMap().cn(
+      getClassMap().w(14),
+      getClassMap().h(14),
+      getClassMap().textSize({ px: 32 }),
+    )
+  },
 }
 
 export function BrandWordmark({
@@ -58,7 +90,7 @@ export function BrandWordmark({
   const inner = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       {showMark && (
         <span
@@ -66,7 +98,15 @@ export function BrandWordmark({
           className={cm.cn(
             MARK_SIZE[size],
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full bg-gradient-to-br from-[var(--photo-accent)] via-[var(--photo-panel-text-highlight)] to-[var(--photo-danger)] text-white shadow-md overflow-hidden shrink-0',
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom({ var: '--photo-accent' }),
+            cm.gradientVia({ var: '--photo-panel-text-highlight' }),
+            cm.gradientTo({ var: '--photo-danger' }),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.overflow('hidden'),
+            cm.flexShrink(0),
           )}
         >
           <span
@@ -81,7 +121,15 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           SIZE_CLASS[size],
-          'font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-[var(--photo-panel-text-highlight)] via-[var(--photo-accent)] to-[var(--photo-danger)]',
+          cm.fontWeight('black'),
+          cm.italic,
+          cm.letterSpacing('tighter'),
+          cm.textColor('transparent'),
+          cm.bgClip('text'),
+          cm.gradientDirection('r'),
+          cm.gradientFrom({ var: '--photo-panel-text-highlight' }),
+          cm.gradientVia({ var: '--photo-accent' }),
+          cm.gradientTo({ var: '--photo-danger' }),
         )}
       >
         {APP_NAME}

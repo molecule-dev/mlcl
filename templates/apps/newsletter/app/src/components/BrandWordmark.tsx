@@ -28,14 +28,24 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'w-6 h-6' : size === 'lg' ? 'w-9 h-9' : 'w-7 h-7'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.w(6), cm.h(6))
+      : size === 'lg'
+        ? cm.cn(cm.w(9), cm.h(9))
+        : cm.cn(cm.w(7), cm.h(7))
   const tileText = size === 'sm' ? cm.textSize('sm') : size === 'lg' ? cm.textSize('lg') : ''
   const textSize =
     size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'group shrink-0 min-w-0')}
+      className={cm.cn(
+        cm.flex({ align: 'center', gap: 'sm' }),
+        'group',
+        cm.flexShrink(0),
+        cm.minW(0),
+      )}
     >
       <span
         aria-hidden="true"
@@ -43,8 +53,14 @@ export function BrandWordmark({
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
           tileText,
-          'rounded-sm bg-primary-container text-on-primary-container shadow-sm',
-          'transition-transform group-hover:scale-95 duration-150 shrink-0',
+          cm.cornerRadius('sm'),
+          cm.bgColor('primary-container'),
+          cm.textColor('on-primary-container'),
+          cm.shadow('sm'),
+          cm.transition('transform'),
+          cm.when({ group: 'hover' }).scale(95),
+          cm.duration(150),
+          cm.flexShrink(0),
         )}
       >
         <span className={cm.fv5b245ffa} aria-hidden>
@@ -53,9 +69,13 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          'font-headline font-medium tracking-tight leading-none truncate',
+          cm.fontFamily('headline'),
+          cm.fontWeight('medium'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -64,7 +84,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <SafeLink to="/" className={cm.cn(cm.flex({ align: 'center' }), 'shrink-0')}>
+    <SafeLink to="/" className={cm.cn(cm.flex({ align: 'center' }), cm.flexShrink(0))}>
       {mark}
     </SafeLink>
   )

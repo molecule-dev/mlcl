@@ -23,7 +23,14 @@ export function PublicNav() {
   return (
     <nav
       data-mol-id="public-nav"
-      className={cm.cn('sticky top-0 z-50 backdrop-blur-md border-b border-outline-variant/40')}
+      className={cm.cn(
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+      )}
       style={{
         background:
           'color-mix(in srgb, var(--mol-color-surface, var(--color-bg-card)) 80%, transparent)',
@@ -35,7 +42,7 @@ export function PublicNav() {
           cm.sp('px', 6),
           cm.sp('py', 4),
           cm.flex({ align: 'center', justify: 'between' }),
-          'mx-auto',
+          cm.sp('mx', 'auto'),
         )}
       >
         <BrandWordmark size="md" />
@@ -49,7 +56,11 @@ export function PublicNav() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'text-white rounded-full transition-all hover:shadow-lg active:scale-95',
+                cm.textColor('white'),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'active' }).scale(95),
               )}
               style={{
                 background:
@@ -66,7 +77,9 @@ export function PublicNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -78,7 +91,11 @@ export function PublicNav() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-white rounded-full transition-all hover:shadow-lg active:scale-95',
+                  cm.textColor('white'),
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
                 style={{
                   background:

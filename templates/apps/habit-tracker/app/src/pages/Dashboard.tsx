@@ -165,29 +165,47 @@ export function Dashboard() {
   })
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {todayStr}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t(
             'dashboard.heading',
             { completed, total: habits.length },
@@ -215,13 +233,15 @@ export function Dashboard() {
         />
       ) : null}
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.todaySection', {}, { defaultValue: "Today's checklist" })}
@@ -233,24 +253,35 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'inline-flex items-center gap-2 rounded-full text-on-primary shadow-sm hover:shadow-md transition-shadow uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               background:
                 'linear-gradient(90deg, var(--color-gradient-hero-start), var(--color-gradient-hero-end))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
             {t('dashboard.newHabitCta', {}, { defaultValue: 'New habit' })}
           </Link>
         </div>
         {habits.length === 0 ? (
           <p
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.sp('p', 12),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -260,7 +291,7 @@ export function Dashboard() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {habits.map((h) => (
               <li key={h.id}>
                 <HabitChecklistRow
@@ -293,7 +324,9 @@ export function Dashboard() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'inline-flex min-h-10 items-center',
+            cm.display('inline-flex'),
+            cm.minH(10),
+            cm.alignItems('center'),
           )}
         >
           {t('dashboard.viewAllHabits', {}, { defaultValue: 'Manage habits →' })}
@@ -304,7 +337,9 @@ export function Dashboard() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'inline-flex min-h-10 items-center',
+            cm.display('inline-flex'),
+            cm.minH(10),
+            cm.alignItems('center'),
           )}
         >
           {t('dashboard.viewStats', {}, { defaultValue: 'See stats →' })}

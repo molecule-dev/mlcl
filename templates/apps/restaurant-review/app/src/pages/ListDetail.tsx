@@ -139,7 +139,7 @@ export function ListDetail() {
       <main
         className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto, cm.textCenter)}
       >
-        <p className={'text-on-surface-variant'}>
+        <p className={cm.textColor('on-surface-variant')}>
           {t('listDetail.loading', {}, { defaultValue: 'Loading list…' })}
         </p>
       </main>
@@ -151,7 +151,7 @@ export function ListDetail() {
       <main
         className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto, cm.textCenter)}
       >
-        <p className={'text-error'}>
+        <p className={cm.textColor('error')}>
           {error ?? t('listDetail.notFound', {}, { defaultValue: 'List not found.' })}
         </p>
         <Link
@@ -161,7 +161,10 @@ export function ListDetail() {
             cm.sp('py', 2),
             cm.sp('mt', 6),
             cm.fontWeight('bold'),
-            'inline-block rounded-full bg-primary text-on-primary',
+            cm.display('inline-block'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {t('listDetail.backToLists', {}, { defaultValue: 'Back to Lists' })}
@@ -179,31 +182,54 @@ export function ListDetail() {
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 5),
-          'text-on-surface-variant hover:text-primary transition-colors',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('listDetail.backToLists', {}, { defaultValue: 'Back to Lists' })}
       </Link>
 
-      <section className={cm.cn(cm.sp('mb', 10), 'relative rounded-[2rem] overflow-hidden')}>
-        <div className={cm.cn('relative aspect-[16/7] bg-surface-variant overflow-hidden')}>
+      <section
+        className={cm.cn(
+          cm.sp('mb', 10),
+          cm.position('relative'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.aspectRatio([16, 7]),
+            cm.bgColor('surface-variant'),
+            cm.overflow('hidden'),
+          )}
+        >
           <img
             src={list.cover_url ?? FALLBACK_COVER}
             alt=""
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           />
           <div
             className={cm.cn(
-              'absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('black', 75),
+              cm.gradientVia('black', 20),
+              cm.gradientTo('transparent'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute inset-x-0 bottom-0',
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
               cm.sp('p', 8),
               cm.flex({ direction: 'col', gap: 'sm' }),
             )}
@@ -214,7 +240,12 @@ export function ListDetail() {
                 cm.sp('py', 1),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'self-start uppercase tracking-widest rounded-full bg-accent text-on-secondary',
+                cm.alignSelf('start'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('accent'),
+                cm.textColor('on-secondary'),
               )}
             >
               {list.visibility === 'public'
@@ -223,17 +254,23 @@ export function ListDetail() {
             </span>
             <h1
               data-testid="list-detail-name"
-              className={cm.cn(cm.textSize('5xl'), 'text-white leading-tight')}
+              className={cm.cn(cm.textSize('5xl'), cm.textColor('white'), cm.lineHeight('tight'))}
               style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
             >
               {list.name}
             </h1>
             {list.description ? (
-              <p className={cm.cn(cm.textSize('lg'), cm.maxW('2xl'), 'text-white/90')}>
+              <p className={cm.cn(cm.textSize('lg'), cm.maxW('2xl'), cm.textColor('white', 90))}>
                 {list.description}
               </p>
             ) : null}
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-white/80')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('white', 80),
+              )}
+            >
               {t('listDetail.count', { n: restaurants.length }, { defaultValue: '{{n}} spots' })}
             </p>
           </div>
@@ -247,11 +284,18 @@ export function ListDetail() {
             cm.sp('p', 10),
             cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <span
-            className="material-symbols-outlined text-5xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             bookmark_border
@@ -259,7 +303,7 @@ export function ListDetail() {
           <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
             {t('listDetail.empty.heading', {}, { defaultValue: 'No spots in this list yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'listDetail.empty.body',
               {},
@@ -273,7 +317,11 @@ export function ListDetail() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('listDetail.empty.cta', {}, { defaultValue: 'Browse spots' })}
@@ -282,7 +330,13 @@ export function ListDetail() {
       ) : (
         <div
           data-testid="list-detail-results"
-          className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
         >
           {restaurants.map((r) => (
             <RestaurantListingCard key={r.id} restaurant={r} />

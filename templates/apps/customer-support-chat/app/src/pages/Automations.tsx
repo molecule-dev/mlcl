@@ -34,11 +34,23 @@ function Toggle({ on }: { on: boolean }) {
         cm.flex({ align: 'center' }),
         cm.roundedFull,
         cm.w(10),
-        'h-5 transition-colors',
-        on ? 'bg-primary justify-end' : 'bg-surface-hover justify-start',
+        cm.h(5),
+        cm.transition('colors'),
+        on
+          ? cm.cn(cm.bgColor('primary'), cm.justifyContent('end'))
+          : cm.cn(cm.bgColor('surface-hover'), cm.justifyContent('start')),
       )}
     >
-      <span className={cm.cn(cm.w(4), cm.h(4), cm.roundedFull, 'bg-surface shadow-sm m-0.5')} />
+      <span
+        className={cm.cn(
+          cm.w(4),
+          cm.h(4),
+          cm.roundedFull,
+          cm.bgColor('surface'),
+          cm.shadow('sm'),
+          cm.sp('m', 0.5),
+        )}
+      />
     </span>
   )
 }
@@ -83,12 +95,21 @@ function ConfirmDeleteButton({
       aria-label={armed ? t('common.confirmDelete', {}, { defaultValue: 'Confirm delete' }) : label}
       className={cm.cn(
         iconOnly ? cm.sp('p', 2) : cm.sp('px', 2),
-        'py-2.5',
+        cm.sp('py', 2.5),
         cm.textSize('xs'),
         armed
-          ? 'font-bold text-[color:var(--color-error)] bg-[color:var(--color-error-container)]'
-          : 'text-on-surface-variant hover:text-[color:var(--color-error)]',
-        'rounded-md transition-colors disabled:opacity-50',
+          ? cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor({ var: '--color-error' }),
+              cm.bgColor({ var: '--color-error-container' }),
+            )
+          : cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor({ var: '--color-error' }),
+            ),
+        cm.cornerRadius('md'),
+        cm.transition('colors'),
+        cm.when({ on: 'disabled' }).opacity(50),
       )}
     >
       {iconOnly ? (
@@ -246,15 +267,25 @@ function AutomationsBody() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary-dark',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('automations.eyebrow', {}, { defaultValue: 'Workflow studio' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('automations.heading', {}, { defaultValue: 'Automations' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'automations.subheading',
             {},
@@ -271,7 +302,11 @@ function AutomationsBody() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-error-container)] text-[color:var(--color-on-error-container)]',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.bgColor({ var: '--color-error-container' }),
+            cm.textColor({ var: '--color-on-error-container' }),
           )}
         >
           {error}
@@ -280,7 +315,13 @@ function AutomationsBody() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 3 }))}>
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('automations.rulesTitle', {}, { defaultValue: 'Rules' })}
           </h2>
           <button
@@ -291,7 +332,11 @@ function AutomationsBody() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'rounded-md bg-primary/10 text-primary-dark hover:bg-primary/15 transition-colors',
+              cm.cornerRadius('md'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).bgColor('primary', 15),
+              cm.transition('colors'),
             )}
           >
             {showRuleForm
@@ -305,13 +350,17 @@ function AutomationsBody() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.flex({ direction: 'col', gap: 3 }),
-              'rounded-xl bg-surface border border-[color:var(--color-border)]',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 3 }),
-                'md:flex-row md:items-center',
+                cm.when({ from: 'md' }).flexDirection('row'),
+                cm.when({ from: 'md' }).alignItems('center'),
               )}
             >
               <input
@@ -324,7 +373,13 @@ function AutomationsBody() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full md:flex-1 rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                  cm.w('full'),
+                  cm.when({ from: 'md' }).flexFactor(1),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               />
               <select
@@ -335,7 +390,13 @@ function AutomationsBody() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full md:w-auto rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                  cm.w('full'),
+                  cm.when({ from: 'md' }).w('auto'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 <option value="inbound_message">
@@ -364,7 +425,10 @@ function AutomationsBody() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'rounded-lg bg-primary text-on-primary disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('automations.saveRule', {}, { defaultValue: 'Save rule' })}
@@ -374,11 +438,11 @@ function AutomationsBody() {
         ) : null}
         <ul className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
           {loading ? (
-            <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </li>
           ) : rules.length === 0 ? (
-            <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('automations.noRules', {}, { defaultValue: 'No automation rules yet.' })}
             </li>
           ) : (
@@ -388,21 +452,29 @@ function AutomationsBody() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 4 }),
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface border border-[color:var(--color-border)] hover:border-primary/40 transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                  cm.transition('colors'),
                 )}
               >
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0))}>
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-                    <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                       {rule.name}
                     </span>
                     <StatusPill variant={rule.enabled ? 'online' : 'offline'} />
                   </div>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('automations.triggerLabel', {}, { defaultValue: 'Trigger' })}
@@ -410,14 +482,16 @@ function AutomationsBody() {
                     · {rule.trigger}
                   </p>
                 </div>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), 'shrink-0')}>
+                <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), cm.flexShrink(0))}>
                   <button
                     type="button"
                     onClick={() => void toggleRule(rule)}
                     disabled={busy}
                     className={cm.cn(
                       cm.sp('px', 2),
-                      'py-2.5 cursor-pointer disabled:opacity-50',
+                      cm.sp('py', 2.5),
+                      cm.cursor('pointer'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                       cm.flex({ align: 'center' }),
                     )}
                     aria-label={
@@ -442,7 +516,13 @@ function AutomationsBody() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 3 }))}>
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('automations.cannedTitle', {}, { defaultValue: 'Canned responses' })}
           </h2>
           <button
@@ -453,7 +533,11 @@ function AutomationsBody() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'rounded-md bg-primary/10 text-primary-dark hover:bg-primary/15 transition-colors',
+              cm.cornerRadius('md'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).bgColor('primary', 15),
+              cm.transition('colors'),
             )}
           >
             {showCannedForm
@@ -467,10 +551,18 @@ function AutomationsBody() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.flex({ direction: 'col', gap: 3 }),
-              'rounded-xl bg-surface border border-[color:var(--color-border)]',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
             )}
           >
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 3 }), 'md:flex-row')}>
+            <div
+              className={cm.cn(
+                cm.flex({ direction: 'col', gap: 3 }),
+                cm.when({ from: 'md' }).flexDirection('row'),
+              )}
+            >
               <input
                 type="text"
                 required
@@ -482,7 +574,14 @@ function AutomationsBody() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full md:w-32 rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface font-mono',
+                  cm.w('full'),
+                  cm.when({ from: 'md' }).w(32),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('mono'),
                 )}
               />
               <input
@@ -499,7 +598,13 @@ function AutomationsBody() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full md:flex-1 rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                  cm.w('full'),
+                  cm.when({ from: 'md' }).flexFactor(1),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </div>
@@ -522,7 +627,11 @@ function AutomationsBody() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md border border-[color:var(--color-border)] bg-surface text-on-surface',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
             <div className={cm.cn(cm.flex({ justify: 'end' }))}>
@@ -534,7 +643,10 @@ function AutomationsBody() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'rounded-lg bg-primary text-on-primary disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('automations.saveCanned', {}, { defaultValue: 'Save canned response' })}
@@ -542,13 +654,15 @@ function AutomationsBody() {
             </div>
           </form>
         ) : null}
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 3 }), 'md:grid-cols-3')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 3 }), cm.when({ from: 'md' }).gridColumns(3))}
+        >
           {loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : canned.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('automations.noCanned', {}, { defaultValue: 'No canned responses yet.' })}
             </p>
           ) : (
@@ -558,7 +672,10 @@ function AutomationsBody() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 2 }),
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface border border-[color:var(--color-border)]',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -567,7 +684,13 @@ function AutomationsBody() {
                       cm.fontWeight('bold'),
                       cm.sp('px', 2),
                       cm.roundedFull,
-                      'text-[10px] uppercase tracking-widest bg-secondary/15 text-secondary py-0.5 font-mono',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('secondary', 15),
+                      cm.textColor('secondary'),
+                      cm.sp('py', 0.5),
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {c.shortcut}
@@ -580,7 +703,13 @@ function AutomationsBody() {
                   />
                 </div>
                 <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{c.title}</p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {c.content}
                 </p>
               </div>

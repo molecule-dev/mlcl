@@ -22,7 +22,12 @@ export function PlanUpdated() {
     return (
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.sp('py', 24))}>
         <span
-          className="material-symbols-outlined text-3xl text-on-surface-variant animate-spin"
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('3xl'),
+            cm.textColor('on-surface-variant'),
+            cm.animation('spin'),
+          )}
           aria-hidden="true"
         >
           progress_activity
@@ -91,11 +96,16 @@ export function PlanUpdated() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-16 h-16 rounded-full',
+            cm.w(16),
+            cm.h(16),
+            cm.cornerRadius('full'),
           )}
           style={{ background: ACCENT_COLOR }}
         >
-          <span className="material-symbols-outlined text-4xl text-white" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('white'))}
+            aria-hidden="true"
+          >
             check
           </span>
         </div>
@@ -108,7 +118,11 @@ export function PlanUpdated() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md text-white transition-all hover:opacity-90 active:scale-[0.98]',
+            cm.cornerRadius('md'),
+            cm.textColor('white'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           )}
           style={{ background: 'var(--color-primary)' }}
         >

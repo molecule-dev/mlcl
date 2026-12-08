@@ -12,7 +12,8 @@ function ReportsPageHeader() {
     <header
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', align: 'start', gap: 'lg' }),
-        'md:flex-row md:items-end',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
       )}
       data-mol-id="content-header"
     >
@@ -21,14 +22,21 @@ function ReportsPageHeader() {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.sp('mb', 2),
-            'font-extrabold font-headline tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
           data-mol-id="page-title"
         >
           {t('reportsPageHeader.title', {}, { defaultValue: 'Financial Reports' })}
         </h1>
         <p
-          className={cm.cn(cm.maxW('lg'), 'text-on-surface-variant font-body')}
+          className={cm.cn(
+            cm.maxW('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('body'),
+          )}
           data-mol-id="page-subtitle"
         >
           {t(
@@ -47,7 +55,16 @@ function ReportsPageHeader() {
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.fontWeight('bold'),
-          'bg-gradient-to-br from-primary to-primary-container text-white rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         data-mol-id="export-pdf-btn"
         onClick={handleExportPdf}

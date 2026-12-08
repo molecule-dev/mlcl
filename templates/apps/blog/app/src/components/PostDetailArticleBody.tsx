@@ -20,13 +20,13 @@ function PostDetailArticleBody() {
   const paras = paragraphs(content)
   return (
     <article
-      className={cm.cn('max-w-[680px]', cm.mxAuto, 'prose-editorial')}
+      className={cm.cn(cm.maxW({ px: 680 }), cm.mxAuto, 'prose-editorial')}
       data-mol-id="post-article-body"
     >
       {paras.length > 0 ? (
         paras.map((p, i) => <p key={i}>{p}</p>)
       ) : (
-        <p className={cm.cn('text-on-surface-variant italic')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.italic)}>
           {t(
             'postDetailArticleBody.empty',
             {},

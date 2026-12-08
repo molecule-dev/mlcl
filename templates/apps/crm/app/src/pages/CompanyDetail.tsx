@@ -110,16 +110,23 @@ export function CompanyDetailPage() {
 
   if (loading) {
     return (
-      <div className="text-on-surface-variant">
+      <div className={cm.textColor('on-surface-variant')}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !company) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-3')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(3))}>
         <p>{error ?? t('companyDetail.notFound', {}, { defaultValue: 'Company not found.' })}</p>
-        <Link to="/companies" className="text-primary underline text-sm">
+        <Link
+          to="/companies"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.textDecoration('underline'),
+            cm.textSize('sm'),
+          )}
+        >
           {t('companyDetail.back', {}, { defaultValue: 'Back to companies' })}
         </Link>
       </div>
@@ -127,23 +134,37 @@ export function CompanyDetailPage() {
   }
 
   return (
-    <div data-mol-id="company-detail" className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}>
+    <div data-mol-id="company-detail" className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
-          <Link to="/companies" className="text-sm text-on-surface-variant hover:text-primary">
+          <Link
+            to="/companies"
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+            )}
+          >
             ← {t('companyDetail.back', {}, { defaultValue: 'All companies' })}
           </Link>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight text-on-surface mt-2',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 2),
             )}
           >
             {company.name}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {company.industry ?? '—'}
             {company.size
               ? ` · ${t('companyDetail.employees', { size: company.size }, { defaultValue: '{{size}} employees' })}`
@@ -167,13 +188,24 @@ export function CompanyDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
           {t('companyDetail.info', {}, { defaultValue: 'Information' })}
         </h2>
-        <dl className={cm.cn(cm.flex(), 'gap-x-8 gap-y-3 flex-wrap text-sm')}>
+        <dl
+          className={cm.cn(
+            cm.flex(),
+            cm.columnGap(8),
+            cm.rowGap(3),
+            cm.flexWrap('wrap'),
+            cm.textSize('sm'),
+          )}
+        >
           <Field
             label={t('companies.col.domain', {}, { defaultValue: 'Domain' })}
             value={company.domain}
@@ -194,17 +226,22 @@ export function CompanyDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('companyDetail.contacts', {}, { defaultValue: 'Contacts' })}
           </h2>
-          <span className="text-sm text-on-surface-variant">{contacts.length}</span>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {contacts.length}
+          </span>
         </div>
         {contacts.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'companyDetail.contactsEmpty',
               {},
@@ -212,7 +249,7 @@ export function CompanyDetailPage() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {contacts.map((c) => (
               <li
                 key={c.id}
@@ -220,14 +257,23 @@ export function CompanyDetailPage() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 3),
-                  'rounded-lg bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <div>
-                  <Link to={`/contacts/${c.id}`} className="font-semibold hover:text-primary">
+                  <Link
+                    to={`/contacts/${c.id}`}
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    )}
+                  >
                     {`${c.first_name ?? ''} ${c.last_name ?? ''}`.trim() || c.email || 'Contact'}
                   </Link>
-                  <div className="text-xs text-on-surface-variant">{c.title || c.email || '—'}</div>
+                  <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                    {c.title || c.email || '—'}
+                  </div>
                 </div>
               </li>
             ))}
@@ -238,23 +284,26 @@ export function CompanyDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('companyDetail.deals', {}, { defaultValue: 'Deals' })}
           </h2>
-          <span className="text-sm text-on-surface-variant">
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {deals.length} · ${totalDealValue.toLocaleString()}
           </span>
         </div>
         {deals.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('companyDetail.dealsEmpty', {}, { defaultValue: 'No deals yet for this company.' })}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {deals.map((d) => (
               <li
                 key={d.id}
@@ -262,13 +311,22 @@ export function CompanyDetailPage() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 3),
-                  'rounded-lg bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
-                <Link to={`/deals/${d.id}`} className="font-semibold hover:text-primary">
+                <Link
+                  to={`/deals/${d.id}`}
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  )}
+                >
                   {d.title}
                 </Link>
-                <span className="font-semibold">${Number(d.value).toLocaleString()}</span>
+                <span className={cm.fontWeight('semibold')}>
+                  ${Number(d.value).toLocaleString()}
+                </span>
               </li>
             ))}
           </ul>
@@ -278,14 +336,17 @@ export function CompanyDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
           {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
         </h2>
         {activities.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'companyDetail.activitiesEmpty',
               {},
@@ -293,18 +354,30 @@ export function CompanyDetailPage() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {activities.map((a) => (
               <li
                 key={a.id}
                 data-mol-id="company-detail-activity"
-                className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface-container-low')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                )}
               >
-                <div className="font-semibold capitalize">
+                <div className={cm.cn(cm.fontWeight('semibold'), cm.textTransform('capitalize'))}>
                   {a.type}: {a.subject}
                 </div>
                 {a.description && (
-                  <div className="text-xs text-on-surface-variant mt-1">{a.description}</div>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
+                    {a.description}
+                  </div>
                 )}
               </li>
             ))}
@@ -323,11 +396,24 @@ interface FieldProps {
 function Field({ label, value }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className="min-w-[160px]">
-      <dt className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-on-surface-variant')}>
+    <div className={cm.minW({ px: 160 })}>
+      <dt
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </dt>
-      <dd className={cm.cn('mt-1 text-on-surface', value ? '' : 'text-on-surface-variant')}>
+      <dd
+        className={cm.cn(
+          cm.sp('mt', 1),
+          cm.textColor('on-surface'),
+          value ? '' : cm.textColor('on-surface-variant'),
+        )}
+      >
         {value ?? '—'}
       </dd>
     </div>

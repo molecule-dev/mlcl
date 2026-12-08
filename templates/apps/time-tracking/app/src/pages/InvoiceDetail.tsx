@@ -113,7 +113,7 @@ export function InvoiceDetail() {
           cm.sp('p', 12),
           cm.textCenter,
           cm.textSize('sm'),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
         data-test="invoice-loading"
       >
@@ -128,10 +128,17 @@ export function InvoiceDetail() {
         className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.stack(4))}
         data-test="invoice-missing"
       >
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('invoiceDetail.notFound', {}, { defaultValue: 'Invoice not found.' })}
         </p>
-        <Link to="/invoices" className={cm.cn(cm.textSize('sm'), 'text-blue-600 hover:underline')}>
+        <Link
+          to="/invoices"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('blue-600'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('invoiceDetail.back', {}, { defaultValue: 'Back to invoices' })}
         </Link>
       </div>
@@ -143,24 +150,36 @@ export function InvoiceDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1100px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1100 }), cm.sp('mx', 'auto'))}
       data-test="invoice-detail"
     >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
       >
         <Link
           to="/invoices"
-          className={cm.cn('hover:text-blue-600 uppercase tracking-widest font-bold')}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('blue-600'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+          )}
         >
           {t('nav.invoices', {}, { defaultValue: 'Invoices' })}
         </Link>
-        <span className={cm.cn('material-symbols-outlined text-base')}>chevron_right</span>
-        <span className={cm.cn('uppercase tracking-widest font-bold text-foreground')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>chevron_right</span>
+        <span
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('foreground'),
+          )}
+        >
           {invoice.number}
         </span>
       </nav>
@@ -170,7 +189,11 @@ export function InvoiceDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
@@ -184,7 +207,11 @@ export function InvoiceDetail() {
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight text-foreground tabular-nums font-mono',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+              cm.tabularNumbers,
+              cm.fontFamily('mono'),
             )}
           >
             {invoice.number}
@@ -201,7 +228,13 @@ export function InvoiceDetail() {
               cm.sp('py', 2.5),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             data-test="invoice-pdf"
           >
@@ -219,7 +252,15 @@ export function InvoiceDetail() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('blue-600'),
+                cm.gradientTo('emerald-500'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('all'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               data-test="invoice-send"
             >
@@ -238,7 +279,13 @@ export function InvoiceDetail() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-secondary text-on-secondary shadow-md hover:bg-secondary-dark transition-all disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.bgColor('secondary'),
+                cm.textColor('on-secondary'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).bgColor('secondary-dark'),
+                cm.transition('all'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               data-test="invoice-mark-paid"
             >
@@ -251,7 +298,14 @@ export function InvoiceDetail() {
         </div>
       </section>
 
-      <article className={cm.cn(cm.sp('p', 10), 'bg-surface rounded-2xl shadow-sm')}>
+      <article
+        className={cm.cn(
+          cm.sp('p', 10),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <header
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'start', wrap: 'wrap', gap: 'md' }),
@@ -259,14 +313,28 @@ export function InvoiceDetail() {
           )}
         >
           <div className={cm.stack(1)}>
-            <p className={cm.cn('text-[10px] uppercase tracking-widest font-bold text-blue-600')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('blue-600'),
+              )}
+            >
               {t('invoiceDetail.billTo', {}, { defaultValue: 'Bill to' })}
             </p>
-            <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground'),
+              )}
+            >
               {client?.name ?? invoice.client_id}
             </p>
             {client?.email && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                 {client.email}
               </p>
             )}
@@ -275,35 +343,67 @@ export function InvoiceDetail() {
             <div className={cm.stack(1)}>
               <p
                 className={cm.cn(
-                  'text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('invoiceDetail.issued', {}, { defaultValue: 'Issued' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-foreground')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('foreground'),
+                )}
+              >
                 {fmtDate(invoice.issued_at)}
               </p>
             </div>
             <div className={cm.stack(1)}>
               <p
                 className={cm.cn(
-                  'text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('form.due', {}, { defaultValue: 'Due' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-foreground')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('foreground'),
+                )}
+              >
                 {fmtDate(invoice.due_at)}
               </p>
             </div>
             {invoice.paid_at && (
               <div className={cm.stack(1)}>
                 <p
-                  className={cm.cn('text-[10px] uppercase tracking-widest font-bold text-success')}
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('success'),
+                  )}
                 >
                   {t('invoiceDetail.paidAt', {}, { defaultValue: 'Paid' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-success')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('success'),
+                  )}
+                >
                   {fmtDate(invoice.paid_at)}
                 </p>
               </div>
@@ -311,10 +411,24 @@ export function InvoiceDetail() {
           </div>
         </header>
 
-        <div className={cm.cn('overflow-hidden rounded-xl border border-border')}>
+        <div
+          className={cm.cn(
+            cm.overflow('hidden'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <div
             className={cm.cn(
-              'grid items-center bg-surface-secondary text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+              cm.display('grid'),
+              cm.alignItems('center'),
+              cm.bgColor('surface-secondary'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('foreground-secondary'),
             )}
             style={{
               gridTemplateColumns:
@@ -340,7 +454,7 @@ export function InvoiceDetail() {
                 cm.sp('p', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
               data-test="invoice-no-lines"
             >
@@ -352,7 +466,12 @@ export function InvoiceDetail() {
               return (
                 <div
                   key={l.id}
-                  className={cm.cn('grid items-center border-t border-border')}
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.alignItems('center'),
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('border'),
+                  )}
                   style={{
                     gridTemplateColumns:
                       'minmax(220px,1.6fr) minmax(100px,0.6fr) minmax(120px,0.6fr) minmax(140px,0.7fr)',
@@ -364,18 +483,28 @@ export function InvoiceDetail() {
                       cm.sp('py', 4),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-foreground',
+                      cm.textColor('foreground'),
                     )}
                   >
                     {l.description}
                   </div>
                   <div
-                    className={cm.cn(cm.textSize('sm'), 'tabular-nums font-mono text-foreground')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.textColor('foreground'),
+                    )}
                   >
                     {qty.toFixed(2)}
                   </div>
                   <div
-                    className={cm.cn(cm.textSize('sm'), 'tabular-nums font-mono text-foreground')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.textColor('foreground'),
+                    )}
                   >
                     {formatCents(l.rate_cents, currency)}/hr
                   </div>
@@ -384,7 +513,10 @@ export function InvoiceDetail() {
                       cm.textRight,
                       cm.sp('pr', 5),
                       cm.textSize('sm'),
-                      'tabular-nums font-mono font-bold text-foreground',
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
                     )}
                   >
                     {formatCents(l.amount_cents, currency)}
@@ -409,13 +541,17 @@ export function InvoiceDetail() {
               className={cm.cn(
                 cm.flex({ justify: 'between', align: 'center' }),
                 cm.sp('pt', 3),
-                'border-t border-border',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('border'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'uppercase tracking-widest font-black text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('invoiceDetail.total', {}, { defaultValue: 'Total due' })}
@@ -423,7 +559,10 @@ export function InvoiceDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'tabular-nums font-mono font-extrabold text-success',
+                  cm.tabularNumbers,
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('success'),
                 )}
                 data-test="invoice-total"
               >
@@ -439,12 +578,22 @@ export function InvoiceDetail() {
               cm.sp('mt', 8),
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'text-foreground-secondary bg-surface-secondary rounded-xl border border-border',
+              cm.textColor('foreground-secondary'),
+              cm.bgColor('surface-secondary'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
             )}
           >
             <span
               className={cm.cn(
-                'block text-[10px] uppercase tracking-widest font-bold text-foreground-secondary mb-1',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground-secondary'),
+                cm.sp('mb', 1),
               )}
             >
               {t('form.notes', {}, { defaultValue: 'Notes' })}
@@ -461,9 +610,17 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
+        {label}
+      </span>
       <span
-        className={cm.cn(cm.textSize('sm'), 'tabular-nums font-mono font-bold text-foreground')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.tabularNumbers,
+          cm.fontFamily('mono'),
+          cm.fontWeight('bold'),
+          cm.textColor('foreground'),
+        )}
       >
         {value}
       </span>

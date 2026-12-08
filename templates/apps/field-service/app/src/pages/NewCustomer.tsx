@@ -76,21 +76,31 @@ export function NewCustomer() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
   )
-  const sectionTitleCls = cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')
+  const sectionTitleCls = cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto)}>
       <nav className={cm.sp('mb', 4)}>
-        <Link to="/customers" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/customers"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('customers.backToList', {}, { defaultValue: 'Back to customers' })}
         </Link>
       </nav>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
         {t('customers.new.heading', {}, { defaultValue: 'New customer' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}>
         {t(
           'customers.new.subheading',
           {},
@@ -155,10 +165,13 @@ export function NewCustomer() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className="material-symbols-outlined text-sm text-primary" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.textColor('primary'))}
+              aria-hidden="true"
+            >
               sms
             </span>
             {t(
@@ -203,7 +216,13 @@ export function NewCustomer() {
           <div className={cm.stack(2)}>
             <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               <span
-                className="material-symbols-outlined text-sm align-middle mr-1 text-warning"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('sm'),
+                  cm.verticalAlign('middle'),
+                  cm.sp('mr', 1),
+                  cm.textColor('warning'),
+                )}
                 aria-hidden="true"
               >
                 warning
@@ -214,7 +233,7 @@ export function NewCustomer() {
                 { defaultValue: 'Critical Field Tech Access & Site Logistics' },
               )}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'customers.new.accessBlurb',
                 {},
@@ -254,11 +273,18 @@ export function NewCustomer() {
               cm.sp('py', 4),
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 2),
+                cm.textColor('primary'),
+              )}
               aria-hidden="true"
             >
               payments
@@ -270,7 +296,7 @@ export function NewCustomer() {
             )}
           </h2>
           <div className={cm.cn(cm.stack(2), cm.sp('p', 5))}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'customers.new.billingBody',
                 {},
@@ -285,10 +311,10 @@ export function NewCustomer() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-success',
+                cm.textColor('success'),
               )}
             >
-              <span className="material-symbols-outlined text-sm" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 check_circle
               </span>
               {t(
@@ -310,11 +336,18 @@ export function NewCustomer() {
               cm.sp('py', 4),
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 2),
+                cm.textColor('primary'),
+              )}
               aria-hidden="true"
             >
               bolt
@@ -328,7 +361,14 @@ export function NewCustomer() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'h-6 w-6 shrink-0 font-bold bg-primary-container text-on-primary-container text-xs mt-0.5',
+                    cm.h(6),
+                    cm.w(6),
+                    cm.flexShrink(0),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.textSize('xs'),
+                    cm.sp('mt', 0.5),
                   )}
                   aria-hidden="true"
                 >
@@ -342,7 +382,13 @@ export function NewCustomer() {
                       { defaultValue: `${i + 1}. ${step.title}` },
                     )}
                   </strong>
-                  <span className={cm.cn(cm.textSize('sm'), 'block text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.display('block'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(`customers.new.flow${i}.body`, {}, { defaultValue: step.body })}
                   </span>
                 </span>
@@ -352,7 +398,7 @@ export function NewCustomer() {
         </section>
 
         {error ? (
-          <p className={'text-error text-sm'} role="alert">
+          <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
             {error}
           </p>
         ) : null}
@@ -364,7 +410,9 @@ export function NewCustomer() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -378,7 +426,10 @@ export function NewCustomer() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting

@@ -74,7 +74,7 @@ export function CampaignDetail() {
   if (error || !campaign) {
     return (
       <div
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}
         data-mol-id="campaign-error"
       >
         {error ?? t('campaignDetail.notFound', {}, { defaultValue: 'Campaign not found' })}
@@ -110,7 +110,9 @@ export function CampaignDetail() {
               cm.sp('mb', 6),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg bg-success/10 text-success',
+              cm.cornerRadius('lg'),
+              cm.bgColor('success', 10),
+              cm.textColor('success'),
             )}
             data-mol-id="pledge-success"
           >
@@ -121,18 +123,32 @@ export function CampaignDetail() {
             )}
           </div>
         ) : null}
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-start')}>
-          <div className={cm.cn('lg:col-span-8', cm.stack(8))}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('start'),
+          )}
+        >
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.stack(8))}>
             <div
               className={cm.cn(
-                'aspect-video w-full rounded-xl overflow-hidden bg-surface-container border border-outline-variant relative',
+                cm.aspectRatio('video'),
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.overflow('hidden'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.position('relative'),
               )}
             >
               {campaign.cover_image_url ? (
                 <img
                   alt={campaign.title}
                   src={campaign.cover_image_url}
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 />
               ) : (
                 <div
@@ -147,7 +163,11 @@ export function CampaignDetail() {
                   }}
                 >
                   <span
-                    className="material-symbols-outlined text-white/40 text-6xl"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textColor('white', 40),
+                      cm.textSize('6xl'),
+                    )}
                     aria-hidden="true"
                   >
                     play_circle
@@ -163,7 +183,9 @@ export function CampaignDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('base'),
-                  'text-on-surface-variant leading-relaxed whitespace-pre-line',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre-line'),
                 )}
               >
                 {campaign.description}
@@ -175,7 +197,7 @@ export function CampaignDetail() {
                 <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
                   {t('campaignDetail.rewards.title', {}, { defaultValue: 'Reward tiers' })}
                 </h2>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'campaignDetail.rewards.count',
                     { count: tiers.length },
@@ -188,7 +210,7 @@ export function CampaignDetail() {
               </header>
               {tiers.length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   data-mol-id="rewards-empty"
                 >
                   {t(
@@ -221,7 +243,10 @@ export function CampaignDetail() {
                       key={u.id}
                       className={cm.cn(
                         cm.sp('p', 5),
-                        'rounded-xl border border-outline-variant bg-surface-container-lowest',
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.bgColor('surface-container-lowest'),
                       )}
                       data-mol-id={`update-${u.id}`}
                     >
@@ -229,7 +254,7 @@ export function CampaignDetail() {
                         className={cm.cn(
                           cm.textSize('lg'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {u.title}
@@ -238,7 +263,7 @@ export function CampaignDetail() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {new Date(u.created_at).toLocaleDateString()}
@@ -247,7 +272,8 @@ export function CampaignDetail() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.sp('mt', 3),
-                          'text-on-surface-variant whitespace-pre-line',
+                          cm.textColor('on-surface-variant'),
+                          cm.whiteSpace('pre-line'),
                         )}
                       >
                         {u.body}
@@ -261,10 +287,16 @@ export function CampaignDetail() {
 
           <aside
             className={cm.cn(
-              'lg:col-span-4 lg:sticky lg:top-24',
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.when({ from: 'lg' }).position('sticky'),
+              cm.when({ from: 'lg' }).offset('top', 24),
               cm.sp('p', 6),
               cm.stack(5),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-md',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.shadow('md'),
             )}
             data-mol-id="pledge-sidebar"
           >
@@ -273,7 +305,9 @@ export function CampaignDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {campaign.status === 'funded'
@@ -290,13 +324,14 @@ export function CampaignDetail() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tabular-nums text-on-surface',
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
                 )}
                 data-mol-id="campaign-pledged-total"
               >
                 ${Math.round(campaign.pledged_cents / 100).toLocaleString()}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'campaignDetail.sidebar.goal',
                   { goal: `$${Math.round(campaign.goal_cents / 100).toLocaleString()}` },
@@ -311,10 +346,18 @@ export function CampaignDetail() {
               size="hero"
             />
 
-            <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-2 text-center')}>
-              <div className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface-container')}>
+            <div
+              className={cm.cn(cm.grid({ gap: 'sm' }), cm.gridColumns(2), cm.textAlign('center'))}
+            >
+              <div
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 <p
-                  className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}
+                  className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}
                   data-mol-id="campaign-backer-count"
                 >
                   {campaign.backer_count}
@@ -322,20 +365,30 @@ export function CampaignDetail() {
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('campaignDetail.sidebar.backers', {}, { defaultValue: 'Backers' })}
                 </p>
               </div>
-              <div className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface-container')}>
-                <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
+                <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                   {campaign.days_left}
                 </p>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('campaignDetail.sidebar.daysLeft', {}, { defaultValue: 'Days left' })}
@@ -351,7 +404,13 @@ export function CampaignDetail() {
                   cm.textCenter,
                   cm.fontWeight('bold'),
                   cm.textSize('base'),
-                  'rounded-lg text-white shadow-md hover:shadow-lg active:scale-[0.98] transition-all block',
+                  cm.cornerRadius('lg'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                  cm.transition('all'),
+                  cm.display('block'),
                 )}
                 style={{
                   background:
@@ -370,7 +429,8 @@ export function CampaignDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="view-creator-profile"
             >

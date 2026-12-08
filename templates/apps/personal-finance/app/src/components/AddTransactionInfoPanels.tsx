@@ -5,14 +5,23 @@ function AddTransactionInfoPanels() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.grid({ cols: 3, gap: 'xl' }), cm.sp('px', 12), 'pb-20')}>
-      <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <section className={cm.cn(cm.grid({ cols: 3, gap: 'xl' }), cm.sp('px', 12), cm.sp('pb', 20))}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
             className={cm.cn(
               cm.textPrimary,
               cm.sp('p', 2),
-              'material-symbols-outlined bg-primary/5 rounded-lg',
+              cm.iconGlyphFont,
+              cm.bgColor('primary', 5),
+              cm.cornerRadius('lg'),
             )}
           >
             history
@@ -21,7 +30,9 @@ function AddTransactionInfoPanels() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'tracking-widest uppercase text-outline',
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.textColor('outline'),
             )}
           >
             {t(
@@ -33,14 +44,22 @@ function AddTransactionInfoPanels() {
         </div>
         <div className={cm.stack(4)}>
           <div className={cm.flex({ justify: 'between', align: 'center' })}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'addTransactionInfoPanels.examplePurchase',
                 {},
                 { defaultValue: 'Starbucks Reserve' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-tertiary')}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('tertiary'))}
+            >
               {t(
                 'addTransactionInfoPanels.transactionAmount',
                 { amount: '14.50' },
@@ -49,14 +68,22 @@ function AddTransactionInfoPanels() {
             </p>
           </div>
           <div className={cm.flex({ justify: 'between', align: 'center' })}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'addTransactionInfoPanels.exampleSubscription',
                 {},
                 { defaultValue: 'Apple Subscription' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-tertiary')}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('tertiary'))}
+            >
               {t(
                 'addTransactionInfoPanels.transactionAmount',
                 { amount: '9.99' },
@@ -66,12 +93,22 @@ function AddTransactionInfoPanels() {
           </div>
         </div>
       </div>
-      <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
             className={cm.cn(
               cm.sp('p', 2),
-              'material-symbols-outlined text-secondary bg-secondary/5 rounded-lg',
+              cm.iconGlyphFont,
+              cm.textColor('secondary'),
+              cm.bgColor('secondary', 5),
+              cm.cornerRadius('lg'),
             )}
           >
             pie_chart
@@ -80,7 +117,9 @@ function AddTransactionInfoPanels() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'tracking-widest uppercase text-outline',
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.textColor('outline'),
             )}
           >
             {t(
@@ -99,14 +138,14 @@ function AddTransactionInfoPanels() {
               cm.sp('mb', 1),
             )}
           >
-            <span className={cm.cn('text-on-surface')}>
+            <span className={cm.cn(cm.textColor('on-surface'))}>
               {t(
                 'addTransactionInfoPanels.spendingCategoryLabel',
                 {},
                 { defaultValue: 'Food & Dining' },
               )}
             </span>
-            <span className={cm.cn('text-outline')}>
+            <span className={cm.cn(cm.textColor('outline'))}>
               {t(
                 'addTransactionInfoPanels.categoryUsagePercent',
                 { percent: 75 },
@@ -119,12 +158,16 @@ function AddTransactionInfoPanels() {
               cm.h(1.5),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container-highest overflow-hidden',
+              cm.bgColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn(cm.h('full'), 'bg-primary')} style={{ width: '75%' }}></div>
+            <div
+              className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
+              style={{ width: '75%' }}
+            ></div>
           </div>
-          <p className={cm.cn('text-[10px] text-outline italic')}>
+          <p className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('outline'), cm.italic)}>
             {t(
               'addTransactionInfoPanels.monthlyLimitRemaining',
               { amount: 250 },
@@ -133,12 +176,22 @@ function AddTransactionInfoPanels() {
           </p>
         </div>
       </div>
-      <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
             className={cm.cn(
               cm.sp('p', 2),
-              'material-symbols-outlined text-tertiary bg-tertiary/5 rounded-lg',
+              cm.iconGlyphFont,
+              cm.textColor('tertiary'),
+              cm.bgColor('tertiary', 5),
+              cm.cornerRadius('lg'),
             )}
           >
             lightbulb
@@ -147,7 +200,9 @@ function AddTransactionInfoPanels() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'tracking-widest uppercase text-outline',
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.textColor('outline'),
             )}
           >
             {t(
@@ -161,7 +216,8 @@ function AddTransactionInfoPanels() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'leading-relaxed text-on-surface-variant',
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(

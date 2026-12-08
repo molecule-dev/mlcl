@@ -67,13 +67,17 @@ export function ImageGeneratorPage({ documentId }: ImageGeneratorPageProps) {
   return (
     <div
       data-mol-id="page-image-generator"
-      className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}
+      className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}
     >
-      <div className={cm.cn('max-w-5xl', cm.mxAuto, cm.stack(8))}>
+      <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
         <div>
           <h1
             className={cm.cn(
-              'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
+              cm.textColor('on-background'),
             )}
           >
             {t('imageGenerator.title', {}, { defaultValue: 'AI Image Generator' })}
@@ -102,7 +106,17 @@ export function ImageGeneratorPage({ documentId }: ImageGeneratorPageProps) {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-lg bg-surface border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('colors'),
             )}
           />
           <div>
@@ -117,10 +131,16 @@ export function ImageGeneratorPage({ documentId }: ImageGeneratorPageProps) {
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-white hover:bg-primary-dark transition-colors shadow-sm disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('sm'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 auto_awesome
               </span>
               {generating
@@ -134,7 +154,9 @@ export function ImageGeneratorPage({ documentId }: ImageGeneratorPageProps) {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.textSize('sm'),
-                'rounded-lg bg-error-container text-on-error-container',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {error}
@@ -143,23 +165,40 @@ export function ImageGeneratorPage({ documentId }: ImageGeneratorPageProps) {
         </div>
 
         {images.length > 0 && (
-          <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {images.map((img, index) => (
               <figure
                 key={index}
                 className={cm.cn(
-                  'rounded-xl bg-surface border border-outline-variant overflow-hidden shadow-sm',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.overflow('hidden'),
+                  cm.shadow('sm'),
                 )}
               >
                 {img.url ? (
-                  <img src={img.url} alt={img.revisedPrompt} className={cm.cn('w-full h-auto')} />
+                  <img
+                    src={img.url}
+                    alt={img.revisedPrompt}
+                    className={cm.cn(cm.w('full'), cm.h('auto'))}
+                  />
                 ) : null}
                 <figcaption
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.textSize('sm'),
                     cm.textMuted,
-                    'font-serif italic leading-relaxed',
+                    cm.fontFamily('serif'),
+                    cm.italic,
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {img.revisedPrompt}

@@ -32,11 +32,36 @@ const DECK_CATEGORIES: DeckCategory[] = [
 ]
 
 const CATEGORY_COLOR: Record<DeckCategory, string> = {
-  language: 'bg-primary-container text-on-primary-container',
-  science: 'bg-info-container text-on-info-container',
-  humanities: 'bg-secondary-container text-on-secondary-container',
-  professional: 'bg-success-container text-on-success-container',
-  personal: 'bg-tertiary-container text-on-tertiary-container',
+  get language() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get science() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get humanities() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get professional() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get personal() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
 }
 
 export function Decks() {
@@ -104,13 +129,23 @@ export function Decks() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('decks.heading', {}, { defaultValue: 'Decks' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'decks.subheading',
               { count: decks.length },
@@ -127,7 +162,9 @@ export function Decks() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('decks.newDeckLabel', {}, { defaultValue: 'New deck' })}
@@ -136,7 +173,7 @@ export function Decks() {
 
       <nav
         aria-label={t('decks.filterLabel', {}, { defaultValue: 'Filter decks by category' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {CATEGORIES.map((c) => {
           const active = filter === c
@@ -150,10 +187,15 @@ export function Decks() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -168,13 +210,20 @@ export function Decks() {
       )}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('decks.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('decks.empty', {}, { defaultValue: 'No decks in this category.' })}
         </p>
       ) : (
@@ -187,11 +236,15 @@ export function Decks() {
                 className={cm.cn(
                   cm.card(),
                   cm.sp('p', 5),
-                  'block hover:bg-surface-container space-y-3',
+                  cm.display('block'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.spaceBetween(3, 'vertical'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'truncate')}>
+                  <h3
+                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textTruncate)}
+                  >
                     {d.name}
                   </h3>
                   <span
@@ -199,8 +252,9 @@ export function Decks() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded shrink-0',
-                      CATEGORY_COLOR[d.category as DeckCategory] ?? 'bg-surface-container',
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
+                      CATEGORY_COLOR[d.category as DeckCategory] ?? cm.bgColor('surface-container'),
                     )}
                   >
                     {t(
@@ -210,7 +264,13 @@ export function Decks() {
                     )}
                   </span>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'line-clamp-2')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineClamp(2),
+                  )}
+                >
                   {d.description}
                 </p>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -267,15 +327,20 @@ function NewDeckForm({
         onSubmit(name, description, category)
       }}
       data-mol-id="decks-new-form"
-      className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('decks.create.heading', {}, { defaultValue: 'Create a deck' })}
       </h2>
-      <div className="block">
+      <div className={cm.display('block')}>
         <label
           htmlFor="decks-create-name"
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('decks.create.nameLabel', {}, { defaultValue: 'Deck name' })}
         </label>
@@ -289,14 +354,22 @@ function NewDeckForm({
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </div>
-      <div className="block">
+      <div className={cm.display('block')}>
         <label
           htmlFor="decks-create-description"
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
         </label>
@@ -309,14 +382,22 @@ function NewDeckForm({
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </div>
-      <div className="block">
+      <div className={cm.display('block')}>
         <label
           htmlFor="decks-create-category"
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('form.category', {}, { defaultValue: 'Category' })}
         </label>
@@ -328,7 +409,10 @@ function NewDeckForm({
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           {DECK_CATEGORIES.map((c) => (
@@ -350,7 +434,9 @@ function NewDeckForm({
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'border border-outline-variant rounded-md',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -364,7 +450,10 @@ function NewDeckForm({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {busy
@@ -380,7 +469,7 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
   const cm = getClassMap()
   return (
     <div>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{label}</p>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{label}</p>
       <p
         className={cm.cn(
           cm.textSize('base'),

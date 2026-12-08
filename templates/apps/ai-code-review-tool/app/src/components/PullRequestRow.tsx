@@ -29,10 +29,42 @@ interface PullRequestRowProps {
 }
 
 const STATUS_TINT: Record<PRStatus, { bg: string; text: string; label: string }> = {
-  open: { bg: 'bg-emerald-500/15', text: 'text-success', label: 'Open' },
-  merged: { bg: 'bg-violet-500/15', text: 'text-violet-600', label: 'Merged' },
-  closed: { bg: 'bg-red-500/15', text: 'text-error', label: 'Closed' },
-  draft: { bg: 'bg-slate-400/15', text: 'text-on-surface-variant', label: 'Draft' },
+  open: {
+    get bg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    label: 'Open',
+  },
+  merged: {
+    get bg() {
+      return getClassMap().bgColor('violet-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('violet-600')
+    },
+    label: 'Merged',
+  },
+  closed: {
+    get bg() {
+      return getClassMap().bgColor('red-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Closed',
+  },
+  draft: {
+    get bg() {
+      return getClassMap().bgColor('slate-400', 15)
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+    label: 'Draft',
+  },
 }
 
 /**
@@ -57,13 +89,25 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 5),
         cm.sp('py', dense ? 3 : 4),
-        'group hover:bg-surface-container-low transition-colors',
+        'group',
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
       )}
       data-mol-id={`pr-row-${pr.id}`}
     >
       <span
         className={cm.cn(
-          'px-2.5 py-1 rounded-md text-[10px] font-extrabold tracking-widest font-mono shrink-0 w-[68px] text-center uppercase',
+          cm.sp('px', 2.5),
+          cm.sp('py', 1),
+          cm.cornerRadius('md'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('widest'),
+          cm.fontFamily('mono'),
+          cm.flexShrink(0),
+          cm.w({ px: 68 }),
+          cm.textAlign('center'),
+          cm.textTransform('uppercase'),
           tint.bg,
           tint.text,
         )}
@@ -71,13 +115,16 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
         {t(`pullRequestRow.status.${pr.status}`, {}, { defaultValue: tint.label })}
       </span>
 
-      <span className={cm.cn('flex-1 min-w-0')}>
+      <span className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <span className={cm.flex({ align: 'baseline', gap: 'sm', wrap: 'wrap' })}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-on-surface group-hover:text-primary transition-colors truncate',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.textTruncate,
             )}
           >
             {pr.title}
@@ -88,24 +135,30 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
             cm.flex({ align: 'baseline', gap: 'sm' }),
             cm.sp('mt', 1),
             cm.textSize('xs'),
-            'text-on-surface-variant font-mono',
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           <span>{pr.repo}</span>
-          {pr.branch ? <span className="opacity-60">· {pr.branch}</span> : null}
-          {pr.authorName ? <span className="opacity-60">· {pr.authorName}</span> : null}
+          {pr.branch ? <span className={cm.opacity(60)}>· {pr.branch}</span> : null}
+          {pr.authorName ? <span className={cm.opacity(60)}>· {pr.authorName}</span> : null}
         </span>
       </span>
 
       <span
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
-          'shrink-0 font-mono tabular-nums text-xs',
+          cm.flexShrink(0),
+          cm.fontFamily('mono'),
+          cm.tabularNumbers,
+          cm.textSize('xs'),
         )}
       >
-        <span className="text-success font-bold">+{pr.additions}</span>
-        <span className="text-error font-bold">-{pr.deletions}</span>
-        <span className="text-on-surface-variant">
+        <span className={cm.cn(cm.textColor('success'), cm.fontWeight('bold'))}>
+          +{pr.additions}
+        </span>
+        <span className={cm.cn(cm.textColor('error'), cm.fontWeight('bold'))}>-{pr.deletions}</span>
+        <span className={cm.textColor('on-surface-variant')}>
           {t('pullRequestRow.files', { count: pr.files }, { defaultValue: '{{count}} f' })}
         </span>
       </span>
@@ -113,7 +166,17 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
       {pr.score !== null ? (
         <span
           className={cm.cn(
-            'shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full text-xs font-extrabold tabular-nums border-2',
+            cm.flexShrink(0),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.w(10),
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+            cm.borderWidth(2),
           )}
           style={{
             borderColor:
@@ -140,7 +203,12 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
       ) : (
         <span
           className={cm.cn(
-            'shrink-0 text-[10px] uppercase tracking-widest font-mono text-on-surface-variant',
+            cm.flexShrink(0),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('pullRequestRow.scorePending', {}, { defaultValue: '· · ·' })}
@@ -149,7 +217,13 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
 
       <span
         className={cm.cn(
-          'shrink-0 text-[10px] tabular-nums font-mono text-on-surface-variant w-20 text-right',
+          cm.flexShrink(0),
+          cm.textSize({ px: 10 }),
+          cm.tabularNumbers,
+          cm.fontFamily('mono'),
+          cm.textColor('on-surface-variant'),
+          cm.w(20),
+          cm.textAlign('right'),
         )}
       >
         {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -157,7 +231,13 @@ export function PullRequestRow({ pr, dense = false }: PullRequestRowProps) {
 
       <span
         className={cm.cn(
-          'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base shrink-0',
+          cm.iconGlyphFont,
+          cm.textColor('on-surface-variant'),
+          cm.when({ group: 'hover' }).textColor('primary'),
+          cm.when({ group: 'hover' }).translateX(0.5),
+          cm.transition('all'),
+          cm.textSize('base'),
+          cm.flexShrink(0),
         )}
         aria-hidden="true"
       >

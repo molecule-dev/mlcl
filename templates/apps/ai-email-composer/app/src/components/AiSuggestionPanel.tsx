@@ -30,7 +30,8 @@ export function AiSuggestionPanel({ title, subtitle, children }: AiSuggestionPan
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: 'primary' }),
-        'rounded-2xl overflow-hidden',
+        cm.cornerRadius('2xl'),
+        cm.overflow('hidden'),
       )}
       style={{
         background:
@@ -38,12 +39,25 @@ export function AiSuggestionPanel({ title, subtitle, children }: AiSuggestionPan
       }}
     >
       <div
-        className={cm.cn(cm.w(24), cm.h(24), cm.roundedFull, 'absolute -right-10 -top-10 blur-2xl')}
+        className={cm.cn(
+          cm.w(24),
+          cm.h(24),
+          cm.roundedFull,
+          cm.position('absolute'),
+          cm.offset('right', -10),
+          cm.offset('top', -10),
+          cm.blur('2xl'),
+        )}
         style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' }}
         aria-hidden="true"
       />
       <header
-        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4), 'relative z-10')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.sp('mb', 4),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
       >
         <span
           className={cm.cn(
@@ -51,18 +65,21 @@ export function AiSuggestionPanel({ title, subtitle, children }: AiSuggestionPan
             cm.w(8),
             cm.h(8),
             cm.roundedFull,
-            'bg-primary/15 text-primary',
+            cm.bgColor('primary', 15),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>auto_awesome</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>auto_awesome</span>
         </span>
         <div>
           <h3
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-on-surface uppercase tracking-wider',
+              cm.textColor('on-surface'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {title ??
@@ -73,11 +90,19 @@ export function AiSuggestionPanel({ title, subtitle, children }: AiSuggestionPan
               )}
           </h3>
           {subtitle && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-0.5')}>{subtitle}</p>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 0.5),
+              )}
+            >
+              {subtitle}
+            </p>
           )}
         </div>
       </header>
-      <div className={cm.cn(cm.stack(4), 'relative z-10')}>{children}</div>
+      <div className={cm.cn(cm.stack(4), cm.position('relative'), cm.zIndex(10))}>{children}</div>
     </aside>
   )
 }

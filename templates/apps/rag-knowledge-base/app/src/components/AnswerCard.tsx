@@ -51,13 +51,25 @@ export function AnswerCard({
       className={cm.cn(
         cm.sp('p', 8),
         cm.flex({ direction: 'col', gap: 'md' }),
-        'rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm relative overflow-hidden',
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div className={cm.flex({ align: 'start', justify: 'between', gap: 'md' })}>
         <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
           <span
-            className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+            )}
             style={{ fontSize: 10 }}
           >
             {t('answerCard.eyebrow', {}, { defaultValue: 'Question' })}
@@ -65,7 +77,10 @@ export function AnswerCard({
           <h2
             className={cm.cn(
               cm.textSize('xl'),
-              'font-bold tracking-tight text-on-surface leading-snug',
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('snug'),
             )}
           >
             {question}
@@ -78,7 +93,12 @@ export function AnswerCard({
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded-full bg-primary-container text-on-primary-container font-bold tabular-nums shrink-0',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
+              cm.flexShrink(0),
             )}
           >
             <span
@@ -97,7 +117,8 @@ export function AnswerCard({
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.textSize('base'),
-          'text-on-surface leading-relaxed',
+          cm.textColor('on-surface'),
+          cm.lineHeight('relaxed'),
         )}
       >
         {paragraphs.map((para, i) => (
@@ -110,13 +131,17 @@ export function AnswerCard({
           className={cm.cn(
             cm.sp('pt', 5),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'border-t border-outline-variant/40',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest font-bold text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -132,7 +157,10 @@ export function AnswerCard({
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-full font-bold tabular-nums shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.flexShrink(0),
                   )}
                   style={{
                     background: 'var(--color-primary-light)',
@@ -144,12 +172,20 @@ export function AnswerCard({
                 >
                   {i + 1}
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0 flex-1')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.minW(0),
+                    cm.flexFactor(1),
+                  )}
+                >
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'font-semibold text-on-surface line-clamp-1',
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.lineClamp(1),
                       )}
                     >
                       {c.title}
@@ -157,14 +193,22 @@ export function AnswerCard({
                     <RelevancePill value={c.relevance} />
                   </div>
                   {c.reference ? (
-                    <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {c.reference}
                     </span>
                   ) : null}
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant leading-relaxed line-clamp-2',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                      cm.lineClamp(2),
                     )}
                   >
                     {c.excerpt}
@@ -178,7 +222,13 @@ export function AnswerCard({
 
       {modelName ? (
         <div
-          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant flex items-center gap-1')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+          )}
         >
           <span
             className={cm.cn('material-symbols-outlined')}

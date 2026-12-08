@@ -118,8 +118,20 @@ export function ResetPassword() {
     { icon: 'fingerprint', key: 'footprint', label: 'Zero Master Footprint' },
   ] as const
 
-  const fieldClass =
-    'w-full bg-surface-container-lowest border border-outline-variant rounded text-primary text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-secondary/30'
+  const fieldClass = cm.cn(
+    cm.w('full'),
+    cm.bgColor('surface-container-lowest'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('default'),
+    cm.textColor('primary'),
+    cm.textSize('sm'),
+    cm.outline('none'),
+    cm.transition('colors'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('secondary', 30),
+  )
 
   return (
     <SwitchboardAuthShell
@@ -140,16 +152,39 @@ export function ResetPassword() {
       badge={
         <span
           className={cm.cn(
-            'inline-flex items-center gap-2 px-2.5 py-1 rounded bg-secondary-fixed/30 border border-secondary/20 text-on-secondary-fixed',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('default'),
+            cm.bgColor('secondary-fixed', 30),
+            cm.borderWidth(),
+            cm.borderColor('secondary', undefined, 20),
+            cm.textColor('on-secondary-fixed'),
           )}
         >
           <span
-            className={cm.cn('sb-icon flex h-4 w-4 items-center justify-center')}
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
             aria-hidden="true"
           >
             <span className="material-symbols-outlined">verified_user</span>
           </span>
-          <span className={cm.cn('text-[11px] font-semibold tracking-wider uppercase')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('semibold'),
+              cm.letterSpacing('wider'),
+              cm.textTransform('uppercase'),
+            )}
+          >
             {t(
               'resetPassword.badge',
               {},
@@ -164,11 +199,32 @@ export function ResetPassword() {
           <Link
             to="/login"
             className={cm.cn(
-              'inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface border border-secondary text-primary text-[13px] font-semibold hover:bg-secondary/10 transition-colors duration-150',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('secondary'),
+              cm.textColor('primary'),
+              cm.textSize({ px: 13 }),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).bgColor('secondary', 10),
+              cm.transition('colors'),
+              cm.duration(150),
             )}
           >
             <span
-              className={cm.cn('sb-icon flex h-4 w-4 items-center justify-center')}
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(4),
+                cm.w(4),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">shield_person</span>
@@ -182,7 +238,14 @@ export function ResetPassword() {
       footer={
         <Link
           to="/login"
-          className={'-my-2 inline-block py-2 text-primary font-bold hover:underline'}
+          className={cm.cn(
+            cm.sp('my', -2),
+            cm.display('inline-block'),
+            cm.sp('py', 2),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
           data-mol-id="reset-back-link"
         >
           {t('forgotPassword.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -193,21 +256,41 @@ export function ResetPassword() {
           {/* Credential security protocol timeline */}
           <div
             className={cm.cn(
-              'bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 lg:p-7 sb-card-shadow',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
+              cm.when({ from: 'lg' }).sp('p', 7),
+              'sb-card-shadow',
             )}
           >
             <div
               className={cm.cn(
-                'flex items-center gap-2 mb-4 pb-3 border-b border-outline-variant/40',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('mb', 4),
+                cm.sp('pb', 3),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
-                className={cm.cn('sb-icon flex h-5 w-5 items-center justify-center text-secondary')}
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(5),
+                  cm.w(5),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">shield</span>
               </span>
-              <h2 className={cm.cn('sb-serif text-xl text-primary')}>
+              <h2 className={cm.cn('sb-serif', cm.textSize('xl'), cm.textColor('primary'))}>
                 {t(
                   'resetPassword.protocolTitle',
                   {},
@@ -215,7 +298,13 @@ export function ResetPassword() {
                 )}
               </h2>
             </div>
-            <p className={cm.cn('text-[13px] text-on-surface-variant mb-6')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 13 }),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 6),
+              )}
+            >
               {t(
                 'resetPassword.protocolBody',
                 {},
@@ -225,27 +314,59 @@ export function ResetPassword() {
                 },
               )}
             </p>
-            <div className={cm.cn('space-y-6')}>
+            <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
               {PROTOCOL_STEPS.map((step, i) => (
-                <div key={step.key} className={cm.cn('flex items-start gap-4')}>
+                <div
+                  key={step.key}
+                  className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(4))}
+                >
                   <div
                     className={cm.cn(
-                      'w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border',
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.flexShrink(0),
+                      cm.borderWidth(),
                       i === 0
-                        ? 'bg-primary text-on-primary border-primary'
+                        ? cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.borderColor('primary'),
+                          )
                         : i === 1
-                          ? 'bg-secondary text-on-secondary border-secondary'
-                          : 'bg-surface-container-high text-primary border-outline-variant/60',
+                          ? cm.cn(
+                              cm.bgColor('secondary'),
+                              cm.textColor('on-secondary'),
+                              cm.borderColor('secondary'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container-high'),
+                              cm.textColor('primary'),
+                              cm.borderColor('outline-variant', undefined, 60),
+                            ),
                     )}
                     aria-hidden="true"
                   >
                     {i + 1}
                   </div>
-                  <div className={cm.cn('space-y-1')}>
-                    <h3 className={cm.cn('text-sm font-semibold text-primary')}>
+                  <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       {t(`resetPassword.steps.${step.key}.title`, {}, { defaultValue: step.title })}
                     </h3>
-                    <p className={cm.cn('text-[13px] text-on-surface-variant')}>
+                    <p
+                      className={cm.cn(cm.textSize({ px: 13 }), cm.textColor('on-surface-variant'))}
+                    >
                       {t(`resetPassword.steps.${step.key}.body`, {}, { defaultValue: step.body })}
                     </p>
                   </div>
@@ -257,13 +378,30 @@ export function ResetPassword() {
           {/* Hospitality standards */}
           <div
             className={cm.cn(
-              'bg-surface-container-low border border-outline-variant/60 rounded-xl p-6',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
             )}
           >
-            <h3 className={cm.cn('sb-serif text-xl text-primary mb-2')}>
+            <h3
+              className={cm.cn(
+                'sb-serif',
+                cm.textSize('xl'),
+                cm.textColor('primary'),
+                cm.sp('mb', 2),
+              )}
+            >
               {t('resetPassword.standardsTitle', {}, { defaultValue: 'Hospitality Standards' })}
             </h3>
-            <p className={cm.cn('text-[13px] text-on-surface-variant mb-5')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 13 }),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 5),
+              )}
+            >
               {t(
                 'resetPassword.standardsBody',
                 {},
@@ -273,31 +411,53 @@ export function ResetPassword() {
                 },
               )}
             </p>
-            <div className={cm.cn('grid grid-cols-1 gap-3.5')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(1), cm.gap(3.5))}>
               {STANDARDS.map((item) => (
                 <div
                   key={item.key}
                   className={cm.cn(
-                    'p-3 bg-surface-container-lowest rounded border border-outline-variant/40 flex items-center gap-3',
+                    cm.sp('p', 3),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'sb-icon flex h-9 w-9 items-center justify-center rounded bg-secondary-fixed/30 text-secondary shrink-0',
+                      'sb-icon',
+                      cm.display('flex'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('secondary-fixed', 30),
+                      cm.textColor('secondary'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     <span className="material-symbols-outlined">{item.icon}</span>
                   </div>
                   <div>
-                    <p className={cm.cn('text-[13px] font-medium text-primary')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 13 }),
+                        cm.fontWeight('medium'),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       {t(
                         `resetPassword.standards.${item.key}.title`,
                         {},
                         { defaultValue: item.title },
                       )}
                     </p>
-                    <p className={cm.cn('text-xs text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `resetPassword.standards.${item.key}.body`,
                         {},
@@ -313,29 +473,73 @@ export function ResetPassword() {
           {/* Duty auditor support */}
           <div
             className={cm.cn(
-              'bg-primary text-surface rounded-xl p-6 lg:p-7 sb-card-shadow-lg relative overflow-hidden',
+              cm.bgColor('primary'),
+              cm.textColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
+              cm.when({ from: 'lg' }).sp('p', 7),
+              'sb-card-shadow-lg',
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
           >
             <div
               className={cm.cn(
-                'absolute -right-6 -bottom-6 w-32 h-32 bg-secondary/10 rounded-full blur-2xl pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('right', -6),
+                cm.offset('bottom', -6),
+                cm.w(32),
+                cm.h(32),
+                cm.bgColor('secondary', 10),
+                cm.cornerRadius('full'),
+                cm.blur('2xl'),
+                cm.pointerEvents('none'),
               )}
               aria-hidden="true"
             />
-            <div className={cm.cn('flex items-center gap-3 mb-3')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('mb', 3),
+              )}
+            >
               <div
                 className={cm.cn(
-                  'sb-icon flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-on-secondary',
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(8),
+                  cm.w(8),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
                 )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">support_agent</span>
               </div>
-              <h3 className={cm.cn('sb-serif text-xl text-surface font-medium')}>
+              <h3
+                className={cm.cn(
+                  'sb-serif',
+                  cm.textSize('xl'),
+                  cm.textColor('surface'),
+                  cm.fontWeight('medium'),
+                )}
+              >
                 {t('resetPassword.supportTitle', {}, { defaultValue: 'Duty Auditor Support' })}
               </h3>
             </div>
-            <p className={cm.cn('text-[13px] text-on-primary mb-6 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 13 }),
+                cm.textColor('on-primary'),
+                cm.sp('mb', 6),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'resetPassword.supportBody',
                 {},
@@ -347,21 +551,49 @@ export function ResetPassword() {
             </p>
             <div
               className={cm.cn(
-                'flex items-center justify-between gap-4 pt-2 border-t border-surface/20',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(4),
+                cm.sp('pt', 2),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('surface', undefined, 20),
               )}
             >
               <div>
-                <p className={cm.cn('text-[11px] text-on-primary uppercase tracking-wide')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-primary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                  )}
+                >
                   {t('resetPassword.emergencyLine', {}, { defaultValue: 'Emergency Line' })}
                 </p>
-                <p className={cm.cn('font-mono text-sm text-surface font-semibold')}>
+                <p
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.textColor('surface'),
+                    cm.fontWeight('semibold'),
+                  )}
+                >
                   +33 (0)1 89 40 22 10
                 </p>
               </div>
               <Link
                 to="/#demo-simulator"
                 className={cm.cn(
-                  'px-3.5 py-2 rounded bg-surface text-primary text-[13px] font-semibold hover:bg-surface-container-high transition-colors',
+                  cm.sp('px', 3.5),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface'),
+                  cm.textColor('primary'),
+                  cm.textSize({ px: 13 }),
+                  cm.fontWeight('semibold'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('forgotPassword.contactDispatch', {}, { defaultValue: 'Contact Dispatch' })}
@@ -381,12 +613,14 @@ export function ResetPassword() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('resetPassword.passwordLabel', {}, { defaultValue: 'New Security Password' })}
           </span>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
@@ -401,7 +635,7 @@ export function ResetPassword() {
                 {},
                 { defaultValue: 'Enter 12+ characters…' },
               )}
-              className={cm.cn(fieldClass, 'px-3.5 pr-10 py-3')}
+              className={cm.cn(fieldClass, cm.sp('px', 3.5), cm.sp('pr', 10), cm.sp('py', 3))}
             />
             <button
               type="button"
@@ -412,7 +646,19 @@ export function ResetPassword() {
                   : t('login.showPassword', {}, { defaultValue: 'Show password' })
               }
               className={cm.cn(
-                'absolute right-2 top-1/2 -translate-y-1/2 sb-icon flex h-8 w-8 items-center justify-center text-on-surface-variant hover:text-primary transition-colors',
+                cm.position('absolute'),
+                cm.offset('right', 2),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(8),
+                cm.w(8),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined">
@@ -420,7 +666,7 @@ export function ResetPassword() {
               </span>
             </button>
           </div>
-          <span className={cm.cn('text-xs text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'resetPassword.passwordHint',
               {},
@@ -434,43 +680,88 @@ export function ResetPassword() {
 
         {/* Strength checklist */}
         <div
-          className={cm.cn('p-4 rounded-lg bg-surface border border-outline-variant/50 space-y-3')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.spaceBetween(3, 'vertical'),
+          )}
           data-mol-id="reset-strength"
         >
-          <div className={cm.cn('flex items-center justify-between')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+            )}
+          >
             <span
               className={cm.cn(
-                'text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('resetPassword.entropyLabel', {}, { defaultValue: 'Entropy Assessment' })}
             </span>
-            <span className={cm.cn('text-[11px] text-on-surface-variant font-mono')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
+              )}
+            >
               {metCount}/4
             </span>
           </div>
-          <div className={cm.cn('grid grid-cols-4 gap-1.5 h-1.5')} aria-hidden="true">
+          <div
+            className={cm.cn(cm.display('grid'), cm.gridColumns(4), cm.gap(1.5), cm.h(1.5))}
+            aria-hidden="true"
+          >
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
                 className={cm.cn(
-                  'rounded-full',
-                  i < metCount ? 'bg-secondary' : 'bg-surface-container-high',
+                  cm.cornerRadius('full'),
+                  i < metCount ? cm.bgColor('secondary') : cm.bgColor('surface-container-high'),
                 )}
               />
             ))}
           </div>
-          <ul className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[13px]')}>
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(2),
+              cm.sp('pt', 1),
+              cm.textSize({ px: 13 }),
+            )}
+          >
             {criteria.map((c) => (
               <li
                 key={c.key}
                 className={cm.cn(
-                  'flex items-center gap-2',
-                  c.met ? 'text-success' : 'text-on-surface-variant',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  c.met ? cm.textColor('success') : cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
-                  className={cm.cn('sb-icon flex h-4 w-4 items-center justify-center shrink-0')}
+                  className={cm.cn(
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(4),
+                    cm.w(4),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.flexShrink(0),
+                  )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">
@@ -488,12 +779,14 @@ export function ResetPassword() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('resetPassword.confirmLabel', {}, { defaultValue: 'Confirm New Security Password' })}
           </span>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <input
               id="confirmPassword"
               type="password"
@@ -508,13 +801,24 @@ export function ResetPassword() {
                 {},
                 { defaultValue: 'Re-enter security password…' },
               )}
-              className={cm.cn(fieldClass, 'px-3.5 pr-10 py-3')}
+              className={cm.cn(fieldClass, cm.sp('px', 3.5), cm.sp('pr', 10), cm.sp('py', 3))}
             />
             {confirm.length > 0 ? (
               <span
                 className={cm.cn(
-                  'absolute right-3 top-1/2 -translate-y-1/2 sb-icon flex h-4 w-4 items-center justify-center',
-                  password === confirm ? 'text-success' : 'text-on-surface-variant',
+                  cm.position('absolute'),
+                  cm.offset('right', 3),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(4),
+                  cm.w(4),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  password === confirm
+                    ? cm.textColor('success')
+                    : cm.textColor('on-surface-variant'),
                 )}
                 aria-hidden="true"
               >
@@ -533,7 +837,11 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {t('auth.signup.passwordMismatch', {}, { defaultValue: 'Passwords do not match' })}
@@ -547,7 +855,11 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error.message}
@@ -563,14 +875,31 @@ export function ResetPassword() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-            'w-full rounded-lg bg-primary text-surface-bright hover:bg-primary-container transition-all duration-150 border border-primary shadow-sm disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('surface-bright'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('all'),
+            cm.duration(150),
+            cm.borderWidth(),
+            cm.borderColor('primary'),
+            cm.shadow('sm'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isResetting
             ? t('resetPassword.resettingEllipsis', {}, { defaultValue: 'Resetting…' })
             : t('resetPassword.resetButton', {}, { defaultValue: 'Reset password' })}
           <span
-            className={cm.cn('sb-icon flex h-4 w-4 items-center justify-center')}
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
             aria-hidden="true"
           >
             <span className="material-symbols-outlined">arrow_forward</span>
@@ -578,23 +907,46 @@ export function ResetPassword() {
         </button>
 
         {/* Trust anchor tags */}
-        <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(3),
+            cm.sp('pt', 2),
+          )}
+        >
           {TRUST_TAGS.map((tag) => (
             <div
               key={tag.key}
               className={cm.cn(
-                'px-3 py-2.5 rounded bg-surface-container-low border border-outline-variant/40 flex items-center gap-2',
+                cm.sp('px', 3),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
               <span
                 className={cm.cn(
-                  'sb-icon flex h-4 w-4 items-center justify-center text-secondary shrink-0',
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(4),
+                  cm.w(4),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('secondary'),
+                  cm.flexShrink(0),
                 )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">{tag.icon}</span>
               </span>
-              <span className={cm.cn('text-[11px] text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
                 {t(`resetPassword.trust.${tag.key}`, {}, { defaultValue: tag.label })}
               </span>
             </div>

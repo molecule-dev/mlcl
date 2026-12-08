@@ -173,10 +173,18 @@ export function OrderConfirmation() {
   if (error || !order) {
     return (
       <div className={cm.cn(cm.sp('p', 8), cm.textCenter)} data-mol-id="page-order-confirmation">
-        <p role="alert" className={cm.cn('text-error font-bold')}>
+        <p role="alert" className={cm.cn(cm.textColor('error'), cm.fontWeight('bold'))}>
           {error ?? t('orderConfirmation.notFound', {}, { defaultValue: 'Order not found.' })}
         </p>
-        <Link to="/my-tickets" className={cm.cn('inline-block mt-4 text-primary font-bold')}>
+        <Link
+          to="/my-tickets"
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.sp('mt', 4),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
+        >
           {t('orderConfirmation.backToTickets', {}, { defaultValue: 'Back to my tickets' })}
         </Link>
       </div>
@@ -189,13 +197,26 @@ export function OrderConfirmation() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-5xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('5xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-order-confirmation"
     >
       {/* Celebration hero */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-3xl p-10 md:p-14 text-white shadow-2xl shadow-primary/30',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('3xl'),
+          cm.sp('p', 10),
+          cm.when({ from: 'md' }).sp('p', 14),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 30),
         )}
         style={{
           background:
@@ -204,21 +225,51 @@ export function OrderConfirmation() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
-          className={cm.cn('absolute -left-12 top-0 w-48 h-48 rounded-full opacity-30 blur-3xl')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('top', 0),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.opacity(30),
+            cm.blur('3xl'),
+          )}
           style={{ background: 'var(--color-accent)' }}
           aria-hidden="true"
         />
         <div
-          className={cm.cn('relative grid grid-cols-1 md:grid-cols-[1fr_auto] gap-8 items-center')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridTemplate([{ fr: 1 }, 'auto']),
+            cm.gap(8),
+            cm.alignItems('center'),
+          )}
         >
           <div>
             <p
-              className={cm.cn('text-xs font-black uppercase tracking-widest opacity-80 mb-3')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
+                cm.sp('mb', 3),
+              )}
               data-mol-id="confirmation-code"
             >
               {t(
@@ -228,7 +279,13 @@ export function OrderConfirmation() {
               )}
             </p>
             <h1
-              className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.05]')}
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.when({ from: 'md' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
             >
               {order.status === 'paid'
                 ? t('orderConfirmation.heading', {}, { defaultValue: 'You’re in!' })
@@ -244,7 +301,15 @@ export function OrderConfirmation() {
                       { defaultValue: 'Order processing' },
                     )}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'mt-3 max-w-md text-white/85 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.sp('mt', 3),
+                cm.maxW('md'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {order.status === 'paid'
                 ? t(
                     'orderConfirmation.body',
@@ -260,31 +325,61 @@ export function OrderConfirmation() {
                     { defaultValue: 'Order status: {{status}}.' },
                   )}
             </p>
-            <div className={cm.cn('mt-6 flex flex-wrap items-center gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.alignItems('center'),
+                cm.gap(3),
+              )}
+            >
               <Link
                 to="/my-tickets"
                 data-mol-id="open-my-tickets"
                 className={cm.cn(
                   cm.sp('px', 6),
                   cm.sp('py', 3),
-                  'rounded-full bg-surface text-primary font-bold inline-flex items-center gap-2 shadow-md',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.shadow('md'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   qr_code_2
                 </span>
                 {t('orderConfirmation.openLibrary', {}, { defaultValue: 'Open my tickets' })}
               </Link>
             </div>
           </div>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <div
-              className={cm.cn('absolute inset-0 rounded-full bg-surface/15 blur-2xl')}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.blur('2xl'),
+              )}
               aria-hidden="true"
             />
             <div
               className={cm.cn(
-                'relative w-32 h-32 rounded-full bg-surface text-primary flex items-center justify-center shadow-lg',
+                cm.position('relative'),
+                cm.w(32),
+                cm.h(32),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.shadow('lg'),
               )}
             >
               <span
@@ -302,13 +397,22 @@ export function OrderConfirmation() {
       {/* Tickets */}
       <section className={cm.cn(cm.stack(4))}>
         <header className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn('text-2xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('orderConfirmation.ticketsHeading', {}, { defaultValue: 'Your tickets' })}
           </h2>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant font-bold uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             data-mol-id="ticket-count"
           >
@@ -362,60 +466,89 @@ export function OrderConfirmation() {
       </section>
 
       {/* Order summary */}
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2 items-start')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.alignItems('start'),
+        )}
+      >
         <section
           className={cm.cn(
-            'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-4',
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
-          <h3 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('nav.orderSummary', {}, { defaultValue: 'Order summary' })}
           </h3>
           <ul className={cm.cn(cm.stack(2))}>
             <li className={cm.flex({ align: 'baseline', justify: 'between' })}>
               <div>
-                <p className={cm.cn(cm.textSize('sm'), 'font-bold')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {order.quantity} ×{' '}
                   {tier?.name ??
                     t('orderConfirmation.tierFallback', {}, { defaultValue: 'Ticket' })}
                 </p>
                 {tier?.description ? (
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {tier.description}
                   </p>
                 ) : null}
               </div>
-              <span className={cm.cn(cm.textSize('sm'), 'tabular-nums font-bold')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.tabularNumbers, cm.fontWeight('bold'))}>
                 {fmt(subtotal)}
               </span>
             </li>
           </ul>
-          <hr className={cm.cn('border-outline-variant/40')} />
+          <hr className={cm.cn(cm.borderColor('outline-variant', undefined, 40))} />
           <div className={cm.cn(cm.stack(1))}>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>{fmt(subtotal)}</span>
+              <span className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>{fmt(subtotal)}</span>
             </div>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('orderConfirmation.fees', {}, { defaultValue: 'Service fee' })}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>{fmt(fees)}</span>
+              <span className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>{fmt(fees)}</span>
             </div>
           </div>
-          <hr className={cm.cn('border-outline-variant/40')} />
+          <hr className={cm.cn(cm.borderColor('outline-variant', undefined, 40))} />
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
             <span
               className={cm.cn(
-                'text-xs font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.total', {}, { defaultValue: 'Total' })}
             </span>
             <span
-              className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-primary)' }}
               data-mol-id="order-total"
             >
@@ -425,33 +558,61 @@ export function OrderConfirmation() {
         </section>
 
         <section
-          className={cm.cn('p-6 rounded-2xl border border-outline-variant/40 stack-y space-y-4')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
+          )}
           style={{ background: 'var(--color-background)' }}
         >
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('orderConfirmation.nextEyebrow', {}, { defaultValue: 'What’s next' })}
           </p>
-          <h3 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('orderConfirmation.nextHeading', {}, { defaultValue: 'Get ready for showtime' })}
           </h3>
           <ul className={cm.cn(cm.stack(3))}>
             <li className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}>
               <span
-                className={cm.cn('w-9 h-9 rounded-xl flex items-center justify-center')}
+                className={cm.cn(
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('xl'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
                 style={{
                   background: 'var(--color-background-tertiary)',
                   color: 'var(--color-primary)',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   qr_code_2
                 </span>
               </span>
               <div className={cm.stack(0)}>
-                <p className={cm.cn(cm.textSize('sm'), 'font-bold')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t('orderConfirmation.next.qrTitle', {}, { defaultValue: 'Open your QR pass' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'orderConfirmation.next.qrBody',
                     {},
@@ -462,25 +623,32 @@ export function OrderConfirmation() {
             </li>
             <li className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}>
               <span
-                className={cm.cn('w-9 h-9 rounded-xl flex items-center justify-center')}
+                className={cm.cn(
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('xl'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
                 style={{
                   background: 'var(--color-background-tertiary)',
                   color: 'var(--color-primary)',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   group
                 </span>
               </span>
               <div className={cm.stack(0)}>
-                <p className={cm.cn(cm.textSize('sm'), 'font-bold')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t(
                     'orderConfirmation.next.transferTitle',
                     {},
                     { defaultValue: 'Transfer to a friend' },
                   )}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'orderConfirmation.next.transferBody',
                     {},

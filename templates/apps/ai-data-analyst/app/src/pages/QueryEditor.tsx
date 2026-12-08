@@ -52,7 +52,12 @@ const EXAMPLE_SERIES_TONE = ['var(--chart-color-1)', 'var(--chart-color-2)', 'va
 const EXAMPLE_INSIGHTS = [
   {
     id: 'enterprise-growth',
-    tone: 'bg-success/10 text-success',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 10),
+        getClassMap().textColor('success'),
+      )
+    },
     icon: 'trending_up',
     tag: 'Trend',
     headline: 'Enterprise segment shows 23% YoY growth',
@@ -60,7 +65,12 @@ const EXAMPLE_INSIGHTS = [
   },
   {
     id: 'smb-decline',
-    tone: 'bg-tertiary-container/15 text-tertiary-container',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container', 15),
+        getClassMap().textColor('tertiary-container'),
+      )
+    },
     icon: 'priority_high',
     tag: 'Anomaly',
     headline: 'SMB AOV decline warrants attention',
@@ -68,7 +78,12 @@ const EXAMPLE_INSIGHTS = [
   },
   {
     id: 'self-serve-mix',
-    tone: 'bg-secondary/10 text-secondary',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary', 10),
+        getClassMap().textColor('secondary'),
+      )
+    },
     icon: 'lightbulb',
     tag: 'Recommendation',
     headline: 'Self-Serve volume masking lower AOV',
@@ -191,7 +206,15 @@ export function QueryEditor() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.flex({ direction: 'col', gap: 6 }))}>
       <header className={cm.flex({ direction: 'col', gap: 1 })}>
-        <p className={cm.cn('text-[10px] uppercase tracking-[0.22em] font-black text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.fontWeight('black'),
+            cm.textColor('primary'),
+          )}
+        >
           {t(
             'queryEditor.eyebrow',
             { appName: APP_NAME },
@@ -202,7 +225,8 @@ export function QueryEditor() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('queryEditor.heading', {}, { defaultValue: 'What do you want to know?' })}
@@ -211,7 +235,9 @@ export function QueryEditor() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 1),
-            'text-on-surface-variant max-w-2xl leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -237,7 +263,10 @@ export function QueryEditor() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-container/30 text-error text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('error'),
+            cm.textAlign('center'),
           )}
         >
           {error}
@@ -251,7 +280,11 @@ export function QueryEditor() {
               cm.flex({ direction: 'col', align: 'center', gap: 4 }),
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-3xl bg-surface-container-low border border-dashed border-outline-variant',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
@@ -260,7 +293,10 @@ export function QueryEditor() {
                 cm.w(16),
                 cm.h(16),
                 cm.roundedFull,
-                'bg-gradient-to-br from-primary/15 to-secondary/15 text-primary',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary', 15),
+                cm.gradientTo('secondary', 15),
+                cm.textColor('primary'),
               )}
             >
               <span
@@ -274,7 +310,9 @@ export function QueryEditor() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
-                'font-headline tracking-tight text-on-surface',
+                cm.fontFamily('headline'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -286,7 +324,9 @@ export function QueryEditor() {
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant max-w-md leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -308,7 +348,11 @@ export function QueryEditor() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 5 }),
               cm.sp('p', 6),
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
             )}
           >
             <header
@@ -321,7 +365,13 @@ export function QueryEditor() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.roundedFull,
-                    'text-[10px] uppercase tracking-widest font-black bg-primary/10 text-primary self-start',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('black'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.alignSelf('start'),
                   )}
                 >
                   <span
@@ -337,7 +387,9 @@ export function QueryEditor() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('semibold'),
-                    'font-headline text-on-surface tracking-tight',
+                    cm.fontFamily('headline'),
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t(
@@ -359,7 +411,15 @@ export function QueryEditor() {
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 disabled:opacity-50 transition-opacity flex-shrink-0',
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.transition('opacity'),
+                  cm.flexShrink(0),
                 )}
               >
                 <span
@@ -382,7 +442,12 @@ export function QueryEditor() {
                 >
                   <span
                     aria-hidden="true"
-                    className={'inline-block h-2.5 w-2.5 rounded-sm'}
+                    className={cm.cn(
+                      cm.display('inline-block'),
+                      cm.h(2.5),
+                      cm.w(2.5),
+                      cm.cornerRadius('sm'),
+                    )}
                     style={{ background: EXAMPLE_SERIES_TONE[i] }}
                   />
                   {q.label}
@@ -398,13 +463,15 @@ export function QueryEditor() {
                   key={seg}
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center', gap: 2 }),
-                    'flex-1 min-w-0',
+                    cm.flexFactor(1),
+                    cm.minW(0),
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'end', justify: 'center', gap: 1 }),
-                      'h-36 w-full',
+                      cm.h(36),
+                      cm.w('full'),
                     )}
                   >
                     {EXAMPLE_QUARTERS.map((q, qi) => {
@@ -413,7 +480,12 @@ export function QueryEditor() {
                       return (
                         <div
                           key={q.key}
-                          className={cm.cn('w-4 rounded-t-md transition-all duration-500')}
+                          className={cm.cn(
+                            cm.w(4),
+                            cm.cornerRadius('md', 'top'),
+                            cm.transition('all'),
+                            cm.duration(500),
+                          )}
                           style={{ height: `${pct}%`, background: EXAMPLE_SERIES_TONE[qi] }}
                         />
                       )
@@ -423,7 +495,8 @@ export function QueryEditor() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant truncate',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
                     )}
                   >
                     {seg}
@@ -442,7 +515,11 @@ export function QueryEditor() {
             <h2
               id="query-insights-heading"
               className={cm.cn(
-                'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.22 }),
+                cm.fontWeight('black'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -451,14 +528,21 @@ export function QueryEditor() {
                 { defaultValue: 'Generated Insights' },
               )}
             </h2>
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'md:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 4 }),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
+            >
               {EXAMPLE_INSIGHTS.map((ix) => (
                 <article
                   key={ix.id}
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 2 }),
                     cm.sp('p', 5),
-                    'rounded-xl bg-surface-container-lowest shadow-sm',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
                   )}
                 >
                   <span
@@ -467,7 +551,11 @@ export function QueryEditor() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.roundedFull,
-                      'text-[10px] uppercase tracking-widest font-black self-start',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('black'),
+                      cm.alignSelf('start'),
                       ix.tone,
                     )}
                   >
@@ -483,7 +571,8 @@ export function QueryEditor() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface leading-snug',
+                      cm.textColor('on-surface'),
+                      cm.lineHeight('snug'),
                     )}
                   >
                     {t(
@@ -493,7 +582,11 @@ export function QueryEditor() {
                     )}
                   </h3>
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.lineHeight('relaxed'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(`queryEditor.exampleInsight.${ix.id}.body`, {}, { defaultValue: ix.body })}
                   </p>
@@ -506,15 +599,21 @@ export function QueryEditor() {
         <>
           {/* Result hero — gradient frame containing the chart */}
           <section
-            className={
-              'rounded-3xl p-[1px] bg-gradient-to-br from-primary/40 via-secondary/30 to-tertiary-container/30'
-            }
+            className={cm.cn(
+              cm.cornerRadius('3xl'),
+              cm.sp('p', { px: 1 }),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 40),
+              cm.gradientVia('secondary', 30),
+              cm.gradientTo('tertiary-container', 30),
+            )}
           >
             <article
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 5 }),
                 cm.sp('p', 6),
-                'rounded-[1.45rem] bg-surface-container-lowest',
+                cm.cornerRadius({ rem: 1.45 }),
+                cm.bgColor('surface-container-lowest'),
               )}
             >
               <header
@@ -523,7 +622,11 @@ export function QueryEditor() {
                 <div className={cm.flex({ direction: 'col', gap: 1 })}>
                   <span
                     className={cm.cn(
-                      'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.22 }),
+                      cm.fontWeight('black'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('queryEditor.questionEyebrow', {}, { defaultValue: 'You asked' })}
@@ -532,7 +635,9 @@ export function QueryEditor() {
                     className={cm.cn(
                       cm.textSize('xl'),
                       cm.fontWeight('semibold'),
-                      'font-headline text-on-surface leading-snug',
+                      cm.fontFamily('headline'),
+                      cm.textColor('on-surface'),
+                      cm.lineHeight('snug'),
                     )}
                   >
                     {result.question}
@@ -546,7 +651,10 @@ export function QueryEditor() {
                     cm.roundedFull,
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'bg-secondary/10 text-secondary uppercase tracking-widest',
+                    cm.bgColor('secondary', 10),
+                    cm.textColor('secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   <span
@@ -566,7 +674,7 @@ export function QueryEditor() {
                   <svg
                     viewBox="0 0 200 80"
                     preserveAspectRatio="none"
-                    className={cm.cn('w-full h-48')}
+                    className={cm.cn(cm.w('full'), cm.h(48))}
                     aria-hidden="true"
                   >
                     <path
@@ -588,7 +696,7 @@ export function QueryEditor() {
                       cm.flex({ justify: 'between' }),
                       cm.textSize('xs'),
                       cm.sp('mt', 2),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {result.series.map((s) => (
@@ -597,8 +705,8 @@ export function QueryEditor() {
                   </div>
                 </div>
               ) : result.chart_type === 'table' ? (
-                <div className={'overflow-x-auto'}>
-                  <table className={cm.cn('w-full', cm.textSize('sm'))}>
+                <div className={cm.overflow('auto', 'x')}>
+                  <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                     <thead>
                       <tr>
                         {result.rows.map((c) => (
@@ -608,7 +716,10 @@ export function QueryEditor() {
                               cm.fontWeight('semibold'),
                               cm.sp('px', 3),
                               cm.sp('py', 2),
-                              'text-left border-b border-outline-variant/50 text-on-surface-variant',
+                              cm.textAlign('left'),
+                              cm.borderWidth(undefined, 'bottom'),
+                              cm.borderColor('outline-variant', undefined, 50),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {c.col}
@@ -627,7 +738,9 @@ export function QueryEditor() {
                               className={cm.cn(
                                 cm.sp('px', 3),
                                 cm.sp('py', 2),
-                                'border-b border-outline-variant/30 tabular-nums',
+                                cm.borderWidth(undefined, 'bottom'),
+                                cm.borderColor('outline-variant', undefined, 30),
+                                cm.tabularNumbers,
                               )}
                             >
                               {String(c.values[rowIndex] ?? '')}
@@ -649,13 +762,31 @@ export function QueryEditor() {
                         )}
                       >
                         <span className={cm.fontWeight('medium')}>{s.label}</span>
-                        <span className={cm.cn('tabular-nums font-mono text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(
+                            cm.tabularNumbers,
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {s.value.toLocaleString()}
                         </span>
                       </div>
-                      <div className={'h-3 rounded-full bg-surface-container overflow-hidden'}>
+                      <div
+                        className={cm.cn(
+                          cm.h(3),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.overflow('hidden'),
+                        )}
+                      >
                         <div
-                          className={'h-full rounded-full transition-all duration-500'}
+                          className={cm.cn(
+                            cm.h('full'),
+                            cm.cornerRadius('full'),
+                            cm.transition('all'),
+                            cm.duration(500),
+                          )}
                           style={{
                             width: `${(s.value / max) * 100}%`,
                             background: BAR_TONE[i % BAR_TONE.length],
@@ -672,7 +803,8 @@ export function QueryEditor() {
                   className={cm.cn(
                     cm.flex({ gap: 3 }),
                     cm.sp('p', 4),
-                    'rounded-2xl bg-secondary/10',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('secondary', 10),
                     cm.accentCard({ tone: 'custom' }),
                   )}
                   style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
@@ -681,7 +813,8 @@ export function QueryEditor() {
                     className={cm.cn(
                       'material-symbols-outlined',
                       cm.textSize('lg'),
-                      'text-secondary flex-shrink-0',
+                      cm.textColor('secondary'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
@@ -691,7 +824,13 @@ export function QueryEditor() {
                     <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }))}>
                       {t('queryEditor.aiSummary', {}, { defaultValue: 'AI summary' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.lineHeight('relaxed'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {result.insight}
                     </p>
                   </div>
@@ -701,11 +840,17 @@ export function QueryEditor() {
           </section>
 
           {/* Two-column: data table + SQL */}
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 5 }), 'lg:grid-cols-5')}>
+          <div
+            className={cm.cn(cm.grid({ cols: 1, gap: 5 }), cm.when({ from: 'lg' }).gridColumns(5))}
+          >
             <section
               className={cm.cn(
-                'lg:col-span-3',
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 overflow-hidden',
+                cm.when({ from: 'lg' }).columnSpan(3),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.overflow('hidden'),
               )}
             >
               <header
@@ -713,12 +858,18 @@ export function QueryEditor() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'bg-surface-container border-b border-outline-variant/40',
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <h3
                   className={cm.cn(
-                    'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.22 }),
+                    cm.fontWeight('black'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('queryEditor.dataHeading', {}, { defaultValue: 'Data' })}
@@ -733,7 +884,13 @@ export function QueryEditor() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
@@ -745,8 +902,8 @@ export function QueryEditor() {
                   {t('queryEditor.exportCsv', {}, { defaultValue: 'CSV' })}
                 </button>
               </header>
-              <div className={'overflow-x-auto'}>
-                <table className={'w-full'}>
+              <div className={cm.overflow('auto', 'x')}>
+                <table className={cm.w('full')}>
                   <thead>
                     <tr>
                       {result.rows.map((c) => (
@@ -755,7 +912,13 @@ export function QueryEditor() {
                           className={cm.cn(
                             cm.sp('px', 4),
                             cm.sp('py', 3),
-                            'text-left text-[10px] uppercase tracking-widest font-black font-mono text-on-surface-variant',
+                            cm.textAlign('left'),
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.fontWeight('black'),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {c.col}
@@ -763,11 +926,14 @@ export function QueryEditor() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className={'divide-y divide-outline-variant/40'}>
+                  <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                     {result.rows[0]?.values.map((_, rowIdx) => (
                       <tr
                         key={rowIdx}
-                        className={'hover:bg-surface-container/50 transition-colors'}
+                        className={cm.cn(
+                          cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                          cm.transition('colors'),
+                        )}
                       >
                         {result.rows.map((c) => (
                           <td
@@ -776,7 +942,9 @@ export function QueryEditor() {
                               cm.sp('px', 4),
                               cm.sp('py', 3),
                               cm.textSize('sm'),
-                              'tabular-nums font-mono text-on-surface',
+                              cm.tabularNumbers,
+                              cm.fontFamily('mono'),
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {c.values[rowIdx]}
@@ -791,8 +959,12 @@ export function QueryEditor() {
 
             <section
               className={cm.cn(
-                'lg:col-span-2',
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 overflow-hidden',
+                cm.when({ from: 'lg' }).columnSpan(2),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.overflow('hidden'),
               )}
             >
               <header
@@ -800,12 +972,18 @@ export function QueryEditor() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'bg-surface-container border-b border-outline-variant/40',
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <h3
                   className={cm.cn(
-                    'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.22 }),
+                    cm.fontWeight('black'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('queryEditor.sqlHeading', {}, { defaultValue: 'Generated SQL' })}
@@ -819,7 +997,13 @@ export function QueryEditor() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.transition('colors'),
                   )}
                   onClick={copySql}
                 >
@@ -838,7 +1022,12 @@ export function QueryEditor() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.textSize('xs'),
-                  'font-mono text-on-surface bg-surface-container-low overflow-x-auto leading-relaxed whitespace-pre',
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                  cm.bgColor('surface-container-low'),
+                  cm.overflow('auto', 'x'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre'),
                 )}
               >
                 {result.generated_sql}

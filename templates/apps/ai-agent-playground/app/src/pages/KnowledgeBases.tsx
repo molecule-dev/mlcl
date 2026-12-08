@@ -109,13 +109,18 @@ export function KnowledgeBases() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.flex({ align: 'center', gap: 2 }),
-              'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+              'btn-primary-gradient',
+              cm.cornerRadius('default'),
+              cm.textColor('on-primary-fixed'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
             data-mol-id="kb-new"
             onClick={openCreate}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
             {t('knowledgeBases.newIndex', {}, { defaultValue: 'New Index' })}
           </button>
         }
@@ -131,7 +136,12 @@ export function KnowledgeBases() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="kb-error"
           role="alert"
         >
@@ -140,7 +150,10 @@ export function KnowledgeBases() {
       )}
 
       {loading ? (
-        <p className={'font-mono text-sm text-tertiary'} data-mol-id="kb-loading">
+        <p
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.textColor('tertiary'))}
+          data-mol-id="kb-loading"
+        >
           {t('knowledgeBases.loading', {}, { defaultValue: 'Loading knowledge bases…' })}
         </p>
       ) : rows.length === 0 ? (
@@ -148,7 +161,13 @@ export function KnowledgeBases() {
           className={cm.cn(
             cm.sp('py', 12),
             cm.textCenter,
-            'rounded border border-dashed border-outline-variant/30 font-mono text-sm text-tertiary',
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.textColor('tertiary'),
           )}
           data-mol-id="kb-empty"
         >
@@ -165,7 +184,12 @@ export function KnowledgeBases() {
               key={kb.id}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-low rounded border border-outline-variant/15 hover:border-outline-variant/30 transition-colors',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 30),
+                cm.transition('colors'),
               )}
               data-mol-id="kb-card"
             >
@@ -178,7 +202,9 @@ export function KnowledgeBases() {
                       cm.w(10),
                       cm.h(10),
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded bg-surface-container-highest text-primary',
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span className="material-symbols-outlined">storage</span>
@@ -188,15 +214,22 @@ export function KnowledgeBases() {
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'font-mono text-on-surface',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {kb.name}
                     </h3>
                     <span
-                      className={
-                        'font-mono text-[10px] text-tertiary uppercase tracking-widest mt-1 block'
-                      }
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('tertiary'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('mt', 1),
+                        cm.display('block'),
+                      )}
                     >
                       {kb.embedding_model ?? ''}
                     </span>
@@ -207,7 +240,8 @@ export function KnowledgeBases() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mb', 4),
-                  'text-tertiary leading-relaxed',
+                  cm.textColor('tertiary'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {kb.description ?? ''}
@@ -216,7 +250,8 @@ export function KnowledgeBases() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('pt', 3),
-                  'border-t border-surface/5',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('surface', undefined, 5),
                 )}
               >
                 <div>
@@ -224,12 +259,22 @@ export function KnowledgeBases() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'font-mono text-on-surface tabular-nums',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {(kb.document_count ?? 0).toLocaleString()}
                   </div>
-                  <div className="font-mono text-[10px] text-tertiary uppercase tracking-widest">
+                  <div
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textColor('tertiary'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
+                  >
                     {t('knowledgeBases.docs', {}, { defaultValue: 'Docs' })}
                   </div>
                 </div>
@@ -238,7 +283,15 @@ export function KnowledgeBases() {
                     cm.sp('px', 3),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-wider rounded border border-secondary/40 text-secondary hover:bg-secondary/10 transition-colors',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('secondary', undefined, 40),
+                    cm.textColor('secondary'),
+                    cm.when({ on: 'hover' }).bgColor('secondary', 10),
+                    cm.transition('colors'),
                   )}
                   data-mol-id="kb-resync"
                   onClick={() => resync(kb.id)}

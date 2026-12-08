@@ -41,32 +41,61 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary via-primary-hover to-secondary rounded-[2rem] text-white relative overflow-hidden hover:scale-[1.005] transition-transform',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary-hover'),
+        cm.gradientTo('secondary'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).scale({ ratio: 1.005 }),
+        cm.transition('transform'),
       )}
     >
-      <div className={cm.cn('relative z-10', cm.stack(3))}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.stack(3))}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {deck.deckCode ?? t('deckHeroCard.eyebrow', {}, { defaultValue: 'Most recent deck' })}
           </span>
-          <span className={cm.cn('h-px w-8 bg-surface/30')}></span>
-          <span className={cm.cn(cm.fontWeight('semibold'), cm.textSize('xs'), 'text-white/70')}>
+          <span className={cm.cn(cm.h('px'), cm.w(8), cm.bgColor('surface', 30))}></span>
+          <span
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textSize('xs'),
+              cm.textColor('white', 70),
+            )}
+          >
             {deck.updatedLabel}
           </span>
         </div>
         <h2
-          className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tighter leading-[0.95]')}
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight({ ratio: 0.95 }),
+          )}
         >
           {deck.title}
         </h2>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 2), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.sp('mt', 2),
+            cm.flexWrap('wrap'),
+          )}
         >
           <span
             className={cm.cn(
@@ -76,7 +105,8 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>group</span>
@@ -94,7 +124,9 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/15 backdrop-blur-md text-white/90',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textColor('white', 90),
             )}
           >
             <span
@@ -118,7 +150,9 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
                 cm.roundedFull,
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'bg-surface/10 backdrop-blur-md text-white/80',
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.textColor('white', 80),
               )}
             >
               <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>palette</span>
@@ -128,11 +162,19 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
         </div>
       </div>
 
-      <div className={cm.cn('relative z-10', cm.sp('mt', 8), cm.h(28), cm.w('full'))}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mt', 8),
+          cm.h(28),
+          cm.w('full'),
+        )}
+      >
         <svg
           viewBox="0 0 400 110"
           preserveAspectRatio="none"
-          className={cm.cn(cm.w('full'), cm.h('full'), 'opacity-95')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.opacity(95))}
         >
           <defs>
             <pattern
@@ -300,7 +342,11 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-24 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       ></div>
       <div
@@ -308,7 +354,11 @@ export function DeckHeroCard({ deck }: DeckHeroCardProps) {
           cm.w(40),
           cm.h(40),
           cm.roundedFull,
-          'absolute -left-10 top-12 bg-tertiary/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -10),
+          cm.offset('top', 12),
+          cm.bgColor('tertiary', 30),
+          cm.blur('3xl'),
         )}
       ></div>
     </Link>

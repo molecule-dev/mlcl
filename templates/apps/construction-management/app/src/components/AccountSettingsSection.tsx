@@ -92,21 +92,38 @@ function AccountSettingsSection() {
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 10), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
       data-testid="account-settings"
     >
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), 'md:flex-row')}>
-        <div className={cm.cn(cm.w('full'), cm.stack(2), 'md:w-1/3')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xl' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
+        <div className={cm.cn(cm.w('full'), cm.stack(2), cm.when({ from: 'md' }).w('1/3'))}>
           <h3
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-on-background tracking-tight',
+              cm.textColor('on-background'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('accountSettingsSection.heading', {}, { defaultValue: 'Account & Security' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'accountSettingsSection.description',
               {},
@@ -114,13 +131,13 @@ function AccountSettingsSection() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.w('full'), cm.stack(8), 'md:w-2/3')}>
+        <div className={cm.cn(cm.w('full'), cm.stack(8), cm.when({ from: 'md' }).w('2/3'))}>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <div>
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-background')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-background'))}>
                 {t('auth.login.password', {}, { defaultValue: 'Password' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'accountSettingsSection.passwordDescription',
                   {},
@@ -137,7 +154,10 @@ function AccountSettingsSection() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textPrimary,
-                'rounded-lg bg-surface-container-low hover:bg-surface-container-high transition-colors',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
               )}
             >
               {t('settings.changePasswordModal.title', {}, { defaultValue: 'Change Password' })}
@@ -146,12 +166,17 @@ function AccountSettingsSection() {
 
           {showPassword && (
             <div
-              className={cm.cn(cm.stack(4), cm.sp('p', 6), 'rounded-xl bg-surface-container-low')}
+              className={cm.cn(
+                cm.stack(4),
+                cm.sp('p', 6),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+              )}
             >
               {pwError && (
                 <p
                   role="alert"
-                  className={cm.cn(cm.textSize('sm'), 'text-error')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                   data-testid="account-password-error"
                 >
                   {pwError}
@@ -163,7 +188,9 @@ function AccountSettingsSection() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-on-surface-variant uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -182,7 +209,11 @@ function AccountSettingsSection() {
                     cm.w('full'),
                     cm.h(11),
                     cm.sp('px', 4),
-                    'rounded-lg bg-surface outline-none focus:ring-2 focus:ring-primary',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
                   )}
                 />
               </div>
@@ -192,7 +223,9 @@ function AccountSettingsSection() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-on-surface-variant uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -211,14 +244,18 @@ function AccountSettingsSection() {
                     cm.w('full'),
                     cm.h(11),
                     cm.sp('px', 4),
-                    'rounded-lg bg-surface outline-none focus:ring-2 focus:ring-primary',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
                   )}
                 />
               </div>
               <div className={cm.cn(cm.flex({ justify: 'end', gap: 'md', align: 'center' }))}>
                 {pwSaved && (
                   <span
-                    className={cm.cn(cm.textSize('sm'), 'text-success')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
                     role="status"
                     data-testid="account-password-saved"
                   >
@@ -234,7 +271,10 @@ function AccountSettingsSection() {
                     cm.sp('px', 6),
                     cm.sp('py', 2.5),
                     cm.fontWeight('semibold'),
-                    'rounded-lg text-on-primary brand-gradient disabled:opacity-50',
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-primary'),
+                    'brand-gradient',
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {pwSaving
@@ -249,12 +289,25 @@ function AccountSettingsSection() {
             </div>
           )}
 
-          <div className={cm.cn(cm.sp('p', 6), cm.stack(4), 'rounded-xl bg-error-container/30')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.stack(4),
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 30),
+            )}
+          >
             <div>
-              <p className={cm.cn(cm.fontWeight('bold'), 'text-error')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('error'))}>
                 {t('accountSettingsSection.dangerZoneTitle', {}, { defaultValue: 'Danger Zone' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'accountSettingsSection.deleteWarning',
                   {},
@@ -275,7 +328,11 @@ function AccountSettingsSection() {
                     cm.sp('px', 6),
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
-                    'rounded-lg bg-error text-on-error hover:bg-error/90 transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('error'),
+                    cm.textColor('on-error'),
+                    cm.when({ on: 'hover' }).bgColor('error', 90),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -286,7 +343,7 @@ function AccountSettingsSection() {
                 {deleteError && (
                   <p
                     role="alert"
-                    className={cm.cn(cm.textSize('sm'), 'text-error')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                     data-testid="account-delete-error"
                   >
                     {deleteError}
@@ -297,7 +354,9 @@ function AccountSettingsSection() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-on-surface-variant uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -316,7 +375,11 @@ function AccountSettingsSection() {
                     cm.w('full'),
                     cm.h(11),
                     cm.sp('px', 4),
-                    'rounded-lg bg-surface outline-none focus:ring-2 focus:ring-error',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('error'),
                   )}
                 />
                 <div className={cm.cn(cm.flex({ justify: 'end', gap: 'md' }))}>
@@ -332,7 +395,9 @@ function AccountSettingsSection() {
                       cm.sp('px', 5),
                       cm.sp('py', 2.5),
                       cm.fontWeight('semibold'),
-                      'rounded-lg text-on-surface-variant hover:bg-surface-container-high',
+                      cm.cornerRadius('lg'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -346,7 +411,10 @@ function AccountSettingsSection() {
                       cm.sp('px', 5),
                       cm.sp('py', 2.5),
                       cm.fontWeight('semibold'),
-                      'rounded-lg text-on-error bg-error disabled:opacity-50',
+                      cm.cornerRadius('lg'),
+                      cm.textColor('on-error'),
+                      cm.bgColor('error'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {deleting

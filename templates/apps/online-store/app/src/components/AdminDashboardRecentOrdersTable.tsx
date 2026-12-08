@@ -37,28 +37,28 @@ function AdminDashboardRecentOrdersTable() {
 
   const statusMap: Record<string, { bg: string; text: string; label: string }> = {
     delivered: {
-      bg: 'bg-success-light',
-      text: 'text-success',
+      bg: cm.bgColor('success-light'),
+      text: cm.textColor('success'),
       label: t('common.status.delivered', {}, { defaultValue: 'Delivered' }),
     },
     shipped: {
-      bg: 'bg-blue-100',
-      text: 'text-blue-700',
+      bg: cm.bgColor('blue-100'),
+      text: cm.textColor('blue-700'),
       label: t('common.status.shipped', {}, { defaultValue: 'Shipped' }),
     },
     processing: {
-      bg: 'bg-warning-light',
-      text: 'text-warning',
+      bg: cm.bgColor('warning-light'),
+      text: cm.textColor('warning'),
       label: t('common.status.processing', {}, { defaultValue: 'Processing' }),
     },
     confirmed: {
-      bg: 'bg-purple-100',
-      text: 'text-purple-700',
+      bg: cm.bgColor('purple-100'),
+      text: cm.textColor('purple-700'),
       label: t('common.status.confirmed', {}, { defaultValue: 'Confirmed' }),
     },
     cancelled: {
-      bg: 'bg-error-light',
-      text: 'text-error',
+      bg: cm.bgColor('error-light'),
+      text: cm.textColor('error'),
       label: t('common.status.cancelled', {}, { defaultValue: 'Cancelled' }),
     },
   }
@@ -70,22 +70,36 @@ function AdminDashboardRecentOrdersTable() {
     <>
       {/* Recent Orders Table */}
       <div
-        className={cm.cn('bg-surface rounded-lg shadow-sm border border-border overflow-hidden')}
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.cornerRadius('lg'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.overflow('hidden'),
+        )}
       >
         <div
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ justify: 'between', align: 'center' }),
-            'border-b border-slate-50',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('slate-50'),
           )}
         >
-          <h5 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h5
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {t('recentOrdersTable.title', {}, { defaultValue: 'Recent Orders' })}
           </h5>
           <Link
             to="/admin/orders"
             className={cm.cn(
-              'text-sm font-semibold text-primary hover:text-primary-dark transition-colors',
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-dark'),
+              cm.transition('colors'),
             )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View All' })}
@@ -93,14 +107,18 @@ function AdminDashboardRecentOrdersTable() {
         </div>
         {/* overflow-x-auto: the 4-column table is wider than a 390px phone —
             let it scroll inside the card instead of widening the page. */}
-        <div className={cm.cn('overflow-x-auto')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
           <table className={cm.w('full')}>
             <thead>
               <tr
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'text-left text-foreground-tertiary uppercase tracking-wider bg-surface-secondary/50',
+                  cm.textAlign('left'),
+                  cm.textColor('foreground-tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.bgColor('surface-secondary', 50),
                 )}
               >
                 <th className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
@@ -117,7 +135,10 @@ function AdminDashboardRecentOrdersTable() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-border')} data-mol-id="recent-orders-tbody">
+            <tbody
+              className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}
+              data-mol-id="recent-orders-tbody"
+            >
               {!loading && orders.length === 0 && (
                 <tr>
                   <td
@@ -127,7 +148,7 @@ function AdminDashboardRecentOrdersTable() {
                       cm.sp('py', 8),
                       cm.textCenter,
                       cm.textSize('sm'),
-                      'text-foreground-secondary',
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {t(
@@ -143,8 +164,8 @@ function AdminDashboardRecentOrdersTable() {
               )}
               {orders.map((order) => {
                 const s = statusMap[order.status] ?? {
-                  bg: 'bg-surface-secondary',
-                  text: 'text-foreground',
+                  bg: cm.bgColor('surface-secondary'),
+                  text: cm.textColor('foreground'),
                   label: order.status || t('settings.unknown', {}, { defaultValue: 'Unknown' }),
                 }
                 const customerDisplay =
@@ -157,12 +178,13 @@ function AdminDashboardRecentOrdersTable() {
                     key={order.id}
                     className={cm.cn(
                       cm.cursorPointer,
-                      'hover:bg-surface-secondary transition-colors',
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
                     )}
                     onClick={() => navigate(`/orders/${order.id}`)}
                   >
                     <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
-                      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+                      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                         <div
                           className={cm.cn(
                             cm.w(8),
@@ -171,7 +193,8 @@ function AdminDashboardRecentOrdersTable() {
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'bg-border text-foreground-secondary',
+                            cm.bgColor('border'),
+                            cm.textColor('foreground-secondary'),
                           )}
                         >
                           {initial}
@@ -180,7 +203,7 @@ function AdminDashboardRecentOrdersTable() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('medium'),
-                            'text-foreground',
+                            cm.textColor('foreground'),
                           )}
                         >
                           {customerDisplay}
@@ -192,7 +215,7 @@ function AdminDashboardRecentOrdersTable() {
                         cm.sp('px', 6),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'text-foreground-secondary',
+                        cm.textColor('foreground-secondary'),
                       )}
                     >
                       {order.product_name ||
@@ -205,7 +228,7 @@ function AdminDashboardRecentOrdersTable() {
                         cm.sp('py', 4),
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'tabular-nums',
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmt(order.total || 0)}
@@ -219,7 +242,8 @@ function AdminDashboardRecentOrdersTable() {
                           cm.roundedFull,
                           s.bg,
                           s.text,
-                          'text-[10px] uppercase',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
                         )}
                       >
                         {s.label}

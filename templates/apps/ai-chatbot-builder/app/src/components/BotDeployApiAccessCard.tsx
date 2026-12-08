@@ -33,7 +33,10 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-[2rem] ambient-shadow lg:col-span-1',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 2 }),
+        'ambient-shadow',
+        cm.when({ from: 'lg' }).columnSpan(1),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 8))}>
@@ -43,12 +46,12 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'font-headline',
+              cm.fontFamily('headline'),
             )}
           >
             {t('botDeployApiAccessCard.title', {}, { defaultValue: 'API Access' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant/60')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant', 60))}>
             {t(
               'botDeployApiAccessCard.description',
               {},
@@ -62,7 +65,8 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
             cm.h(12),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.textPrimary,
-            'bg-surface-container-high rounded-2xl',
+            cm.bgColor('surface-container-high'),
+            cm.cornerRadius('2xl'),
           )}
         >
           <span
@@ -79,7 +83,11 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 3),
-              'text-[10px] text-on-surface-variant/70 uppercase tracking-[0.2em] block',
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant', 70),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.display('block'),
             )}
           >
             {t('botDeployApiAccessCard.endpointUrl', {}, { defaultValue: 'Endpoint URL' })}
@@ -89,7 +97,11 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
               cm.sp('p', 4),
               cm.textSize('xs'),
               cm.flex({ align: 'center' }),
-              'bg-on-surface/5 rounded-2xl font-mono text-on-surface-variant gap-2',
+              cm.bgColor('on-surface', 5),
+              cm.cornerRadius('2xl'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+              cm.gap(2),
             )}
           >
             <span className={cm.cn(cm.textPrimary, cm.fontWeight('bold'))}>POST</span>
@@ -104,30 +116,41 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 3),
-              'text-[10px] text-on-surface-variant/70 uppercase tracking-[0.2em] block',
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant', 70),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.display('block'),
             )}
           >
             {t('botDeployApiAccessCard.secretApiKey', {}, { defaultValue: 'Secret API Key' })}
           </span>
-          <div className={cm.cn(cm.flex({}), 'gap-2')}>
+          <div className={cm.cn(cm.flex({}), cm.gap(2))}>
             <div
               className={cm.cn(
                 cm.flex1,
                 cm.sp('p', 4),
                 cm.flex({ align: 'center', justify: 'between' }),
-                'bg-on-surface/5 rounded-2xl',
+                cm.bgColor('on-surface', 5),
+                cm.cornerRadius('2xl'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-mono text-on-surface-variant tracking-widest',
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {keyVisible ? apiKey : '••••••••••••••••••••••••'}
               </span>
               <button
-                className={cm.cn(cm.textPrimary, 'hover:text-tertiary transition-colors')}
+                className={cm.cn(
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textColor('tertiary'),
+                  cm.transition('colors'),
+                )}
                 onClick={() => setKeyVisible((v) => !v)}
                 aria-label={
                   keyVisible
@@ -144,7 +167,11 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.textPrimary,
-                'bg-surface-container-high rounded-lg hover:bg-primary hover:text-white transition-all',
+                cm.bgColor('surface-container-high'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('primary'),
+                cm.when({ on: 'hover' }).textColor('white'),
+                cm.transition('all'),
               )}
               onClick={handleCopyKey}
             >
@@ -158,16 +185,27 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
           className={cm.cn(
             cm.sp('pt', 4),
             cm.sp('mt', 4),
-            'border-t border-surface-container-high',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('surface-container-high'),
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 2))}>
             <span
-              className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t('botDeployApiAccessCard.rateLimit', {}, { defaultValue: 'Rate Limit' })}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'botDeployApiAccessCard.rateLimitUsage',
                 { used: usedRequests, total: totalRequests.toLocaleString() },
@@ -180,11 +218,17 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
               cm.w('full'),
               cm.h(2),
               cm.roundedFull,
-              'bg-surface-container-high overflow-hidden',
+              cm.bgColor('surface-container-high'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn(cm.h('full'), 'bg-gradient-to-r from-tertiary to-primary')}
+              className={cm.cn(
+                cm.h('full'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('tertiary'),
+                cm.gradientTo('primary'),
+              )}
               style={{ width: (usedRequests / totalRequests) * 100 + '%' }}
             ></div>
           </div>
@@ -194,7 +238,10 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.textPrimary,
-              'inline-flex items-center gap-2 group',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              'group',
             )}
             href="https://docs.neuralforge.ai/api"
             target="_blank"
@@ -208,7 +255,9 @@ export default function BotDeployApiAccessCard({ botId }: BotDeployApiAccessCard
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'material-symbols-outlined group-hover:translate-x-1 transition-transform',
+                cm.iconGlyphFont,
+                cm.when({ group: 'hover' }).translateX(1),
+                cm.transition('transform'),
               )}
             >
               arrow_forward

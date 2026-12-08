@@ -29,11 +29,21 @@ interface ConversationListItemProps {
 }
 
 const DOT_COLOR: Record<StatusVariant, string> = {
-  resolved: 'bg-[var(--color-status-resolved-accent)]',
-  pending: 'bg-[var(--color-status-pending-accent)]',
-  escalated: 'bg-secondary-container',
-  active: 'bg-primary',
-  draft: 'bg-outline-variant',
+  get resolved() {
+    return getClassMap().bgColor({ var: '--color-status-resolved-accent' })
+  },
+  get pending() {
+    return getClassMap().bgColor({ var: '--color-status-pending-accent' })
+  },
+  get escalated() {
+    return getClassMap().bgColor('secondary-container')
+  },
+  get active() {
+    return getClassMap().bgColor('primary')
+  },
+  get draft() {
+    return getClassMap().bgColor('outline-variant')
+  },
 }
 
 function ConversationListItem({
@@ -65,13 +75,19 @@ function ConversationListItem({
         cm.flex({ gap: 3, align: 'center' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-lg transition-colors relative',
+        cm.cornerRadius('lg'),
+        cm.transition('colors'),
+        cm.position('relative'),
         active
-          ? 'bg-surface-container border-l-[3px] border-primary'
-          : 'hover:bg-surface-container-low',
+          ? cm.cn(
+              cm.bgColor('surface-container'),
+              cm.borderWidth({ px: 3 }, 'left'),
+              cm.borderColor('primary'),
+            )
+          : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
       )}
     >
-      <div className="relative shrink-0">
+      <div className={cm.cn(cm.position('relative'), cm.flexShrink(0))}>
         {avatarUrl ? (
           <img
             alt={t(
@@ -80,7 +96,7 @@ function ConversationListItem({
               { defaultValue: '{{name}} avatar' },
             )}
             src={avatarUrl}
-            className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+            className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
           />
         ) : (
           <div
@@ -91,7 +107,8 @@ function ConversationListItem({
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'bg-primary-container text-on-primary-container',
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
             )}
           >
             {initialsFallback}
@@ -103,27 +120,42 @@ function ConversationListItem({
             cm.w(2),
             cm.h(2),
             cm.roundedFull,
-            'absolute -bottom-0.5 -right-0.5 ring-2 ring-surface-container-lowest',
+            cm.position('absolute'),
+            cm.offset('bottom', -0.5),
+            cm.offset('right', -0.5),
+            cm.ring(2),
+            cm.ringColor('surface-container-lowest'),
             DOT_COLOR[status],
           )}
         />
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.flex1, cm.minW(0))}>
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface truncate',
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {customerName}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-[var(--color-text-muted)] shrink-0')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor({ var: '--color-text-muted' }),
+              cm.flexShrink(0),
+            )}
+          >
             {timestamp}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>{preview}</p>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
+          {preview}
+        </p>
       </div>
       {unread > 0 && (
         <span
@@ -132,7 +164,13 @@ function ConversationListItem({
             { count: unread },
             { defaultValue: '{{count}} unread' },
           )}
-          className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-primary shrink-0')}
+          className={cm.cn(
+            cm.w(2),
+            cm.h(2),
+            cm.roundedFull,
+            cm.bgColor('primary'),
+            cm.flexShrink(0),
+          )}
         />
       )}
     </Link>

@@ -28,22 +28,31 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
           cm.sp('mb', 16),
-          'md:flex-row md:items-end',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
         )}
         data-mol-id="page-header-01"
       >
         <div>
           <h1
             className={cm.cn(
-              'text-5xl',
-              'font-extrabold',
+              cm.textSize('5xl'),
+              cm.fontWeight('extrabold'),
               cm.sp('mb', 2),
-              'font-headline tracking-tighter text-on-surface',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tighter'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('saved.title', {}, { defaultValue: 'Saved Properties' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'font-body text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontFamily('body'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'saved.subtitle',
               { count },
@@ -51,7 +60,10 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
             )}
           </p>
         </div>
-        <div className={cm.cn('relative inline-block')} ref={dropdownRef}>
+        <div
+          className={cm.cn(cm.position('relative'), cm.display('inline-block'))}
+          ref={dropdownRef}
+        >
           <button
             type="button"
             className={cm.cn(
@@ -59,7 +71,11 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('medium'),
-              'bg-surface-container-low rounded-xl text-on-surface hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={() => setIsOpen(!isOpen)}
           >
@@ -67,7 +83,9 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider opacity-60',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.opacity(60),
               )}
             >
               {t('saved.sortBy', {}, { defaultValue: 'Sort by:' })}
@@ -80,7 +98,15 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
               className={cm.cn(
                 cm.sp('mt', 2),
                 cm.sp('py', 2),
-                'absolute right-0 w-56 bg-surface-container-low rounded-xl shadow-lg z-10 border border-outline-variant',
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.w(56),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.shadow('lg'),
+                cm.zIndex(10),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <button
@@ -88,7 +114,12 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'block w-full text-left text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
                 onClick={() => {
                   navigate('/saved?sort=recent')
@@ -102,7 +133,12 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'block w-full text-left text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
                 onClick={() => {
                   navigate('/saved?sort=price_asc')
@@ -116,7 +152,12 @@ export function SavedPropertiesPageHeader({ count }: { count: number }) {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'block w-full text-left text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
                 onClick={() => {
                   navigate('/saved?sort=price_desc')

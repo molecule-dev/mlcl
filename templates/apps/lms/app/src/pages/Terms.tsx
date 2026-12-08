@@ -27,10 +27,10 @@ export function Terms() {
     >
       <div className={cm.cn(cm.stack(8))}>
         <section data-mol-id="terms-account" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('terms.accountTitle', {}, { defaultValue: 'Account responsibilities' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.accountBody',
               {},
@@ -42,10 +42,10 @@ export function Terms() {
           </p>
         </section>
         <section data-mol-id="terms-content" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('terms.contentTitle', {}, { defaultValue: 'Course content and submissions' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.contentBody',
               {},
@@ -57,10 +57,10 @@ export function Terms() {
           </p>
         </section>
         <section data-mol-id="terms-availability" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('terms.availabilityTitle', {}, { defaultValue: 'Service availability' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'terms.availabilityBody',
               {},

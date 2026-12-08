@@ -21,7 +21,12 @@ function TestChatBotConfigPanel() {
           cm.flex({ direction: 'col' }),
           cm.sp('p', 6),
           cm.stack(8),
-          'hidden xl:flex w-[340px] border-l border-outline-variant/20 bg-surface-container-low', // mobile: full-width chat, panel is desktop-only
+          cm.display('hidden'),
+          cm.when({ from: 'xl' }).display('flex'),
+          cm.w({ px: 340 }),
+          cm.borderWidth(undefined, 'left'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.bgColor('surface-container-low'), // mobile: full-width chat, panel is desktop-only
         )}
       >
         <div>
@@ -29,31 +34,43 @@ function TestChatBotConfigPanel() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-[10px] text-outline uppercase tracking-[0.15em]',
+              cm.textSize({ px: 10 }),
+              cm.textColor('outline'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.15 }),
             )}
           >
             {t('botConfig.heading', {}, { defaultValue: 'Bot Configuration' })}
           </h2>
           <div className={cm.stack(4)}>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 htmlFor="persona-select"
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.sp('px', 1),
-                  'text-[11px] text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('botConfig.activePersona', {}, { defaultValue: 'Active Persona' })}
               </label>
-              <div className={cm.cn('relative')}>
+              <div className={cm.cn(cm.position('relative'))}>
                 <select
                   id="persona-select"
                   className={cm.cn(
                     cm.w('full'),
                     cm.textSize('sm'),
                     cm.sp('px', 3),
-                    'bg-surface-container-lowest border border-outline-variant/30 rounded-lg py-2.5 appearance-none focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.cornerRadius('lg'),
+                    cm.sp('py', 2.5),
+                    cm.appearance,
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                   value={persona}
                   onChange={(e) => setPersona(e.target.value)}
@@ -78,7 +95,13 @@ function TestChatBotConfigPanel() {
                 </select>
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none',
+                    cm.iconGlyphFont,
+                    cm.position('absolute'),
+                    cm.offset('right', 3),
+                    cm.offset('top', '1/2'),
+                    cm.translateY('-1/2'),
+                    cm.textColor('outline'),
+                    cm.pointerEvents('none'),
                   )}
                   data-icon="expand_more"
                 >
@@ -90,19 +113,31 @@ function TestChatBotConfigPanel() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.stack(2),
-                'bg-surface-container-lowest/50 rounded-lg border border-outline-variant/10',
+                cm.bgColor('surface-container-lowest', 50),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
             >
               <div className={cm.flex({ justify: 'between', align: 'center' })}>
                 <span
-                  className={cm.cn(cm.fontWeight('medium'), 'text-[11px] text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('botConfig.underlyingModel', {}, { defaultValue: 'Underlying Model' })}
                 </span>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'px-1.5 py-0.5 bg-tertiary-container text-on-tertiary-container text-[9px] rounded',
+                    cm.sp('px', 1.5),
+                    cm.sp('py', 0.5),
+                    cm.bgColor('tertiary-container'),
+                    cm.textColor('on-tertiary-container'),
+                    cm.textSize({ px: 9 }),
+                    cm.cornerRadius('default'),
                   )}
                 >
                   {t('botConfig.premiumBadge', {}, { defaultValue: 'PREMIUM' })}
@@ -111,15 +146,15 @@ function TestChatBotConfigPanel() {
               <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('botConfig.modelName', {}, { defaultValue: "The AI provider's default model" })}
               </p>
-              <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mt', 2), 'gap-2')}>
+              <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mt', 2), cm.gap(2))}>
                 <span
-                  className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined text-success')}
+                  className={cm.cn(cm.textSize('sm'), cm.iconGlyphFont, cm.textColor('success'))}
                   data-icon="check_circle"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   check_circle
                 </span>
-                <span className={cm.cn('text-[11px] text-outline')}>
+                <span className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('outline'))}>
                   {t(
                     'botConfig.latency',
                     { value: '~840ms' },
@@ -135,7 +170,10 @@ function TestChatBotConfigPanel() {
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] text-outline uppercase tracking-[0.15em]',
+                cm.textSize({ px: 10 }),
+                cm.textColor('outline'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.15 }),
               )}
             >
               {t('botConfig.modelParametersHeading', {}, { defaultValue: 'Model Parameters' })}
@@ -144,23 +182,37 @@ function TestChatBotConfigPanel() {
           <div className={cm.stack(6)}>
             <div className={cm.stack(3)}>
               <div className={cm.flex({ justify: 'between', align: 'end' })}>
-                <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+                <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
                   <label
                     htmlFor="temperature-slider"
-                    className={cm.cn(cm.fontWeight('bold'), 'text-[11px] text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('botConfig.temperatureLabel', {}, { defaultValue: 'Temperature' })}
                   </label>
                   <span
                     className={cm.cn(
                       cm.textPrimary,
-                      'text-[10px] font-mono bg-primary/10 px-1.5 rounded',
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.bgColor('primary', 10),
+                      cm.sp('px', 1.5),
+                      cm.cornerRadius('default'),
                     )}
                   >
                     {temperature.toFixed(2)}
                   </span>
                 </div>
-                <span className={cm.cn(cm.fontWeight('medium'), 'text-[9px] text-outline')}>
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textSize({ px: 9 }),
+                    cm.textColor('outline'),
+                  )}
+                >
                   {t(
                     'botConfig.temperatureDescription',
                     {},
@@ -174,7 +226,10 @@ function TestChatBotConfigPanel() {
                   cm.w('full'),
                   cm.roundedFull,
                   cm.cursorPointer,
-                  'h-1.5 bg-outline-variant/30 appearance-none accent-primary',
+                  cm.h(1.5),
+                  cm.bgColor('outline-variant', 30),
+                  cm.appearance,
+                  cm.accentColor('primary'),
                 )}
                 type="range"
                 min={0}
@@ -186,23 +241,37 @@ function TestChatBotConfigPanel() {
             </div>
             <div className={cm.stack(3)}>
               <div className={cm.flex({ justify: 'between', align: 'end' })}>
-                <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+                <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
                   <label
                     htmlFor="top-p-slider"
-                    className={cm.cn(cm.fontWeight('bold'), 'text-[11px] text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('botConfig.topPLabel', {}, { defaultValue: 'Top-P' })}
                   </label>
                   <span
                     className={cm.cn(
                       cm.textPrimary,
-                      'text-[10px] font-mono bg-primary/10 px-1.5 rounded',
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.bgColor('primary', 10),
+                      cm.sp('px', 1.5),
+                      cm.cornerRadius('default'),
                     )}
                   >
                     {topP.toFixed(2)}
                   </span>
                 </div>
-                <span className={cm.cn(cm.fontWeight('medium'), 'text-[9px] text-outline')}>
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textSize({ px: 9 }),
+                    cm.textColor('outline'),
+                  )}
+                >
                   {t('botConfig.topPDescription', {}, { defaultValue: 'Diversity Control' })}
                 </span>
               </div>
@@ -212,7 +281,10 @@ function TestChatBotConfigPanel() {
                   cm.w('full'),
                   cm.roundedFull,
                   cm.cursorPointer,
-                  'h-1.5 bg-outline-variant/30 appearance-none accent-primary',
+                  cm.h(1.5),
+                  cm.bgColor('outline-variant', 30),
+                  cm.appearance,
+                  cm.accentColor('primary'),
                 )}
                 type="range"
                 min={0}
@@ -224,12 +296,15 @@ function TestChatBotConfigPanel() {
             </div>
           </div>
         </div>
-        <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), 'min-h-0')}>
+        <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), cm.minH(0))}>
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-[10px] text-outline uppercase tracking-[0.15em]',
+              cm.textSize({ px: 10 }),
+              cm.textColor('outline'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.15 }),
             )}
           >
             {t('botConfig.systemPromptHeading', {}, { defaultValue: 'System Prompt Preview' })}
@@ -238,7 +313,11 @@ function TestChatBotConfigPanel() {
             className={cm.cn(
               cm.flex1,
               cm.sp('p', 4),
-              'bg-surface-container-lowest rounded-xl border border-outline-variant/20 overflow-y-auto',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.overflow('auto', 'y'),
             )}
           >
             {editingPrompt ? (
@@ -246,7 +325,14 @@ function TestChatBotConfigPanel() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.h('full'),
-                  'text-[11px] font-mono leading-relaxed text-on-surface-variant whitespace-pre-wrap resize-none bg-transparent outline-none',
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('pre-wrap'),
+                  cm.resize('none'),
+                  cm.bgColor('transparent'),
+                  cm.outline('none'),
                 )}
                 value={promptText}
                 onChange={(e) => setPromptText(e.target.value)}
@@ -254,7 +340,11 @@ function TestChatBotConfigPanel() {
             ) : (
               <pre
                 className={cm.cn(
-                  'text-[11px] font-mono leading-relaxed text-on-surface-variant whitespace-pre-wrap',
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {promptText}
@@ -269,7 +359,12 @@ function TestChatBotConfigPanel() {
               cm.fontWeight('bold'),
               cm.textPrimary,
               cm.sp('py', 2),
-              'gap-2 hover:bg-primary/5 rounded-lg transition-colors border border-primary/20',
+              cm.gap(2),
+              cm.when({ on: 'hover' }).bgColor('primary', 5),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 20),
             )}
             onClick={() => setEditingPrompt((v) => !v)}
           >
@@ -284,12 +379,20 @@ function TestChatBotConfigPanel() {
               : t('botConfig.editSystemPrompt', {}, { defaultValue: 'Edit System Prompt' })}
           </button>
         </div>
-        <div className={cm.cn(cm.sp('pt', 4), 'border-t border-outline-variant/20')}>
+        <div
+          className={cm.cn(
+            cm.sp('pt', 4),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 20),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 3),
               cm.flex({ align: 'start' }),
-              'bg-primary-container/10 rounded-lg gap-3',
+              cm.bgColor('primary-container', 10),
+              cm.cornerRadius('lg'),
+              cm.gap(3),
             )}
           >
             <span
@@ -303,12 +406,19 @@ function TestChatBotConfigPanel() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[11px] text-on-primary-fixed-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-primary-fixed-variant'),
                 )}
               >
                 {t('botConfig.tokenEfficiencyTitle', {}, { defaultValue: 'Token Efficiency' })}
               </p>
-              <p className={cm.cn('text-[10px] text-on-primary-fixed-variant/70 leading-normal')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-primary-fixed-variant', 70),
+                  cm.lineHeight('normal'),
+                )}
+              >
                 {t(
                   'botConfig.tokenEfficiencyDescription',
                   {},

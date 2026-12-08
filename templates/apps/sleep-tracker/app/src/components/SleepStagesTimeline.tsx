@@ -85,19 +85,30 @@ export function SleepStagesTimeline({
   })
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mb', 4),
-          'flex-wrap gap-3',
+          cm.flexWrap('wrap'),
+          cm.gap(3),
         )}
       >
         <div>
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('sleepStagesTimeline.title', {}, { defaultValue: 'Hypnogram' })}
@@ -107,14 +118,14 @@ export function SleepStagesTimeline({
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {formatTime(bedtime)} — {formatTime(wakeTime)}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {(Object.keys(STAGE_META) as SleepStage[]).reverse().map((stage) => (
             <span
               key={stage}
@@ -122,22 +133,23 @@ export function SleepStagesTimeline({
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               <span
-                className={cm.cn('rounded-sm')}
+                className={cm.cn(cm.cornerRadius('sm'))}
                 style={{ width: 12, height: 12, backgroundColor: STAGE_META[stage].color }}
                 aria-hidden="true"
               />
-              <span className={cm.cn('text-on-surface')}>
+              <span className={cm.cn(cm.textColor('on-surface'))}>
                 {t(
                   `sleepStagesTimeline.stage.${stage}`,
                   {},
                   { defaultValue: STAGE_META[stage].label },
                 )}
               </span>
-              <span className={cm.cn('text-on-surface-variant')}>
+              <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {formatDuration(stageTotals[stage])}
               </span>
             </span>
@@ -145,7 +157,7 @@ export function SleepStagesTimeline({
         </div>
       </div>
 
-      <div className={cm.cn('overflow-x-auto')}>
+      <div className={cm.cn(cm.overflow('auto', 'x'))}>
         <svg
           viewBox={`0 0 ${chartW} ${chartH}`}
           width="100%"

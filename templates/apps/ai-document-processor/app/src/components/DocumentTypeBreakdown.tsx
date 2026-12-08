@@ -44,7 +44,12 @@ export function DocumentTypeBreakdown({ segments }: DocumentTypeBreakdownProps) 
   if (total === 0) {
     return (
       <p
-        className={cm.cn(cm.textSize('sm'), cm.sp('py', 6), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.sp('py', 6),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('documentTypeBreakdown.empty', {}, { defaultValue: 'No documents processed yet.' })}
       </p>
@@ -55,7 +60,11 @@ export function DocumentTypeBreakdown({ segments }: DocumentTypeBreakdownProps) 
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'baseline' }), cm.sp('mb', 6))}>
@@ -63,7 +72,12 @@ export function DocumentTypeBreakdown({ segments }: DocumentTypeBreakdownProps) 
           {t('documentTypeBreakdown.title', {}, { defaultValue: 'Document composition' })}
         </h3>
         <span
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t(
             'documentTypeBreakdown.subtitle',
@@ -74,7 +88,13 @@ export function DocumentTypeBreakdown({ segments }: DocumentTypeBreakdownProps) 
       </div>
 
       <div
-        className={cm.cn(cm.w('full'), 'flex h-3 rounded-full overflow-hidden')}
+        className={cm.cn(
+          cm.w('full'),
+          cm.display('flex'),
+          cm.h(3),
+          cm.cornerRadius('full'),
+          cm.overflow('hidden'),
+        )}
         role="img"
         aria-label={t(
           'documentTypeBreakdown.barAria',
@@ -101,7 +121,7 @@ export function DocumentTypeBreakdown({ segments }: DocumentTypeBreakdownProps) 
           return (
             <div key={seg.type} className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <span
-                className={cm.cn('w-3 h-3 rounded-full')}
+                className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('full'))}
                 style={{ background: TYPE_HEX[seg.type] }}
                 aria-hidden="true"
               />
@@ -112,7 +132,13 @@ export function DocumentTypeBreakdown({ segments }: DocumentTypeBreakdownProps) 
                   { defaultValue: TYPE_DEFAULT_LABEL[seg.type] },
                 )}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {pct.toFixed(0)}%
               </span>
             </div>

@@ -13,20 +13,35 @@ export function AmbientOrbs() {
   return (
     <div
       aria-hidden="true"
-      className={cm.cn(cm.position('absolute'), cm.inset0, 'pointer-events-none overflow-hidden')}
+      className={cm.cn(
+        cm.position('absolute'),
+        cm.inset0,
+        cm.pointerEvents('none'),
+        cm.overflow('hidden'),
+      )}
     >
       <div
         className={cm.cn(
           cm.position('absolute'),
           cm.roundedFull,
-          'top-[-15%] left-[-10%] w-[36rem] h-[36rem] bg-primary/25 blur-[120px]',
+          cm.offset('top', { percent: -15 }),
+          cm.offset('left', { percent: -10 }),
+          cm.w({ rem: 36 }),
+          cm.h({ rem: 36 }),
+          cm.bgColor('primary', 25),
+          cm.blur({ px: 120 }),
         )}
       />
       <div
         className={cm.cn(
           cm.position('absolute'),
           cm.roundedFull,
-          'bottom-[-15%] right-[-10%] w-[32rem] h-[32rem] bg-secondary/15 blur-[110px]',
+          cm.offset('bottom', { percent: -15 }),
+          cm.offset('right', { percent: -10 }),
+          cm.w({ rem: 32 }),
+          cm.h({ rem: 32 }),
+          cm.bgColor('secondary', 15),
+          cm.blur({ px: 110 }),
         )}
       />
     </div>

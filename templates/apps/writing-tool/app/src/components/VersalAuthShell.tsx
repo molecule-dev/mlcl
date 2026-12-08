@@ -48,7 +48,15 @@ export function VersalAuthShell({
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'flex flex-col bg-background text-on-surface')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+      )}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
@@ -69,40 +77,87 @@ export function VersalAuthShell({
         )}
       >
         <div
-          className={cm.cn('grid w-full max-w-6xl grid-cols-1 lg:grid-cols-2 gap-8 items-stretch')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.w('full'),
+            cm.maxW('6xl'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+            cm.gap(8),
+            cm.alignItems('stretch'),
+          )}
         >
           <section
             className={cm.cn(
               cm.sp('p', 10),
               cm.flex({ direction: 'col', justify: 'between' }),
               cm.stack(8),
-              'relative overflow-hidden rounded-[2rem] text-white min-h-[520px]',
-              'bg-gradient-to-br from-primary via-primary to-primary-container',
-              'shadow-[0_30px_70px_-30px_rgba(124,58,237,0.55)]',
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.textColor('white'),
+              cm.minH({ px: 520 }),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientVia('primary'),
+              cm.gradientTo('primary-container'),
+              cm.shadow({
+                x: 0,
+                y: 30,
+                blur: 70,
+                spread: -30,
+                color: { rgb: [124, 58, 237], alpha: 0.55 },
+              }),
             )}
           >
             <div
               className={cm.cn(
-                'absolute -right-24 -bottom-28 h-80 w-80 rounded-full bg-surface/15 blur-3xl pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('right', -24),
+                cm.offset('bottom', -28),
+                cm.h(80),
+                cm.w(80),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.blur('3xl'),
+                cm.pointerEvents('none'),
               )}
             />
             <div
               className={cm.cn(
-                'absolute -left-20 -top-24 h-72 w-72 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('left', -20),
+                cm.offset('top', -24),
+                cm.h(72),
+                cm.w(72),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.blur('3xl'),
+                cm.pointerEvents('none'),
               )}
             />
 
-            <div className={cm.cn('relative z-10')}>
+            <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-[0.32em] text-white/70 mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.32 }),
+                  cm.textColor('white', 70),
+                  cm.sp('mb', 3),
                 )}
               >
                 {eyebrow}
               </p>
               <h1
                 className={cm.cn(
-                  'text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05] mb-4',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight({ ratio: 1.05 }),
+                  cm.sp('mb', 4),
                 )}
                 style={{
                   fontFamily:
@@ -111,29 +166,68 @@ export function VersalAuthShell({
               >
                 {headline}
               </h1>
-              <p className={cm.cn('text-white/85 max-w-md leading-relaxed')}>{subline}</p>
+              <p
+                className={cm.cn(
+                  cm.textColor('white', 85),
+                  cm.maxW('md'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
+                {subline}
+              </p>
             </div>
 
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'relative z-10 rounded-2xl bg-surface/15 backdrop-blur-md text-white shadow-lg',
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.textColor('white'),
+                cm.shadow('lg'),
               )}
             >
-              <div className={cm.cn('flex items-center justify-between mb-3')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.sp('mb', 3),
+                )}
+              >
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-300/30',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('amber-300', 30),
                   )}
                 >
                   {t('versalAuthShell.sample.label', {}, { defaultValue: 'Manuscript · Draft 7' })}
                 </span>
-                <span className={cm.cn('text-[11px] font-semibold text-white/80')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('white', 80),
+                  )}
+                >
                   {t('versalAuthShell.sample.timestamp', {}, { defaultValue: 'Today · 9:14am' })}
                 </span>
               </div>
               <p
-                className={cm.cn('text-xl font-extrabold leading-snug mb-2')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.lineHeight('snug'),
+                  cm.sp('mb', 2),
+                )}
                 style={{
                   fontFamily:
                     'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -146,7 +240,12 @@ export function VersalAuthShell({
                 )}
               </p>
               <p
-                className={cm.cn('text-[13px] leading-[1.7] text-white/90 mb-3')}
+                className={cm.cn(
+                  cm.textSize({ px: 13 }),
+                  cm.lineHeight({ ratio: 1.7 }),
+                  cm.textColor('white', 90),
+                  cm.sp('mb', 3),
+                )}
                 style={{
                   fontFamily:
                     'Charter, Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -162,25 +261,63 @@ export function VersalAuthShell({
                 )}
               </p>
               <div
-                className={cm.cn('flex items-center gap-2 text-[11px] text-white/85 font-semibold')}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('white', 85),
+                  cm.fontWeight('semibold'),
+                )}
               >
-                <span className={cm.cn('px-2 py-0.5 rounded-full bg-surface/15')}>#novel</span>
-                <span className={cm.cn('px-2 py-0.5 rounded-full bg-surface/15')}>#chapter-3</span>
-                <span className={cm.cn('ml-auto flex items-center gap-1')}>
+                <span
+                  className={cm.cn(
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 15),
+                  )}
+                >
+                  #novel
+                </span>
+                <span
+                  className={cm.cn(
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 15),
+                  )}
+                >
+                  #chapter-3
+                </span>
+                <span
+                  className={cm.cn(
+                    cm.sp('ml', 'auto'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                  )}
+                >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     aria-hidden="true"
                   >
                     edit_note
                   </span>
-                  <span className={cm.cn('whitespace-nowrap')}>248 words</span>
+                  <span className={cm.cn(cm.whiteSpace('nowrap'))}>248 words</span>
                 </span>
               </div>
             </div>
 
             <p
               className={cm.cn(
-                'relative z-10 text-xs uppercase tracking-[0.32em] text-white/65 font-black',
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.32 }),
+                cm.textColor('white', 65),
+                cm.fontWeight('black'),
               )}
               style={{
                 fontFamily:
@@ -196,14 +333,20 @@ export function VersalAuthShell({
               cm.sp('p', 10),
               cm.flex({ direction: 'col', justify: 'center' }),
               cm.stack(6),
-              'rounded-[2rem] bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius({ rem: 2 }),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <div>
               <h2
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
                 style={{
                   fontFamily:
@@ -212,7 +355,13 @@ export function VersalAuthShell({
               >
                 {formTitle}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {formSubtitle}
               </p>
             </div>

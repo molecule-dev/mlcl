@@ -35,24 +35,41 @@ export function TimerHeroCard({
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
-        'min-h-[320px] p-6 sm:p-10 bg-gradient-to-br from-blue-600 via-blue-700 to-emerald-600 rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.sp('p', 6),
+        cm.when({ from: 'sm' }).sp('p', 10),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('blue-600'),
+        cm.gradientVia('blue-700'),
+        cm.gradientTo('emerald-600'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-blue-100/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('blue-100', 80),
           )}
         >
           {t('timerHeroCard.title', {}, { defaultValue: 'Tracked today' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
-              'text-4xl sm:text-6xl font-extrabold tracking-tighter font-mono tabular-nums',
+              cm.textSize('4xl'),
+              cm.when({ from: 'sm' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
             )}
           >
             {t('timerHeroCard.tracked', { time: trackedToday }, { defaultValue: '{{time}}' })}
@@ -65,7 +82,8 @@ export function TimerHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -78,7 +96,7 @@ export function TimerHeroCard({
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-blue-50/90')}>
+        <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('blue-50', 90))}>
           {t(
             'timerHeroCard.billableSubtitle',
             { amount: billableToday },
@@ -87,7 +105,15 @@ export function TimerHeroCard({
         </p>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -111,7 +137,11 @@ export function TimerHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       ></div>
       <div
@@ -119,7 +149,11 @@ export function TimerHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-emerald-300/30 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('emerald-300', 30),
+          cm.blur('xl'),
         )}
       ></div>
     </div>

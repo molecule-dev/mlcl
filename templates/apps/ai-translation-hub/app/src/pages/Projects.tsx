@@ -112,7 +112,7 @@ export function Projects() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -131,10 +131,20 @@ export function Projects() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 shadow-sm shadow-primary/30',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('nav.newProject', {}, { defaultValue: 'New project' })}
@@ -142,12 +152,15 @@ export function Projects() {
         }
       />
 
-      <div role="alert" aria-live="polite" className={cm.cn('min-h-[1px]')}>
+      <div role="alert" aria-live="polite" className={cm.cn(cm.minH({ px: 1 }))}>
         {error && (
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-error-container text-on-error-container text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.textSize('sm'),
             )}
           >
             {error}
@@ -158,8 +171,12 @@ export function Projects() {
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg' }),
-          '-mx-2 overflow-x-auto px-2 pb-[1px]',
-          'border-b border-surface-container-high',
+          cm.sp('mx', -2),
+          cm.overflow('auto', 'x'),
+          cm.sp('px', 2),
+          cm.sp('pb', { px: 1 }),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface-container-high'),
         )}
         aria-label={t('projects.filterAria', {}, { defaultValue: 'Filter projects by status' })}
       >
@@ -174,14 +191,33 @@ export function Projects() {
                 cm.sp('pb', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'shrink-0 whitespace-nowrap min-w-[32px] text-center',
+                cm.flexShrink(0),
+                cm.whiteSpace('nowrap'),
+                cm.minW({ px: 32 }),
+                cm.textAlign('center'),
                 isActive
-                  ? 'text-primary border-b-2 border-primary'
-                  : 'text-on-surface-variant hover:text-on-background border-b-2 border-transparent',
+                  ? cm.cn(
+                      cm.textColor('primary'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-background'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('transparent'),
+                    ),
               )}
             >
               {t(`projects.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
-              <span className={cm.cn('font-mono text-xs ml-1 opacity-70')}>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.sp('ml', 1),
+                  cm.opacity(70),
+                )}
+              >
                 {counts[f.key] ?? 0}
               </span>
             </button>
@@ -195,7 +231,7 @@ export function Projects() {
             cm.textSize('sm'),
             cm.textCenter,
             cm.sp('py', 16),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('projects.loading', {}, { defaultValue: 'Loading projects…' })}
@@ -206,7 +242,7 @@ export function Projects() {
             cm.textSize('sm'),
             cm.textCenter,
             cm.sp('py', 16),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {projects.length === 0
@@ -218,7 +254,14 @@ export function Projects() {
             : t('projects.emptyFiltered', {}, { defaultValue: 'No projects match this filter.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {filtered.map((p) => (
             <TranslationProjectCard key={p.id} project={p} />
           ))}

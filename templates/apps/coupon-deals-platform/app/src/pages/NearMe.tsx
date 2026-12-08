@@ -66,28 +66,43 @@ export function NearMe() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nearMe.heading', {}, { defaultValue: 'Near me' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('nearMe.subheading', {}, { defaultValue: 'Deals within 5km of your location.' })}
         </p>
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-6', cm.card(), 'overflow-hidden')}>
-          <div className={cm.cn('h-96 bg-surface-container relative')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.card(),
+            cm.overflow('hidden'),
+          )}
+        >
+          <div
+            className={cm.cn(cm.h(96), cm.bgColor('surface-container'), cm.position('relative'))}
+          >
             <div
               className={cm.cn(
-                'absolute inset-0 grid place-items-center',
-                'text-on-surface-variant',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('grid'),
+                cm.placeItems('center'),
+                cm.textColor('on-surface-variant'),
                 cm.textSize('sm'),
               )}
             >
-              <div className="text-center">
-                <span className="material-symbols-outlined text-5xl block" aria-hidden="true">
+              <div className={cm.textAlign('center')}>
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.display('block'))}
+                  aria-hidden="true"
+                >
                   map
                 </span>
                 <p className={cm.sp('mt', 2)}>
@@ -104,7 +119,16 @@ export function NearMe() {
                 <span
                   key={d.id}
                   className={cm.cn(
-                    'absolute h-6 w-6 rounded-full bg-primary text-on-primary grid place-items-center text-xs font-bold',
+                    cm.position('absolute'),
+                    cm.h(6),
+                    cm.w(6),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.display('grid'),
+                    cm.placeItems('center'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
                   )}
                   style={{ left: `${20 + i * 15}%`, top: `${30 + (i % 3) * 18}%` }}
                   title={d.title}
@@ -115,19 +139,23 @@ export function NearMe() {
           </div>
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-6')}>
+        <section className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(6))}>
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : deals.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('nearMe.empty', {}, { defaultValue: 'No nearby deals.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {deals.map((d, i) => (
                 <li
                   key={d.id}
@@ -139,26 +167,33 @@ export function NearMe() {
                 >
                   <span
                     className={cm.cn(
-                      'h-8 w-8',
+                      cm.h(8),
+                      cm.w(8),
                       cm.roundedFull,
-                      'bg-primary text-on-primary grid place-items-center',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.display('grid'),
+                      cm.placeItems('center'),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
                     )}
                   >
                     {i + 1}
                   </span>
-                  <div className={cm.cn('min-w-0 flex-1')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <Link
                       to={`/deals/${d.id}`}
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        'hover:underline truncate block py-1',
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                        cm.textTruncate,
+                        cm.display('block'),
+                        cm.sp('py', 1),
                       )}
                     >
                       {d.title}
                     </Link>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {d.merchant} ·{' '}
                       {t(
                         'nearMe.distanceAway',
@@ -167,18 +202,18 @@ export function NearMe() {
                       )}
                     </p>
                   </div>
-                  <div className={cm.cn('text-right shrink-0')}>
+                  <div className={cm.cn(cm.textAlign('right'), cm.flexShrink(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('lg'),
                         cm.fontWeight('bold'),
                         cm.textPrimary,
-                        'tabular-nums',
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtUsd(d.deal_price_cents)}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-warning')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('warning'))}>
                       {expiresIn(d.expires_at, t)}
                     </p>
                   </div>

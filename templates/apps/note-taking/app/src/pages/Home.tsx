@@ -82,24 +82,44 @@ export function Home() {
   const showLoading = wsLoading || loading
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), 'mx-auto w-full max-w-7xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('7xl'),
+      )}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-          'gap-4 mb-8',
+          cm.gap(4),
+          cm.sp('mb', 8),
         )}
       >
         <div>
           <p
             className={cm.cn(
-              'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('status.today', {}, { defaultValue: 'Today' })}
           </p>
           <h1
             data-testid="home-greeting"
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
             style={{
               fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
             }}
@@ -110,7 +130,14 @@ export function Home() {
               { defaultValue: 'Welcome back, {{name}}.' },
             )}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 2), 'text-base text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'home.subtitle',
               {},
@@ -125,10 +152,17 @@ export function Home() {
               cm.sp('px', 4),
               cm.sp('py', 2.5),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl text-sm font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               search
             </span>
             <span>{t('common.search', {}, { defaultValue: 'Search' })}</span>
@@ -142,11 +176,20 @@ export function Home() {
               cm.sp('px', 5),
               cm.sp('py', 2.5),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl text-sm font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               add
             </span>
             <span>{t('home.newNoteCta', {}, { defaultValue: 'New note' })}</span>
@@ -160,7 +203,12 @@ export function Home() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'mb-6 rounded-2xl border border-error/40 bg-error/5 text-on-surface',
+            cm.sp('mb', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 5),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -170,7 +218,15 @@ export function Home() {
           )}
         </div>
       ) : null}
-      <section className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-4 mb-10')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(4),
+          cm.sp('mb', 10),
+        )}
+      >
         <Stat
           icon="description"
           label={t('form.notes', {}, { defaultValue: 'Notes' })}
@@ -196,11 +252,26 @@ export function Home() {
         />
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6 items-start')}>
-        <div className={cm.cn('lg:col-span-2 space-y-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(4, 'vertical'))}
+        >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2
-              className={cm.cn('text-2xl font-bold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
               style={{
                 fontFamily:
                   'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -211,18 +282,31 @@ export function Home() {
             <Link
               to="/notes"
               className={cm.cn(
-                'inline-flex min-h-[40px] items-center text-sm font-semibold text-primary hover:opacity-80 transition-opacity',
+                cm.display('inline-flex'),
+                cm.minH({ px: 40 }),
+                cm.alignItems('center'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
               )}
             >
               {t('home.viewAll', {}, { defaultValue: 'View all notes' })}
             </Link>
           </div>
-          <div className={cm.cn('space-y-3')} data-testid="home-recents">
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'))} data-testid="home-recents">
             {showLoading && recents.length === 0 ? (
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl border border-dashed border-outline-variant text-center text-on-surface-variant text-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.textAlign('center'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
                 )}
               >
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -231,10 +315,14 @@ export function Home() {
               <div
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'rounded-2xl border border-dashed border-outline-variant text-center',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.textAlign('center'),
                 )}
               >
-                <p className={cm.cn('text-on-surface-variant')}>
+                <p className={cm.cn(cm.textColor('on-surface-variant'))}>
                   {t('home.empty', {}, { defaultValue: 'No notes yet — start your first one.' })}
                 </p>
                 <button
@@ -242,7 +330,15 @@ export function Home() {
                   type="button"
                   onClick={handleNewNote}
                   className={cm.cn(
-                    'mt-3 inline-flex min-h-[40px] items-center text-sm font-bold text-primary hover:opacity-80 transition-opacity',
+                    cm.sp('mt', 3),
+                    cm.display('inline-flex'),
+                    cm.minH({ px: 40 }),
+                    cm.alignItems('center'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).opacity(80),
+                    cm.transition('opacity'),
                   )}
                 >
                   {t('home.startFirst', {}, { defaultValue: 'Start your first note →' })}
@@ -254,10 +350,15 @@ export function Home() {
           </div>
         </div>
 
-        <aside className={cm.cn('space-y-4')}>
+        <aside className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2
-              className={cm.cn('text-2xl font-bold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
               style={{
                 fontFamily:
                   'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -266,12 +367,17 @@ export function Home() {
               {t('home.favoritesHeading', {}, { defaultValue: 'Pinned' })}
             </h2>
           </div>
-          <div className={cm.cn('space-y-3')} data-testid="home-favorites">
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'))} data-testid="home-favorites">
             {favorites.length === 0 ? (
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface-variant text-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
                 )}
               >
                 {t(
@@ -312,24 +418,27 @@ function Stat({
           : 'var(--color-primary)'
   const toneText =
     tone === 'amber'
-      ? 'text-warning'
+      ? cm.textColor('warning')
       : tone === 'emerald'
-        ? 'text-success'
+        ? cm.textColor('success')
         : tone === 'violet'
-          ? 'text-violet-600'
-          : 'text-primary'
+          ? cm.textColor('violet-600')
+          : cm.textColor('primary')
   return (
     <div
       className={cm.cn(
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: toneAccent }}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-3')}>
+      <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
         <span
-          className={cm.cn('material-symbols-outlined text-[20px]', toneText)}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }), toneText)}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           {icon}
@@ -337,7 +446,12 @@ function Stat({
         <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }))}>{label}</span>
       </div>
       <p
-        className={cm.cn('text-3xl font-extrabold tabular-nums text-on-surface')}
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
+        )}
         style={{
           fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
         }}

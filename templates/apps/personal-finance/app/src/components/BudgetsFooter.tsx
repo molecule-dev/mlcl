@@ -12,7 +12,10 @@ function BudgetsFooter() {
       className={cm.cn(
         cm.sp('pt', 12),
         cm.flex({ justify: 'between', align: 'center' }),
-        'mt-20 border-t border-border text-foreground-tertiary',
+        cm.sp('mt', 20),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.textColor('foreground-tertiary'),
       )}
     >
       <p className={cm.textSize('xs')}>
@@ -35,7 +38,11 @@ function BudgetsFooter() {
       </p>
       <div className={cm.flex({ gap: 'lg' })}>
         <LegalModalLinks
-          linkClassName={cm.cn('text-xs hover:text-primary transition-colors')}
+          linkClassName={cm.cn(
+            cm.textSize('xs'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
           appName={APP_NAME}
           loadContent={loadContent}
           privacyLabel={t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}

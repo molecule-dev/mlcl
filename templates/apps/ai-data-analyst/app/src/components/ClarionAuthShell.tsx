@@ -48,24 +48,46 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
         cm.minH('screen'),
         cm.sp('px', 4),
         cm.sp('py', 12),
-        'relative overflow-hidden bg-background text-on-surface',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
       <span
         aria-hidden="true"
-        className={
-          'absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full bg-primary/15 blur-3xl'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -32),
+          cm.w({ rem: 28 }),
+          cm.h({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 15),
+          cm.blur('3xl'),
+        )}
       />
       <span
         aria-hidden="true"
-        className={
-          'absolute -bottom-32 -right-32 w-[32rem] h-[32rem] rounded-full bg-secondary/20 blur-3xl'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('right', -32),
+          cm.w({ rem: 32 }),
+          cm.h({ rem: 32 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 20),
+          cm.blur('3xl'),
+        )}
       />
       <span
         aria-hidden="true"
-        className={'absolute inset-0 opacity-[0.04] pointer-events-none'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.opacity(4),
+          cm.pointerEvents('none'),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(var(--color-on-surface) 1px, transparent 1px), linear-gradient(90deg, var(--color-on-surface) 1px, transparent 1px)',
@@ -73,7 +95,14 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
         }}
       />
 
-      <main className={cm.cn(cm.w('full'), 'relative z-10 max-w-[440px]')}>
+      <main
+        className={cm.cn(
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW({ px: 440 }),
+        )}
+      >
         <header
           className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 3 }), cm.sp('mb', 8))}
         >
@@ -82,7 +111,9 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-[0.22em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {APP_TAGLINE}
@@ -92,20 +123,40 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest rounded-3xl shadow-[0_24px_60px_color-mix(in_srgb,var(--color-on-background)_8%,transparent)] border border-outline-variant/40 sm:p-10 relative overflow-hidden',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow({ x: 0, y: 24, blur: 60, color: 'on-background', alpha: 8 }),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ from: 'sm' }).sp('p', 10),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <span
             aria-hidden="true"
-            className={'absolute -top-16 -right-16 w-40 h-40 rounded-full bg-primary/10 blur-2xl'}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', -16),
+              cm.offset('right', -16),
+              cm.w(40),
+              cm.h(40),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 10),
+              cm.blur('2xl'),
+            )}
           />
 
-          <div className={cm.cn(cm.textCenter, cm.sp('mb', 6), 'relative z-10')}>
+          <div
+            className={cm.cn(cm.textCenter, cm.sp('mb', 6), cm.position('relative'), cm.zIndex(10))}
+          >
             <h2
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'font-headline tracking-tight text-on-surface',
+                cm.fontFamily('headline'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {heading}
@@ -115,7 +166,8 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 2),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {subheading}
@@ -123,7 +175,7 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
             ) : null}
           </div>
 
-          <div className={'relative z-10'}>{children}</div>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>{children}</div>
         </div>
 
         {footer ? (
@@ -132,7 +184,7 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
               cm.sp('mt', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {footer}
@@ -144,11 +196,15 @@ export function ClarionAuthShell({ heading, subheading, children, footer }: Clar
             cm.flex({ wrap: 'wrap', align: 'center', justify: 'center', gap: 'md' }),
             cm.sp('mt', footer ? 5 : 8),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <LegalModalLinks
-            linkClassName={cm.cn(cm.fontWeight('semibold'), 'hover:text-primary transition-colors')}
+            linkClassName={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
             appName={APP_NAME}
             loadContent={loadContent}
             privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}

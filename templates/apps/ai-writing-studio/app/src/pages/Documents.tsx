@@ -103,15 +103,19 @@ export function Documents() {
   })
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.stack(8))}>
+    <div className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}>
+      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
         <div
           className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
         >
           <div>
             <h1
               className={cm.cn(
-                'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
+                cm.textColor('on-background'),
               )}
             >
               {t('documents.title', {}, { defaultValue: 'Documents' })}
@@ -133,10 +137,15 @@ export function Documents() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-primary text-white rounded-full hover:bg-primary-dark transition-colors shadow-sm',
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('documents.new', {}, { defaultValue: 'New document' })}
@@ -149,7 +158,9 @@ export function Documents() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -174,10 +185,19 @@ export function Documents() {
                   cm.roundedFull,
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest border transition-colors',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   filter === f.key
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary/30 hover:text-primary',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.borderColor('primary'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.textColor('on-surface-variant'),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      ),
                 )}
               >
                 {t(`documents.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -197,10 +217,16 @@ export function Documents() {
                 : ''}
             </span>
           </div>
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('base'),
               )}
               aria-hidden="true"
             >
@@ -219,7 +245,18 @@ export function Documents() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'pl-10 rounded-full bg-surface border border-outline-variant w-72 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors',
+                cm.sp('pl', 10),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.w(72),
+                cm.textSize('sm'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('colors'),
               )}
             />
           </div>
@@ -238,7 +275,9 @@ export function Documents() {
             )}
           >
             <DocumentStatusPill status={filter === 'all' ? 'draft' : filter} />
-            <p className={cm.cn(cm.textSize('lg'), cm.textMuted, 'font-serif italic')}>
+            <p
+              className={cm.cn(cm.textSize('lg'), cm.textMuted, cm.fontFamily('serif'), cm.italic)}
+            >
               {docs.length === 0
                 ? t(
                     'documents.empty',
@@ -257,7 +296,11 @@ export function Documents() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'bg-primary text-white rounded-full hover:bg-primary-dark transition-colors',
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
               )}
             >
               {t('documents.createNew', {}, { defaultValue: 'Create new document' })}
@@ -265,7 +308,12 @@ export function Documents() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {filtered.map((doc) => (
               <DocumentCard key={doc.id} document={doc} />

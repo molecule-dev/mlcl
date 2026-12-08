@@ -35,30 +35,37 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tileSize = size === 'sm' ? 'w-6 h-6 rounded-md shadow-xs' : 'w-7 h-7 rounded-lg shadow-sm'
-  const iconSize = size === 'sm' ? 'text-[16px]' : 'text-[18px]'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.w(6), cm.h(6), cm.cornerRadius('md'), cm.shadow('xs'))
+      : cm.cn(cm.w(7), cm.h(7), cm.cornerRadius('lg'), cm.shadow('sm'))
+  const iconSize = size === 'sm' ? cm.textSize({ px: 16 }) : cm.textSize({ px: 18 })
   const textSize = size === 'sm' ? cm.textSize('base') : cm.textSize('lg')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-primary text-on-primary shrink-0',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.flexShrink(0),
           tileSize,
         )}
       >
         <span className={cm.cn('material-symbols-outlined', iconSize)}>all_inclusive</span>
       </span>
-      <span className={cm.cn(cm.flex({ direction: 'col' }), 'whitespace-nowrap')}>
+      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.whiteSpace('nowrap'))}>
         <span
           className={cm.cn(
             textSize,
             cm.fontWeight('semibold'),
-            'text-on-surface tracking-tight leading-none',
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
           )}
         >
           {APP_NAME}
@@ -67,7 +74,10 @@ export function BrandWordmark({
           <span
             className={cm.cn(
               cm.fontWeight('medium'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -78,7 +88,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+    <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
       {mark}
     </Link>
   )

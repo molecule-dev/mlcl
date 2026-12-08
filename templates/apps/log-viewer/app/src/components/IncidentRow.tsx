@@ -117,8 +117,20 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
     <div
       className={cm.cn(
         cm.accentCard({ tone: 'custom' }),
-        'group flex items-center gap-4 rounded-xl px-5 py-4 transition-all',
-        linked && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+        'group',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.cornerRadius('xl'),
+        cm.sp('px', 5),
+        cm.sp('py', 4),
+        cm.transition('all'),
+        linked &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'var(--color-surface-container)',
@@ -127,11 +139,19 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
       }}
       data-mol-id={`incident-row-${incident.id}`}
     >
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
           <span
             className={cm.cn(
-              'inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-black tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('default'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               backgroundColor: `color-mix(in srgb, ${accent} 15%, transparent)`,
@@ -142,19 +162,43 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
           </span>
           <span
             className={cm.cn(
-              'inline-flex items-center px-2 py-0.5 rounded-full font-mono text-[10px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ backgroundColor: status.bg, color: status.text }}
           >
             {t(`incidentRow.status.${incident.status}`, {}, { defaultValue: status.defaultLabel })}
           </span>
-          <p className={cm.cn('font-mono text-[15px] font-bold text-on-surface truncate')}>
+          <p
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 15 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+            )}
+          >
             {incident.title}
           </p>
         </div>
-        <p className={cm.cn('mt-1.5 text-xs text-on-surface-variant truncate')}>
-          <span className={cm.cn('font-semibold')}>{incident.service}</span>
-          <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1.5),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textTruncate,
+          )}
+        >
+          <span className={cm.cn(cm.fontWeight('semibold'))}>{incident.service}</span>
+          <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
           <span>
             {t(
               'incidentRow.impact',
@@ -165,23 +209,54 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
         </p>
       </div>
 
-      <div className={cm.cn('hidden md:flex shrink-0 flex-col items-end')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+        )}
+      >
         <span
           className={cm.cn(
-            'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('incidentRow.started', {}, { defaultValue: 'Started' })}
         </span>
-        <span className={cm.cn('font-mono text-xs text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {fmtRelative(incident.started_at)}
         </span>
       </div>
 
-      <div className={cm.cn('hidden sm:flex shrink-0 flex-col items-end w-24')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(24),
+        )}
+      >
         <span
           className={cm.cn(
-            'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {isOpen
@@ -189,7 +264,7 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
             : t('form.duration', {}, { defaultValue: 'Duration' })}
         </span>
         <span
-          className={cm.cn('font-mono text-xs font-extrabold')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('extrabold'))}
           style={{
             color: isOpen
               ? 'var(--color-severity-fatal-light)'
@@ -202,7 +277,16 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
 
       <div
         className={cm.cn(
-          'shrink-0 hidden sm:flex h-8 w-8 items-center justify-center rounded-full font-bold text-xs',
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.h(8),
+          cm.w(8),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('full'),
+          cm.fontWeight('bold'),
+          cm.textSize('xs'),
         )}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--color-accent) 25%, transparent)',
@@ -218,7 +302,13 @@ export function IncidentRow({ incident, linked = true }: IncidentRowProps) {
       {linked ? (
         <span
           className={cm.cn(
-            'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base shrink-0',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.when({ group: 'hover' }).translateX(0.5),
+            cm.transition('all'),
+            cm.textSize('base'),
+            cm.flexShrink(0),
           )}
           aria-hidden="true"
         >

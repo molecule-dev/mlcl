@@ -130,7 +130,14 @@ export function Templates() {
             cm.flex({ direction: 'col' }),
             cm.sp('p', 10),
             cm.stack(4),
-            'bg-gradient-to-br from-primary via-primary-hover to-secondary rounded-[2rem] text-white relative overflow-hidden',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary-hover'),
+            cm.gradientTo('secondary'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('white'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
@@ -138,21 +145,32 @@ export function Templates() {
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -right-20 -bottom-24 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -24),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           ></div>
-          <div className={cm.cn('relative z-10', cm.stack(2))}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.stack(2))}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-white/70',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
               )}
             >
               {t('templates.hero.eyebrow', {}, { defaultValue: 'Curated stages' })}
             </span>
             <h2
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tighter leading-[0.95]',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.lineHeight({ ratio: 0.95 }),
               )}
             >
               {t(
@@ -165,7 +183,8 @@ export function Templates() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-white/85 max-w-xl',
+                cm.textColor('white', 85),
+                cm.maxW('xl'),
               )}
             >
               {t(
@@ -180,7 +199,7 @@ export function Templates() {
           </div>
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -191,10 +210,22 @@ export function Templates() {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest transition-colors',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 filter === f
-                  ? 'bg-primary text-on-primary shadow-md shadow-primary/30'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`templates.filter.${f}`, {}, { defaultValue: f })}
@@ -204,7 +235,14 @@ export function Templates() {
 
         <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))} data-testid="template-grid">
           {visible.map((tpl) => (
-            <div key={tpl.id} className={cm.cn('col-span-12 sm:col-span-6 lg:col-span-4')}>
+            <div
+              key={tpl.id}
+              className={cm.cn(
+                cm.columnSpan(12),
+                cm.when({ from: 'sm' }).columnSpan(6),
+                cm.when({ from: 'lg' }).columnSpan(4),
+              )}
+            >
               <TemplateCard template={tpl} />
             </div>
           ))}
@@ -216,22 +254,34 @@ export function Templates() {
               cm.flex({ direction: 'col', align: 'center' }),
               cm.sp('p', 12),
               cm.stack(2),
-              'bg-surface-container-low rounded-2xl text-center',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.textAlign('center'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[32px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 32 }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               auto_awesome_mosaic
             </span>
-            <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {t(
                 'templates.empty.title',
                 {},
                 { defaultValue: 'No templates in this category yet' },
               )}
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'templates.empty.body',
                 {},

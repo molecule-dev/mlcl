@@ -122,7 +122,12 @@ export function Terms() {
         {/* Core promises */}
         <section data-mol-id="terms-promises" className={cm.cn(cm.stack(4))}>
           <p
-            className={cm.cn('text-xs font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-accent)' }}
           >
             {t(
@@ -131,30 +136,41 @@ export function Terms() {
               { defaultValue: 'Our core promises to every engaged couple' },
             )}
           </p>
-          <ul className={cm.cn('grid gap-5 sm:grid-cols-2')}>
+          <ul
+            className={cm.cn(cm.display('grid'), cm.gap(5), cm.when({ from: 'sm' }).gridColumns(2))}
+          >
             {PROMISES.map((promise) => (
               <li
                 key={promise.key}
                 data-mol-id={`terms-promise-${promise.key}`}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-11 h-11 rounded-xl bg-primary-fixed/40 text-primary mb-3',
+                    cm.w(11),
+                    cm.h(11),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary-fixed', 40),
+                    cm.textColor('primary'),
+                    cm.sp('mb', 3),
                   )}
                 >
-                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                     {promise.icon}
                   </span>
                 </span>
-                <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'mb-2')}>
+                <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 2))}>
                   {t(`terms.promise.${promise.key}.title`, {}, { defaultValue: promise.title })}
                 </h2>
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(
                     `terms.promise.${promise.key}.body`,
                     { app: APP_NAME },
@@ -175,7 +191,7 @@ export function Terms() {
               { defaultValue: 'The couple’s plain-English bill of rights' },
             )}
           </h2>
-          <ul className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+          <ul className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}>
             {(
               [
                 'Export or erase your entire suite at any time.',
@@ -184,7 +200,7 @@ export function Terms() {
                 'A real person answers support and privacy requests.',
               ] as const
             ).map((item) => (
-              <li key={item} className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <li key={item} className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t('terms.billItem', { item }, { defaultValue: item })}
               </li>
             ))}
@@ -206,7 +222,7 @@ export function Terms() {
                   { defaultValue: section.title },
                 )}
               </h2>
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(
                   `terms.section.${section.key}.body`,
                   { app: APP_NAME },
@@ -218,7 +234,7 @@ export function Terms() {
         </div>
 
         {/* Legal desk note (from the design) */}
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'terms.deskNote',
             {},
@@ -234,17 +250,21 @@ export function Terms() {
           data-mol-id="terms-cta"
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-3xl bg-surface-container-low border border-outline-variant/40 text-center',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.textAlign('center'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'mb-3')}>
+          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t(
               'terms.ctaTitle',
               {},
               { defaultValue: 'Ready to plan your wedding with complete peace of mind?' },
             )}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant mb-5')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mb', 5))}>
             {t(
               'terms.ctaBody',
               {},
@@ -258,14 +278,23 @@ export function Terms() {
             to="/signup"
             data-mol-id="terms-cta-button"
             className={cm.cn(
-              'inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-semibold text-white shadow-md',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(2),
+              cm.sp('px', 8),
+              cm.sp('py', 3.5),
+              cm.cornerRadius('full'),
+              cm.fontWeight('semibold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{
               background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
             }}
           >
             {t('terms.ctaButton', {}, { defaultValue: 'Start planning free' })}
-            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>

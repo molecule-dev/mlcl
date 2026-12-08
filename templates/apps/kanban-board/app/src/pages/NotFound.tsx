@@ -11,36 +11,80 @@ export function NotFound() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'flex items-center justify-center bg-background text-on-surface',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
-      <div className={cm.cn(`max-w-lg w-full text-center px-6`)}>
+      <div className={cm.cn(cm.maxW('lg'), cm.w('full'), cm.textAlign('center'), cm.sp('px', 6))}>
         <div
           className={cm.cn(
-            `relative inline-flex items-center justify-center w-28 h-28 rounded-3xl mb-6 text-white shadow-lg bg-gradient-to-br from-primary to-primary-container`,
+            cm.position('relative'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.w(28),
+            cm.h(28),
+            cm.cornerRadius('3xl'),
+            cm.sp('mb', 6),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
           )}
         >
           <span
-            className="material-symbols-outlined text-5xl"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             view_kanban
           </span>
           <span
             className={cm.cn(
-              `absolute -bottom-2 -right-2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface text-primary shadow`,
+              cm.position('absolute'),
+              cm.offset('bottom', -2),
+              cm.offset('right', -2),
+              cm.sp('px', 3),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.shadow(),
             )}
           >
             404
           </span>
         </div>
-        <p className="text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t('notFound.eyebrow', {}, { defaultValue: 'Card not found' })}
         </p>
-        <h1 className={cm.cn(`mt-3 text-4xl font-extrabold tracking-tight text-on-surface`)}>
+        <h1
+          className={cm.cn(
+            cm.sp('mt', 3),
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('notFound.heading', {}, { defaultValue: 'This card got moved off the board.' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'notFound.body',
             {},
@@ -50,13 +94,30 @@ export function NotFound() {
             },
           )}
         </p>
-        <div className={cm.cn(cm.sp('mt', 8), 'flex items-center justify-center gap-3')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 8),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(3),
+          )}
+        >
           <Link
             to="/dashboard"
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'px-6 py-3 rounded-full font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.cornerRadius('full'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
             )}
           >
             <span className="material-symbols-outlined">dashboard</span>
@@ -65,7 +126,15 @@ export function NotFound() {
           <Link
             to="/boards"
             className={cm.cn(
-              `px-6 py-3 rounded-full font-semibold text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors`,
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.cornerRadius('full'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.boardsCta', {}, { defaultValue: 'Browse boards' })}

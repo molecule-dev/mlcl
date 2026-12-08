@@ -23,7 +23,11 @@ function PostEditorBody({ setBody, value }: PostEditorBodyProps) {
         className={cm.cn(
           cm.stack(8),
           cm.textSize('lg'),
-          'font-body leading-relaxed text-on-surface focus:outline-none min-h-[12rem]',
+          cm.fontFamily('body'),
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.minH({ rem: 12 }),
         )}
         contentEditable="true"
         role="textbox"

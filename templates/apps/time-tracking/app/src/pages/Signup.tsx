@@ -53,29 +53,62 @@ export function Signup() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), cm.flex({}), 'bg-surface-secondary antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.flex({}),
+        cm.bgColor('surface-secondary'),
+        cm.antialiased,
+      )}
+    >
       <aside
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 12),
-          'hidden lg:flex w-[42%] relative overflow-hidden bg-gradient-to-br from-emerald-600 via-blue-700 to-blue-900 text-white',
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+          cm.w({ percent: 42 }),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('emerald-600'),
+          cm.gradientVia('blue-700'),
+          cm.gradientTo('blue-900'),
+          cm.textColor('white'),
         )}
       >
-        <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative z-10')}>
+        <Link
+          to="/"
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <BrandWordmark as="span" size="lg" invert />
         </Link>
 
-        <div className={cm.cn('relative z-10', cm.stack(8))}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.stack(8))}>
           <div className={cm.stack(4)}>
             <p
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-widest text-emerald-100/80',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('emerald-100', 80),
               )}
             >
               {t('signup.brand.eyebrow', {}, { defaultValue: 'Start tracking — free' })}
             </p>
             <h1
-              className={cm.cn('text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.05]')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'xl' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
             >
               {t(
                 'signup.brand.headline',
@@ -83,7 +116,14 @@ export function Signup() {
                 { defaultValue: '{{tagline}}' },
               )}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'text-emerald-50/90 max-w-md leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('emerald-50', 90),
+                cm.maxW('md'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'signup.brand.subtitle',
                 {},
@@ -114,10 +154,10 @@ export function Signup() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
-                  'text-emerald-50/90',
+                  cm.textColor('emerald-50', 90),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-emerald-200')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textColor('emerald-200'))}>
                   check_circle
                 </span>
                 {t(perk.key, {}, { defaultValue: perk.defaultValue })}
@@ -126,7 +166,14 @@ export function Signup() {
           </ul>
         </div>
 
-        <p className={cm.cn(cm.textSize('xs'), 'relative z-10 text-emerald-100/60')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textColor('emerald-100', 60),
+          )}
+        >
           {t(
             'signup.brand.legal',
             { year: new Date().getFullYear(), appName: APP_NAME },
@@ -135,12 +182,26 @@ export function Signup() {
         </p>
         <div
           className={cm.cn(
-            'absolute -right-32 -top-32 w-96 h-96 rounded-full bg-emerald-300/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -32),
+            cm.offset('top', -32),
+            cm.w(96),
+            cm.h(96),
+            cm.cornerRadius('full'),
+            cm.bgColor('emerald-300', 20),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
-            'absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-blue-300/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('blue-300', 20),
+            cm.blur('3xl'),
           )}
         />
       </aside>
@@ -149,21 +210,31 @@ export function Signup() {
         className={cm.cn(cm.flex1, cm.flex({ align: 'center', justify: 'center' }), cm.sp('p', 6))}
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.stack(8))}>
-          <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'lg:hidden')}>
+          <Link
+            to="/"
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.hiddenFrom('lg'))}
+          >
             <BrandWordmark as="span" />
           </Link>
 
           <div className={cm.stack(2)}>
-            <h2 className={cm.cn('text-3xl font-extrabold tracking-tight text-foreground')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('foreground'),
+              )}
+            >
               {t('auth.signup.createYourAccount', {}, { defaultValue: 'Create your account' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
               {t('signup.subheading', {}, { defaultValue: 'No credit card required.' })}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className={cm.stack(4)} data-test="signup-form">
-            <div className={cm.cn('grid grid-cols-2 gap-3')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
               <AuthField
                 label={t('form.firstName', {}, { defaultValue: 'First name' })}
                 icon="person"
@@ -215,7 +286,7 @@ export function Signup() {
               data-test="signup-confirm"
             />
             {passwordMismatch && (
-              <p className={cm.cn(cm.textSize('xs'), 'text-error')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                 {t(
                   'auth.signup.passwordsDontMatchPeriod',
                   {},
@@ -228,7 +299,11 @@ export function Signup() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('xs'),
-                  'rounded-lg bg-rose-50 text-error border border-rose-200',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('rose-50'),
+                  cm.textColor('error'),
+                  cm.borderWidth(),
+                  cm.borderColor('rose-200'),
                 )}
               >
                 {error.message}
@@ -242,7 +317,15 @@ export function Signup() {
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-lg hover:shadow-xl disabled:opacity-50 transition-all',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('blue-600'),
+                cm.gradientTo('emerald-500'),
+                cm.textColor('white'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).shadow('xl'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('all'),
               )}
             >
               {isSigningUp
@@ -258,11 +341,21 @@ export function Signup() {
 
           <OAuthButtons />
 
-          <p className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-foreground-secondary')}>
+          <p
+            className={cm.cn(
+              cm.textCenter,
+              cm.textSize('sm'),
+              cm.textColor('foreground-secondary'),
+            )}
+          >
             {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
             <Link
               to="/login"
-              className={cm.cn(cm.fontWeight('bold'), 'text-blue-600 hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('blue-600'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
@@ -276,7 +369,9 @@ export function Signup() {
               linkClassName={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-foreground-secondary hover:text-blue-600 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('blue-600'),
+                cm.transition('colors'),
               )}
               appName={APP_NAME}
               loadContent={loadContent}

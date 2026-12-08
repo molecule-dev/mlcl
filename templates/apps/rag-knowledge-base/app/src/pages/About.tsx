@@ -37,17 +37,27 @@ export function About() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <PublicTopNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 12))}
       >
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
           {t('about.pageTitle', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
         </h1>
         <div className={cm.cn(cm.stack(4))}>
-          <p data-mol-id="about-intro" className={cm.cn('text-on-surface-variant leading-relaxed')}>
+          <p
+            data-mol-id="about-intro"
+            className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
+          >
             {t(
               'about.intro',
               { appName: APP_NAME },
@@ -69,7 +79,7 @@ export function About() {
           </h2>
           <p
             data-mol-id="about-mission"
-            className={cm.cn('text-on-surface-variant leading-relaxed')}
+            className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
           >
             {t(
               'about.missionBody',
@@ -92,7 +102,13 @@ export function About() {
           </h2>
           <ul
             data-mol-id="about-features"
-            className={cm.cn(cm.stack(2), 'list-disc pl-6 text-on-surface-variant leading-relaxed')}
+            className={cm.cn(
+              cm.stack(2),
+              cm.listStyle('disc'),
+              cm.sp('pl', 6),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
           >
             {FEATURES.map((f) => (
               <li key={f.key}>
@@ -112,7 +128,7 @@ export function About() {
           </h2>
           <p
             data-mol-id="about-contact"
-            className={cm.cn('text-on-surface-variant leading-relaxed')}
+            className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
           >
             {t(
               'about.contactBody',

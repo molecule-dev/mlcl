@@ -55,25 +55,41 @@ export function PlumeAuthShell({
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 4),
-        'bg-background bg-quote-pattern font-body text-on-background',
+        cm.bgColor('background'),
+        'bg-quote-pattern',
+        cm.fontFamily('body'),
+        cm.textColor('on-background'),
       )}
     >
       <div
         className={cm.cn(
           cm.w('full'),
           cm.sp('p', 10),
-          'max-w-[440px] bg-surface rounded-xl shadow-sm border border-outline-variant relative z-10',
+          cm.maxW({ px: 440 }),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         {/* Brand wordmark */}
         <div className={cm.cn(cm.textCenter, cm.sp('mb', 8))}>
-          <Link to="/" className={cm.cn('inline-block')}>
-            <h1 className={cm.cn(cm.fontWeight('bold'), 'tracking-tight')}>
+          <Link to="/" className={cm.cn(cm.display('inline-block'))}>
+            <h1 className={cm.cn(cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
               <BrandWordmark as="span" size="lg" />
             </h1>
           </Link>
           <p
-            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textMuted, 'font-serif italic')}
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('sm'),
+              cm.textMuted,
+              cm.fontFamily('serif'),
+              cm.italic,
+            )}
           >
             {t('plumeAuthShell.tagline', {}, { defaultValue: APP_TAGLINE })}
           </p>
@@ -85,7 +101,8 @@ export function PlumeAuthShell({
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(headingKey, {}, { defaultValue: headingDefault })}
@@ -106,7 +123,9 @@ export function PlumeAuthShell({
               to={footerLinkTo}
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'text-primary hover:text-primary-dark transition-colors',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-dark'),
+                cm.transition('colors'),
               )}
             >
               {t(footerLinkKey, {}, { defaultValue: footerLinkDefault ?? '' })}

@@ -34,7 +34,7 @@ export default function Breadcrumb({ crumbs }: BreadcrumbProps) {
         cm.flex({ align: 'center', gap: 2 }),
         cm.textSize('sm'),
         cm.sp('mb', 8),
-        'text-foreground-secondary',
+        cm.textColor('foreground-secondary'),
       )}
     >
       {items.map((crumb, idx) => {
@@ -42,14 +42,14 @@ export default function Breadcrumb({ crumbs }: BreadcrumbProps) {
         return (
           <React.Fragment key={`${crumb.label}-${idx}`}>
             {crumb.to && !isLast ? (
-              <Link className={cm.cn('hover:text-success')} to={crumb.to}>
+              <Link className={cm.cn(cm.when({ on: 'hover' }).textColor('success'))} to={crumb.to}>
                 {crumb.label}
               </Link>
             ) : (
               <span
                 className={cm.cn(
                   isLast ? cm.fontWeight('medium') : '',
-                  isLast ? 'text-foreground' : '',
+                  isLast ? cm.textColor('foreground') : '',
                 )}
               >
                 {crumb.label}

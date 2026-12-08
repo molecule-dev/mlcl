@@ -72,19 +72,23 @@ export function RepositoryDetail() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
       <Link
         to="/repositories"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('repositoryDetail.backLink', {}, { defaultValue: 'All repositories' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !repo ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('repositoryDetail.notFound', {}, { defaultValue: 'Repository not found.' })}
         </p>
       ) : (
@@ -100,10 +104,22 @@ export function RepositoryDetail() {
           return (
             <div className={cm.sp('mt', 4)}>
               <header className={cm.sp('mb', 4)}>
-                <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-mono')}>
+                <h1
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('bold'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {repo.name}
                 </h1>
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {repo.description ?? ''}
                 </p>
               </header>
@@ -112,7 +128,8 @@ export function RepositoryDetail() {
                 className={cm.cn(
                   cm.flex({ gap: 'md' }),
                   cm.sp('mb', 6),
-                  'border-b border-outline-variant',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {TABS.map((tabKey) => {
@@ -127,10 +144,15 @@ export function RepositoryDetail() {
                         cm.sp('py', 3),
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'border-b-2 -mb-px',
+                        cm.borderWidth(2, 'bottom'),
+                        cm.sp('mb', { px: -1 }),
                         isActive
-                          ? 'border-primary text-primary'
-                          : 'border-transparent text-on-surface-variant hover:text-on-surface',
+                          ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                          : cm.cn(
+                              cm.borderColor('transparent'),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).textColor('on-surface'),
+                            ),
                       )}
                     >
                       {t(
@@ -145,12 +167,14 @@ export function RepositoryDetail() {
 
               {tab === 'overview' && (
                 <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
-                  <div className={'col-span-12 lg:col-span-8'}>
+                  <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
                     <h2
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'uppercase tracking-wider text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mb', 2),
                       )}
                     >
@@ -159,13 +183,26 @@ export function RepositoryDetail() {
                     <pre
                       className={cm.cn(
                         cm.sp('p', 4),
-                        'bg-surface border border-outline-variant rounded-md font-mono text-xs overflow-x-auto whitespace-pre',
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.overflow('auto', 'x'),
+                        cm.whiteSpace('pre'),
                       )}
                     >
                       {configYml}
                     </pre>
                   </div>
-                  <aside className={'col-span-12 lg:col-span-4 space-y-3'}>
+                  <aside
+                    className={cm.cn(
+                      cm.columnSpan(12),
+                      cm.when({ from: 'lg' }).columnSpan(4),
+                      cm.spaceBetween(3, 'vertical'),
+                    )}
+                  >
                     <Stat
                       label={t(
                         'repositoryDetail.totalBuilds',
@@ -195,26 +232,39 @@ export function RepositoryDetail() {
               )}
 
               {tab === 'branches' && (
-                <ul className={'space-y-2'}>
+                <ul className={cm.spaceBetween(2, 'vertical')}>
                   {branches.map((b) => (
                     <li
                       key={b.name}
                       className={cm.cn(
                         cm.sp('p', 3),
                         cm.flex({ align: 'center', justify: 'between' }),
-                        'bg-surface rounded-md border border-outline-variant',
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
                       )}
                     >
                       <div>
-                        <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>{b.name}</p>
+                        <p className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>
+                          {b.name}
+                        </p>
                         <p
-                          className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {b.last_commit.slice(0, 7)}
                         </p>
                       </div>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {t(
                           'repositoryDetail.aheadBehind',
@@ -228,7 +278,7 @@ export function RepositoryDetail() {
               )}
 
               {tab === 'pipelines' && (
-                <ul className={'space-y-2'}>
+                <ul className={cm.spaceBetween(2, 'vertical')}>
                   {recentPipelines.map((p) => (
                     <li key={p.id}>
                       <Link
@@ -236,14 +286,21 @@ export function RepositoryDetail() {
                         className={cm.cn(
                           cm.sp('p', 3),
                           cm.flex({ align: 'center', justify: 'between' }),
-                          'block bg-surface rounded-md border border-outline-variant hover:border-primary',
+                          cm.display('block'),
+                          cm.bgColor('surface'),
+                          cm.cornerRadius('md'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary'),
                         )}
                       >
                         <p className={cm.fontWeight('semibold')}>{p.name}</p>
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-mono text-on-surface-variant uppercase',
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                            cm.textTransform('uppercase'),
                           )}
                         >
                           {p.status}
@@ -258,7 +315,11 @@ export function RepositoryDetail() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'bg-surface rounded-md border border-outline-variant space-y-4',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.spaceBetween(4, 'vertical'),
                   )}
                 >
                   <div>
@@ -266,23 +327,31 @@ export function RepositoryDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'uppercase tracking-wider text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mb', 2),
                       )}
                     >
                       {t('repositoryDetail.webhooksHeading', {}, { defaultValue: 'Webhooks' })}
                     </h2>
-                    <ul className={'space-y-2'}>
+                    <ul className={cm.spaceBetween(2, 'vertical')}>
                       {webhooks.map((w) => (
                         <li
                           key={w.id}
                           className={cm.cn(
                             cm.sp('p', 3),
-                            'border border-outline-variant rounded-md font-mono text-xs',
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.cornerRadius('md'),
+                            cm.fontFamily('mono'),
+                            cm.textSize('xs'),
                           )}
                         >
                           <p>{w.url}</p>
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {w.events.join(', ')} ·{' '}
                             {w.active
                               ? t('repositoryDetail.webhookActive', {}, { defaultValue: 'active' })
@@ -305,11 +374,28 @@ export function RepositoryDetail() {
 function Stat({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.sp('p', 4), 'bg-surface rounded-md border border-outline-variant')}>
-      <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-on-surface-variant')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.bgColor('surface'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+      )}
+    >
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </p>
-      <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-mono')}>{value}</p>
+      <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('mono'))}>
+        {value}
+      </p>
     </div>
   )
 }

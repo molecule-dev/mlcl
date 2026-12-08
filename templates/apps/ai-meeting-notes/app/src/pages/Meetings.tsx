@@ -80,7 +80,7 @@ export function Meetings() {
           <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('meetings.heading', {}, { defaultValue: 'Meetings' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'meetings.subheading',
               {},
@@ -95,7 +95,11 @@ export function Meetings() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           {t('meetings.recordCta', {}, { defaultValue: 'Record meeting' })}
@@ -103,9 +107,9 @@ export function Meetings() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : sorted.length === 0 ? (
@@ -126,7 +130,9 @@ export function Meetings() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('meetings.empty.heading', {}, { defaultValue: 'No meetings yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {t(
               'meetings.empty.body',
               {},
@@ -153,17 +159,27 @@ export function Meetings() {
                 }),
               )}
             >
-              <Link to={`/meetings/${m.id}`} className={cm.cn('min-w-0', cm.stack(1), 'flex-1')}>
+              <Link
+                to={`/meetings/${m.id}`}
+                className={cm.cn(cm.minW(0), cm.stack(1), cm.flexFactor(1))}
+              >
                 <span
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('base'),
-                    'truncate block',
+                    cm.textTruncate,
+                    cm.display('block'),
                   )}
                 >
                   {m.title}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {fmtDate(m.recorded_at)} · {fmtDuration(m.duration_minutes)} ·{' '}
                   {t(`meetings.source.${m.source}`, {}, { defaultValue: m.source })}
                 </span>
@@ -174,7 +190,11 @@ export function Meetings() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full bg-secondary-container/40 text-on-secondary-container uppercase tracking-wide',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('secondary-container', 40),
+                  cm.textColor('on-secondary-container'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t(

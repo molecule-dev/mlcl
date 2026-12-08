@@ -88,9 +88,18 @@ export function Signup() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-lg focus:outline-none transition-colors',
+    cm.cornerRadius('lg'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.transition('colors'),
   )
-  const labelClass = cm.cn(cm.textSize('xs'), 'block font-mono uppercase tracking-widest mb-1.5')
+  const labelClass = cm.cn(
+    cm.textSize('xs'),
+    cm.display('block'),
+    cm.fontFamily('mono'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.sp('mb', 1.5),
+  )
 
   return (
     <VivaceAuthShell
@@ -101,7 +110,7 @@ export function Signup() {
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
           <Link
             to="/login"
-            className={'font-medium transition-colors'}
+            className={cm.cn(cm.fontWeight('medium'), cm.transition('colors'))}
             style={{ color: 'var(--anim-primary)' }}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -110,7 +119,7 @@ export function Signup() {
       }
     >
       <form onSubmit={handleSubmit} className={cm.stack(5)} data-mol-id="signup-form">
-        <div className={cm.cn('grid grid-cols-2 gap-3')}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
           <div>
             <label
               htmlFor="firstName"
@@ -210,7 +219,7 @@ export function Signup() {
           <p
             role="alert"
             data-mol-id="signup-error"
-            className={cm.cn(cm.textSize('xs'), 'font-mono')}
+            className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
             style={{ color: 'var(--anim-danger)' }}
           >
             {error}
@@ -227,7 +236,10 @@ export function Signup() {
             cm.sp('px', 4),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-            'rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           style={{
             background:
@@ -240,7 +252,7 @@ export function Signup() {
               ? t('common.creatingAccountEllipsis', {}, { defaultValue: 'Creating account…' })
               : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
           </span>
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_forward</span>
         </button>
 
         <OAuthButtons />

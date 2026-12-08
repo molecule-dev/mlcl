@@ -6,11 +6,61 @@ interface PriPoint {
   count: number
 }
 const PRI_STYLES: Record<string, { label: string; bar: string; track: string }> = {
-  urgent: { label: 'text-error', bar: 'bg-error', track: 'bg-error-container/20' },
-  critical: { label: 'text-error', bar: 'bg-error', track: 'bg-error-container/20' },
-  high: { label: 'text-tertiary', bar: 'bg-tertiary-container', track: 'bg-tertiary-fixed/20' },
-  medium: { label: 'text-primary', bar: 'bg-primary', track: 'bg-primary-container/20' },
-  low: { label: 'text-secondary', bar: 'bg-secondary', track: 'bg-secondary-fixed/20' },
+  urgent: {
+    get label() {
+      return getClassMap().textColor('error')
+    },
+    get bar() {
+      return getClassMap().bgColor('error')
+    },
+    get track() {
+      return getClassMap().bgColor('error-container', 20)
+    },
+  },
+  critical: {
+    get label() {
+      return getClassMap().textColor('error')
+    },
+    get bar() {
+      return getClassMap().bgColor('error')
+    },
+    get track() {
+      return getClassMap().bgColor('error-container', 20)
+    },
+  },
+  high: {
+    get label() {
+      return getClassMap().textColor('tertiary')
+    },
+    get bar() {
+      return getClassMap().bgColor('tertiary-container')
+    },
+    get track() {
+      return getClassMap().bgColor('tertiary-fixed', 20)
+    },
+  },
+  medium: {
+    get label() {
+      return getClassMap().textColor('primary')
+    },
+    get bar() {
+      return getClassMap().bgColor('primary')
+    },
+    get track() {
+      return getClassMap().bgColor('primary-container', 20)
+    },
+  },
+  low: {
+    get label() {
+      return getClassMap().textColor('secondary')
+    },
+    get bar() {
+      return getClassMap().bgColor('secondary')
+    },
+    get track() {
+      return getClassMap().bgColor('secondary-fixed', 20)
+    },
+  },
 }
 const DEFAULT_PRIORITIES: PriPoint[] = [
   { priority: 'critical', count: 8 },
@@ -32,7 +82,11 @@ function PriorityBreakdownCard({
       className={cm.cn(
         cm.sp('p', 8),
         cm.stack(6),
-        'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.stack(2), cm.sp('mb', 8))}>
@@ -40,12 +94,13 @@ function PriorityBreakdownCard({
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('priorityBreakdownCard.title', {}, { defaultValue: 'By Priority' })}
         </h3>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'priorityBreakdownCard.subtitle',
             {},
@@ -64,7 +119,11 @@ function PriorityBreakdownCard({
               )}
             >
               <span
-                className={cm.cn(cm.fontWeight('medium'), 'text-[10px] text-on-surface-variant')}
+                className={cm.cn(
+                  cm.fontWeight('medium'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </span>
@@ -86,7 +145,13 @@ function PriorityBreakdownCard({
                       cm.fontWeight('bold'),
                     )}
                   >
-                    <span className={cm.cn(st.label, 'uppercase tracking-widest')}>
+                    <span
+                      className={cm.cn(
+                        st.label,
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                      )}
+                    >
                       {t(
                         `priorityBreakdownCard.priority.${key}`,
                         {},
@@ -98,11 +163,11 @@ function PriorityBreakdownCard({
                         },
                       )}
                     </span>
-                    <span className={cm.cn('text-on-surface')}>
+                    <span className={cm.cn(cm.textColor('on-surface'))}>
                       {String(item.count).padStart(2, '0')}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.h(2), cm.roundedFull, st.track, 'overflow-hidden')}>
+                  <div className={cm.cn(cm.h(2), cm.roundedFull, st.track, cm.overflow('hidden'))}>
                     <div
                       className={cm.cn(cm.h('full'), cm.roundedFull, st.bar)}
                       style={{ width: `${Math.round((item.count / maxCount) * 100)}%` }}

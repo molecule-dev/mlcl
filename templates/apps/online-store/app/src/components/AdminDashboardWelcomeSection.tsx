@@ -49,7 +49,8 @@ function AdminDashboardWelcomeSection() {
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-foreground',
+            cm.letterSpacing('tight'),
+            cm.textColor('foreground'),
           )}
         >
           {firstName
@@ -60,7 +61,7 @@ function AdminDashboardWelcomeSection() {
               )
             : t('adminDashboard.greetingAnon', {}, { defaultValue: 'Good morning' })}
         </h3>
-        <p className={cm.cn(cm.sp('mt', 1), 'text-foreground-secondary')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textColor('foreground-secondary'))}>
           {t(
             'adminDashboard.storeStatusSubtitle',
             {},
@@ -77,7 +78,13 @@ function AdminDashboardWelcomeSection() {
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('px', 5),
-            'bg-primary hover:bg-primary-hover text-white py-2.5 rounded-lg transition-colors shadow-sm',
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.textColor('white'),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
           onClick={handleDownloadReport}
           disabled={downloading}

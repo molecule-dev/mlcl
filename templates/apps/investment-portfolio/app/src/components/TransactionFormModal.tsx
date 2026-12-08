@@ -119,7 +119,11 @@ export function TransactionFormModal({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 4),
-        'fixed inset-0 z-[100] bg-foreground/40 backdrop-blur-sm',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(100),
+        cm.bgColor('foreground', 40),
+        cm.backdropBlur('sm'),
       )}
     >
       <div
@@ -132,7 +136,12 @@ export function TransactionFormModal({
           onSubmit={handleSubmit}
           className={cm.cn(
             cm.w('full'),
-            'bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('2xl'),
+            cm.overflow('hidden'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <header
@@ -140,7 +149,8 @@ export function TransactionFormModal({
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 5),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <h3 id="tx-modal-title" className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
@@ -156,7 +166,11 @@ export function TransactionFormModal({
               type="button"
               onClick={onClose}
               aria-label={t('common.close', {}, { defaultValue: 'Close' })}
-              className={cm.cn(cm.sp('p', 2), 'rounded-md hover:bg-surface-container')}
+              className={cm.cn(
+                cm.sp('p', 2),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 close
@@ -164,7 +178,7 @@ export function TransactionFormModal({
             </button>
           </header>
 
-          <div className={cm.cn(cm.sp('p', 6), 'space-y-4')}>
+          <div className={cm.cn(cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
             <div className={cm.cn(cm.flex({ gap: 'sm' }))}>
               {(['buy', 'sell'] as const).map((k) => (
                 <button
@@ -176,12 +190,25 @@ export function TransactionFormModal({
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-md border',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
                     kind === k
                       ? k === 'buy'
-                        ? 'bg-success/15 text-success border-success/40'
-                        : 'bg-error/15 text-error border-error/40'
-                      : 'border-outline-variant text-on-surface-variant hover:bg-surface-container',
+                        ? cm.cn(
+                            cm.bgColor('success', 15),
+                            cm.textColor('success'),
+                            cm.borderColor('success', undefined, 40),
+                          )
+                        : cm.cn(
+                            cm.bgColor('error', 15),
+                            cm.textColor('error'),
+                            cm.borderColor('error', undefined, 40),
+                          )
+                      : cm.cn(
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {t(`tx.modal.${k}`, {}, { defaultValue: k === 'buy' ? 'Buy' : 'Sell' })}
@@ -229,7 +256,9 @@ export function TransactionFormModal({
               />
             </div>
 
-            {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+            {error ? (
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
+            ) : null}
           </div>
 
           <footer
@@ -237,7 +266,9 @@ export function TransactionFormModal({
               cm.flex({ align: 'center', justify: 'end', gap: 'sm' }),
               cm.sp('px', 6),
               cm.sp('py', 4),
-              'border-t border-outline-variant bg-surface-container/40',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container', 40),
             )}
           >
             <button
@@ -248,7 +279,8 @@ export function TransactionFormModal({
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-on-surface',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -261,7 +293,11 @@ export function TransactionFormModal({
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               {submitting
@@ -296,14 +332,16 @@ function Field({
 }: FieldProps) {
   const cm = getClassMap()
   return (
-    <label className="block">
+    <label className={cm.display('block')}>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'block',
+          cm.display('block'),
           cm.sp('mb', 1),
-          'text-on-surface-variant uppercase tracking-wide',
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
         )}
       >
         {label}
@@ -317,10 +355,18 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface-container-lowest',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface-container-lowest'),
           readOnly
-            ? 'opacity-70 cursor-not-allowed'
-            : 'focus:ring-2 focus:ring-primary/20 outline-none',
+            ? cm.cn(cm.opacity(70), cm.cursor('not-allowed'))
+            : cm.cn(
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+              ),
         )}
         step={type === 'number' ? 'any' : undefined}
         min={type === 'number' ? 0 : undefined}

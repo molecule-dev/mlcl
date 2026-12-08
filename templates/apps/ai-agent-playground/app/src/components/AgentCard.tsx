@@ -18,10 +18,42 @@ interface AgentCardProps {
 }
 
 const STATUS_CONFIG: Record<AgentStatus, { dot: string; label: string; iconColor: string }> = {
-  running: { dot: 'bg-secondary', label: 'Running', iconColor: 'text-primary' },
-  idle: { dot: 'bg-emerald-500', label: 'Idle', iconColor: 'text-tertiary' },
-  failed: { dot: 'bg-error', label: 'Failed', iconColor: 'text-error' },
-  paused: { dot: 'bg-warning', label: 'Paused', iconColor: 'text-tertiary' },
+  running: {
+    get dot() {
+      return getClassMap().bgColor('secondary')
+    },
+    label: 'Running',
+    get iconColor() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  idle: {
+    get dot() {
+      return getClassMap().bgColor('emerald-500')
+    },
+    label: 'Idle',
+    get iconColor() {
+      return getClassMap().textColor('tertiary')
+    },
+  },
+  failed: {
+    get dot() {
+      return getClassMap().bgColor('error')
+    },
+    label: 'Failed',
+    get iconColor() {
+      return getClassMap().textColor('error')
+    },
+  },
+  paused: {
+    get dot() {
+      return getClassMap().bgColor('warning')
+    },
+    label: 'Paused',
+    get iconColor() {
+      return getClassMap().textColor('tertiary')
+    },
+  },
 }
 
 export function AgentCard({
@@ -41,7 +73,14 @@ export function AgentCard({
     <div
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface-container-low rounded relative border border-outline-variant/15 hover:bg-surface-container-high transition-colors group',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('default'),
+        cm.position('relative'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+        cm.transition('colors'),
+        'group',
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), cm.sp('mb', 3))}>
@@ -51,7 +90,8 @@ export function AgentCard({
               cm.w(8),
               cm.h(8),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded bg-surface-container-highest',
+              cm.cornerRadius('default'),
+              cm.bgColor('surface-container-highest'),
               cfg.iconColor,
             )}
           >
@@ -64,14 +104,25 @@ export function AgentCard({
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'font-headline text-on-surface group-hover:text-primary transition-colors',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {name}
             </h3>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'mt-0.5')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mt', 0.5))}>
               <span className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, cfg.dot)} />
-              <span className="font-mono text-[10px] text-tertiary uppercase tracking-wider">
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('tertiary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                )}
+              >
                 {t(`agentCard.status.${status}`, {}, { defaultValue: cfg.label })}
               </span>
             </div>
@@ -81,7 +132,11 @@ export function AgentCard({
           className={cm.cn(
             cm.sp('py', 1),
             cm.sp('px', 2),
-            'font-mono text-[10px] text-tertiary bg-surface-container rounded',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('tertiary'),
+            cm.bgColor('surface-container'),
+            cm.cornerRadius('default'),
           )}
         >
           {provider}
@@ -91,7 +146,9 @@ export function AgentCard({
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('mb', 4),
-          'text-tertiary line-clamp-2 leading-relaxed',
+          cm.textColor('tertiary'),
+          cm.lineClamp(2),
+          cm.lineHeight('relaxed'),
         )}
       >
         {description}
@@ -100,19 +157,32 @@ export function AgentCard({
         className={cm.cn(
           cm.flex({ align: 'end', justify: 'between' }),
           cm.sp('pt', 3),
-          'border-t border-surface/5 mt-auto',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface', undefined, 5),
+          cm.sp('mt', 'auto'),
         )}
       >
-        <span className="font-mono text-[10px] text-tertiary">
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('tertiary'),
+          )}
+        >
           {t('agentCard.lastRun', { time: lastRun }, { defaultValue: 'Last run: {{time}}' })}
         </span>
         <Link
           className={cm.cn(
             cm.sp('px', 2),
             cm.sp('py', 2),
-            '-mr-2',
-            'inline-flex items-center font-mono text-[10px] uppercase hover:brightness-125',
-            status === 'failed' ? 'text-error' : 'text-secondary',
+            cm.sp('mr', -2),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.when({ on: 'hover' }).brightness(125),
+            status === 'failed' ? cm.textColor('error') : cm.textColor('secondary'),
           )}
           to={`/agents/${id}`}
         >

@@ -61,22 +61,40 @@ export function WorkbookHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] bg-gradient-to-br from-primary to-primary-dark rounded-[2rem] text-on-primary relative overflow-hidden shadow-xl shadow-primary/20',
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-dark'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 20),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-on-primary/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-primary', 80),
           )}
         >
           {t('workbookHeroCard.eyebrow', {}, { defaultValue: 'Active workbooks · this workspace' })}
         </p>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' }))}>
-          <span className="text-6xl font-extrabold tracking-tighter tabular-nums">
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {workbookCount}
           </span>
           <span
@@ -87,10 +105,11 @@ export function WorkbookHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {deltaIcon}
             </span>
             {t(
@@ -104,7 +123,14 @@ export function WorkbookHeroCard({
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-primary/85 max-w-md')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.textSize('sm'),
+            cm.textColor('on-primary', 85),
+            cm.maxW('md'),
+          )}
+        >
           {t(
             'workbookHeroCard.subline',
             { collaborators: activeCollaborators, automations: pendingAutomations },
@@ -119,31 +145,61 @@ export function WorkbookHeroCard({
         >
           <Link
             to="/workbooks"
-            className={
-              'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-primary bg-surface rounded-full hover:bg-surface/90 transition-colors'
-            }
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface', 90),
+              cm.transition('colors'),
+            )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               grid_on
             </span>
             {t('workbookHeroCard.openWorkbooks', {}, { defaultValue: 'Open workbooks' })}
           </Link>
           <Link
             to="/templates"
-            className={
-              'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full border border-surface/30 hover:bg-surface/10 transition-colors'
-            }
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 30),
+              cm.when({ on: 'hover' }).bgColor('surface', 10),
+              cm.transition('colors'),
+            )}
           >
             {t('common.browseTemplates', {}, { defaultValue: 'Browse templates' })}
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>
         </div>
       </div>
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
-          className={'w-full h-full'}
+          className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -160,11 +216,29 @@ export function WorkbookHeroCard({
         </svg>
       </div>
       <div
-        className={'w-80 h-80 rounded-full absolute -right-20 -bottom-20 bg-surface/10 blur-3xl'}
+        className={cm.cn(
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'w-20 h-20 rounded-full absolute right-12 top-10 bg-surface/20 blur-xl'}
+        className={cm.cn(
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 20),
+          cm.blur('xl'),
+        )}
         aria-hidden="true"
       />
     </div>

@@ -125,7 +125,12 @@ export function ClientDetail() {
       </Link>
 
       <section
-        className={cm.cn(cm.sp('p', 8), 'bg-surface rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
         style={{ border: '1px solid var(--mol-color-border)' }}
       >
         <div
@@ -237,7 +242,12 @@ export function ClientDetail() {
         }}
       >
         <section
-          className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}
+          className={cm.cn(
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
           style={{ border: '1px solid var(--mol-color-border)' }}
         >
           <div
@@ -320,7 +330,12 @@ export function ClientDetail() {
 
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
             style={{ border: '1px solid var(--mol-color-border)' }}
           >
             <h3

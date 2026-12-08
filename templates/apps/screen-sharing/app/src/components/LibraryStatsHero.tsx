@@ -55,42 +55,91 @@ export function LibraryStatsHero({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'relative overflow-hidden rounded-[2rem] text-white shadow-xl shadow-[var(--color-brand-gradient-from)]/20',
-        'bg-gradient-to-br from-[var(--color-brand-gradient-from)] via-[var(--color-brand-gradient-mid)] to-[var(--color-brand-gradient-to)]',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('xl'),
+        cm.shadowColor({ var: '--color-brand-gradient-from' }, 20),
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+        cm.gradientVia({ var: '--color-brand-gradient-mid' }),
+        cm.gradientTo({ var: '--color-brand-gradient-to' }),
       )}
     >
       <div
         className={cm.cn(
-          'pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('top', -24),
+          cm.offset('right', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         className={cm.cn(
-          'pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-cyan-300/20 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('bottom', -24),
+          cm.offset('left', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('cyan-300', 20),
+          cm.blur('3xl'),
         )}
       />
 
       <div
         className={cm.cn(
           cm.flex({ align: 'start', justify: 'between', gap: 6 }),
-          'relative flex-wrap',
+          cm.position('relative'),
+          cm.flexWrap('wrap'),
         )}
       >
         <div className={cm.stack(2)}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-2 rounded-full bg-surface/15 backdrop-blur-md px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.25em] w-fit',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.w('fit'),
             )}
           >
             <span
-              className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-emerald-300 animate-pulse')}
+              className={cm.cn(
+                cm.w(2),
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('emerald-300'),
+                cm.animation('pulse'),
+              )}
             />
             {t('library.heroBadge', {}, { defaultValue: 'Workspace overview' })}
           </span>
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-3xl sm:text-4xl md:text-5xl tracking-tight leading-[1.05] font-extrabold break-words',
+              cm.textSize('3xl'),
+              cm.when({ from: 'sm' }).textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+              cm.fontWeight('extrabold'),
+              cm.wordBreak('words'),
             )}
           >
             {t(
@@ -99,7 +148,7 @@ export function LibraryStatsHero({
               { defaultValue: '{{count}} recordings, ready to share' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-white/80 max-w-md')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80), cm.maxW('md'))}>
             {t(
               'library.heroSubtitle',
               {},
@@ -107,13 +156,23 @@ export function LibraryStatsHero({
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0 max-w-full')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0), cm.maxW('full'))}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 rounded-full bg-surface/20 backdrop-blur-md px-3 py-1 text-xs font-bold whitespace-nowrap',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.whiteSpace('nowrap'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               {trendUp ? 'trending_up' : 'trending_down'}
             </span>
             {t(
@@ -129,43 +188,98 @@ export function LibraryStatsHero({
         className={cm.cn(
           cm.grid({ cols: 1, gap: 'md' }),
           cm.sp('mt', 8),
-          'relative sm:grid-cols-3',
+          cm.position('relative'),
+          cm.when({ from: 'sm' }).gridColumns(3),
         )}
       >
-        <div className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface/10 backdrop-blur-md')}>
-          <span className={cm.cn('text-3xl sm:text-4xl font-extrabold tracking-tight block')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+          )}
+        >
+          <span
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'sm' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.display('block'),
+            )}
+          >
             {totalRecordings.toLocaleString()}
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest font-semibold opacity-80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
+              cm.opacity(80),
             )}
           >
             {t('library.heroStat.recordings', {}, { defaultValue: 'Recordings' })}
           </span>
         </div>
-        <div className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface/10 backdrop-blur-md')}>
-          <span className={cm.cn('text-3xl sm:text-4xl font-extrabold tracking-tight block')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+          )}
+        >
+          <span
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'sm' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.display('block'),
+            )}
+          >
             {totalViews.toLocaleString()}
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest font-semibold opacity-80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
+              cm.opacity(80),
             )}
           >
             {t('library.heroStat.views', {}, { defaultValue: 'Total views' })}
           </span>
         </div>
-        <div className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface/10 backdrop-blur-md')}>
-          <span className={cm.cn('text-3xl sm:text-4xl font-extrabold tracking-tight block')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+          )}
+        >
+          <span
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'sm' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.display('block'),
+            )}
+          >
             {averageWatchPercent}%
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest font-semibold opacity-80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
+              cm.opacity(80),
             )}
           >
             {t('library.heroStat.avgWatch', {}, { defaultValue: 'Avg watch' })}
@@ -174,7 +288,7 @@ export function LibraryStatsHero({
       </div>
 
       {line && (
-        <div className={cm.cn(cm.sp('mt', 6), 'relative h-[80px]')}>
+        <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'), cm.h({ px: 80 }))}>
           <svg
             viewBox="0 0 320 70"
             preserveAspectRatio="none"

@@ -31,13 +31,18 @@ export function ChatSplitPaneHero({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('on-surface', 10),
       )}
       style={{ backgroundColor: 'var(--color-text)' }}
     >
       {/* Encryption-mesh gradient overlay */}
       <div
-        className="absolute inset-0"
+        className={cm.cn(cm.position('absolute'), cm.inset(0))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 18% 35%, color-mix(in srgb, var(--color-accent) 45%, transparent) 0%, transparent 35%),' +
@@ -59,7 +64,7 @@ export function ChatSplitPaneHero({
       ].map((d, i) => (
         <span
           key={i}
-          className="absolute"
+          className={cm.position('absolute')}
           style={{
             left: `${d.x}%`,
             top: `${d.y}%`,
@@ -74,28 +79,63 @@ export function ChatSplitPaneHero({
       ))}
 
       <div
-        className={'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('indigo-500', 20),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'absolute right-12 top-12 w-20 h-20 rounded-full bg-emerald-400/30 blur-2xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('emerald-400', 30),
+          cm.blur('2xl'),
+        )}
         aria-hidden="true"
       />
 
       <div
-        className={
-          'relative z-10 p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-[230px] sm:min-h-[320px]'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('p', 6),
+          cm.when({ from: 'sm' }).sp('p', 8),
+          cm.when({ from: 'lg' }).sp('p', 10),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.justifyContent('between'),
+          cm.minH({ px: 230 }),
+          cm.when({ from: 'sm' }).minH({ px: 320 }),
+        )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <span
-              className={'material-symbols-outlined text-emerald-300 text-base'}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('emerald-300'), cm.textSize('base'))}
               aria-hidden="true"
             >
               lock
             </span>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-300">
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('emerald-300'),
+              )}
+            >
               {t(
                 'chatSplitPaneHero.e2eeLabel',
                 {},
@@ -104,9 +144,18 @@ export function ChatSplitPaneHero({
             </span>
           </div>
           <span
-            className={
-              'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-surface/10 backdrop-blur-md text-white/80'
-            }
+            className={cm.cn(
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.textColor('white', 80),
+            )}
           >
             {t(
               'chatSplitPaneHero.appLabel',
@@ -116,11 +165,28 @@ export function ChatSplitPaneHero({
           </span>
         </div>
 
-        <div className={'mt-6'}>
-          <p className={'text-[11px] font-bold uppercase tracking-widest text-indigo-300/80 mb-2'}>
+        <div className={cm.sp('mt', 6)}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('indigo-300', 80),
+              cm.sp('mb', 2),
+            )}
+          >
             {t('chatSplitPaneHero.eyebrow', {}, { defaultValue: 'Inbox · all conversations' })}
           </p>
-          <h2 className={'text-4xl md:text-5xl font-extrabold tracking-tight leading-tight'}>
+          <h2
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+            )}
+          >
             {unreadCount > 0
               ? t(
                   'chatSplitPaneHero.unreadHeadline',
@@ -135,34 +201,65 @@ export function ChatSplitPaneHero({
           </h2>
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4 mt-8')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'sm' }).gridColumns(4),
+            cm.sp('mt', 8),
+          )}
+        >
           {[
             {
               label: t('chatSplitPaneHero.threads', {}, { defaultValue: 'Threads' }),
               value: totalConversations.toString(),
-              color: 'text-white',
+              color: cm.textColor('white'),
             },
             {
               label: t('status.unread', {}, { defaultValue: 'Unread' }),
               value: unreadCount.toString(),
-              color: unreadCount > 0 ? 'text-accent-light' : 'text-white/60',
+              color: unreadCount > 0 ? cm.textColor('accent-light') : cm.textColor('white', 60),
             },
             {
               label: t('settings.online', {}, { defaultValue: 'Online' }),
               value: onlineCount.toString(),
-              color: 'text-emerald-300',
+              color: cm.textColor('emerald-300'),
             },
             {
               label: t('chatSplitPaneHero.encrypted', {}, { defaultValue: 'E2EE' }),
               value: encryptedCount.toString(),
-              color: 'text-cyan-300',
+              color: cm.textColor('cyan-300'),
             },
           ].map((stat) => (
-            <div key={stat.label} className={'bg-surface/10 backdrop-blur-md rounded-xl p-3'}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-white/60">
+            <div
+              key={stat.label}
+              className={cm.cn(
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.sp('p', 3),
+              )}
+            >
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 60),
+                )}
+              >
                 {stat.label}
               </p>
-              <p className={cm.cn('text-2xl font-extrabold tabular-nums mt-1', stat.color)}>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 1),
+                  stat.color,
+                )}
+              >
                 {stat.value}
               </p>
             </div>

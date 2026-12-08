@@ -94,7 +94,17 @@ export function DocumentCard({
         cm.sp('p', 5),
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.accentCard({ tone: 'custom' }),
-        'block group rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden',
+        cm.display('block'),
+        'group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.overflow('hidden'),
       )}
       style={{ ['--mol-accent' as string]: fileColor }}
     >
@@ -104,7 +114,8 @@ export function DocumentCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(10),
             cm.h(10),
-            'rounded-lg shrink-0',
+            cm.cornerRadius('lg'),
+            cm.flexShrink(0),
           )}
           style={{
             background: `color-mix(in srgb, ${fileColor} 12%, transparent)`,
@@ -125,23 +136,28 @@ export function DocumentCard({
       <p
         className={cm.cn(
           cm.textSize('base'),
-          'font-semibold text-on-surface line-clamp-2 leading-snug',
+          cm.fontWeight('semibold'),
+          cm.textColor('on-surface'),
+          cm.lineClamp(2),
+          cm.lineHeight('snug'),
         )}
       >
         {title}
       </p>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{meta.join(' \u00b7 ')}</p>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+        {meta.join(' \u00b7 ')}
+      </p>
 
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 1))}>
         <span
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
-            'font-semibold',
+            cm.fontWeight('semibold'),
           )}
         >
           <span
-            className={cm.cn('w-2 h-2 rounded-full')}
+            className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
             style={{
               background: statusColor,
               animation: status === 'indexing' ? 'pulse 1.6s ease-in-out infinite' : undefined,
@@ -155,7 +171,9 @@ export function DocumentCard({
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant group-hover:text-primary transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('documentCard.open', {}, { defaultValue: 'Open \u2192' })}
@@ -165,7 +183,13 @@ export function DocumentCard({
       {status === 'indexing' && typeof indexingProgress === 'number' ? (
         <div
           className={cm.cn(
-            'absolute left-0 right-0 bottom-0 h-1 bg-surface-container overflow-hidden',
+            cm.position('absolute'),
+            cm.offset('left', 0),
+            cm.offset('right', 0),
+            cm.offset('bottom', 0),
+            cm.h(1),
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
           )}
           role="progressbar"
           aria-valuenow={Math.round(indexingProgress)}
@@ -173,7 +197,7 @@ export function DocumentCard({
           aria-valuemax={100}
         >
           <div
-            className={'h-full rounded-r-full'}
+            className={cm.cn(cm.h('full'), cm.cornerRadius('full', 'right'))}
             style={{
               width: `${Math.max(0, Math.min(100, indexingProgress))}%`,
               background: 'var(--color-info)',

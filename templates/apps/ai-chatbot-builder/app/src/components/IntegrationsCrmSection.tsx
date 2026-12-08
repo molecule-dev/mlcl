@@ -13,7 +13,7 @@ function IntegrationsCRMSection() {
       key: 'salesforce',
       name: 'Salesforce',
       icon: 'cloud',
-      iconClass: 'text-[#00A1E0]',
+      iconClass: cm.textColor('#00A1E0'),
       description: t(
         'integrationsCrm.salesforceDescription',
         {},
@@ -26,7 +26,7 @@ function IntegrationsCRMSection() {
       key: 'hubspot',
       name: 'HubSpot',
       icon: 'hub',
-      iconClass: 'text-[#FF7A59]',
+      iconClass: cm.textColor('#FF7A59'),
       description: t(
         'integrationsCrm.hubspotDescription',
         {},
@@ -39,26 +39,40 @@ function IntegrationsCRMSection() {
 
   return (
     <div data-mol-id="crm-group">
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), 'gap-4')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), cm.gap(4))}>
         <h3
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('integrationsCrm.sectionTitle', {}, { defaultValue: 'CRM & Marketing' })}
         </h3>
-        <div className={cm.cn(cm.flex1, 'h-px bg-outline-variant/20')}></div>
+        <div className={cm.cn(cm.flex1, cm.h('px'), cm.bgColor('outline-variant', 20))}></div>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {cards.map((card) => (
           <article
             key={card.key}
             data-mol-id={`card-${card.key}`}
             className={cm.cn(
               cm.sp('p', 6),
-              'group bg-surface-container-lowest rounded-[1.5rem] ambient-shadow transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5',
+              'group',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius({ rem: 1.5 }),
+              'ambient-shadow',
+              cm.transition('all'),
+              cm.duration(300),
+              cm.when({ on: 'hover' }).shadow('2xl'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 5),
             )}
           >
             <div
@@ -67,7 +81,10 @@ function IntegrationsCRMSection() {
                 cm.w(14),
                 cm.h(14),
                 cm.sp('mb', 5),
-                'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-high'),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               <span
@@ -83,7 +100,8 @@ function IntegrationsCRMSection() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mb', 6),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {card.description}
@@ -101,7 +119,10 @@ function IntegrationsCRMSection() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-high'),
+                cm.textColor('on-surface-variant'),
+                cm.cursor('not-allowed'),
               )}
             >
               {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}

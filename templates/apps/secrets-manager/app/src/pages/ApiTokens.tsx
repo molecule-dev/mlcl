@@ -138,29 +138,66 @@ export function ApiTokens() {
           onClick={() => setCreating((v) => !v)}
           data-mol-id="api-tokens-new-toggle"
           className={cm.cn(
-            'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-[12px] font-bold text-on-primary transition-colors hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.sp('px', 3),
+            cm.fontFamily('headline'),
+            cm.textSize({ px: 12 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             add
           </span>
           {t('apiTokens.new', {}, { defaultValue: 'New token' })}
         </button>
       }
     >
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'apiTokens.kicker',
               { count: tokens.length },
               { defaultValue: `${tokens.length} tokens` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('apiTokens.heading', {}, { defaultValue: 'API tokens' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'apiTokens.subheading',
               { appName: APP_NAME },
@@ -175,10 +212,29 @@ export function ApiTokens() {
         {plaintext ? (
           <div
             data-mol-id="api-tokens-plaintext"
-            className={cm.cn('rounded-xl border border-primary/40 bg-primary/10 p-4')}
+            className={cm.cn(
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 40),
+              cm.bgColor('primary', 10),
+              cm.sp('p', 4),
+            )}
           >
-            <div className={cm.cn('flex items-center justify-between')}>
-              <h3 className={cm.cn('font-headline text-sm font-semibold text-primary')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+              )}
+            >
+              <h3
+                className={cm.cn(
+                  cm.fontFamily('headline'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {t(
                   'apiTokens.plaintext.title',
                   {},
@@ -198,7 +254,18 @@ export function ApiTokens() {
             </div>
             <code
               className={cm.cn(
-                'mt-3 block break-all rounded-md border border-border bg-background px-3 py-2 font-mono text-sm text-primary',
+                cm.sp('mt', 3),
+                cm.display('block'),
+                cm.wordBreak('all'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.textColor('primary'),
               )}
             >
               {plaintext}
@@ -208,10 +275,26 @@ export function ApiTokens() {
               onClick={copyPlaintext}
               data-mol-id="api-tokens-copy-plaintext"
               className={cm.cn(
-                'mt-2 inline-flex h-8 items-center gap-1 rounded border border-border bg-surface px-3 font-headline text-xs font-semibold text-text transition-colors hover:border-primary hover:text-primary',
+                cm.sp('mt', 2),
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                'text-text',
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                 {copied ? 'check' : 'content_copy'}
               </span>
               {copied
@@ -224,11 +307,27 @@ export function ApiTokens() {
         {creating ? (
           <form
             onSubmit={submit}
-            className={cm.cn('flex flex-col gap-3 rounded-xl border border-border bg-surface p-4')}
+            className={cm.cn(
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 4),
+            )}
           >
             <label
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('apiTokens.form.name', {}, { defaultValue: 'Token name' })}
@@ -241,22 +340,60 @@ export function ApiTokens() {
                 data-mol-id="api-token-name"
                 placeholder="ci-runner / personal-cli"
                 className={cm.cn(
-                  'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               />
             </label>
             <fieldset
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               <legend>{t('apiTokens.form.scopes', {}, { defaultValue: 'Permissions' })}</legend>
-              <div className={cm.cn('flex flex-wrap items-center gap-2 pt-1')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('pt', 1),
+                )}
+              >
                 {PERMISSIONS.map((p) => (
                   <label
                     key={p}
                     className={cm.cn(
-                      'inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-1 font-mono text-xs text-text',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.bgColor('background'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      'text-text',
                     )}
                   >
                     <input
@@ -275,7 +412,21 @@ export function ApiTokens() {
               disabled={submitting || !name.trim()}
               data-mol-id="api-token-submit"
               className={cm.cn(
-                'inline-flex h-9 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                cm.display('inline-flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -289,7 +440,15 @@ export function ApiTokens() {
           <div
             data-mol-id="api-tokens-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 text-center font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('apiTokens.loading', {}, { defaultValue: 'Loading tokens…' })}
@@ -298,7 +457,14 @@ export function ApiTokens() {
           <div
             data-mol-id="api-tokens-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -307,13 +473,26 @@ export function ApiTokens() {
           <div
             data-mol-id="api-tokens-empty"
             className={cm.cn(
-              'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 10),
+              cm.textAlign('center'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[28px] text-muted">
+            <span
+              aria-hidden="true"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
+            >
               key
             </span>
-            <p className={cm.cn('font-body text-sm text-muted')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
               {t(
                 'apiTokens.empty',
                 {},
@@ -325,25 +504,53 @@ export function ApiTokens() {
             </p>
           </div>
         ) : (
-          <section className={cm.cn('overflow-hidden rounded-xl border border-border bg-surface')}>
+          <section
+            className={cm.cn(
+              cm.overflow('hidden'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+            )}
+          >
             <header
               className={cm.cn(
-                'flex h-9 items-center gap-3 border-b border-border bg-surface-secondary px-4 font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.bgColor('surface-secondary'),
+                cm.sp('px', 4),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
-              <span className={cm.cn('flex-1')}>
+              <span className={cm.cn(cm.flexFactor(1))}>
                 {t('form.name', {}, { defaultValue: 'Name' })}
               </span>
-              <span className={cm.cn('w-44')}>
+              <span className={cm.cn(cm.w(44))}>
                 {t('apiTokens.col.permissions', {}, { defaultValue: 'Permissions' })}
               </span>
-              <span className={cm.cn('w-24')}>
+              <span className={cm.cn(cm.w(24))}>
                 {t('nav.status', {}, { defaultValue: 'Status' })}
               </span>
-              <span className={cm.cn('hidden w-44 text-right md:inline')}>
+              <span
+                className={cm.cn(
+                  cm.display('hidden'),
+                  cm.w(44),
+                  cm.textAlign('right'),
+                  cm.when({ from: 'md' }).display('inline'),
+                )}
+              >
                 {t('apiTokens.col.lastUsed', {}, { defaultValue: 'Last used' })}
               </span>
-              <span className={cm.cn('w-40 text-right')}>
+              <span className={cm.cn(cm.w(40), cm.textAlign('right'))}>
                 {t('apiTokens.col.actions', {}, { defaultValue: '' })}
               </span>
             </header>
@@ -352,16 +559,39 @@ export function ApiTokens() {
                 <li
                   key={tok.id}
                   className={cm.cn(
-                    'flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('border', undefined, 60),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2.5),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
-                  <span className={cm.cn('flex-1 truncate font-mono text-sm text-text')}>
+                  <span
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.textTruncate,
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      'text-text',
+                    )}
+                  >
                     {tok.name}
                   </span>
-                  <span className={cm.cn('w-44 truncate font-mono text-[11px] text-muted')}>
+                  <span
+                    className={cm.cn(
+                      cm.w(44),
+                      cm.textTruncate,
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      'text-muted',
+                    )}
+                  >
                     {(tok.scopes?.permissions ?? []).join(', ') || '—'}
                   </span>
-                  <span className={cm.cn('w-24')}>
+                  <span className={cm.cn(cm.w(24))}>
                     <SecretStatusPill
                       tone={tone(tok)}
                       label={tok.revoked_at ? 'revoked' : 'active'}
@@ -370,12 +600,26 @@ export function ApiTokens() {
                   </span>
                   <span
                     className={cm.cn(
-                      'hidden w-44 text-right font-mono text-[11px] text-muted md:inline',
+                      cm.display('hidden'),
+                      cm.w(44),
+                      cm.textAlign('right'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      'text-muted',
+                      cm.when({ from: 'md' }).display('inline'),
                     )}
                   >
                     {tok.last_used_at ? new Date(tok.last_used_at).toLocaleString() : '—'}
                   </span>
-                  <span className={cm.cn('flex w-40 items-center justify-end gap-1')}>
+                  <span
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.w(40),
+                      cm.alignItems('center'),
+                      cm.justifyContent('end'),
+                      cm.gap(1),
+                    )}
+                  >
                     {!tok.revoked_at ? (
                       // Two-step destructive confirm (arm → "Revoke this
                       // token?" → commit, 6s auto-disarm, Escape, aria-live)

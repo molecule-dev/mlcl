@@ -33,10 +33,30 @@ const TYPE_ACCENT: Record<InsightType, string> = {
 }
 
 const TYPE_PILL: Record<InsightType, string> = {
-  trend: 'bg-success/10 text-success',
-  anomaly: 'bg-tertiary-container/15 text-tertiary-container',
-  correlation: 'bg-primary/10 text-primary',
-  summary: 'bg-secondary/10 text-secondary',
+  get trend() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get anomaly() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container', 15),
+      getClassMap().textColor('tertiary-container'),
+    )
+  },
+  get correlation() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get summary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().textColor('secondary'),
+    )
+  },
 }
 
 const TYPE_ICON: Record<InsightType, string> = {
@@ -68,7 +88,13 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 3 }),
         cm.sp('p', 5),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: TYPE_ACCENT[type] }}
@@ -80,7 +106,10 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.roundedFull,
-            'text-[10px] uppercase tracking-widest font-black',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('black'),
             TYPE_PILL[type],
           )}
         >
@@ -96,7 +125,8 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
           )}
         >
           {fmtRelative(insight.detected_at)}
@@ -108,12 +138,19 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
           className={cm.cn(
             cm.textSize('base'),
             cm.fontWeight('semibold'),
-            'leading-snug text-on-surface',
+            cm.lineHeight('snug'),
+            cm.textColor('on-surface'),
           )}
         >
           {insight.headline}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {insight.body}
         </p>
       </div>
@@ -122,7 +159,8 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 2),
-          'border-t border-outline-variant/40',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <span
@@ -136,7 +174,10 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
             // min-w-0 lets the chip shrink inside a narrow grid track; the
             // name truncates instead of poking the card past its column
             // (mono dataset ids like qk_revenue_by_segment are unbreakable).
-            'min-w-0 bg-surface-container font-mono text-on-surface-variant',
+            cm.minW(0),
+            cm.bgColor('surface-container'),
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
@@ -145,7 +186,7 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
           >
             database
           </span>
-          <span className="min-w-0 truncate">{insight.dataset_name}</span>
+          <span className={cm.cn(cm.minW(0), cm.textTruncate)}>{insight.dataset_name}</span>
         </span>
         <Link
           to={insight.href}
@@ -153,7 +194,12 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
             cm.flex({ align: 'center', gap: 1 }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-primary hover:text-primary-container uppercase tracking-widest transition-colors group',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary-container'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('colors'),
+            'group',
           )}
         >
           {t('insightFeedCard.viewCta', {}, { defaultValue: 'View' })}
@@ -161,7 +207,8 @@ export function InsightFeedCard({ insight }: InsightFeedCardProps) {
             className={cm.cn(
               'material-symbols-outlined',
               cm.textSize('sm'),
-              'group-hover:translate-x-0.5 transition-transform',
+              cm.when({ group: 'hover' }).translateX(0.5),
+              cm.transition('transform'),
             )}
             aria-hidden="true"
           >

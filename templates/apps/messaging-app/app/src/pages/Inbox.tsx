@@ -118,11 +118,11 @@ export function Inbox() {
   )
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -134,10 +134,18 @@ export function Inbox() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('inbox.subheading', {}, { defaultValue: 'Encrypted by default. Quiet by design.' })}
           </p>
         </div>
@@ -147,10 +155,16 @@ export function Inbox() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 5),
             cm.sp('py', 2.5),
-            'text-sm font-semibold bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             edit_square
           </span>
           {t('inbox.newLabel', {}, { defaultValue: 'New message' })}
@@ -168,9 +182,22 @@ export function Inbox() {
           On phones this collapses to the list alone — each row links to the
           full-height thread at /conversations/:id, so the read-only preview
           pane would only push the list below the fold. */}
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-12 items-start')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(12),
+          cm.alignItems('start'),
+        )}
+      >
         {/* Left: conversation list (5 cols on desktop) */}
-        <div className={'md:col-span-5 stack space-y-4'}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'md' }).columnSpan(5),
+            'stack',
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <input
             type="search"
             value={search}
@@ -183,13 +210,33 @@ export function Inbox() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2.5),
-              'w-full bg-surface-container-low text-sm rounded-full border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/30',
+              cm.w('full'),
+              cm.bgColor('surface-container-low'),
+              cm.textSize('sm'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
           />
-          <div className={'rounded-2xl bg-surface-container-lowest p-3 shadow-sm'}>
+          <div
+            className={cm.cn(
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 3),
+              cm.shadow('sm'),
+            )}
+          >
             {visible.length === 0 ? (
               <p
-                className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}
+                className={cm.cn(
+                  cm.sp('py', 12),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
               >
                 {t('inbox.empty', {}, { defaultValue: 'No conversations match.' })}
               </p>
@@ -200,7 +247,14 @@ export function Inbox() {
         </div>
 
         {/* Right: thread preview + presence card (7 cols on desktop) */}
-        <div className={'hidden md:block md:col-span-7 space-y-4'}>
+        <div
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
+            cm.when({ from: 'md' }).columnSpan(7),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {previewConvo && (
             <MessageThread
               messages={previewMessages}

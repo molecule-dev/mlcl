@@ -65,28 +65,51 @@ export function QuillonDocumentCard({
     <article
       className={cm.cn(
         cm.sp('p', 5),
-        'group relative overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40',
-        dimmed ? 'opacity-70' : '',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        dimmed ? cm.opacity(70) : '',
       )}
     >
       {folderColor ? (
         <span
           aria-hidden="true"
-          className={cm.cn('absolute inset-x-0 top-0 h-1')}
+          className={cm.cn(cm.position('absolute'), cm.inset(0, 'x'), cm.offset('top', 0), cm.h(1))}
           style={{ backgroundColor: folderColor }}
         />
       ) : null}
 
-      <Link to={target} className="block">
+      <Link to={target} className={cm.display('block')}>
         <div
           className={cm.cn(
-            'relative h-32 w-full overflow-hidden rounded-xl bg-surface-container-low ring-1 ring-outline-variant/40',
+            cm.position('relative'),
+            cm.h(32),
+            cm.w('full'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
           )}
           aria-hidden="true"
         >
           <div
             className={cm.cn(
-              'h-full w-full p-4 text-[10px] leading-tight text-on-surface-variant/80',
+              cm.h('full'),
+              cm.w('full'),
+              cm.sp('p', 4),
+              cm.textSize({ px: 10 }),
+              cm.lineHeight('tight'),
+              cm.textColor('on-surface-variant', 80),
             )}
             style={{ fontFamily: 'Charter, Georgia, serif' }}
           >
@@ -95,7 +118,14 @@ export function QuillonDocumentCard({
           <span
             aria-hidden="true"
             className={cm.cn(
-              'pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface-container-low to-transparent',
+              cm.pointerEvents('none'),
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
+              cm.h(12),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('surface-container-low'),
+              cm.gradientTo('transparent'),
             )}
           />
         </div>
@@ -107,18 +137,24 @@ export function QuillonDocumentCard({
           cm.flex({ align: 'start', justify: 'between', gap: 'sm' }),
         )}
       >
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <Link
             to={target}
             className={cm.cn(
               cm.fontWeight('extrabold'),
               cm.textSize('base'),
-              'block min-h-[36px] truncate text-on-surface group-hover:text-primary',
+              cm.display('block'),
+              cm.minH({ px: 36 }),
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
             )}
           >
             {title}
           </Link>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {folderName
               ? `${folderName} · ${t('quillonDocumentCard.edited', { when: fmtRelative(updatedAt, t) }, { defaultValue: 'edited {{when}}' })}`
               : t(
@@ -148,7 +184,11 @@ export function QuillonDocumentCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'inline-flex min-h-[36px] items-center text-primary hover:underline',
+              cm.display('inline-flex'),
+              cm.minH({ px: 36 }),
+              cm.alignItems('center'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('quillonDocumentCard.open', {}, { defaultValue: 'Open →' })}

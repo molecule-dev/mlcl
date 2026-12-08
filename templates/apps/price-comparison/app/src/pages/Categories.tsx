@@ -89,16 +89,29 @@ export function Categories() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-10')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(10, 'vertical'))}
       data-test="categories-page"
     >
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('categories.eyebrow', { appName: APP_NAME }, { defaultValue: 'Browse {{appName}}' })}
         </p>
         <h1
           className={cm.cn(
-            'mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('categories.heading', {}, { defaultValue: 'Categories' })}
@@ -107,7 +120,8 @@ export function Categories() {
           className={cm.cn(
             cm.textSize('base'),
             cm.sp('mt', 2),
-            'text-on-surface-variant max-w-3xl',
+            cm.textColor('on-surface-variant'),
+            cm.maxW('3xl'),
           )}
         >
           {t(
@@ -122,33 +136,76 @@ export function Categories() {
       </header>
 
       <section>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-secondary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
+          )}
+        >
           {t('categories.featuredEyebrow', {}, { defaultValue: 'Featured collections' })}
         </p>
-        <h2 className={cm.cn('mt-1 mb-5 text-2xl font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.sp('mb', 5),
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('categories.featuredHeading', {}, { defaultValue: 'Curated by season' })}
         </h2>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {FEATURED.map((f) => (
             <article
               key={f.key}
               className={cm.cn(
                 cm.sp('p', 6),
-                'relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-container/50 to-secondary-container/40 border border-outline-variant/30 transition-transform hover:-translate-y-0.5',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius('2xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary-container', 50),
+                cm.gradientTo('secondary-container', 40),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
               )}
             >
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'relative h-12 w-12 rounded-xl bg-primary/20 text-primary',
+                  cm.position('relative'),
+                  cm.h(12),
+                  cm.w(12),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 20),
+                  cm.textColor('primary'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-2xl')}>{f.glyph}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>{f.glyph}</span>
               </span>
               <p
                 className={cm.cn(
-                  'relative mt-4 text-[10px] font-black uppercase tracking-widest text-primary',
+                  cm.position('relative'),
+                  cm.sp('mt', 4),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t(`categories.featured.${f.key}.eyebrow`, {}, { defaultValue: f.eyebrow })}
@@ -158,7 +215,9 @@ export function Categories() {
                   cm.sp('mt', 1),
                   cm.textSize('xl'),
                   cm.fontWeight('extrabold'),
-                  'tracking-tight text-on-surface relative',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.position('relative'),
                 )}
               >
                 {t(`categories.featured.${f.key}.title`, {}, { defaultValue: f.title })}
@@ -167,7 +226,9 @@ export function Categories() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.textSize('sm'),
-                  'relative text-on-surface-variant leading-relaxed',
+                  cm.position('relative'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(`categories.featured.${f.key}.body`, {}, { defaultValue: f.body })}
@@ -178,10 +239,27 @@ export function Categories() {
       </section>
 
       <section>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-tertiary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('tertiary'),
+          )}
+        >
           {t('categories.allEyebrow', {}, { defaultValue: 'All categories' })}
         </p>
-        <h2 className={cm.cn('mt-1 mb-5 text-2xl font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.sp('mb', 5),
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('categories.allHeading', {}, { defaultValue: 'Every aisle, indexed' })}
         </h2>
         {errorMsg ? (
@@ -197,7 +275,11 @@ export function Categories() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {loading
@@ -213,7 +295,10 @@ export function Categories() {
             data-test="categories-grid"
             className={cm.cn(
               cm.grid({ gap: 'md' }),
-              'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6',
+              cm.gridColumns(2),
+              cm.when({ from: 'sm' }).gridColumns(3),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.when({ from: 'xl' }).gridColumns(6),
             )}
           >
             {categories.map((c) => {
@@ -225,24 +310,42 @@ export function Categories() {
                   data-test={`categories-tile-${c.name.toLowerCase()}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'group relative block overflow-hidden rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md',
+                    'group',
+                    cm.position('relative'),
+                    cm.display('block'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.shadow('sm'),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-10 w-10 rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/20',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.transition('colors'),
+                      cm.when({ group: 'hover' }).bgColor('primary', 20),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-2xl')}>{glyph}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>{glyph}</span>
                   </span>
                   <p
                     className={cm.cn(
                       cm.sp('mt', 3),
                       cm.textSize('sm'),
                       cm.fontWeight('extrabold'),
-                      'text-on-surface tracking-tight',
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {c.name}
@@ -252,10 +355,10 @@ export function Categories() {
                       cm.flex({ align: 'baseline', justify: 'between' }),
                       cm.sp('mt', 1),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className={cm.cn('tabular-nums')}>
+                    <span className={cm.cn(cm.tabularNumbers)}>
                       {t(
                         'categories.aisleCount',
                         { count: c.count },

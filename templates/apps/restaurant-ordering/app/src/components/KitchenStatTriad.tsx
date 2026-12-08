@@ -36,7 +36,13 @@ export function KitchenStatTriad({ stats }: KitchenStatTriadProps) {
   if (stats.length === 0) return null
 
   const colsClass =
-    stats.length === 4 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 md:grid-cols-3'
+    stats.length === 4
+      ? cm.cn(
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )
+      : cm.cn(cm.gridColumns(1), cm.when({ from: 'md' }).gridColumns(3))
 
   return (
     <section className={cm.cn(cm.grid({ gap: 'lg' }), colsClass)}>
@@ -45,7 +51,13 @@ export function KitchenStatTriad({ stats }: KitchenStatTriadProps) {
           key={s.key}
           className={cm.cn(
             cm.sp('p', 6),
-            'block bg-surface-container-low rounded-2xl hover:bg-surface-container-lowest hover:-translate-y-0.5 transition-all group',
+            cm.display('block'),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('all'),
+            'group',
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 6))}>
@@ -53,7 +65,11 @@ export function KitchenStatTriad({ stats }: KitchenStatTriadProps) {
               className={cm.cn(
                 cm.sp('p', 3),
                 s.tint,
-                'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -70,13 +86,16 @@ export function KitchenStatTriad({ stats }: KitchenStatTriadProps) {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   s.deltaDirection === 'down'
-                    ? 'bg-error-container text-on-error-container'
+                    ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
                     : s.deltaDirection === 'neutral'
-                      ? 'bg-surface-container text-on-surface-variant'
-                      : 'bg-success-container text-on-success-container',
+                      ? cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
+                      : cm.cn(
+                          cm.bgColor('success-container'),
+                          cm.textColor('on-success-container'),
+                        ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-xs')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))} aria-hidden="true">
                   {s.deltaDirection === 'down'
                     ? 'trending_down'
                     : s.deltaDirection === 'neutral'
@@ -92,12 +111,21 @@ export function KitchenStatTriad({ stats }: KitchenStatTriadProps) {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(`kitchenStatTriad.${s.key}`, {}, { defaultValue: s.label })}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums font-display')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.fontFamily('display'),
+            )}
+          >
             {s.value}
           </p>
         </div>

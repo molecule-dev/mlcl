@@ -38,11 +38,20 @@ export function TemplateCard({ template }: TemplateCardProps) {
       data-testid={`template-card-${template.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 relative overflow-hidden',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
-        className={cm.cn('relative overflow-hidden')}
+        className={cm.cn(cm.position('relative'), cm.overflow('hidden'))}
         style={{ aspectRatio: '16 / 9', backgroundColor: 'var(--color-slide-canvas)' }}
       >
         <svg
@@ -97,12 +106,13 @@ export function TemplateCard({ template }: TemplateCardProps) {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'text-white shadow-md',
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{ backgroundColor: template.accentColor }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[16px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {template.iconName}
@@ -114,7 +124,8 @@ export function TemplateCard({ template }: TemplateCardProps) {
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'text-on-surface tracking-tight',
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {template.title}
@@ -124,7 +135,8 @@ export function TemplateCard({ template }: TemplateCardProps) {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.flex1,
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {template.description}
@@ -134,7 +146,8 @@ export function TemplateCard({ template }: TemplateCardProps) {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('mt', 2),
             cm.sp('pt', 4),
-            'border-t border-outline-variant/40',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
@@ -142,19 +155,25 @@ export function TemplateCard({ template }: TemplateCardProps) {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>filter_none</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>filter_none</span>
             {t(
               'templateCard.slideCount',
               { count: template.slideCount },
               { defaultValue: '{{count}} slides' },
             )}
             <span
-              className={cm.cn(cm.sp('mx', 2), 'h-1 w-1 rounded-full bg-on-surface-variant/40')}
+              className={cm.cn(
+                cm.sp('mx', 2),
+                cm.h(1),
+                cm.w(1),
+                cm.cornerRadius('full'),
+                cm.bgColor('on-surface-variant', 40),
+              )}
             ></span>
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>group_work</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>group_work</span>
             {t(
               'templateCard.usageCount',
               { count: template.usageCount.toLocaleString() },
@@ -166,11 +185,13 @@ export function TemplateCard({ template }: TemplateCardProps) {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'text-primary group-hover:gap-2 transition-all',
+              cm.textColor('primary'),
+              cm.when({ group: 'hover' }).gap(2),
+              cm.transition('all'),
             )}
           >
             {t('common.usename', {}, { defaultValue: 'Use template' })}
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>arrow_forward</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>arrow_forward</span>
           </span>
         </div>
       </div>

@@ -39,16 +39,32 @@ export function BrandWordmark({
   const cm = getClassMap()
   const { t } = useTranslation()
   const sizeClass =
-    size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-3xl' : size === 'xl' ? 'text-5xl' : 'text-2xl'
+    size === 'sm'
+      ? cm.textSize('lg')
+      : size === 'lg'
+        ? cm.textSize('3xl')
+        : size === 'xl'
+          ? cm.textSize('5xl')
+          : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn('inline-flex flex-col min-w-0')}
+      className={cm.cn(cm.display('inline-flex'), cm.flexDirection('col'), cm.minW(0))}
     >
       <span
         className={cm.cn(
           sizeClass,
-          'font-black italic tracking-tighter leading-none truncate text-transparent bg-clip-text bg-gradient-to-r from-[var(--anim-primary)] via-[var(--anim-primary)] to-[var(--anim-secondary)]',
+          cm.fontWeight('black'),
+          cm.italic,
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          cm.textColor('transparent'),
+          cm.bgClip('text'),
+          cm.gradientDirection('r'),
+          cm.gradientFrom({ var: '--anim-primary' }),
+          cm.gradientVia({ var: '--anim-primary' }),
+          cm.gradientTo({ var: '--anim-secondary' }),
         )}
       >
         {APP_NAME}
@@ -56,8 +72,12 @@ export function BrandWordmark({
       {withTagline ? (
         <span
           className={cm.cn(
-            'text-[10px] tracking-widest uppercase whitespace-nowrap mt-1',
-            invert ? 'text-surface' : 'text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
+            cm.whiteSpace('nowrap'),
+            cm.sp('mt', 1),
+            invert ? cm.textColor('surface') : cm.textColor('on-surface-variant'),
           )}
         >
           {t('brand.tagline', {}, { defaultValue: 'Animation tool' })}
@@ -67,7 +87,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={`${APP_NAME} home`}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={`${APP_NAME} home`}>
       {mark}
     </Link>
   )

@@ -99,7 +99,13 @@ export function TeamMemberProfile() {
   if (!member) {
     return (
       <div data-mol-id="page-team-profile" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-        <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+        <nav
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <Link to="/team">{t('nav.team', {}, { defaultValue: 'Team' })}</Link>
         </nav>
         <div className={cm.cn(cm.emptyState, cm.sp('py', 12))}>
@@ -123,7 +129,13 @@ export function TeamMemberProfile() {
 
   return (
     <div data-mol-id="page-team-profile" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-      <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+      <nav
+        className={cm.cn(
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         <Link to="/team">{t('nav.team', {}, { defaultValue: 'Team' })}</Link>
         <span style={{ margin: '0 8px' }}>/</span>
         <span data-mol-id="team-profile-name">{member.name}</span>
@@ -154,7 +166,7 @@ export function TeamMemberProfile() {
           }}
         />
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.flexWrap('wrap'))}
           style={{ position: 'relative' }}
         >
           <div
@@ -176,13 +188,18 @@ export function TeamMemberProfile() {
           </div>
           <div style={{ flex: '1 1 320px' }}>
             <p
-              className="text-[10px] font-black uppercase tracking-[0.2em]"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+              )}
               style={{ color: 'rgba(255,255,255,0.85)' }}
             >
               {member.department ?? ''}
             </p>
             <h1
-              className="font-extrabold tracking-tight"
+              className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
               style={{ fontSize: 'clamp(28px, 4vw, 40px)', lineHeight: 1.05, marginTop: '4px' }}
             >
               {member.name}
@@ -191,12 +208,12 @@ export function TeamMemberProfile() {
               <p style={{ marginTop: '8px', color: 'rgba(255,255,255,0.92)' }}>{member.role}</p>
             )}
           </div>
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
             {member.email && (
               <a
                 href={`mailto:${member.email}`}
                 data-mol-id="team-profile-email-link"
-                className="font-bold"
+                className={cm.fontWeight('bold')}
                 style={{
                   padding: '10px 18px',
                   borderRadius: '999px',
@@ -227,10 +244,12 @@ export function TeamMemberProfile() {
             border: '1px solid var(--color-border, var(--mol-color-background-tertiary))',
           }}
         >
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl tracking-tight')}>
+          <h2
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.letterSpacing('tight'))}
+          >
             {t('nav.about', {}, { defaultValue: 'About' })}
           </h2>
-          <p className={cm.cn(cm.sp('mt', 3), 'leading-relaxed')}>
+          <p className={cm.cn(cm.sp('mt', 3), cm.lineHeight('relaxed'))}>
             {member.bio ??
               t('teamProfile.noBio', {}, { defaultValue: 'No bio yet — say hi to learn more.' })}
           </p>
@@ -252,10 +271,12 @@ export function TeamMemberProfile() {
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
               cm.sp('mb', 4),
-              'flex items-center gap-2',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               work
             </span>
             {t('teamProfile.workingOn', {}, { defaultValue: 'Currently working on' })}
@@ -268,26 +289,42 @@ export function TeamMemberProfile() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'rounded-lg bg-surface-container border border-outline-variant/50',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'w-10 h-10 flex items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-[20px]">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                       {TASK_TILE_GLYPHS[i % TASK_TILE_GLYPHS.length]}
                     </span>
                   </span>
-                  <span className={cm.cn('min-w-0')}>
-                    <span className={cm.cn(cm.fontWeight('medium'), 'block')}>{task.title}</span>
+                  <span className={cm.cn(cm.minW(0))}>
+                    <span className={cm.cn(cm.fontWeight('medium'), cm.display('block'))}>
+                      {task.title}
+                    </span>
                     {task.due_date && (
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'block text-on-surface-variant mt-1 tabular-nums',
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('mt', 1),
+                          cm.tabularNumbers,
                         )}
                       >
                         {t(
@@ -302,7 +339,7 @@ export function TeamMemberProfile() {
               ))}
             </div>
           ) : (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'teamProfile.workingOnEmpty',
                 {},
@@ -323,42 +360,77 @@ export function TeamMemberProfile() {
             border: '1px solid var(--color-border, var(--mol-color-background-tertiary))',
           }}
         >
-          <h2 className="text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant">
+          <h2
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('teamProfile.factsHeading', {}, { defaultValue: 'Quick facts' })}
           </h2>
           <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.sp('mt', 4))}>
             {member.department && (
               <li className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <span className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('teamProfile.department', {}, { defaultValue: 'Department' })}
                 </span>
-                <span className="font-semibold">{member.department}</span>
+                <span className={cm.fontWeight('semibold')}>{member.department}</span>
               </li>
             )}
             {startMonth && (
               <li className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <span className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('teamProfile.joined', {}, { defaultValue: 'Joined' })}
                 </span>
-                <span className="font-semibold">{startMonth}</span>
+                <span className={cm.fontWeight('semibold')}>{startMonth}</span>
               </li>
             )}
             {member.email && (
               <li className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <span className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
                 </span>
-                <a href={`mailto:${member.email}`} className="font-semibold text-primary">
+                <a
+                  href={`mailto:${member.email}`}
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('primary'))}
+                >
                   {member.email}
                 </a>
               </li>
             )}
             {member.slack_handle && (
               <li className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <span className="uppercase tracking-[0.12em] text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.12 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('teamProfile.slack', {}, { defaultValue: 'Slack' })}
                 </span>
-                <span className="font-semibold">{member.slack_handle}</span>
+                <span className={cm.fontWeight('semibold')}>{member.slack_handle}</span>
               </li>
             )}
           </ul>

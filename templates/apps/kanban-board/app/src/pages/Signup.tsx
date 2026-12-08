@@ -80,11 +80,16 @@ export function Signup() {
       )}
       footer={
         <>
-          <p className="text-center text-on-surface-variant">
+          <p className={cm.cn(cm.textAlign('center'), cm.textColor('on-surface-variant'))}>
             {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
             <Link
               to="/login"
-              className={cm.cn(`font-bold text-primary hover:opacity-80 transition-opacity`)}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
@@ -94,7 +99,7 @@ export function Signup() {
               cm.sp('mt', 4),
               cm.textCenter,
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
@@ -102,7 +107,11 @@ export function Signup() {
               type="button"
               onClick={openTerms}
               data-mol-id="signup-terms-link"
-              className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('nav.terms', {}, { defaultValue: 'Terms' })}
             </button>{' '}
@@ -111,7 +120,11 @@ export function Signup() {
               type="button"
               onClick={openPrivacy}
               data-mol-id="signup-privacy-link"
-              className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
             </button>
@@ -153,8 +166,16 @@ export function Signup() {
           disabled={isSigningUp}
           className={cm.cn(
             cm.sp('py', 3),
-            'rounded-xl font-bold text-white shadow-md',
-            'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isSigningUp
@@ -162,7 +183,9 @@ export function Signup() {
             : t('signup.submit', {}, { defaultValue: 'Create my workspace' })}
         </button>
         {error ? (
-          <p className={cm.cn(`text-sm text-error font-semibold`)}>{error.message}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}>
+            {error.message}
+          </p>
         ) : null}
       </form>
       <OAuthButtons />

@@ -129,8 +129,16 @@ export function Rsvp() {
   }
 
   const inputCls = cm.cn(
-    'w-full rounded-xl border border-outline-variant/60 bg-input-background px-3 py-2.5',
-    'focus:outline-none focus:ring-2 focus:ring-primary/40',
+    cm.w('full'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 60),
+    cm.bgColor('input-background'),
+    cm.sp('px', 3),
+    cm.sp('py', 2.5),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
   )
 
   if (loadError) {
@@ -138,22 +146,42 @@ export function Rsvp() {
       <div
         className={cm.cn(
           cm.minH('screen'),
-          'bg-background text-on-surface antialiased flex flex-col items-center justify-center px-6',
+          cm.bgColor('background'),
+          cm.textColor('on-surface'),
+          cm.antialiased,
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.sp('px', 6),
         )}
         data-mol-id="page-rsvp-not-found"
       >
         <span
-          className={cm.cn('material-symbols-outlined text-5xl mb-4')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.sp('mb', 4))}
           style={{ color: 'var(--color-accent)' }}
           aria-hidden="true"
         >
           search_off
         </span>
-        <h1 className={cm.cn('text-3xl font-extrabold tracking-tight mb-2')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 2),
+          )}
+        >
           {t('rsvp.notFoundTitle', {}, { defaultValue: 'We couldn’t find that code' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md text-center mb-6')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('md'),
+            cm.textAlign('center'),
+            cm.sp('mb', 6),
+          )}
         >
           {t(
             'rsvp.notFoundBody',
@@ -166,7 +194,13 @@ export function Rsvp() {
         </p>
         <Link
           to="/"
-          className={cm.cn('px-5 py-2.5 rounded-xl font-bold text-white')}
+          className={cm.cn(
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+          )}
           style={{ background: 'var(--color-primary)' }}
         >
           {t('rsvp.backHome', {}, { defaultValue: 'Back home' })}
@@ -177,13 +211,24 @@ export function Rsvp() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
       data-mol-id="page-rsvp"
     >
       {/* Compact public header */}
       <nav
         className={cm.cn(
-          'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(50),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div
@@ -195,20 +240,26 @@ export function Rsvp() {
             cm.mxAuto,
           )}
         >
-          <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+          <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
             <BrandWordmark as="span" size="sm" />
           </Link>
           <span
-            className={cm.cn('text-xs font-mono font-bold tracking-widest text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {code.toUpperCase()}
           </span>
         </div>
       </nav>
 
-      <main className={cm.cn(cm.maxW('2xl'), 'px-6 py-12 mx-auto')}>
+      <main className={cm.cn(cm.maxW('2xl'), cm.sp('px', 6), cm.sp('py', 12), cm.sp('mx', 'auto'))}>
         {!info ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : confirmed ? (
@@ -216,19 +267,29 @@ export function Rsvp() {
           <section
             className={cm.cn(
               cm.sp('p', 10),
-              'rounded-3xl bg-surface border border-outline-variant/40 shadow-lg text-center',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('lg'),
+              cm.textAlign('center'),
             )}
             data-mol-id="rsvp-confirmed"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-6xl mb-4')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('6xl'), cm.sp('mb', 4))}
               style={{ color: CHOICE_STYLES[confirmed].fg }}
               aria-hidden="true"
             >
               {CHOICE_STYLES[confirmed].icon}
             </span>
             <h1
-              className={cm.cn('text-4xl font-extrabold tracking-tight mb-3')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {confirmed === 'yes'
@@ -245,7 +306,7 @@ export function Rsvp() {
                       { defaultValue: 'Thanks — we’ll keep a seat on hold while you decide.' },
                     )}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'rsvp.confirmedBody',
                 {
@@ -258,7 +319,11 @@ export function Rsvp() {
             </p>
             {confirmed === 'no' ? null : (
               <p
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-2')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 2),
+                )}
                 data-mol-id="rsvp-confirmed-meal"
               >
                 {meal
@@ -280,19 +345,34 @@ export function Rsvp() {
             <section
               className={cm.cn(
                 cm.sp('p', 10),
-                'rounded-3xl bg-surface border border-outline-variant/40 shadow-lg',
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('lg'),
               )}
               data-mol-id="rsvp-lookup"
             >
               <p
-                className={cm.cn('text-xs font-black uppercase tracking-widest mb-3')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 3),
+                )}
                 style={{ color: 'var(--color-accent)' }}
               >
                 {t('rsvp.eyebrow', {}, { defaultValue: 'You’re invited' })}
               </p>
               <h1
                 className={cm.cn(
-                  'text-4xl md:text-5xl font-extrabold tracking-tight leading-tight mb-3',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight('tight'),
+                  cm.sp('mb', 3),
                 )}
                 style={{ fontFamily: 'var(--font-headline)' }}
               >
@@ -302,7 +382,13 @@ export function Rsvp() {
                   { defaultValue: '{{a}} & {{b}} are getting married' },
                 )}
               </h1>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-8')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 8),
+                )}
+              >
                 {formatDate(info.wedding_date)}
                 {info.venue ? ` · ${info.venue}` : ''}
               </p>
@@ -312,7 +398,10 @@ export function Rsvp() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -328,12 +417,16 @@ export function Rsvp() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     data-mol-id="rsvp-name-input"
-                    className={cm.cn(inputCls, 'text-lg')}
+                    className={cm.cn(inputCls, cm.textSize('lg'))}
                   />
                 </label>
                 {lookupError ? (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-error font-medium')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('error'),
+                      cm.fontWeight('medium'),
+                    )}
                     data-mol-id="rsvp-lookup-error"
                     role="alert"
                   >
@@ -344,7 +437,14 @@ export function Rsvp() {
                   type="submit"
                   disabled={busy || !name.trim()}
                   data-mol-id="rsvp-lookup-submit"
-                  className={cm.cn('px-5 py-3 rounded-xl font-bold text-white disabled:opacity-50')}
+                  className={cm.cn(
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('xl'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                  )}
                   style={{ background: 'var(--color-primary)' }}
                 >
                   {busy
@@ -358,40 +458,71 @@ export function Rsvp() {
             <section
               className={cm.cn(
                 cm.sp('p', 8),
-                'mt-6 rounded-3xl bg-surface-container-low border border-outline-variant/40',
+                cm.sp('mt', 6),
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
               data-mol-id="rsvp-travel-notes"
             >
-              <h2 className={cm.cn('text-2xl font-extrabold tracking-tight mb-1')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.sp('mb', 1),
+                )}
+              >
                 {t('rsvp.travel.title', {}, { defaultValue: 'Celebration Details & Travel Notes' })}
               </h2>
               <h3
                 className={cm.cn(
                   cm.textSize('base'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant mb-5',
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 5),
                 )}
               >
                 {t('rsvp.travel.subtitle', {}, { defaultValue: 'Everything for your journey' })}
               </h3>
-              <ul className={cm.cn('grid gap-4 sm:grid-cols-3')}>
+              <ul
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gap(4),
+                  cm.when({ from: 'sm' }).gridColumns(3),
+                )}
+              >
                 <li
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface border border-outline-variant/40',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-xl text-primary mb-2 block"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('xl'),
+                      cm.textColor('primary'),
+                      cm.sp('mb', 2),
+                      cm.display('block'),
+                    )}
                     aria-hidden="true"
                   >
                     checkroom
                   </span>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold mb-1')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mb', 1))}>
                     {t('rsvp.travel.dressTitle', {}, { defaultValue: 'Sartorial guide' })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {t(
                       'rsvp.travel.dressBody',
@@ -406,20 +537,33 @@ export function Rsvp() {
                 <li
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface border border-outline-variant/40',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-xl text-primary mb-2 block"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('xl'),
+                      cm.textColor('primary'),
+                      cm.sp('mb', 2),
+                      cm.display('block'),
+                    )}
                     aria-hidden="true"
                   >
                     hotel
                   </span>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold mb-1')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mb', 1))}>
                     {t('rsvp.travel.lodgingTitle', {}, { defaultValue: 'Preferred lodging' })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {t(
                       'rsvp.travel.lodgingBody',
@@ -434,20 +578,33 @@ export function Rsvp() {
                 <li
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface border border-outline-variant/40',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-xl text-primary mb-2 block"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('xl'),
+                      cm.textColor('primary'),
+                      cm.sp('mb', 2),
+                      cm.display('block'),
+                    )}
                     aria-hidden="true"
                   >
                     support_agent
                   </span>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold mb-1')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mb', 1))}>
                     {t('rsvp.travel.conciergeTitle', {}, { defaultValue: 'Live assistance' })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {t(
                       'rsvp.travel.conciergeBody',
@@ -467,20 +624,43 @@ export function Rsvp() {
           <section
             className={cm.cn(
               cm.sp('p', 10),
-              'rounded-3xl bg-surface border border-outline-variant/40 shadow-lg',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('lg'),
             )}
             data-mol-id="rsvp-respond"
           >
             <p
-              className={cm.cn('text-xs font-black uppercase tracking-widest mb-2')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'var(--color-accent)' }}
             >
               {t('rsvp.respondEyebrow', {}, { defaultValue: 'RSVP' })}
             </p>
-            <h1 className={cm.cn('text-3xl font-extrabold tracking-tight mb-1')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 1),
+              )}
+            >
               {t('rsvp.greeting', { name: lookup.name }, { defaultValue: 'Hello, {{name}}!' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-6')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 6),
+              )}
+            >
               {t(
                 'rsvp.respondBody',
                 { a: info.partner_a_name, b: info.partner_b_name },
@@ -493,7 +673,11 @@ export function Rsvp() {
                 {t('rsvp.attendanceHeading', {}, { defaultValue: 'Attendance Confirmation' })}
               </h2>
               <div
-                className={cm.cn('grid gap-3 sm:grid-cols-3')}
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gap(3),
+                  cm.when({ from: 'sm' }).gridColumns(3),
+                )}
                 role="radiogroup"
                 aria-label={t('rsvp.choiceAria', {}, { defaultValue: 'Your response' })}
               >
@@ -508,8 +692,15 @@ export function Rsvp() {
                       onClick={() => setChoice(option)}
                       data-mol-id={`rsvp-choice-${option}`}
                       className={cm.cn(
-                        'px-4 py-4 rounded-2xl font-bold border-2 transition-all',
-                        selected ? 'border-current shadow-md' : 'border-outline-variant/40',
+                        cm.sp('px', 4),
+                        cm.sp('py', 4),
+                        cm.cornerRadius('2xl'),
+                        cm.fontWeight('bold'),
+                        cm.borderWidth(2),
+                        cm.transition('all'),
+                        selected
+                          ? cm.cn(cm.borderColor('current'), cm.shadow('md'))
+                          : cm.borderColor('outline-variant', undefined, 40),
                       )}
                       style={{
                         background: selected ? CHOICE_STYLES[option].bg : 'transparent',
@@ -517,7 +708,12 @@ export function Rsvp() {
                       }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-2xl mb-1 block')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('2xl'),
+                          cm.sp('mb', 1),
+                          cm.display('block'),
+                        )}
                         aria-hidden="true"
                       >
                         {CHOICE_STYLES[option].icon}
@@ -554,7 +750,10 @@ export function Rsvp() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-black uppercase tracking-widest text-on-surface-variant',
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t('rsvp.mealChoice', {}, { defaultValue: 'Meal choice' })}
@@ -584,7 +783,10 @@ export function Rsvp() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('rsvp.plusOnes', {}, { defaultValue: 'Guests you’re bringing' })}
@@ -596,7 +798,7 @@ export function Rsvp() {
                         value={plusOnes}
                         onChange={(e) => setPlusOnes(Number(e.target.value))}
                         data-mol-id="rsvp-plus-ones"
-                        className={cm.cn(inputCls, 'max-w-[8rem]')}
+                        className={cm.cn(inputCls, cm.maxW({ rem: 8 }))}
                       />
                     </label>
                   ) : null}
@@ -605,7 +807,11 @@ export function Rsvp() {
 
               {lookupError ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-error font-medium')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('error'),
+                    cm.fontWeight('medium'),
+                  )}
                   data-mol-id="rsvp-respond-error"
                   role="alert"
                 >
@@ -618,7 +824,14 @@ export function Rsvp() {
                   type="submit"
                   disabled={busy || !choice}
                   data-mol-id="rsvp-respond-submit"
-                  className={cm.cn('px-5 py-3 rounded-xl font-bold text-white disabled:opacity-50')}
+                  className={cm.cn(
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('xl'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                  )}
                   style={{ background: 'var(--color-primary)' }}
                 >
                   {busy
@@ -635,7 +848,9 @@ export function Rsvp() {
                   data-mol-id="rsvp-back"
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'font-bold text-on-surface-variant hover:text-on-surface',
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
                   )}
                 >
                   {t('common.back', {}, { defaultValue: 'Back' })}

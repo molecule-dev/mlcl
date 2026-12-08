@@ -175,7 +175,8 @@ function Settings() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -183,19 +184,22 @@ function Settings() {
           cm.flex({ direction: 'col' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.textMuted,
-            'uppercase tracking-widest font-semibold',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
       </header>
@@ -208,7 +212,7 @@ function Settings() {
           cm.sp('py', 8),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-[820px]',
+          cm.maxW({ px: 820 }),
         )}
       >
         {error ? (
@@ -217,7 +221,11 @@ function Settings() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}
@@ -225,19 +233,27 @@ function Settings() {
         ) : null}
 
         {savedAt ? (
-          <span className="sr-only" data-mol-id="settings-saved-at" data-at={String(savedAt)}>
+          <span className={cm.srOnly} data-mol-id="settings-saved-at" data-at={String(savedAt)}>
             saved
           </span>
         ) : null}
 
-        <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('settings.voice', {}, { defaultValue: 'Default voice' })}
           </h2>
           <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
             {voicePickedAt ? (
               <span
-                className="sr-only"
+                className={cm.srOnly}
                 data-mol-id="settings-voice-picked-at"
                 data-at={String(voicePickedAt)}
               >
@@ -260,16 +276,34 @@ function Settings() {
                     cm.sp('p', 4),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-xl border transition-all text-left',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.transition('all'),
+                    cm.textAlign('left'),
                     active
-                      ? 'bg-primary/15 border-primary text-foreground'
-                      : 'bg-surface-secondary border-border text-foreground hover:border-primary/40',
+                      ? cm.cn(
+                          cm.bgColor('primary', 15),
+                          cm.borderColor('primary'),
+                          cm.textColor('foreground'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface-secondary'),
+                          cm.borderColor('border'),
+                          cm.textColor('foreground'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        ),
                   )}
                   disabled={loading}
                 >
                   {v.name}
                   {active ? (
-                    <span className="material-symbols-outlined text-secondary text-[18px]">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('secondary'),
+                        cm.textSize({ px: 18 }),
+                      )}
+                    >
                       check
                     </span>
                   ) : null}
@@ -279,7 +313,15 @@ function Settings() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
@@ -295,7 +337,15 @@ function Settings() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface-secondary border border-border text-foreground focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-secondary'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
             )}
           >
             {[...locales]
@@ -308,7 +358,15 @@ function Settings() {
           </select>
         </section>
 
-        <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
           </h2>
@@ -321,7 +379,7 @@ function Settings() {
                   cm.sp('py', 1),
                 )}
               >
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                   <span className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>
                     {t(`settings.privacy.${row.key}.label`, {}, { defaultValue: row.defaultLabel })}
                   </span>
@@ -351,7 +409,15 @@ function Settings() {
           </ul>
         </section>
 
-        <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h2>
@@ -364,7 +430,7 @@ function Settings() {
                   cm.sp('py', 1),
                 )}
               >
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                   <span className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'))}>
                     {t(
                       `settings.notifications.${row.key}.label`,
@@ -395,7 +461,15 @@ function Settings() {
             ))}
           </ul>
         </section>
-        <section className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+          )}
+        >
           <div className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('mb', 4))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}

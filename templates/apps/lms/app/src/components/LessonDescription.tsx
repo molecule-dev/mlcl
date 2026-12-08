@@ -21,10 +21,18 @@ function LessonDescription({ lesson }: LessonDescriptionProps) {
         {t('lessonDescription.heading', {}, { defaultValue: 'Lesson Description' })}
       </h3>
       {description ? (
-        <p className={cm.cn('text-foreground-secondary leading-relaxed body-lg')}>{description}</p>
+        <p
+          className={cm.cn(
+            cm.textColor('foreground-secondary'),
+            cm.lineHeight('relaxed'),
+            'body-lg',
+          )}
+        >
+          {description}
+        </p>
       ) : (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-mol-id="lesson-description-empty"
         >
           {t(

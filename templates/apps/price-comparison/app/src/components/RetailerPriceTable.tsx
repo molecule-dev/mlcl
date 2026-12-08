@@ -46,15 +46,33 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
     <section
       data-mol-id="retailer-price-table"
       className={cm.cn(
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm overflow-hidden',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
       {(eyebrow || heading) && (
         <header
-          className={cm.cn(cm.sp('px', 6), cm.sp('py', 5), 'border-b border-outline-variant/40')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 5),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+          )}
         >
           {eyebrow && (
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {eyebrow}
             </p>
           )}
@@ -64,7 +82,8 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
                 cm.sp('mt', 1),
                 cm.textSize('xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {heading}
@@ -72,26 +91,38 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
           )}
         </header>
       )}
-      <div className={cm.cn('divide-y divide-outline-variant/30')}>
+      <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
         <div
           className={cm.cn(
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.flex({ align: 'center' }),
             cm.textSize('xs'),
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant bg-surface-container-low',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface-container-low'),
           )}
         >
-          <span className={cm.cn('flex-1')}>
+          <span className={cm.cn(cm.flexFactor(1))}>
             {t('retailerPriceTable.retailer', {}, { defaultValue: 'Retailer' })}
           </span>
-          <span className={cm.cn('hidden sm:block w-28 text-right')}>
+          <span
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+              cm.w(28),
+              cm.textAlign('right'),
+            )}
+          >
             {t('retailerPriceTable.shipping', {}, { defaultValue: 'Shipping' })}
           </span>
-          <span className={cm.cn('w-28 text-right')}>
+          <span className={cm.cn(cm.w(28), cm.textAlign('right'))}>
             {t('nav.total', {}, { defaultValue: 'Total' })}
           </span>
-          <span className={cm.cn('w-28')} />
+          <span className={cm.cn(cm.w(28))} />
         </div>
         {rows.map((row) => {
           const total = row.price_cents + row.shipping_cents
@@ -103,44 +134,71 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
                 cm.sp('px', 6),
                 cm.sp('py', 4),
                 cm.flex({ align: 'center' }),
-                'transition-colors',
+                cm.transition('colors'),
                 isBest
-                  ? 'bg-primary/5 border-l-4 border-primary'
-                  : 'hover:bg-surface-container-low',
+                  ? cm.cn(
+                      cm.bgColor('primary', 5),
+                      cm.borderWidth(4, 'left'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-1 min-w-0')}>
+              <div
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 'sm' }),
+                  cm.flexFactor(1),
+                  cm.minW(0),
+                )}
+              >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 shrink-0 rounded-lg',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
                     isBest
-                      ? 'bg-primary/15 text-primary'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary', 15), cm.textColor('primary'))
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                   )}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-lg')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
                     {row.glyph ?? 'storefront'}
                   </span>
                 </span>
-                <div className={cm.cn('min-w-0')}>
+                <div className={cm.cn(cm.minW(0))}>
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'truncate text-on-surface',
+                      cm.textTruncate,
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {row.retailer}
                   </p>
                   <p className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.textSize('xs'))}>
                     {row.in_stock ? (
-                      <span className={cm.cn('text-secondary font-bold uppercase tracking-wider')}>
+                      <span
+                        className={cm.cn(
+                          cm.textColor('secondary'),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                        )}
+                      >
                         {t('retailerPriceTable.inStock', {}, { defaultValue: 'In stock' })}
                       </span>
                     ) : (
-                      <span className={cm.cn('text-on-surface-variant uppercase tracking-wider')}>
+                      <span
+                        className={cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                        )}
+                      >
                         {t('retailerPriceTable.outOfStock', {}, { defaultValue: 'Out of stock' })}
                       </span>
                     )}
@@ -149,7 +207,12 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
                         className={cm.cn(
                           cm.sp('px', 2),
                           cm.sp('py', 0),
-                          'rounded-full bg-primary text-on-primary font-black uppercase tracking-wider',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                       >
                         {t('retailerPriceTable.best', {}, { defaultValue: 'Best' })}
@@ -159,11 +222,15 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-sm text-tertiary')}
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize('sm'),
+                            cm.textColor('tertiary'),
+                          )}
                           aria-hidden="true"
                           style={{ fontVariationSettings: "'FILL' 1" }}
                         >
@@ -178,7 +245,12 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'hidden sm:block w-28 text-right tabular-nums text-on-surface-variant',
+                  cm.display('hidden'),
+                  cm.when({ from: 'sm' }).display('block'),
+                  cm.w(28),
+                  cm.textAlign('right'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {row.shipping_cents === 0
@@ -189,8 +261,10 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('extrabold'),
-                  'w-28 text-right tabular-nums',
-                  isBest ? 'text-primary' : 'text-on-surface',
+                  cm.w(28),
+                  cm.textAlign('right'),
+                  cm.tabularNumbers,
+                  isBest ? cm.textColor('primary') : cm.textColor('on-surface'),
                 )}
               >
                 {fmtUsd(total)}
@@ -204,14 +278,31 @@ export function RetailerPriceTable({ rows, heading, eyebrow }: RetailerPriceTabl
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'hidden sm:flex items-center gap-1 ml-3 rounded-full uppercase tracking-wider transition-colors',
+                  cm.display('hidden'),
+                  cm.when({ from: 'sm' }).display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('ml', 3),
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.transition('colors'),
                   isBest
-                    ? 'bg-primary text-on-primary hover:opacity-90'
-                    : 'border border-outline-variant text-on-surface hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).opacity(90),
+                      )
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t('retailerPriceTable.visit', {}, { defaultValue: 'Visit' })}
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   open_in_new
                 </span>
               </a>

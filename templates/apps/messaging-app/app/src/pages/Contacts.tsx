@@ -91,13 +91,23 @@ export function Contacts() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('contacts.heading', {}, { defaultValue: 'Contacts' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'contacts.subheading',
               { count: list.length },
@@ -117,7 +127,11 @@ export function Contacts() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md hover:bg-primary/90 transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
           + {t('contacts.addLabel', {}, { defaultValue: 'Add contact' })}
@@ -127,12 +141,17 @@ export function Contacts() {
       {showAdd && (
         <form
           onSubmit={submitAdd}
-          className={cm.cn(cm.card(), cm.sp('p', 4), 'space-y-2')}
+          className={cm.cn(cm.card(), cm.sp('p', 4), cm.spaceBetween(2, 'vertical'))}
           data-mol-id="add-contact-form"
         >
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('contacts.addEmailLabel', {}, { defaultValue: 'Their email address' })}
             </span>
@@ -151,7 +170,9 @@ export function Contacts() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.flex1,
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
               <button
@@ -162,7 +183,11 @@ export function Contacts() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50 shrink-0',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.flexShrink(0),
                 )}
               >
                 {adding
@@ -172,7 +197,7 @@ export function Contacts() {
             </div>
           </label>
           {addError && (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {addError}
             </p>
           )}
@@ -180,13 +205,20 @@ export function Contacts() {
       )}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'contacts.empty',
             {},
@@ -194,7 +226,7 @@ export function Contacts() {
           )}
         </p>
       ) : (
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {list.map((c) => (
             <li key={c.id}>
               <Link
@@ -203,7 +235,7 @@ export function Contacts() {
                   cm.card(),
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container',
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <div
@@ -211,14 +243,24 @@ export function Contacts() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(11),
                     cm.w(11),
-                    'rounded-full text-white shrink-0 relative',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.flexShrink(0),
+                    cm.position('relative'),
                     cm.fontWeight('semibold'),
                   )}
                   style={{ backgroundColor: AVATAR_BG[c.avatar_index % AVATAR_BG.length] }}
                 >
                   {c.initials}
                   <span
-                    className={'absolute bottom-0 right-0 rounded-full border-2 border-surface'}
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('bottom', 0),
+                      cm.offset('right', 0),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.borderColor('surface'),
+                    )}
                     style={{
                       width: '12px',
                       height: '12px',
@@ -227,14 +269,24 @@ export function Contacts() {
                     aria-hidden="true"
                   />
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div className={cm.flex({ align: 'baseline', gap: 'xs' })}>
-                    <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {c.name}
                     </p>
                     {c.safety_number_verified && (
                       <span
-                        className={'material-symbols-outlined text-base text-success'}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('base'),
+                          cm.textColor('success'),
+                        )}
                         aria-label={t(
                           'contacts.verifiedAria',
                           {},
@@ -249,8 +301,9 @@ export function Contacts() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'italic truncate',
+                        cm.textColor('on-surface-variant'),
+                        cm.italic,
+                        cm.textTruncate,
                         cm.sp('mt', 1),
                       )}
                     >
@@ -258,7 +311,13 @@ export function Contacts() {
                     </p>
                   )}
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                  )}
+                >
                   {t(`contacts.presence.${c.presence}`, {}, { defaultValue: c.presence })}
                 </p>
               </Link>

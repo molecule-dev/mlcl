@@ -52,7 +52,14 @@ export function ForgotPassword() {
             )
       }
       footer={
-        <Link to="/login" className={cm.cn('font-semibold text-primary hover:underline')}>
+        <Link
+          to="/login"
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
         </Link>
       }
@@ -66,7 +73,12 @@ export function ForgotPassword() {
             cm.textSize('sm'),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'rounded-full border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50 transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+            cm.transition('colors'),
           )}
         >
           {t('forgotPassword.tryAnother', {}, { defaultValue: 'Try a different email' })}
@@ -78,7 +90,9 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -98,7 +112,16 @@ export function ForgotPassword() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('base'),
-                'rounded-lg border border-outline-variant/60 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </label>
@@ -109,7 +132,11 @@ export function ForgotPassword() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.sp('p', 3),
-                'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container', 40),
+                cm.textColor('on-error-container'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
               )}
               role="alert"
             >
@@ -126,10 +153,15 @@ export function ForgotPassword() {
               cm.textSize('sm'),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-full bg-primary text-on-primary disabled:opacity-60 hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>forward_to_inbox</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>forward_to_inbox</span>
             {isSubmitting
               ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
               : t('auth.forgotPassword.sendResetLink', {}, { defaultValue: 'Send reset link' })}

@@ -296,11 +296,18 @@ export function Queue() {
     <SiftLayout>
       <section>
         <h1
-          className={cm.cn('text-4xl font-bold tracking-tight font-headline text-on-surface mb-2')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('queue.heading', {}, { defaultValue: 'Moderation queue' })}
         </h1>
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {t(
             'queue.subheading',
             {},
@@ -315,7 +322,13 @@ export function Queue() {
             role="alert"
             className={cm.cn(
               cm.accentCard({ tone: 'error' }),
-              'mt-4 rounded-lg bg-error-light pr-4 py-3 text-sm text-error',
+              cm.sp('mt', 4),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-light'),
+              cm.sp('pr', 4),
+              cm.sp('py', 3),
+              cm.textSize('sm'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -355,23 +368,56 @@ export function Queue() {
       </section>
 
       <section
-        className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
       >
-        <header className={cm.cn('border-b border-surface-container px-6 py-4')}>
+        <header
+          className={cm.cn(
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container'),
+            cm.sp('px', 6),
+            cm.sp('py', 4),
+          )}
+        >
           <div
-            className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), 'gap-4 flex-wrap')}
+            className={cm.cn(
+              cm.flex({ justify: 'between', align: 'center' }),
+              cm.gap(4),
+              cm.flexWrap('wrap'),
+            )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexWrap('wrap'))}>
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => setFilter(f.id)}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide border transition-colors',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     filter === f.id
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-surface-container-low text-on-surface-variant border-surface-container hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.borderColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.borderColor('surface-container'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                   aria-pressed={filter === f.id}
                 >
@@ -379,9 +425,15 @@ export function Queue() {
                 </button>
               ))}
             </div>
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+            <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
               {selected.size > 0 ? (
-                <span className={cm.cn('text-xs text-on-surface-variant font-medium')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontWeight('medium'),
+                  )}
+                >
                   {t(
                     'queue.selectedCount',
                     { count: selected.size },
@@ -394,7 +446,19 @@ export function Queue() {
                 onClick={() => bulkAction('approve')}
                 disabled={selected.size === 0 || busy}
                 className={cm.cn(
-                  'bg-emerald-600 text-white px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wide disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-500 transition-colors',
+                  cm.bgColor('emerald-600'),
+                  cm.textColor('white'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('md'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                  cm.when({ on: 'hover' }).bgColor('emerald-500'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('queue.bulkApprove', {}, { defaultValue: 'Approve' })}
@@ -404,7 +468,19 @@ export function Queue() {
                 onClick={() => bulkAction('reject')}
                 disabled={selected.size === 0 || busy}
                 className={cm.cn(
-                  'bg-red-600 text-white px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wide disabled:opacity-40 disabled:cursor-not-allowed hover:bg-red-500 transition-colors',
+                  cm.bgColor('red-600'),
+                  cm.textColor('white'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('md'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                  cm.when({ on: 'hover' }).bgColor('red-500'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('queue.bulkReject', {}, { defaultValue: 'Reject' })}
@@ -412,51 +488,87 @@ export function Queue() {
             </div>
           </div>
         </header>
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn('w-full text-left border-collapse')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold',
+                  cm.bgColor('surface-container-low'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
                 )}
               >
-                <th className={cm.cn('py-3 px-4 w-10 text-center')}>
+                <th
+                  className={cm.cn(
+                    cm.sp('py', 3),
+                    cm.sp('px', 4),
+                    cm.w(10),
+                    cm.textAlign('center'),
+                  )}
+                >
                   <input
                     type="checkbox"
                     aria-label={t('queue.selectAll', {}, { defaultValue: 'Select all' })}
                     checked={visible.length > 0 && selected.size === visible.length}
                     onChange={toggleAll}
-                    className={cm.cn('w-4 h-4 rounded text-primary')}
+                    className={cm.cn(
+                      cm.w(4),
+                      cm.h(4),
+                      cm.cornerRadius('default'),
+                      cm.textColor('primary'),
+                    )}
                   />
                 </th>
-                <th className={cm.cn('py-3 px-4 w-12 text-center')}>!</th>
-                <th className={cm.cn('py-3 px-4 w-1/3')}>
+                <th
+                  className={cm.cn(
+                    cm.sp('py', 3),
+                    cm.sp('px', 4),
+                    cm.w(12),
+                    cm.textAlign('center'),
+                  )}
+                >
+                  !
+                </th>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4), cm.w('1/3'))}>
                   {t('queue.col.preview', {}, { defaultValue: 'Content preview' })}
                 </th>
-                <th className={cm.cn('py-3 px-4')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4))}>
                   {t('queue.col.source', {}, { defaultValue: 'Source' })}
                 </th>
-                <th className={cm.cn('py-3 px-4')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4))}>
                   {t('queue.col.verdict', {}, { defaultValue: 'Verdict' })}
                 </th>
-                <th className={cm.cn('py-3 px-4 text-center')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4), cm.textAlign('center'))}>
                   {t('queue.col.confidence', {}, { defaultValue: 'Confidence' })}
                 </th>
-                <th className={cm.cn('py-3 px-4 text-right')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4), cm.textAlign('right'))}>
                   {t('queue.col.time', {}, { defaultValue: 'Time' })}
                 </th>
               </tr>
             </thead>
             <tbody
               className={cm.cn(
-                'text-sm divide-y divide-surface-container text-on-surface bg-surface-container-lowest',
+                cm.textSize('sm'),
+                cm.divider('y'),
+                cm.dividerColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container-lowest'),
               )}
             >
               {items === null && (
                 <tr>
                   <td
                     colSpan={7}
-                    className={cm.cn('px-6 py-12 text-center text-sm text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 12),
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('queue.loading', {}, { defaultValue: 'Loading queue…' })}
                   </td>
@@ -476,7 +588,13 @@ export function Queue() {
                 <tr>
                   <td
                     colSpan={7}
-                    className={cm.cn('px-6 py-12 text-center text-sm text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 12),
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'queue.empty',

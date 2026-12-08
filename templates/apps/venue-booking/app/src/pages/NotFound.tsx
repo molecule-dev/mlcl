@@ -13,10 +13,21 @@ export function NotFound() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased flex flex-col',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
       )}
     >
-      <div className={cm.cn('border-b border-outline-variant/40 bg-surface/95 backdrop-blur-md')}>
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+        )}
+      >
         <div
           className={cm.cn(
             cm.maxW('7xl'),
@@ -31,25 +42,36 @@ export function NotFound() {
       </div>
       <main
         className={cm.cn(
-          'flex-1 flex items-center justify-center',
+          cm.flexFactor(1),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
           cm.sp('px', 6),
           cm.sp('py', 16),
         )}
       >
-        <div className={cm.cn(cm.maxW('2xl'), cm.textCenter, 'relative')}>
+        <div className={cm.cn(cm.maxW('2xl'), cm.textCenter, cm.position('relative'))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('notFound.eyebrow', {}, { defaultValue: 'Lost in the venue grid' })}
           </p>
           <h1
-            className={
-              'text-6xl md:text-8xl font-extrabold tracking-tighter leading-[0.95] text-primary mt-4'
-            }
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('8xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.textColor('primary'),
+              cm.sp('mt', 4),
+            )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.04em' }}
           >
             404
@@ -59,7 +81,7 @@ export function NotFound() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'leading-tight',
+              cm.lineHeight('tight'),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
           >
@@ -69,7 +91,8 @@ export function NotFound() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 3),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -93,7 +116,11 @@ export function NotFound() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
@@ -104,7 +131,13 @@ export function NotFound() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('notFound.search', {}, { defaultValue: 'Browse spaces' })}

@@ -211,17 +211,25 @@ export function IssueDetail() {
         <Link
           to="/issues"
           className={cm.cn(
-            'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest mb-4 hover:opacity-80',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 4),
+            cm.when({ on: 'hover' }).opacity(80),
           )}
           style={{ color: BRAND_COLOR }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('issueDetail.back', {}, { defaultValue: 'Back to issues' })}
         </Link>
         <div
-          className={cm.cn('font-mono text-sm')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {loading ? (
@@ -229,7 +237,14 @@ export function IssueDetail() {
           ) : error ? (
             <div
               role="alert"
-              className={cm.cn('flex flex-col items-start gap-3 rounded-md p-4')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.alignItems('start'),
+                cm.gap(3),
+                cm.cornerRadius('md'),
+                cm.sp('p', 4),
+              )}
               style={{
                 color: 'var(--color-severity-critical)',
                 backgroundColor: 'var(--color-severity-critical-light)',
@@ -242,7 +257,17 @@ export function IssueDetail() {
                 data-mol-id="issue-detail-retry"
                 onClick={() => setRetryToken((v) => v + 1)}
                 className={cm.cn(
-                  'rounded-md border px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:opacity-90',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).opacity(90),
                 )}
                 style={{
                   borderColor: 'var(--color-severity-critical)',
@@ -265,11 +290,19 @@ export function IssueDetail() {
       <Link
         to="/issues"
         className={cm.cn(
-          'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest mb-4 hover:opacity-80',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.sp('mb', 4),
+          cm.when({ on: 'hover' }).opacity(80),
         )}
         style={{ color: BRAND_COLOR }}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('issueDetail.back', {}, { defaultValue: 'Back to issues' })}
@@ -277,7 +310,11 @@ export function IssueDetail() {
 
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-2xl mb-6 p-6',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.sp('mb', 6),
+          cm.sp('p', 6),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{
@@ -288,19 +325,37 @@ export function IssueDetail() {
           ['--mol-accent' as string]: 'var(--color-severity-critical)',
         }}
       >
-        <div className={cm.cn('flex items-center gap-2 flex-wrap mb-3')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+            cm.sp('mb', 3),
+          )}
+        >
           <SeverityPill severity={issue.level} emphasis />
           {issue.is_regression ? (
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-mono text-[10px] font-black uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2.5),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-severity-new-light)',
                 color: 'var(--color-severity-new)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
                 trending_up
               </span>
               {t('issueDetail.regression', {}, { defaultValue: 'Regression' })}
@@ -308,35 +363,59 @@ export function IssueDetail() {
           ) : null}
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-medium',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 2.5),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('medium'),
             )}
             style={{
               backgroundColor: 'var(--color-surface-overlay)',
               color: 'var(--color-text-secondary)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
               cloud
             </span>
             {issue.environment}
           </span>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-medium',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 2.5),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('medium'),
             )}
             style={{
               backgroundColor: 'var(--color-surface-overlay)',
               color: 'var(--color-text-secondary)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
               rocket_launch
             </span>
             {issue.release}
           </span>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-bold',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 2.5),
+              cm.sp('py', 1),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
             )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)',
@@ -348,28 +427,53 @@ export function IssueDetail() {
           </span>
         </div>
         <h1
-          className={cm.cn('font-mono text-2xl md:text-3xl font-bold leading-snug')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('bold'),
+            cm.lineHeight('snug'),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {issue.title}
         </h1>
         <p
-          className={cm.cn('mt-1 font-mono text-sm')}
+          className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('sm'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {issue.culprit}
         </p>
 
-        <div className={cm.cn('mt-6 grid grid-cols-2 md:grid-cols-4 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 6),
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(6),
+          )}
+        >
           <div>
             <p
-              className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--color-severity-muted)' }}
             >
               {t('issueDetail.events', {}, { defaultValue: 'Events' })}
             </p>
             <p
-              className={cm.cn('mt-1 font-mono text-2xl font-extrabold tabular-nums')}
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.fontFamily('mono'),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {issue.event_count.toLocaleString()}
@@ -377,13 +481,24 @@ export function IssueDetail() {
           </div>
           <div>
             <p
-              className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--color-severity-muted)' }}
             >
               {t('issueDetail.users', {}, { defaultValue: 'Users' })}
             </p>
             <p
-              className={cm.cn('mt-1 font-mono text-2xl font-extrabold tabular-nums')}
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.fontFamily('mono'),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {issue.user_count.toLocaleString()}
@@ -391,29 +506,45 @@ export function IssueDetail() {
           </div>
           <div>
             <p
-              className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--color-severity-muted)' }}
             >
               {t('issueDetail.firstSeen', {}, { defaultValue: 'First seen' })}
             </p>
-            <p className={cm.cn('mt-1 font-mono text-sm')} style={{ color: 'var(--color-text)' }}>
+            <p
+              className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('sm'))}
+              style={{ color: 'var(--color-text)' }}
+            >
               {fmtRelative(issue.first_seen)}
             </p>
           </div>
           <div>
             <p
-              className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--color-severity-muted)' }}
             >
               {t('issueDetail.lastSeen', {}, { defaultValue: 'Last seen' })}
             </p>
-            <p className={cm.cn('mt-1 font-mono text-sm')} style={{ color: 'var(--color-text)' }}>
+            <p
+              className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('sm'))}
+              style={{ color: 'var(--color-text)' }}
+            >
               {fmtRelative(issue.last_seen)}
             </p>
           </div>
         </div>
 
-        <div className={cm.cn('mt-5')}>
+        <div className={cm.cn(cm.sp('mt', 5))}>
           <FrequencySparkline
             values={issue.frequency}
             width={620}
@@ -421,12 +552,20 @@ export function IssueDetail() {
             color="var(--color-severity-critical)"
             spikeColor="var(--color-severity-critical)"
             mode="bar"
-            className={cm.cn('w-full h-auto')}
+            className={cm.cn(cm.w('full'), cm.h('auto'))}
             ariaLabel={t('issueDetail.frequencyAria', {}, { defaultValue: 'Issue frequency' })}
           />
         </div>
 
-        <div className={cm.cn('mt-4 flex items-center gap-2 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+          )}
+        >
           {issue.status === 'resolved' ? (
             <button
               onClick={() => void triageStatus('unresolved')}
@@ -434,7 +573,18 @@ export function IssueDetail() {
               disabled={actionPending !== null || !id}
               data-action="unresolve"
               className={cm.cn(
-                'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border transition-colors hover:bg-surface/5 disabled:opacity-60',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{ borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
             >
@@ -449,7 +599,17 @@ export function IssueDetail() {
               disabled={actionPending !== null || !id}
               data-action="resolve"
               className={cm.cn(
-                'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-opacity hover:opacity-90 disabled:opacity-60',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('opacity'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
             >
@@ -464,7 +624,18 @@ export function IssueDetail() {
             disabled={actionPending !== null || !id}
             data-action="ignore"
             className={cm.cn(
-              'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border transition-colors hover:bg-surface/5 disabled:opacity-60',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{ borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
           >
@@ -474,13 +645,23 @@ export function IssueDetail() {
                 ? t('issueDetail.action.unignore', {}, { defaultValue: 'Unignore' })
                 : t('issueDetail.action.ignore', {}, { defaultValue: 'Ignore' })}
           </button>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <button
               onClick={() => setShowAssign((v) => !v)}
               type="button"
               data-action="assign"
               className={cm.cn(
-                'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border transition-colors hover:bg-surface/5',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
               )}
               style={{ borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
             >
@@ -489,7 +670,16 @@ export function IssueDetail() {
             {showAssign ? (
               <div
                 role="menu"
-                className={cm.cn('absolute z-20 mt-2 right-0 w-64 rounded-lg shadow-xl py-1')}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.zIndex(20),
+                  cm.sp('mt', 2),
+                  cm.offset('right', 0),
+                  cm.w(64),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('xl'),
+                  cm.sp('py', 1),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background-secondary)',
                   border: '1px solid var(--color-border)',
@@ -500,7 +690,14 @@ export function IssueDetail() {
                   type="button"
                   onClick={() => void assignTo(null)}
                   className={cm.cn(
-                    'block w-full text-left px-3 py-2 text-xs font-mono hover:bg-surface/5',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
@@ -508,7 +705,12 @@ export function IssueDetail() {
                 </button>
                 {teamReady && team.length === 0 ? (
                   <p
-                    className={cm.cn('px-3 py-2 text-xs font-mono')}
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                    )}
                     style={{ color: 'var(--color-severity-muted)' }}
                   >
                     {t('issueDetail.noTeam', {}, { defaultValue: 'No team members.' })}
@@ -521,13 +723,20 @@ export function IssueDetail() {
                       key={m.id}
                       onClick={() => void assignTo(m)}
                       className={cm.cn(
-                        'block w-full text-left px-3 py-2 text-xs font-mono hover:bg-surface/5',
+                        cm.display('block'),
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.when({ on: 'hover' }).bgColor('surface', 5),
                       )}
                       style={{ color: 'var(--color-text)' }}
                     >
-                      <span className={cm.cn('font-bold')}>{m.name}</span>
+                      <span className={cm.cn(cm.fontWeight('bold'))}>{m.name}</span>
                       <span
-                        className={cm.cn('ml-2')}
+                        className={cm.cn(cm.sp('ml', 2))}
                         style={{ color: 'var(--color-severity-muted)' }}
                       >
                         {m.email}
@@ -541,7 +750,15 @@ export function IssueDetail() {
           <span
             data-status={issue.status}
             className={cm.cn(
-              'ml-2 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest',
+              cm.sp('ml', 2),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               backgroundColor:
@@ -561,7 +778,7 @@ export function IssueDetail() {
             {issue.status}
           </span>
           <span
-            className={cm.cn('ml-auto text-xs')}
+            className={cm.cn(cm.sp('ml', 'auto'), cm.textSize('xs'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {issue.assignee
@@ -576,7 +793,7 @@ export function IssueDetail() {
         {actionError ? (
           <p
             role="alert"
-            className={cm.cn('mt-2 font-mono text-xs')}
+            className={cm.cn(cm.sp('mt', 2), cm.fontFamily('mono'), cm.textSize('xs'))}
             style={{ color: 'var(--color-severity-critical)' }}
           >
             {actionError}
@@ -586,22 +803,36 @@ export function IssueDetail() {
 
       {loading ? (
         <p
-          className={cm.cn(cm.sp('py', 4), 'text-sm')}
+          className={cm.cn(cm.sp('py', 4), cm.textSize('sm'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6')}>
-        <aside className={cm.cn('lg:col-span-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+        )}
+      >
+        <aside className={cm.cn(cm.when({ from: 'lg' }).columnSpan(4))}>
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('issueDetail.recentEvents', {}, { defaultValue: '// recent events' })}
           </p>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {issue.recent_events.map((evt) => {
               const active = evt.id === selectedEventId
               return (
@@ -609,7 +840,13 @@ export function IssueDetail() {
                   <button
                     type="button"
                     onClick={() => setSelectedEventId(evt.id)}
-                    className={cm.cn('w-full text-left rounded-xl p-3 transition-colors')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.cornerRadius('xl'),
+                      cm.sp('p', 3),
+                      cm.transition('colors'),
+                    )}
                     style={{
                       backgroundColor: active
                         ? 'color-mix(in srgb, var(--color-primary) 10%, transparent)'
@@ -617,15 +854,33 @@ export function IssueDetail() {
                       border: `1px solid ${active ? 'color-mix(in srgb, var(--color-primary) 40%, transparent)' : 'var(--color-border)'}`,
                     }}
                   >
-                    <div className={cm.cn('flex items-center justify-between gap-2')}>
+                    <div
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('between'),
+                        cm.gap(2),
+                      )}
+                    >
                       <span
-                        className={cm.cn('font-mono text-[11px] font-bold')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                        )}
                         style={{ color: active ? BRAND_COLOR : 'var(--color-text)' }}
                       >
                         {fmtRelative(evt.timestamp)}
                       </span>
                       <span
-                        className={cm.cn('font-mono text-[10px] font-medium px-2 py-0.5 rounded')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('medium'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('default'),
+                        )}
                         style={{
                           backgroundColor: 'var(--color-surface-overlay)',
                           color: 'var(--color-text-secondary)',
@@ -635,7 +890,12 @@ export function IssueDetail() {
                       </span>
                     </div>
                     <p
-                      className={cm.cn('mt-1 font-mono text-xs truncate')}
+                      className={cm.cn(
+                        cm.sp('mt', 1),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {evt.user.email}
@@ -647,7 +907,9 @@ export function IssueDetail() {
           </ul>
         </aside>
 
-        <main className={cm.cn('lg:col-span-8 space-y-6')}>
+        <main
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.spaceBetween(6, 'vertical'))}
+        >
           <StackTraceBlock
             frames={issue.frames}
             exceptionType={issue.exception_type}
@@ -656,26 +918,44 @@ export function IssueDetail() {
 
           {selectedEvent ? (
             <div
-              className={cm.cn('rounded-xl p-5')}
+              className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
               }}
             >
               <p
-                className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 3),
+                )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t('issueDetail.metadata', {}, { defaultValue: '// event metadata' })}
               </p>
               <dl
                 className={cm.cn(
-                  'grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 font-mono text-xs',
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.columnGap(6),
+                  cm.rowGap(3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
                 )}
               >
                 <div>
                   <dt
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-severity-muted)' }}
                   >
                     {t('issueDetail.eventId', {}, { defaultValue: 'Event ID' })}
@@ -684,7 +964,12 @@ export function IssueDetail() {
                 </div>
                 <div>
                   <dt
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-severity-muted)' }}
                   >
                     {t('issueDetail.timestamp', {}, { defaultValue: 'Timestamp' })}
@@ -695,7 +980,12 @@ export function IssueDetail() {
                 </div>
                 <div>
                   <dt
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-severity-muted)' }}
                   >
                     {t('issueDetail.userEmail', {}, { defaultValue: 'User' })}
@@ -704,7 +994,12 @@ export function IssueDetail() {
                 </div>
                 <div>
                   <dt
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-severity-muted)' }}
                   >
                     {t('issueDetail.userAgent', {}, { defaultValue: 'User agent' })}

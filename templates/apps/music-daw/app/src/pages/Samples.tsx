@@ -99,20 +99,49 @@ export function Samples() {
   }
 
   return (
-    <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'space-y-8')}>
-      <header className={cm.cn('flex items-end justify-between gap-4 flex-wrap')}>
+    <div
+      className={cm.cn(
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.library', {}, { defaultValue: 'Library' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('samples.title', {}, { defaultValue: 'Samples & loops' })}
           </h1>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-2')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'samples.subtitle',
               { count: samples.length },
@@ -122,11 +151,20 @@ export function Samples() {
         </div>
         <div
           className={cm.cn(
-            'flex items-center gap-2 px-3 py-2 rounded-full bg-surface-container-lowest border border-outline-variant min-w-[260px]',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.minW({ px: 260 }),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             aria-hidden="true"
           >
             search
@@ -141,7 +179,13 @@ export function Samples() {
               { defaultValue: 'Search by name, pack, or key' },
             )}
             className={cm.cn(
-              'flex-1 bg-transparent border-0 outline-none text-sm text-on-surface placeholder:text-on-surface-variant',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </div>
@@ -151,11 +195,23 @@ export function Samples() {
         <section aria-labelledby="samples-packs-title" data-testid="featured-packs">
           <h2
             id="samples-packs-title"
-            className={cm.cn('text-sm font-semibold text-on-surface mb-3')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 3),
+            )}
           >
             {t('samples.featuredPacks', {}, { defaultValue: 'Featured packs' })}
           </h2>
-          <div className={cm.cn('flex gap-4 overflow-x-auto pb-2')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.gap(4),
+              cm.overflow('auto', 'x'),
+              cm.sp('pb', 2),
+            )}
+          >
             {packs.map((pack) => (
               <button
                 key={pack.name}
@@ -171,25 +227,51 @@ export function Samples() {
                   { defaultValue: 'Filter the library to {{pack}}' },
                 )}
                 className={cm.cn(
-                  'min-w-[220px] text-left rounded-xl p-4 space-y-3 border border-outline-variant bg-surface-container-lowest hover:border-primary/60 hover:bg-surface-container transition-colors',
+                  cm.minW({ px: 220 }),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 4),
+                  cm.spaceBetween(3, 'vertical'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 60),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('h-10 flex items-end gap-1')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.h(10), cm.display('flex'), cm.alignItems('end'), cm.gap(1))}
+                  aria-hidden="true"
+                >
                   {packWave(pack.name).map((height, i) => (
                     <span
                       key={i}
-                      className={cm.cn('w-1 rounded-full bg-primary')}
+                      className={cm.cn(cm.w(1), cm.cornerRadius('full'), cm.bgColor('primary'))}
                       style={{ height: `${height}%` }}
                     />
                   ))}
                 </span>
-                <span className={cm.cn('block')}>
-                  <span className={cm.cn('block text-sm font-bold text-on-surface truncate')}>
+                <span className={cm.cn(cm.display('block'))}>
+                  <span
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {pack.name}
                   </span>
                   <span
                     className={cm.cn(
-                      'block text-[10px] font-mono text-on-surface-variant mt-0.5 tabular-nums',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 0.5),
+                      cm.tabularNumbers,
                     )}
                   >
                     {t(
@@ -205,17 +287,36 @@ export function Samples() {
         </section>
       )}
 
-      <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.flexWrap('wrap'),
+        )}
+      >
         {CATEGORIES.map((c) => (
           <button
             key={c.key}
             type="button"
             onClick={() => setCategory(c.key)}
             className={cm.cn(
-              'px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               category === c.key
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`samples.category.${c.key}`, {}, { defaultValue: c.defaultLabel })}
@@ -227,29 +328,51 @@ export function Samples() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
         </p>
       )}
       {loading ? (
-        <p className={cm.cn('text-sm', cm.textMuted)}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('samples.loading', {}, { defaultValue: 'Loading library…' })}
         </p>
       ) : visible.length === 0 ? (
         <div
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             queue_music
           </span>
-          <p className={cm.cn('text-sm font-semibold text-on-surface-variant mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 3),
+            )}
+          >
             {t('samples.empty', {}, { defaultValue: 'No samples match your filter.' })}
           </p>
         </div>

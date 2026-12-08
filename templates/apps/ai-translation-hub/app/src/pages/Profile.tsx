@@ -143,7 +143,7 @@ export function Profile() {
         cm.maxW('6xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -155,7 +155,7 @@ export function Profile() {
       />
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
         </p>
       )}
@@ -164,7 +164,13 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-[1.75rem] bg-gradient-to-br from-primary to-primary-container text-on-primary relative overflow-hidden',
+          cm.cornerRadius({ rem: 1.75 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }))}>
@@ -174,7 +180,11 @@ export function Profile() {
               cm.w(20),
               cm.h(20),
               cm.fontWeight('bold'),
-              'text-3xl rounded-full bg-surface/20 backdrop-blur-md text-on-primary',
+              cm.textSize('3xl'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textColor('on-primary'),
             )}
           >
             {initials}
@@ -183,12 +193,22 @@ export function Profile() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-bold uppercase tracking-widest text-primary-fixed/80',
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary-fixed', 80),
               )}
             >
               {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('3xl'), 'mt-2 font-extrabold tracking-tighter')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.sp('mt', 2),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+              )}
+            >
               {displayName}
             </h2>
             {pairs.length > 0 && (
@@ -213,24 +233,45 @@ export function Profile() {
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(64),
+            cm.h(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
       </section>
 
       {/* Stat grid */}
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {stats.map((s) => (
           <div
             key={s.key}
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-xl border border-surface-container/50 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container', undefined, 50),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
               <span
-                className={cm.cn('material-symbols-outlined text-[18px] text-primary')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 18 }),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 {s.icon}
@@ -239,13 +280,17 @@ export function Profile() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`profile.stat.${s.key}`, {}, { defaultValue: s.defaultLabel })}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums')}>{s.value}</p>
+            <p className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}>
+              {s.value}
+            </p>
           </div>
         ))}
       </section>
@@ -253,7 +298,11 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl border border-surface-container/50 shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('surface-container', undefined, 50),
+          cm.shadow('sm'),
         )}
       >
         <h3
@@ -261,13 +310,15 @@ export function Profile() {
             cm.textSize('sm'),
             cm.sp('mb', 4),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('profile.pairsHeading', {}, { defaultValue: 'Active language pairs' })}
         </h3>
         {pairs.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.pairsEmpty',
               {},

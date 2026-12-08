@@ -101,15 +101,23 @@ export function TenantNew() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'text-on-surface-variant hover:text-on-surface',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
           )}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('tenants.new.back', {}, { defaultValue: 'Back to tenants' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 2), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.sp('mt', 2),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('tenants.new.heading', {}, { defaultValue: 'Add a tenant' })}
         </h1>
       </header>
@@ -120,14 +128,22 @@ export function TenantNew() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(5),
-          'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         {error && (
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-error-light text-error border border-red-200 text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('red-200'),
+              cm.textSize('sm'),
             )}
           >
             {error}
@@ -140,7 +156,11 @@ export function TenantNew() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-widest block mb-1',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.display('block'),
+              cm.sp('mb', 1),
             )}
           >
             {t('tenants.new.name', {}, { defaultValue: 'Tenant name' })}
@@ -156,19 +176,35 @@ export function TenantNew() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
             )}
           />
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <div>
             <label
               htmlFor="t-email"
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-widest block mb-1',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
+                cm.sp('mb', 1),
               )}
             >
               {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -184,7 +220,13 @@ export function TenantNew() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.ringColor('primary', 30),
               )}
             />
           </div>
@@ -194,7 +236,11 @@ export function TenantNew() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-widest block mb-1',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
+                cm.sp('mb', 1),
               )}
             >
               {t('form.phone', {}, { defaultValue: 'Phone' })}
@@ -209,20 +255,36 @@ export function TenantNew() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.ringColor('primary', 30),
               )}
             />
           </div>
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <div>
             <label
               htmlFor="t-property"
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-widest block mb-1',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
+                cm.sp('mb', 1),
               )}
             >
               {t('tenants.new.property', {}, { defaultValue: 'Property (optional)' })}
@@ -239,7 +301,13 @@ export function TenantNew() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.ringColor('primary', 30),
               )}
             >
               <option value="">
@@ -258,7 +326,11 @@ export function TenantNew() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-widest block mb-1',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
+                cm.sp('mb', 1),
               )}
             >
               {t('tenants.new.unit', {}, { defaultValue: 'Unit (optional)' })}
@@ -272,7 +344,13 @@ export function TenantNew() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.ringColor('primary', 30),
               )}
             >
               <option value="">
@@ -296,7 +374,12 @@ export function TenantNew() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -309,7 +392,8 @@ export function TenantNew() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}

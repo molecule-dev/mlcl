@@ -80,13 +80,23 @@ export function Jobs() {
   }, [list, status, day, search])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('jobs.heading', {}, { defaultValue: 'Jobs' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'jobs.subheading',
               { count: visible.length, total: list.length },
@@ -100,7 +110,9 @@ export function Jobs() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'border border-outline-variant rounded-md',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('dashboard.openDispatch', {}, { defaultValue: 'Open dispatch' })}
@@ -116,12 +128,17 @@ export function Jobs() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'border border-outline-variant rounded-md flex-1 min-w-0 max-w-md',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.maxW('md'),
             cm.textSize('sm'),
           )}
         />
         <label className={cm.flex({ align: 'center', gap: 'sm' })}>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('jobs.dayFilterLabel', {}, { defaultValue: 'Day' })}
           </span>
           <select
@@ -131,7 +148,9 @@ export function Jobs() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {DAYS.map((d) => (
@@ -157,10 +176,15 @@ export function Jobs() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -178,20 +202,32 @@ export function Jobs() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('jobs.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('jobs.empty', {}, { defaultValue: 'No jobs match.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('jobs.col.customer', {}, { defaultValue: 'Customer' })}</Th>
                 <Th>{t('jobs.col.title', {}, { defaultValue: 'Job' })}</Th>
                 <Th>{t('jobs.col.scheduled', {}, { defaultValue: 'Scheduled' })}</Th>
@@ -203,25 +239,47 @@ export function Jobs() {
               {visible.map((j) => (
                 <tr
                   key={j.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('medium'))}>
-                    <Link to={`/jobs/${j.id}`} className={'inline-block py-3 -my-3'}>
+                    <Link
+                      to={`/jobs/${j.id}`}
+                      className={cm.cn(cm.display('inline-block'), cm.sp('py', 3), cm.sp('my', -3))}
+                    >
                       {j.customer}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
-                    <Link to={`/jobs/${j.id}`} className={'inline-block py-3 -my-3'}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
+                    <Link
+                      to={`/jobs/${j.id}`}
+                      className={cm.cn(cm.display('inline-block'), cm.sp('py', 3), cm.sp('my', -3))}
+                    >
                       {j.title}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {formatDateTime(j.scheduled_start) ||
                       t('jobs.unscheduled', {}, { defaultValue: 'Unscheduled' })}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                     {j.technician ?? (
-                      <span className={'text-warning font-medium'}>
+                      <span className={cm.cn(cm.textColor('warning'), cm.fontWeight('medium'))}>
                         {t('dashboard.needsTech', {}, { defaultValue: 'needs a tech' })}
                       </span>
                     )}
@@ -252,8 +310,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

@@ -97,23 +97,25 @@ export function Terms() {
       )}
     >
       <div className={cm.cn(cm.stack(8))}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('terms.lastUpdated', {}, { defaultValue: 'Effective: April 1, 2026' })}
         </p>
 
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`terms-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
             {s.list ? (
-              <ul className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('pl', 4))}>
+              <ul className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('pl', 4))}>
                 {s.list.map((item) => (
                   <li key={item.key}>{t(item.key, {}, { defaultValue: item.defaultValue })}</li>
                 ))}
               </ul>
             ) : (
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(s.bodyKey, s.bodyValues ?? {}, { defaultValue: s.bodyDefault })}
               </p>
             )}
@@ -123,7 +125,11 @@ export function Terms() {
         <Link
           to="/privacy"
           data-mol-id="terms-privacy-link"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('terms.linkPrivacy', {}, { defaultValue: 'Read our Privacy Policy →' })}
         </Link>

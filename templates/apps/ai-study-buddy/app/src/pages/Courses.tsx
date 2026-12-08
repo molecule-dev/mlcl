@@ -133,7 +133,7 @@ export function Courses() {
   return (
     <div
       data-mol-id="page-courses"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('nav.library', {}, { defaultValue: 'Library' })}
@@ -159,10 +159,15 @@ export function Courses() {
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               add
             </span>
             {showCreate
@@ -180,7 +185,10 @@ export function Courses() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ direction: 'col', gap: 'sm' }),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <label
@@ -188,7 +196,9 @@ export function Courses() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('courses.titleLabel', {}, { defaultValue: 'Course title' })}
@@ -209,7 +219,13 @@ export function Courses() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/30 bg-surface-container-low text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             <label
@@ -217,7 +233,9 @@ export function Courses() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
@@ -237,11 +255,17 @@ export function Courses() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/30 bg-surface-container-low text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             {createError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{createError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{createError}</p>
             ) : null}
             <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }))}>
               <button
@@ -253,7 +277,14 @@ export function Courses() {
                   cm.sp('py', 2.5),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity',
+                  cm.cornerRadius('xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.transition('opacity'),
                 )}
               >
                 {creating
@@ -284,10 +315,20 @@ export function Courses() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full border',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
                   filter === cat
-                    ? 'border-primary bg-primary text-on-primary'
-                    : 'border-outline-variant/30 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 {t(
@@ -303,12 +344,14 @@ export function Courses() {
         {/* Stable-height results region — every state takes ~360px so the
             filter row above never reflows when the topics fetch resolves. */}
         <div style={{ minHeight: 360 }}>
-          {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+          {error ? (
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
+          ) : null}
           {topics === null ? (
             <p
               role="status"
               aria-live="polite"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t('courses.loading', {}, { defaultValue: 'Loading courses…' })}
             </p>
@@ -318,13 +361,20 @@ export function Courses() {
               className={cm.cn(
                 cm.sp('p', 12),
                 cm.textCenter,
-                'rounded-3xl border border-dashed border-outline-variant/30',
+                cm.cornerRadius('3xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               <span
-                className={
-                  'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-                }
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.sp('mb', 3),
+                  cm.opacity(50),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 school
@@ -333,12 +383,20 @@ export function Courses() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'mb-1 text-on-surface',
+                  cm.sp('mb', 1),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('courses.empty.title', {}, { defaultValue: 'No courses yet' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  'serif-text',
+                  cm.italic,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'courses.empty.body',
                   {},
@@ -347,7 +405,15 @@ export function Courses() {
               </p>
             </div>
           ) : (
-            <div className={'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'xl' }).gridColumns(3),
+              )}
+            >
               {filtered.map((c) => {
                 const masteryPct = Number(c.mastery_score ?? 0)
                 const subject: Subject = {

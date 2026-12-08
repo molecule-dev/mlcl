@@ -42,24 +42,51 @@ export function ArgentAuthShell({
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface')}>
-      <div className={cm.cn('grid lg:grid-cols-2 min-h-screen')}>
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('background'), cm.textColor('on-surface'))}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.minH('screen'),
+        )}
+      >
         {/* Brand panel — navy gradient with sample portfolio teaser */}
         <aside
           className={cm.cn(
-            'hidden lg:flex flex-col justify-between relative overflow-hidden p-12 text-white bg-gradient-to-br from-slate-900 via-slate-800 to-teal-900',
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.flexDirection('col'),
+            cm.justifyContent('between'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.sp('p', 12),
+            cm.textColor('white'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('slate-900'),
+            cm.gradientVia('slate-800'),
+            cm.gradientTo('teal-900'),
           )}
         >
-          <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative z-10')}>
+          <Link
+            to="/"
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              cm.position('relative'),
+              cm.zIndex(10),
+            )}
+          >
             <BrandWordmark as="span" size="lg" invert />
           </Link>
 
-          <div className={cm.cn('relative z-10 max-w-md')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('md'))}>
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-teal-300 mb-4',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('teal-300'),
+                cm.sp('mb', 4),
               )}
             >
               {t(
@@ -68,14 +95,22 @@ export function ArgentAuthShell({
                 { defaultValue: '{{appName}} · Wealth tooling' },
               )}
             </p>
-            <h2 className={cm.cn('text-4xl font-extrabold tracking-tight leading-tight mb-4')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+                cm.sp('mb', 4),
+              )}
+            >
               {t(
                 'argentAuthShell.brandHeading',
                 { tagline: APP_TAGLINE },
                 { defaultValue: '{{tagline}}' },
               )}
             </h2>
-            <p className={cm.cn('text-white/70 leading-relaxed')}>
+            <p className={cm.cn(cm.textColor('white', 70), cm.lineHeight('relaxed'))}>
               {t(
                 'argentAuthShell.brandSubheading',
                 {},
@@ -89,25 +124,53 @@ export function ArgentAuthShell({
             {/* Sample portfolio teaser card */}
             <div
               className={cm.cn(
-                'mt-10 bg-surface/10 backdrop-blur-md rounded-2xl p-6 border border-surface/10',
+                cm.sp('mt', 10),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('2xl'),
+                cm.sp('p', 6),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 10),
               )}
             >
               <p
-                className={cm.cn('text-xs font-bold uppercase tracking-widest text-white/60 mb-2')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 60),
+                  cm.sp('mb', 2),
+                )}
               >
                 {t('argentAuthShell.sampleLabel', {}, { defaultValue: 'Portfolio Value' })}
               </p>
-              <p className={cm.cn('text-4xl font-extrabold tabular-nums tracking-tight')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('argentAuthShell.sampleValue', {}, { defaultValue: '$1,032,251' })}
               </p>
-              <p className={cm.cn('text-sm text-teal-300 font-semibold tabular-nums mt-1')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('teal-300'),
+                  cm.fontWeight('semibold'),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t('argentAuthShell.sampleChange', {}, { defaultValue: '+$2,841 (+0.28%) today' })}
               </p>
-              <div className={cm.cn('mt-4 h-12 w-full opacity-60')}>
+              <div className={cm.cn(cm.sp('mt', 4), cm.h(12), cm.w('full'), cm.opacity(60))}>
                 <svg
                   viewBox="0 0 200 50"
                   preserveAspectRatio="none"
-                  className={cm.cn('w-full h-full')}
+                  className={cm.cn(cm.w('full'), cm.h('full'))}
                   aria-hidden="true"
                 >
                   <path
@@ -121,7 +184,14 @@ export function ArgentAuthShell({
             </div>
           </div>
 
-          <p className={cm.cn('relative z-10 text-xs text-white/40')}>
+          <p
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.textSize('xs'),
+              cm.textColor('white', 40),
+            )}
+          >
             {t(
               'argentAuthShell.brandFootnote',
               { year: new Date().getFullYear(), app: APP_NAME },
@@ -132,20 +202,34 @@ export function ArgentAuthShell({
           {/* Decorative orbs */}
           <div
             className={cm.cn(
-              'absolute -top-32 -right-32 w-96 h-96 rounded-full bg-teal-500/20 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', -32),
+              cm.offset('right', -32),
+              cm.w(96),
+              cm.h(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('teal-500', 20),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute bottom-0 -left-20 w-72 h-72 rounded-full bg-blue-500/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('bottom', 0),
+              cm.offset('left', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('blue-500', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
         </aside>
 
         {/* Form panel */}
-        <main className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-screen')}>
+        <main className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'))}>
           <header
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
@@ -153,7 +237,13 @@ export function ArgentAuthShell({
               cm.sp('py', 4),
             )}
           >
-            <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'lg:invisible')}>
+            <Link
+              to="/"
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'sm' }),
+                cm.when({ from: 'lg' }).visibility('hidden'),
+              )}
+            >
               <BrandWordmark as="span" size="sm" />
             </Link>
             <ThemeToggle />
@@ -161,19 +251,21 @@ export function ArgentAuthShell({
 
           <section
             className={cm.cn(
-              'flex-1',
+              cm.flexFactor(1),
               cm.flex({ direction: 'col', justify: 'center' }),
               cm.sp('px', 6),
               cm.sp('py', 8),
             )}
           >
-            <div className={cm.cn('w-full max-w-sm mx-auto')}>
+            <div className={cm.cn(cm.w('full'), cm.maxW('sm'), cm.sp('mx', 'auto'))}>
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
                   cm.sp('mb', 2),
-                  'uppercase tracking-widest text-primary-dark',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary-dark'),
                 )}
               >
                 {eyebrow}
@@ -183,7 +275,7 @@ export function ArgentAuthShell({
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {heading}
@@ -192,7 +284,8 @@ export function ArgentAuthShell({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mb', 8),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {subheading}
@@ -205,7 +298,8 @@ export function ArgentAuthShell({
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('mt', 8),
-                    'text-center text-on-surface-variant',
+                    cm.textAlign('center'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -217,7 +311,8 @@ export function ArgentAuthShell({
                     to={footerLink.to}
                     className={cm.cn(
                       cm.fontWeight('semibold'),
-                      'text-primary-dark hover:underline',
+                      cm.textColor('primary-dark'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {t(
@@ -237,7 +332,7 @@ export function ArgentAuthShell({
               cm.sp('py', 6),
               cm.textCenter,
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <p>

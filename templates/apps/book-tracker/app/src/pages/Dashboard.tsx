@@ -50,17 +50,73 @@ interface Overview {
 }
 
 const SHELF_TONE: Record<string, string> = {
-  reading: 'bg-primary-container text-on-primary-container',
-  read: 'bg-success-container text-on-success-container',
-  want_to_read: 'bg-secondary-container text-on-secondary-container',
-  dnf: 'bg-error-container text-on-error-container',
+  get reading() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get read() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get want_to_read() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get dnf() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const INTENT_SHELF_ROWS = [
-  { key: 'autumnRain', icon: 'folder', tone: 'bg-surface-container text-on-surface-variant' },
-  { key: 'philosophy', icon: 'folder', tone: 'bg-surface-container text-on-surface-variant' },
-  { key: 'lent', icon: 'outbox', tone: 'bg-secondary-container text-on-secondary-fixed' },
-  { key: 'someday', icon: 'hourglass_empty', tone: 'bg-surface-container text-on-surface-variant' },
+  {
+    key: 'autumnRain',
+    icon: 'folder',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+  },
+  {
+    key: 'philosophy',
+    icon: 'folder',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+  },
+  {
+    key: 'lent',
+    icon: 'outbox',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary-container'),
+        getClassMap().textColor('on-secondary-fixed'),
+      )
+    },
+  },
+  {
+    key: 'someday',
+    icon: 'hourglass_empty',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container'),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+  },
 ] as const
 
 function seasonKeyOf(date: Date): 'spring' | 'summer' | 'autumn' | 'winter' {
@@ -175,29 +231,47 @@ export function Dashboard() {
   const ringLen = 251.2
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {todayStr}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('dashboard.heading', {}, { defaultValue: 'Your reading today' })}
         </h1>
       </header>
@@ -217,13 +291,15 @@ export function Dashboard() {
         />
       ) : null}
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.currentlyReading', {}, { defaultValue: 'Currently reading' })}
@@ -242,7 +318,16 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'inline-flex items-center gap-2 rounded-full text-on-primary shadow-sm hover:shadow-md transition-shadow uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               background:
@@ -250,17 +335,19 @@ export function Dashboard() {
             }}
             data-mol-id="dashboard-add-book"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
             {t('dashboard.newBookCta', {}, { defaultValue: 'Add book' })}
           </Link>
         </div>
         {currentlyReading.length === 0 ? (
           <p
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.sp('p', 12),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -270,7 +357,7 @@ export function Dashboard() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {currentlyReading.map((b) => (
               <li key={b.book_id}>
                 <ReadingProgressRow
@@ -295,17 +382,21 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('dashboard.recentActivity', {}, { defaultValue: 'Recent activity' })}
         </h2>
         {(overview?.recent ?? []).length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}
+          >
             {t('dashboard.recentEmpty', {}, { defaultValue: 'No shelf changes yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-2', cm.sp('mt', 3))}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.sp('mt', 3))}>
             {(overview?.recent ?? []).map((r) => (
               <li
                 key={r.user_book_id}
@@ -313,7 +404,11 @@ export function Dashboard() {
               >
                 <Link
                   to={`/books/${r.book_id}`}
-                  className={cm.cn(cm.fontWeight('medium'), 'text-on-surface hover:text-primary')}
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  )}
                 >
                   {r.title}
                 </Link>
@@ -321,13 +416,24 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.sp('px', 2),
                     cm.fontWeight('bold'),
-                    'text-[10px] py-0.5 rounded-full uppercase tracking-widest',
-                    SHELF_TONE[r.shelf] ?? 'bg-surface-container text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    SHELF_TONE[r.shelf] ??
+                      cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                   )}
                 >
                   {t(`shelf.${r.shelf}`, {}, { defaultValue: r.shelf.replace(/_/g, ' ') })}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant ml-auto')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('ml', 'auto'),
+                  )}
+                >
                   {new Date(r.updated_at).toLocaleDateString()}
                 </span>
               </li>
@@ -340,18 +446,29 @@ export function Dashboard() {
       <section className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
         <div
           className={cm.cn(
-            'md:col-span-8 bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.when({ from: 'md' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('p', 6),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
-              'border-b border-outline-variant pb-4',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+              cm.sp('pb', 4),
             )}
           >
             <h2
-              className={cm.cn('text-xl md:text-2xl font-medium tracking-tight text-primary')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.when({ from: 'md' }).textSize('2xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t(
@@ -360,9 +477,22 @@ export function Dashboard() {
                 { defaultValue: '{{year}} Reading Journey & Seasons' },
               )}
             </h2>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-secondary-container text-on-secondary-fixed text-[11px] font-semibold rounded-full">
+            <span
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1.5),
+                cm.sp('px', 2.5),
+                cm.sp('py', 1),
+                cm.bgColor('secondary-container'),
+                cm.textColor('on-secondary-fixed'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('semibold'),
+                cm.cornerRadius('full'),
+              )}
+            >
               <span
-                className="w-2 h-2 rounded-full"
+                className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                 style={{ backgroundColor: 'var(--color-secondary)' }}
                 aria-hidden="true"
               />
@@ -373,15 +503,35 @@ export function Dashboard() {
               )}
             </span>
           </div>
-          <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }), 'items-center', cm.sp('mt', 5))}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 12, gap: 'lg' }),
+              cm.alignItems('center'),
+              cm.sp('mt', 5),
+            )}
+          >
             <div
               className={cm.cn(
-                'md:col-span-5 flex flex-col items-center justify-center text-center',
+                cm.when({ from: 'md' }).columnSpan(5),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textAlign('center'),
               )}
             >
-              <div className="relative w-44 h-44 flex items-center justify-center">
+              <div
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.w(44),
+                  cm.h(44),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+              >
                 <svg
-                  className="w-full h-full -rotate-90"
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
                   viewBox="0 0 100 100"
                   role="img"
                   aria-label={t(
@@ -409,16 +559,39 @@ export function Dashboard() {
                     strokeDasharray={`${(ringLen * ringFrac).toFixed(1)} ${ringLen}`}
                   />
                 </svg>
-                <div className="absolute flex flex-col items-center">
-                  <span className="text-3xl font-semibold text-primary">{booksRead}</span>
-                  <span className="text-[11px] font-semibold text-secondary tracking-widest uppercase">
+                <div
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                  )}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                    )}
+                  >
+                    {booksRead}
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('secondary'),
+                      cm.letterSpacing('widest'),
+                      cm.textTransform('uppercase'),
+                    )}
+                  >
                     {t(
                       'dashboard.journeyOfIntentional',
                       { goal: goalBooks },
                       { defaultValue: 'of {{goal}} intentional' },
                     )}
                   </span>
-                  <span className="text-[10px] text-outline">
+                  <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('outline'))}>
                     {t('dashboard.journeyCompanions', {}, { defaultValue: 'companions' })}
                   </span>
                 </div>
@@ -427,14 +600,14 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mt', 3),
                 )}
               >
                 {(['spring', 'summer', 'autumn', 'winter'] as const).map((s) => (
                   <span key={s} className={cm.cn(cm.flex({ align: 'center', gap: 1.5 }))}>
                     <span
-                      className="w-2 h-2 rounded-full"
+                      className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                       style={{ backgroundColor: SEASON_COLOR[s] }}
                       aria-hidden="true"
                     />
@@ -443,10 +616,31 @@ export function Dashboard() {
                 ))}
               </div>
             </div>
-            <div className="md:col-span-7 space-y-4 md:border-l md:border-outline-variant md:pl-6">
-              <div className="p-3.5 bg-surface-container-low rounded-lg border border-outline-variant">
+            <div
+              className={cm.cn(
+                cm.when({ from: 'md' }).columnSpan(7),
+                cm.spaceBetween(4, 'vertical'),
+                cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+                cm.when({ from: 'md' }).borderColor('outline-variant'),
+                cm.when({ from: 'md' }).sp('pl', 6),
+              )}
+            >
+              <div
+                className={cm.cn(
+                  cm.sp('p', 3.5),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <p
-                  className={cm.cn('text-base text-primary italic leading-snug')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.textColor('primary'),
+                    cm.italic,
+                    cm.lineHeight('snug'),
+                  )}
                   style={{ fontFamily: 'var(--font-headline)' }}
                 >
                   {t(
@@ -462,11 +656,11 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.textSize('xs'),
-                    'text-secondary',
+                    cm.textColor('secondary'),
                     cm.sp('mt', 2),
                   )}
                 >
-                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     psychology
                   </span>
                   <span>
@@ -478,15 +672,36 @@ export function Dashboard() {
                   </span>
                 </div>
               </div>
-              <div className={cm.cn(cm.grid({ cols: 3, gap: 'sm' }), 'text-center pt-1')}>
-                <div className="p-2.5 bg-surface rounded border border-outline-variant">
-                  <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-primary')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ cols: 3, gap: 'sm' }),
+                  cm.textAlign('center'),
+                  cm.sp('pt', 1),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 2.5),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
+                  <p
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {(overview?.pages_read ?? 0).toLocaleString()}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant leading-tight',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('tight'),
                       cm.sp('mt', 1),
                     )}
                   >
@@ -497,14 +712,29 @@ export function Dashboard() {
                     )}
                   </p>
                 </div>
-                <div className="p-2.5 bg-surface rounded border border-outline-variant">
-                  <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-primary')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 2.5),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
+                  <p
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {overview?.finished_this_year ?? 0}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant leading-tight',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('tight'),
                       cm.sp('mt', 1),
                     )}
                   >
@@ -515,14 +745,29 @@ export function Dashboard() {
                     )}
                   </p>
                 </div>
-                <div className="p-2.5 bg-surface rounded border border-outline-variant">
-                  <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-primary')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 2.5),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
+                  <p
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     0
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant leading-tight',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('tight'),
                       cm.sp('mt', 1),
                     )}
                   >
@@ -541,26 +786,43 @@ export function Dashboard() {
         {/* Shelves of Intent — the custom taxonomies sidebar */}
         <aside
           className={cm.cn(
-            'md:col-span-4 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant',
+            cm.when({ from: 'md' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
             cm.sp('p', 6),
           )}
         >
-          <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+              cm.sp('pb', 3),
+            )}
+          >
             <h3
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('base'),
                 cm.fontWeight('semibold'),
-                'text-primary',
+                cm.textColor('primary'),
               )}
             >
-              <span className="material-symbols-outlined text-secondary" aria-hidden="true">
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
+                aria-hidden="true"
+              >
                 collections_bookmark
               </span>
               {t('dashboard.shelvesIntentTitle', {}, { defaultValue: 'Shelves of Intent' })}
             </h3>
           </div>
-          <ul className="divide-y divide-outline-variant/60">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 60))}>
             {INTENT_SHELF_ROWS.map((row) => (
               <li
                 key={row.key}
@@ -569,14 +831,20 @@ export function Dashboard() {
                   cm.sp('py', 3),
                 )}
               >
-                <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+                <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                   <span
-                    className="material-symbols-outlined text-sm text-secondary"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('sm'),
+                      cm.textColor('secondary'),
+                    )}
                     aria-hidden="true"
                   >
                     {row.icon}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'truncate')}>
+                  <span
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textTruncate)}
+                  >
                     {t(
                       `dashboard.intentShelf.${row.key}`,
                       {},
@@ -589,7 +857,8 @@ export function Dashboard() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     row.tone,
                   )}
                 >
@@ -605,9 +874,9 @@ export function Dashboard() {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 3),
-              'leading-relaxed',
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -631,7 +900,9 @@ export function Dashboard() {
             cm.textPrimary,
             // Inline text links read as ~20px tall to hit-testing — pad to a
             // 40px tap target without changing how they look in the row.
-            'inline-flex items-center py-2.5',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.sp('py', 2.5),
           )}
         >
           {t('dashboard.viewAllBooks', {}, { defaultValue: 'Browse shelves →' })}
@@ -642,7 +913,9 @@ export function Dashboard() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'inline-flex items-center py-2.5',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.sp('py', 2.5),
           )}
         >
           {t('dashboard.viewStats', {}, { defaultValue: 'See stats →' })}

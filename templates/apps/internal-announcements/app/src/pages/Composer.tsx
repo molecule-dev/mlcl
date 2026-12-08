@@ -159,7 +159,10 @@ export function Composer() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('composer.eyebrow', {}, { defaultValue: 'New announcement' })}
@@ -167,12 +170,22 @@ export function Composer() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-3xl md:text-4xl tracking-tight text-on-surface',
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('composer.title', {}, { defaultValue: 'Say it once. Make it count.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'composer.subtitle',
             {},
@@ -189,7 +202,11 @@ export function Composer() {
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 6),
           cm.accentCard({ tone: 'custom' }),
-          'rounded-2xl border border-outline-variant/40 bg-surface shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+          cm.shadow('sm'),
         )}
         style={{ ['--mol-accent' as string]: accent }}
       >
@@ -197,12 +214,22 @@ export function Composer() {
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.priority', {}, { defaultValue: 'Priority' })}
           </label>
-          <div className={cm.cn('grid gap-2 grid-cols-2 lg:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(2),
+              cm.gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
+          >
             {PRIORITY_OPTIONS.map((opt) => {
               const isActive = opt.id === priority
               const optAccent = PRIORITY_BORDER_COLOR[opt.id]
@@ -215,8 +242,16 @@ export function Composer() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('p', 3),
-                    'rounded-xl border text-left transition-all hover:-translate-y-0.5',
-                    !isActive && 'border-outline-variant/40 bg-transparent',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.textAlign('left'),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    !isActive &&
+                      cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.bgColor('transparent'),
+                      ),
                   )}
                   style={
                     isActive
@@ -231,21 +266,25 @@ export function Composer() {
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       style={{ color: optAccent }}
                       aria-hidden="true"
                     >
                       {opt.icon}
                     </span>
                     <span
-                      className={cm.cn(cm.textSize('sm'), 'text-on-surface')}
+                      className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}
                       style={isActive ? { color: optAccent } : undefined}
                     >
                       {t(opt.labelKey, {}, { defaultValue: opt.defaultLabel })}
                     </span>
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-snug')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('snug'),
+                    )}
                   >
                     {t(opt.descKey, {}, { defaultValue: opt.defaultDesc })}
                   </span>
@@ -259,12 +298,15 @@ export function Composer() {
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('composer.channelLabel', {}, { defaultValue: 'Channel' })}
           </label>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
             {categories.map((c) => {
               const isActive = c.id === categoryId
               const color = categoryColor(c)
@@ -279,9 +321,15 @@ export function Composer() {
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
                     cm.sp('px', 3),
-                    'py-1.5',
-                    'rounded-full border transition-colors',
-                    !isActive && 'border-outline-variant/40 text-on-surface-variant',
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
+                    !isActive &&
+                      cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                      ),
                   )}
                   style={
                     isActive
@@ -289,7 +337,7 @@ export function Composer() {
                       : undefined
                   }
                 >
-                  <span className={cm.cn('material-symbols-outlined text-sm')} style={{ color }}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} style={{ color }}>
                     {c.icon ?? 'tag'}
                   </span>
                   {c.name}
@@ -297,13 +345,13 @@ export function Composer() {
               )
             })}
             {categoriesReady && categories.length === 0 && (
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('composer.noChannels', {}, { defaultValue: 'Loading channels…' })}
               </span>
             )}
           </div>
           {selectedCategory && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'composer.channelDescription',
                 { name: selectedCategory.name },
@@ -328,7 +376,18 @@ export function Composer() {
               cm.fontWeight('bold'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full text-xl rounded-lg border border-outline-variant/40 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+              cm.w('full'),
+              cm.textSize('xl'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
             maxLength={200}
           />
@@ -348,7 +407,19 @@ export function Composer() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('base'),
-              'w-full min-h-[180px] rounded-lg border border-outline-variant/40 bg-surface text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary leading-relaxed',
+              cm.w('full'),
+              cm.minH({ px: 180 }),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.lineHeight('relaxed'),
             )}
           />
         </div>
@@ -357,7 +428,11 @@ export function Composer() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('p', 3),
-            'rounded-lg border border-outline-variant/30 bg-surface-container-low/40 cursor-pointer',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-low', 40),
+            cm.cursor('pointer'),
           )}
         >
           <input
@@ -370,11 +445,15 @@ export function Composer() {
           />
           <span className={cm.cn(cm.flex({ direction: 'col' }))}>
             <span
-              className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('composer.requireAck', {}, { defaultValue: 'Require explicit acknowledgment' })}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'composer.requireAckDesc',
                 {},
@@ -392,7 +471,12 @@ export function Composer() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 3),
-              'rounded-lg border border-error/40 bg-error-container/40 text-on-error-container text-sm',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
+              cm.textSize('sm'),
             )}
           >
             {submitError}
@@ -402,10 +486,10 @@ export function Composer() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
         >
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {isReady
               ? t('composer.readyHint', {}, { defaultValue: 'Ready to publish.' })
               : t(
@@ -420,7 +504,9 @@ export function Composer() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'flex-wrap justify-end w-full',
+              cm.flexWrap('wrap'),
+              cm.justifyContent('end'),
+              cm.w('full'),
             )}
           >
             <button
@@ -432,7 +518,10 @@ export function Composer() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full text-on-surface-variant hover:bg-surface-container-low/60 transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -448,10 +537,16 @@ export function Composer() {
                 cm.textSize('sm'),
                 cm.sp('px', 5),
                 cm.sp('py', 2.5),
-                'rounded-full bg-primary text-on-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-active transition-colors',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(40),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.when({ on: 'hover' }).bgColor('primary-active'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>send</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>send</span>
               {submitting
                 ? t('common.publishingEllipsis', {}, { defaultValue: 'Publishing…' })
                 : t('composer.submit', {}, { defaultValue: 'Publish to channel' })}

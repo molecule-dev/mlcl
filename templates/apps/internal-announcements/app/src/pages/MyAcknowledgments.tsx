@@ -141,15 +141,32 @@ export function MyAcknowledgments() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('myAcks.eyebrow', {}, { defaultValue: 'Your acknowledgments' })}
         </span>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('myAcks.title', {}, { defaultValue: 'Catch up on what needs your sign-off.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'myAcks.subtitle',
             { count: counts.pending },
@@ -166,7 +183,11 @@ export function MyAcknowledgments() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/40 bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -177,7 +198,9 @@ export function MyAcknowledgments() {
         data-testid="my-acks-tabs"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'flex-wrap border-b border-outline-variant/30',
+          cm.flexWrap('wrap'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {TABS.map((current) => {
@@ -194,19 +217,30 @@ export function MyAcknowledgments() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'transition-colors',
+                cm.transition('colors'),
                 isActive
-                  ? 'text-primary border-b-2 border-primary'
-                  : 'text-on-surface-variant border-b-2 border-transparent hover:text-on-surface',
+                  ? cm.cn(
+                      cm.textColor('primary'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>{current.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{current.icon}</span>
               {t(current.labelKey, {}, { defaultValue: current.defaultLabel })}
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.sp('px', 2),
-                  'rounded-full text-[10px] tabular-nums',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.tabularNumbers,
                 )}
                 style={
                   isActive
@@ -229,10 +263,15 @@ export function MyAcknowledgments() {
 
       <section
         data-testid="my-acks-list"
-        className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'max-w-[640px] w-full mx-auto')}
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'sm' }),
+          cm.maxW({ px: 640 }),
+          cm.w('full'),
+          cm.sp('mx', 'auto'),
+        )}
       >
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('myAcks.loading', {}, { defaultValue: 'Refreshing…' })}
           </p>
         ) : visible.length === 0 ? (
@@ -241,18 +280,25 @@ export function MyAcknowledgments() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
               cm.sp('py', 16),
-              'text-center text-on-surface-variant',
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className="material-symbols-outlined text-5xl" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))} aria-hidden="true">
               {tab === 'pending' ? 'check_circle' : 'inbox'}
             </span>
-            <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {tab === 'pending'
                 ? t('myAcks.emptyPendingTitle', {}, { defaultValue: 'Inbox zero. Nicely done.' })
                 : t('myAcks.emptyOtherTitle', {}, { defaultValue: 'Nothing here yet.' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'max-w-sm')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.maxW('sm'))}>
               {tab === 'pending'
                 ? t(
                     'myAcks.emptyPendingBody',

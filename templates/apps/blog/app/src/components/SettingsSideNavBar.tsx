@@ -16,19 +16,34 @@ function SettingsSideNavBar() {
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
         cm.h('screen'),
-        'fixed left-0 top-0 z-50 bg-surface-container-low hidden lg:flex w-[240px]',
+        cm.position('fixed'),
+        cm.offset('left', 0),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface-container-low'),
+        cm.display('hidden'),
+        cm.when({ from: 'lg' }).display('flex'),
+        cm.w({ px: 240 }),
       )}
     >
       <div className={cm.flex({ direction: 'col' })}>
         <div className={cm.cn(cm.sp('mb', 10))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-serif text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontFamily('serif'), cm.textColor('on-surface'))}
+          >
             {t(
               'settingsSideNavBar.workspaceTitle',
               { appName: APP_NAME },
               { defaultValue: '{{appName}}' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-sans')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('sans'),
+            )}
+          >
             {t('settingsSideNavBar.userRole', {}, { defaultValue: 'Editorial Admin' })}
           </p>
         </div>
@@ -37,7 +52,12 @@ function SettingsSideNavBar() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'text-on-surface-variant py-2.5 hover:bg-surface-container-lowest transition-all duration-300 rounded-lg',
+              cm.textColor('on-surface-variant'),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.cornerRadius('lg'),
             )}
             to="/dashboard"
           >
@@ -46,7 +66,9 @@ function SettingsSideNavBar() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'font-sans uppercase tracking-wide',
+                cm.fontFamily('sans'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
@@ -56,7 +78,12 @@ function SettingsSideNavBar() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'text-on-surface-variant py-2.5 hover:bg-surface-container-lowest transition-all duration-300 rounded-lg',
+              cm.textColor('on-surface-variant'),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.cornerRadius('lg'),
             )}
             to="/posts"
           >
@@ -67,7 +94,9 @@ function SettingsSideNavBar() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'font-sans uppercase tracking-wide',
+                cm.fontFamily('sans'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('settingsSideNavBar.stories', {}, { defaultValue: 'Stories' })}
@@ -77,7 +106,12 @@ function SettingsSideNavBar() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'text-on-surface-variant py-2.5 hover:bg-surface-container-lowest transition-all duration-300 rounded-lg',
+              cm.textColor('on-surface-variant'),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.cornerRadius('lg'),
             )}
             to="/analytics"
           >
@@ -86,7 +120,9 @@ function SettingsSideNavBar() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'font-sans uppercase tracking-wide',
+                cm.fontFamily('sans'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
@@ -96,7 +132,12 @@ function SettingsSideNavBar() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'text-on-surface-variant py-2.5 hover:bg-surface-container-lowest transition-all duration-300 rounded-lg',
+              cm.textColor('on-surface-variant'),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.cornerRadius('lg'),
             )}
             to="/tags"
           >
@@ -105,7 +146,9 @@ function SettingsSideNavBar() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'font-sans uppercase tracking-wide',
+                cm.fontFamily('sans'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -117,15 +160,22 @@ function SettingsSideNavBar() {
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.sp('pt', 4),
-          'border-t border-outline-variant/50',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 50),
         )}
       >
         <SafeLink
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 3),
-            'py-2.5 hover:bg-surface-container-lowest transition-all duration-300 rounded-lg',
-            isSettings ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant',
+            cm.sp('py', 2.5),
+            cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+            cm.transition('all'),
+            cm.duration(300),
+            cm.cornerRadius('lg'),
+            isSettings
+              ? cm.cn(cm.bgColor('surface-container-lowest'), cm.textColor('on-surface'))
+              : cm.textColor('on-surface-variant'),
           )}
           to="/settings"
         >
@@ -134,7 +184,9 @@ function SettingsSideNavBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-sans uppercase tracking-wide',
+              cm.fontFamily('sans'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('nav.settings', {}, { defaultValue: 'Settings' })}

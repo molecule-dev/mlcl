@@ -79,24 +79,37 @@ export function AlbumDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!album)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('albumDetail.notFound', {}, { defaultValue: 'Album not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'end', gap: 'md' }), cm.sp('p', 6), 'rounded-lg')}
+        className={cm.cn(
+          cm.flex({ align: 'end', gap: 'md' }),
+          cm.sp('p', 6),
+          cm.cornerRadius('lg'),
+        )}
         style={{
           background: `var(--color-cover-${album.cover_index})`,
           color: 'white',
@@ -104,13 +117,24 @@ export function AlbumDetail() {
         }}
       >
         <div
-          className={cm.cn(cm.h(40), cm.w(40), 'rounded shadow-2xl shrink-0')}
+          className={cm.cn(
+            cm.h(40),
+            cm.w(40),
+            cm.cornerRadius('default'),
+            cm.shadow('2xl'),
+            cm.flexShrink(0),
+          )}
           style={{ background: `var(--color-cover-${album.cover_index})` }}
           aria-hidden="true"
         />
         <div className={cm.flex1}>
           <p
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-wider')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+            )}
           >
             {t('albumDetail.label', {}, { defaultValue: 'Album' })}
           </p>
@@ -118,7 +142,7 @@ export function AlbumDetail() {
             {album.title}
           </h1>
           <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2))} style={{ opacity: 0.9 }}>
-            <Link to={`/artists/${album.artist_id}`} className="underline">
+            <Link to={`/artists/${album.artist_id}`} className={cm.textDecoration('underline')}>
               {album.artist}
             </Link>{' '}
             ·{' '}
@@ -131,7 +155,7 @@ export function AlbumDetail() {
         </div>
       </header>
 
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.maxW('2xl'))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
         {album.description}
       </p>
 
@@ -159,7 +183,10 @@ export function AlbumDetail() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden="true">
@@ -169,7 +196,7 @@ export function AlbumDetail() {
         </button>
       </div>
 
-      <ul className={cm.cn('space-y-1')}>
+      <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
         {tracks.map((trk, i) => (
           <li
             key={trk.id}
@@ -177,7 +204,8 @@ export function AlbumDetail() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.flex({ align: 'center', gap: 'md' }),
-              'rounded hover:bg-surface-container',
+              cm.cornerRadius('default'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             <button
@@ -203,17 +231,32 @@ export function AlbumDetail() {
               )}
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
-                'w-6 text-right shrink-0 font-mono',
+                cm.textColor('on-surface-variant'),
+                cm.w(6),
+                cm.textAlign('right'),
+                cm.flexShrink(0),
+                cm.fontFamily('mono'),
               )}
             >
               {i + 1}
             </button>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.flex1, 'truncate')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.flex1,
+                cm.textTruncate,
+              )}
+            >
               {trk.title}
             </p>
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0 font-mono')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.flexShrink(0),
+                cm.fontFamily('mono'),
+              )}
             >
               {Math.floor(trk.duration_seconds / 60)}:
               {(trk.duration_seconds % 60).toString().padStart(2, '0')}
@@ -224,14 +267,22 @@ export function AlbumDetail() {
 
       {moreByArtist.length > 0 ? (
         <section className={cm.stack(3)}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t(
               'albumDetail.moreBy',
               { artist: album.artist },
               { defaultValue: 'More by {{artist}}' },
             )}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 md:grid-cols-5')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(5),
+            )}
+          >
             {moreByArtist.map((al) => (
               <Link
                 key={al.id}
@@ -242,22 +293,30 @@ export function AlbumDetail() {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'aspect-square rounded shadow-lg group-hover:scale-[1.03] transition-transform',
+                    cm.aspectRatio('square'),
+                    cm.cornerRadius('default'),
+                    cm.shadow('lg'),
+                    cm.when({ group: 'hover' }).scale({ ratio: 1.03 }),
+                    cm.transition('transform'),
                   )}
                   style={{ background: `var(--color-cover-${al.cover_index})` }}
                   aria-hidden="true"
                 >
                   <span
-                    className="material-symbols-outlined text-on-primary text-3xl"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textColor('on-primary'),
+                      cm.textSize('3xl'),
+                    )}
                     aria-hidden="true"
                   >
                     album
                   </span>
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'truncate')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textTruncate)}>
                   {al.title}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'albumDetail.yearAlbum',
                     { year: al.year },
@@ -270,7 +329,7 @@ export function AlbumDetail() {
         </section>
       ) : null}
 
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t('albumDetail.label.label', {}, { defaultValue: 'Label:' })} {album.label}
       </p>
     </div>

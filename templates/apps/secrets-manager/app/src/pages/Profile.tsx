@@ -169,15 +169,40 @@ export function Profile() {
 
   return (
     <SecretsManagerLayout>
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t('profile.kicker', {}, { defaultValue: 'Personal account' })}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('nav.profile', {}, { defaultValue: 'Profile' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'profile.subheading',
               {},
@@ -190,7 +215,14 @@ export function Profile() {
           <div
             data-mol-id="profile-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
@@ -199,27 +231,72 @@ export function Profile() {
           <div
             data-mol-id="profile-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error ?? t('nav.couldNotLoadProfile', {}, { defaultValue: 'Could not load profile.' })}
           </div>
         ) : (
           <>
-            <div className={cm.cn('grid gap-5 lg:grid-cols-[1.4fr_1fr]')}>
-              <article className={cm.cn('rounded-xl border border-border bg-surface p-5')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(5),
+                cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.4 }, { fr: 1 }]),
+              )}
+            >
+              <article
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
+                )}
+              >
                 <header
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    'text-muted',
                   )}
                 >
                   {t('nav.identity', {}, { defaultValue: 'Identity' })}
                 </header>
-                <div className={cm.cn('mt-4 flex items-center gap-4')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 4),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(4),
+                  )}
+                >
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-background font-mono text-2xl font-bold text-primary',
+                      cm.display('inline-flex'),
+                      cm.h(14),
+                      cm.w(14),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.bgColor('background'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {(me.props.email ?? me.props.name ?? 'A').charAt(0).toUpperCase()}
@@ -227,11 +304,16 @@ export function Profile() {
                   <div className={cm.cn(cm.flex({ direction: 'col' }))}>
                     <span
                       data-mol-id="profile-email"
-                      className={cm.cn('font-headline text-lg font-semibold text-text')}
+                      className={cm.cn(
+                        cm.fontFamily('headline'),
+                        cm.textSize('lg'),
+                        cm.fontWeight('semibold'),
+                        'text-text',
+                      )}
                     >
                       {me.props.email ?? '—'}
                     </span>
-                    <span className={cm.cn('font-mono text-xs text-muted')}>
+                    <span className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), 'text-muted')}>
                       {me.props.createdAt
                         ? `${t('profile.joined', {}, { defaultValue: 'joined' })} ${new Date(me.props.createdAt).toLocaleDateString()}`
                         : ''}
@@ -239,10 +321,25 @@ export function Profile() {
                   </div>
                 </div>
 
-                <form onSubmit={submit} className={cm.cn('mt-5 flex flex-col gap-3')}>
+                <form
+                  onSubmit={submit}
+                  className={cm.cn(
+                    cm.sp('mt', 5),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(3),
+                  )}
+                >
                   <label
                     className={cm.cn(
-                      'flex flex-col gap-1 font-mono text-[10px] uppercase tracking-widest text-muted',
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(1),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      'text-muted',
                     )}
                   >
                     {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -252,13 +349,32 @@ export function Profile() {
                       onChange={(e) => setName(e.target.value)}
                       data-mol-id="profile-name"
                       className={cm.cn(
-                        'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                        cm.h(9),
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.bgColor('background'),
+                        cm.sp('px', 3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        'text-text',
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.when({ on: 'focus' }).ring(1),
+                        cm.when({ on: 'focus' }).ringColor('primary'),
                       )}
                     />
                   </label>
                   <label
                     className={cm.cn(
-                      'flex flex-col gap-1 font-mono text-[10px] uppercase tracking-widest text-muted',
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(1),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      'text-muted',
                     )}
                   >
                     {t('settings.email', {}, { defaultValue: 'Email' })}
@@ -269,7 +385,19 @@ export function Profile() {
                       data-mol-id="profile-email-input"
                       autoComplete="email"
                       className={cm.cn(
-                        'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                        cm.h(9),
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.bgColor('background'),
+                        cm.sp('px', 3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        'text-text',
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.when({ on: 'focus' }).ring(1),
+                        cm.when({ on: 'focus' }).ringColor('primary'),
                       )}
                     />
                   </label>
@@ -278,7 +406,22 @@ export function Profile() {
                     disabled={saving}
                     data-mol-id="profile-save"
                     className={cm.cn(
-                      'inline-flex h-9 w-fit items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                      cm.display('inline-flex'),
+                      cm.h(9),
+                      cm.w('fit'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('primary'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('headline'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-primary'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
+                      cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {saving
@@ -288,7 +431,11 @@ export function Profile() {
                   {savedAt ? (
                     <p
                       data-mol-id="profile-saved"
-                      className={cm.cn('font-mono text-[11px] text-primary')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('primary'),
+                      )}
                     >
                       {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
                     </p>
@@ -296,7 +443,11 @@ export function Profile() {
                   {error ? (
                     <p
                       data-mol-id="profile-error"
-                      className={cm.cn('font-mono text-[11px] text-error')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('error'),
+                      )}
                     >
                       {error}
                     </p>
@@ -304,21 +455,47 @@ export function Profile() {
                 </form>
               </article>
 
-              <article className={cm.cn('rounded-xl border border-border bg-surface p-5')}>
+              <article
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
+                )}
+              >
                 <header
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    'text-muted',
                   )}
                 >
                   {t('nav.plan', {}, { defaultValue: 'Plan' })}
                 </header>
                 <p
                   data-mol-id="profile-plan"
-                  className={cm.cn('mt-3 font-headline text-lg font-semibold text-text')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.fontFamily('headline'),
+                    cm.textSize('lg'),
+                    cm.fontWeight('semibold'),
+                    'text-text',
+                  )}
                 >
                   {me.plan?.name ?? t('nav.free', {}, { defaultValue: 'Free' })}
                 </p>
-                <p className={cm.cn('mt-1 font-body text-sm text-muted')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.fontFamily('body'),
+                    cm.textSize('sm'),
+                    'text-muted',
+                  )}
+                >
                   {t(
                     'profile.plan.description',
                     {},
@@ -329,11 +506,31 @@ export function Profile() {
                   to="/pricing"
                   data-mol-id="profile-plan-cta"
                   className={cm.cn(
-                    'mt-3 inline-flex h-8 items-center gap-1 rounded border border-primary/30 bg-primary/10 px-3 font-headline text-xs font-semibold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-on-primary',
+                    cm.sp('mt', 3),
+                    cm.display('inline-flex'),
+                    cm.h(8),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('primary', undefined, 30),
+                    cm.bgColor('primary', 10),
+                    cm.sp('px', 3),
+                    cm.fontFamily('headline'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('on-primary'),
                   )}
                 >
                   {t('profile.plan.cta', {}, { defaultValue: 'View plans' })}
-                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                  <span
+                    aria-hidden="true"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  >
                     arrow_forward
                   </span>
                 </Link>
@@ -341,24 +538,48 @@ export function Profile() {
 
               <article
                 data-mol-id="profile-2fa"
-                className={cm.cn('rounded-xl border border-border bg-surface p-5')}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 5),
+                )}
               >
                 <header
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    'text-muted',
                   )}
                 >
                   {t('profile.twoFactor.kicker', {}, { defaultValue: 'Two-factor authentication' })}
                 </header>
                 <p
                   data-mol-id="profile-2fa-status"
-                  className={cm.cn('mt-3 font-headline text-lg font-semibold text-text')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.fontFamily('headline'),
+                    cm.textSize('lg'),
+                    cm.fontWeight('semibold'),
+                    'text-text',
+                  )}
                 >
                   {twoFactorEnabled
                     ? t('profile.twoFactor.on', {}, { defaultValue: 'Enabled' })
                     : t('profile.twoFactor.off', {}, { defaultValue: 'Not enabled' })}
                 </p>
-                <p className={cm.cn('mt-1 font-body text-sm text-muted')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.fontFamily('body'),
+                    cm.textSize('sm'),
+                    'text-muted',
+                  )}
+                >
                   {t(
                     'profile.twoFactor.description',
                     {},
@@ -374,7 +595,24 @@ export function Profile() {
                     onClick={openDisable}
                     data-mol-id="profile-2fa-disable"
                     className={cm.cn(
-                      'mt-3 inline-flex h-8 w-fit items-center gap-1 rounded border border-border bg-surface px-3 font-headline text-xs font-semibold text-muted transition-colors hover:border-error hover:text-error',
+                      cm.sp('mt', 3),
+                      cm.display('inline-flex'),
+                      cm.h(8),
+                      cm.w('fit'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.bgColor('surface'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('headline'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                      'text-muted',
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).borderColor('error'),
+                      cm.when({ on: 'hover' }).textColor('error'),
                     )}
                   >
                     {t('profile.twoFactor.disable', {}, { defaultValue: 'Disable' })}
@@ -386,7 +624,23 @@ export function Profile() {
                     disabled={tfLoading}
                     data-mol-id="profile-2fa-enable"
                     className={cm.cn(
-                      'mt-3 inline-flex h-8 w-fit items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                      cm.sp('mt', 3),
+                      cm.display('inline-flex'),
+                      cm.h(8),
+                      cm.w('fit'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('primary'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('headline'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-primary'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
+                      cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {t('profile.twoFactor.enable', {}, { defaultValue: 'Enable' })}
@@ -400,7 +654,15 @@ export function Profile() {
                 role="presentation"
                 data-mol-id="profile-2fa-modal"
                 className={cm.cn(
-                  'fixed inset-0 z-50 flex items-center justify-center bg-bg/70 p-6 backdrop-blur-sm',
+                  cm.position('fixed'),
+                  cm.inset(0),
+                  cm.zIndex(50),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  'bg-bg/70',
+                  cm.sp('p', 6),
+                  cm.backdropBlur('sm'),
                 )}
                 onClick={(e) => {
                   if (e.target === e.currentTarget) closeTf()
@@ -411,13 +673,34 @@ export function Profile() {
                   aria-modal="true"
                   aria-labelledby="profile-2fa-title"
                   className={cm.cn(
-                    'flex w-full max-w-md flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-xl',
+                    cm.display('flex'),
+                    cm.w('full'),
+                    cm.maxW('md'),
+                    cm.flexDirection('col'),
+                    cm.gap(4),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.bgColor('surface'),
+                    cm.sp('p', 6),
+                    cm.shadow('xl'),
                   )}
                 >
-                  <div className={cm.cn('flex items-center justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <h2
                       id="profile-2fa-title"
-                      className={cm.cn('font-headline text-lg font-semibold text-text')}
+                      className={cm.cn(
+                        cm.fontFamily('headline'),
+                        cm.textSize('lg'),
+                        cm.fontWeight('semibold'),
+                        'text-text',
+                      )}
                     >
                       {tfModal === 'disable'
                         ? t(
@@ -447,7 +730,15 @@ export function Profile() {
                     <p
                       data-mol-id="profile-2fa-error"
                       className={cm.cn(
-                        'rounded border border-error/40 bg-error/10 px-3 py-2 font-mono text-xs text-error',
+                        cm.cornerRadius('default'),
+                        cm.borderWidth(),
+                        cm.borderColor('error', undefined, 40),
+                        cm.bgColor('error', 10),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textColor('error'),
                       )}
                     >
                       {tfError}
@@ -455,8 +746,8 @@ export function Profile() {
                   ) : null}
 
                   {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
-                    <div className={cm.cn('flex flex-col gap-3')}>
-                      <p className={cm.cn('font-body text-sm text-muted')}>
+                    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
+                      <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
                         {t(
                           'profile.twoFactor.scan',
                           {},
@@ -474,13 +765,24 @@ export function Profile() {
                           { defaultValue: 'Two-factor QR code' },
                         )}
                         className={cm.cn(
-                          'mx-auto h-44 w-44 rounded-md border border-border bg-background p-2',
+                          cm.sp('mx', 'auto'),
+                          cm.h(44),
+                          cm.w(44),
+                          cm.cornerRadius('md'),
+                          cm.borderWidth(),
+                          cm.borderColor('border'),
+                          cm.bgColor('background'),
+                          cm.sp('p', 2),
                         )}
                       />
                       {tfSetup.secret ? (
                         <p
                           className={cm.cn(
-                            'break-all text-center font-mono text-[11px] text-muted',
+                            cm.wordBreak('all'),
+                            cm.textAlign('center'),
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 11 }),
+                            'text-muted',
                           )}
                         >
                           {tfSetup.secret}
@@ -490,7 +792,7 @@ export function Profile() {
                   ) : null}
 
                   {tfModal === 'enable' && !tfSetup && !tfError ? (
-                    <p className={cm.cn('font-mono text-xs text-muted')}>
+                    <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), 'text-muted')}>
                       {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                     </p>
                   ) : null}
@@ -501,11 +803,18 @@ export function Profile() {
                         e.preventDefault()
                         void submitTf(tfModal === 'disable' ? 'disable' : 'enable')
                       }}
-                      className={cm.cn('flex flex-col gap-3')}
+                      className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}
                     >
                       <label
                         className={cm.cn(
-                          'flex flex-col gap-1 font-mono text-[10px] uppercase tracking-widest text-muted',
+                          cm.display('flex'),
+                          cm.flexDirection('col'),
+                          cm.gap(1),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          'text-muted',
                         )}
                       >
                         {t('profile.twoFactor.code', {}, { defaultValue: 'Authentication code' })}
@@ -518,7 +827,19 @@ export function Profile() {
                           data-mol-id="profile-2fa-code"
                           required
                           className={cm.cn(
-                            'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                            cm.h(9),
+                            cm.cornerRadius('md'),
+                            cm.borderWidth(),
+                            cm.borderColor('border'),
+                            cm.bgColor('background'),
+                            cm.sp('px', 3),
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            'text-text',
+                            cm.when({ on: 'focus' }).borderColor('primary'),
+                            cm.when({ on: 'focus' }).outline('none'),
+                            cm.when({ on: 'focus' }).ring(1),
+                            cm.when({ on: 'focus' }).ringColor('primary'),
                           )}
                         />
                       </label>
@@ -528,8 +849,46 @@ export function Profile() {
                         data-mol-id="profile-2fa-submit"
                         className={cm.cn(
                           tfModal === 'disable'
-                            ? 'inline-flex h-9 w-full items-center justify-center gap-1 rounded border border-error/50 bg-error/10 px-3 font-headline text-xs font-bold text-error transition-colors hover:bg-error/20 disabled:cursor-not-allowed disabled:opacity-50'
-                            : 'inline-flex h-9 w-full items-center justify-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                            ? cm.cn(
+                                cm.display('inline-flex'),
+                                cm.h(9),
+                                cm.w('full'),
+                                cm.alignItems('center'),
+                                cm.justifyContent('center'),
+                                cm.gap(1),
+                                cm.cornerRadius('default'),
+                                cm.borderWidth(),
+                                cm.borderColor('error', undefined, 50),
+                                cm.bgColor('error', 10),
+                                cm.sp('px', 3),
+                                cm.fontFamily('headline'),
+                                cm.textSize('xs'),
+                                cm.fontWeight('bold'),
+                                cm.textColor('error'),
+                                cm.transition('colors'),
+                                cm.when({ on: 'hover' }).bgColor('error', 20),
+                                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                                cm.when({ on: 'disabled' }).opacity(50),
+                              )
+                            : cm.cn(
+                                cm.display('inline-flex'),
+                                cm.h(9),
+                                cm.w('full'),
+                                cm.alignItems('center'),
+                                cm.justifyContent('center'),
+                                cm.gap(1),
+                                cm.cornerRadius('default'),
+                                cm.bgColor('primary'),
+                                cm.sp('px', 3),
+                                cm.fontFamily('headline'),
+                                cm.textSize('xs'),
+                                cm.fontWeight('bold'),
+                                cm.textColor('on-primary'),
+                                cm.transition('colors'),
+                                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                                cm.when({ on: 'disabled' }).opacity(50),
+                              ),
                         )}
                       >
                         {tfLoading

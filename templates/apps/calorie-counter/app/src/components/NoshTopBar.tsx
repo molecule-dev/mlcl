@@ -27,7 +27,9 @@ export function NoshTopBar({ title, eyebrow, actions }: NoshTopBarProps) {
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'md:flex-row md:items-end md:justify-between',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
+        cm.when({ from: 'md' }).justifyContent('between'),
       )}
     >
       <div>
@@ -37,19 +39,29 @@ export function NoshTopBar({ title, eyebrow, actions }: NoshTopBarProps) {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant font-semibold',
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
             )}
           >
             {eyebrow}
           </div>
         ) : null}
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl text-on-surface tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {title}
         </h1>
       </div>
       {/* flex-wrap: wide action groups (meal/period pill rows) push the
           chrome to its own line on phones instead of overflowing off-screen. */}
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap min-w-0')}>
+      <div
+        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'), cm.minW(0))}
+      >
         {actions}
         <ThemeToggle />
         <UserMenu />

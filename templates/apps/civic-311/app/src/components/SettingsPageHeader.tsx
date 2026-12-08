@@ -11,12 +11,15 @@ function SettingsPageHeader() {
       <h2
         className={cm.cn(
           cm.textSize('4xl'),
-          'font-extrabold tracking-tight text-on-surface leading-tight',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.lineHeight('tight'),
         )}
       >
         {t('nav.settings', {}, { defaultValue: 'Settings' })}
       </h2>
-      <p className={cm.cn(cm.sp('mt', 2), cm.maxW('lg'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('mt', 2), cm.maxW('lg'), cm.textColor('on-surface-variant'))}>
         {t(
           'settingsPageHeader.description',
           { appName: APP_NAME },

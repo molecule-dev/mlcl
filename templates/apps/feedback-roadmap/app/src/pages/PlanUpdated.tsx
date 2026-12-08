@@ -160,7 +160,7 @@ export function PlanUpdated() {
         >
           <h2
             id="plan-updated-summary"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'planUpdated.summaryTitle',
@@ -168,7 +168,7 @@ export function PlanUpdated() {
               { defaultValue: 'Plan Summary & Invoice Breakdown' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'planUpdated.summaryBody',
               {},
@@ -180,7 +180,12 @@ export function PlanUpdated() {
           </p>
           <dl
             className={cm.cn(
-              'rounded-xl border border-outline-variant/40 bg-surface-container-low/40 divide-y divide-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-low', 40),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
             )}
           >
             {invoiceLines.map((line) => (
@@ -193,12 +198,20 @@ export function PlanUpdated() {
                 )}
               >
                 <dt
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(line.labelKey, {}, { defaultValue: line.labelDefault })}
                 </dt>
                 <dd
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   {t(line.valueKey, {}, { defaultValue: line.valueDefault })}
@@ -214,11 +227,11 @@ export function PlanUpdated() {
         >
           <h2
             id="plan-updated-quotas"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('planUpdated.quotasTitle', {}, { defaultValue: 'Workspace Quotas & Limits' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'planUpdated.quotasBody',
               {},
@@ -228,14 +241,25 @@ export function PlanUpdated() {
               },
             )}
           </p>
-          <div className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
+          >
             {quotas.map((quota) => (
               <div
                 key={quota.labelKey}
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
                   cm.sp('p', 4),
-                  'rounded-xl border border-outline-variant/40 bg-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
               >
                 <span
@@ -243,7 +267,7 @@ export function PlanUpdated() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(8),
                     cm.h(8),
-                    'rounded-lg',
+                    cm.cornerRadius('lg'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-primary-container)',
@@ -256,7 +280,11 @@ export function PlanUpdated() {
                   </span>
                 </span>
                 <span
-                  className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('lg'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(quota.valueKey, {}, { defaultValue: quota.valueDefault })}
                 </span>
@@ -264,7 +292,9 @@ export function PlanUpdated() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(quota.labelKey, {}, { defaultValue: quota.labelDefault })}
@@ -280,11 +310,11 @@ export function PlanUpdated() {
         >
           <h2
             id="plan-updated-next"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('planUpdated.nextTitle', {}, { defaultValue: 'Unlocked Capabilities & Next Steps' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'planUpdated.nextBody',
               {},
@@ -294,14 +324,24 @@ export function PlanUpdated() {
               },
             )}
           </p>
-          <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {NEXT_STEPS.map((step) => (
               <div
                 key={step.molId}
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.sp('p', 5),
-                  'rounded-xl border border-outline-variant/40 bg-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -310,7 +350,8 @@ export function PlanUpdated() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(9),
                       cm.h(9),
-                      'rounded-lg shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-primary-container)',
@@ -323,12 +364,16 @@ export function PlanUpdated() {
                     </span>
                   </span>
                   <h3
-                    className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize('base'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t(step.titleKey, {}, { defaultValue: step.titleDefault })}
                   </h3>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(step.bodyKey, {}, { defaultValue: step.bodyDefault })}
                 </p>
                 <a
@@ -338,11 +383,13 @@ export function PlanUpdated() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'text-primary hover:underline self-start',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.alignSelf('start'),
                   )}
                 >
                   {t(step.ctaKey, {}, { defaultValue: step.ctaDefault })}
-                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     arrow_forward
                   </span>
                 </a>

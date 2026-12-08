@@ -62,10 +62,20 @@ export function RecentSentList({ emails }: RecentSentListProps) {
         className={cm.cn(
           cm.sp('p', 8),
           cm.textCenter,
-          'bg-surface-container-low rounded-2xl text-on-surface-variant',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('2xl'),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-3xl block mb-2')} aria-hidden="true">
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('3xl'),
+            cm.display('block'),
+            cm.sp('mb', 2),
+          )}
+          aria-hidden="true"
+        >
           outbox
         </span>
         <p className={cm.textSize('sm')}>
@@ -80,24 +90,33 @@ export function RecentSentList({ emails }: RecentSentListProps) {
   }
 
   return (
-    <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-3')}>
+    <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(3))}>
       {emails.map((email) => (
         <li
           key={email.id}
           className={cm.cn(
             cm.sp('p', 4),
-            'group bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
-            'hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40 transition-all cursor-pointer',
+            'group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+            cm.transition('all'),
+            cm.cursor('pointer'),
           )}
         >
           <div className={cm.flex({ justify: 'between', align: 'start' })}>
-            <div className={cm.cn('min-w-0 flex-1')}>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+            <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                 <p
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('bold'),
-                    'text-on-surface truncate',
+                    cm.textColor('on-surface'),
+                    cm.textTruncate,
                   )}
                 >
                   {email.subject}
@@ -105,10 +124,15 @@ export function RecentSentList({ emails }: RecentSentListProps) {
                 {email.ai_generated && (
                   <span
                     className={cm.cn(
-                      'shrink-0 text-[9px] font-black uppercase tracking-widest',
+                      cm.flexShrink(0),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       cm.sp('px', 2),
                       cm.roundedFull,
-                      'bg-primary/10 text-primary',
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('recentSentList.aiBadge', {}, { defaultValue: 'AI' })}
@@ -119,7 +143,8 @@ export function RecentSentList({ emails }: RecentSentListProps) {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant font-medium',
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('medium'),
                 )}
               >
                 {t(
@@ -132,7 +157,9 @@ export function RecentSentList({ emails }: RecentSentListProps) {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 2),
-                  'text-on-surface-variant line-clamp-1 leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineClamp(1),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {email.snippet}
@@ -142,13 +169,15 @@ export function RecentSentList({ emails }: RecentSentListProps) {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'end', gap: 'sm' }),
                 cm.sp('ml', 4),
-                'shrink-0',
+                cm.flexShrink(0),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant whitespace-nowrap tabular-nums',
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('nowrap'),
+                  cm.tabularNumbers,
                 )}
               >
                 {relativeTime(email.sent_at)}

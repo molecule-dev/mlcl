@@ -40,9 +40,10 @@ function fmtPct(v: unknown): string {
 }
 
 function deltaClass(v: unknown): string {
+  const cm = getClassMap()
   const n = num(v)
-  if (n > 0) return 'text-success'
-  if (n < 0) return 'text-error'
+  if (n > 0) return cm.textColor('success')
+  if (n < 0) return cm.textColor('error')
   return ''
 }
 
@@ -97,11 +98,15 @@ export function Watchlist() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'gap-3', 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.gap(3),
+          cm.flexWrap('wrap'),
+        )}
       >
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'min-w-0')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.minW(0))}>
           {t('watchlist.heading', {}, { defaultValue: 'Watchlist' })}
         </h1>
         <button
@@ -111,7 +116,9 @@ export function Watchlist() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('watchlist.addCta', {}, { defaultValue: 'Track ticker' })}
@@ -125,9 +132,9 @@ export function Watchlist() {
       />
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : rows.length === 0 ? (
@@ -139,12 +146,16 @@ export function Watchlist() {
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             visibility
           </span>
-          <p className="text-on-surface-variant">
+          <p className={cm.textColor('on-surface-variant')}>
             {t('watchlist.empty', {}, { defaultValue: 'No tickers tracked yet.' })}
           </p>
           <button
@@ -154,49 +165,62 @@ export function Watchlist() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('watchlist.addCta', {}, { defaultValue: 'Track ticker' })}
           </button>
         </div>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={cm.cn('w-full', 'min-w-[560px]')}>
+        <section className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.minW({ px: 560 }))}>
             <thead
               className={cm.cn(
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('watchlist.col.symbol', {}, { defaultValue: 'Symbol' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('watchlist.col.last', {}, { defaultValue: 'Last' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('watchlist.col.day', {}, { defaultValue: 'Day' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('watchlist.col.alert', {}, { defaultValue: 'Alert' })}
                 </th>
                 <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}></th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {rows.map((r) => (
-                <tr key={r.id ?? r.symbol} className={cm.cn('hover:bg-surface-container')}>
+                <tr
+                  key={r.id ?? r.symbol}
+                  className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
+                >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
-                    <Link to={`/assets/${r.symbol}`} className={cm.cn('hover:underline')}>
-                      <span className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>
+                    <Link
+                      to={`/assets/${r.symbol}`}
+                      className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+                    >
+                      <span className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>
                         {r.symbol}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'block', 'text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {r.name ?? ''} · {r.asset_class ?? ''}
                       </span>
@@ -206,7 +230,8 @@ export function Watchlist() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       cm.fontWeight('semibold'),
                     )}
                   >
@@ -216,7 +241,8 @@ export function Watchlist() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       deltaClass(r.day_change_pct),
                     )}
                   >
@@ -227,15 +253,15 @@ export function Watchlist() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
-                      'tabular-nums',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {r.alert_threshold_cents != null && r.alert_direction
                       ? `${r.alert_direction === 'above' ? '≥' : '≤'} ${fmtUsd(r.alert_threshold_cents)}`
                       : '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     <ConfirmButton
                       color="error"
                       variant="link"

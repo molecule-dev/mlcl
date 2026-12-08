@@ -95,7 +95,12 @@ export function Notifications() {
     <div data-mol-id="page-notifications" className={cm.flex({ direction: 'col', gap: 'lg' })}>
       <header>
         <p
-          className="text-[11px] font-black uppercase tracking-[0.3em]"
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+          )}
           style={{ color: 'var(--mol-color-primary)' }}
         >
           {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
@@ -104,16 +109,24 @@ export function Notifications() {
           className={cm.cn(
             cm.flex({ align: 'end', justify: 'between' }),
             cm.sp('mt', 2),
-            'flex-wrap gap-4',
+            cm.flexWrap('wrap'),
+            cm.gap(4),
           )}
         >
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight')}>
+          <h1
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('3xl'), cm.letterSpacing('tight'))}
+          >
             {t('notifications.title', {}, { defaultValue: "What's new for you" })}
           </h1>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
               data-mol-id="notifications-unread-badge"
-              className="text-[10px] font-black uppercase tracking-[0.18em]"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+              )}
               style={{
                 color: 'var(--mol-color-primary)',
                 background: 'rgba(13, 148, 136, 0.10)',
@@ -133,7 +146,12 @@ export function Notifications() {
                 type="button"
                 data-mol-id="notifications-mark-all-button"
                 onClick={() => void markAllRead()}
-                className="text-xs font-bold uppercase tracking-[0.14em]"
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.14 }),
+                )}
                 style={{
                   padding: '6px 14px',
                   borderRadius: '999px',
@@ -188,7 +206,10 @@ export function Notifications() {
                     // The bar is always laid out so read and unread rows align;
                     // a read row's bar is simply transparent.
                     cm.accentCard({ tone: 'custom' }),
-                    'transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+                    cm.transition('all'),
+                    cm.duration(200),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
                   )}
                   style={{
                     background: 'var(--color-surface, var(--mol-color-surface))',
@@ -225,7 +246,10 @@ export function Notifications() {
                       {n.title && <span className={cm.fontWeight('bold')}>{n.title}</span>}{' '}
                       {n.message && <span className={cm.textMuted}>{n.message}</span>}
                     </p>
-                    <p className={cm.cn(cm.textMuted, 'text-xs')} style={{ marginTop: '4px' }}>
+                    <p
+                      className={cm.cn(cm.textMuted, cm.textSize('xs'))}
+                      style={{ marginTop: '4px' }}
+                    >
                       {relTime(n.created_at, t)}
                     </p>
                   </div>

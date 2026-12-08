@@ -133,30 +133,67 @@ export function FocusTimerCard({
   return (
     <div
       className={cm.cn(
-        'relative overflow-hidden rounded-2xl p-6 text-white shadow-xl shadow-violet-500/20',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.sp('p', 6),
+        cm.textColor('white'),
+        cm.shadow('xl'),
+        cm.shadowColor('violet-500', 20),
       )}
       style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #c026d3 100%)' }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest opacity-90')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(90),
+            )}
+          >
             {t('focusTimerCard.title', {}, { defaultValue: 'Focus today' })}
           </p>
           {isRunning ? (
-            <span className={cm.cn('relative flex h-2.5 w-2.5')} aria-hidden="true">
+            <span
+              className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(2.5), cm.w(2.5))}
+              aria-hidden="true"
+            >
               <span
                 className={cm.cn(
-                  'absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75 animate-ping',
+                  cm.position('absolute'),
+                  cm.display('inline-flex'),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('emerald-300'),
+                  cm.opacity(75),
+                  cm.animation('ping'),
                 )}
               />
               <span
-                className={cm.cn('relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-300')}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.h(2.5),
+                  cm.w(2.5),
+                  cm.bgColor('emerald-300'),
+                )}
               />
             </span>
           ) : (
             <span
               className={cm.cn(
-                'px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface/20 backdrop-blur-md',
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               {t('focusTimerCard.idle', {}, { defaultValue: 'Idle' })}
@@ -164,10 +201,12 @@ export function FocusTimerCard({
           )}
         </div>
 
-        <div className={cm.cn('flex items-center gap-5 mt-4')}>
-          <div className={cm.cn('relative w-24 h-24 shrink-0')}>
+        <div
+          className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(5), cm.sp('mt', 4))}
+        >
+          <div className={cm.cn(cm.position('relative'), cm.w(24), cm.h(24), cm.flexShrink(0))}>
             <svg
-              className={cm.cn('w-full h-full -rotate-90')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
               viewBox="0 0 100 100"
               aria-hidden="true"
             >
@@ -191,21 +230,47 @@ export function FocusTimerCard({
                 strokeDashoffset={offset}
               />
             </svg>
-            <div className={cm.cn('absolute inset-0 flex flex-col items-center justify-center')}>
-              <p className={cm.cn('text-2xl font-extrabold tabular-nums')}>{focusedMinutesToday}</p>
-              <p className={cm.cn('text-[8px] font-bold uppercase tracking-widest text-white/70')}>
+            <div
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
+            >
+              <p
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
+                {focusedMinutesToday}
+              </p>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 8 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 70),
+                )}
+              >
                 min
               </p>
             </div>
           </div>
-          <div className={cm.cn(cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.flex1, cm.minW(0))}>
             <p
-              className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
+              )}
               data-mol-id="focus-timer-display"
             >
               {`${mm}:${ss}`}
             </p>
-            <p className={cm.cn('text-[11px] opacity-80 mt-1')}>
+            <p className={cm.cn(cm.textSize({ px: 11 }), cm.opacity(80), cm.sp('mt', 1))}>
               {t(
                 'focusTimerCard.goal',
                 { used: focusedMinutesToday, goal: goalMinutes },
@@ -216,24 +281,64 @@ export function FocusTimerCard({
         </div>
 
         {currentTaskTitle && (
-          <div className={cm.cn('mt-4 bg-surface/15 backdrop-blur-md rounded-xl px-3 py-2')}>
-            <p className={cm.cn('text-[9px] font-bold uppercase tracking-widest opacity-80')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('xl'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+            )}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
+              )}
+            >
               {t('focusTimerCard.inFocus', {}, { defaultValue: 'In focus' })}
             </p>
-            <p className={cm.cn('text-sm font-bold line-clamp-1 mt-0.5')}>{currentTaskTitle}</p>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.lineClamp(1),
+                cm.sp('mt', 0.5),
+              )}
+            >
+              {currentTaskTitle}
+            </p>
           </div>
         )}
 
-        <div className={cm.cn('mt-5 flex gap-2')}>
+        <div className={cm.cn(cm.sp('mt', 5), cm.display('flex'), cm.gap(2))}>
           <button
             type="button"
             onClick={onToggleTimer}
             data-mol-id="focus-timer-toggle"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold bg-surface text-on-surface hover:bg-surface/90 transition-colors shadow-lg flex-1 justify-center',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 90),
+              cm.transition('colors'),
+              cm.shadow('lg'),
+              cm.flexFactor(1),
+              cm.justifyContent('center'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               {isRunning ? 'pause' : 'play_arrow'}
             </span>
             {isRunning
@@ -250,10 +355,19 @@ export function FocusTimerCard({
               onClick={onReset}
               aria-label={t('focusTimerCard.resetAria', {}, { defaultValue: 'Reset focus timer' })}
               className={cm.cn(
-                'inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface/15 text-white hover:bg-surface/25 transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.w(11),
+                cm.h(11),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 25),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 restart_alt
               </span>
             </button>
@@ -263,12 +377,28 @@ export function FocusTimerCard({
 
       <div
         className={cm.cn(
-          'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -12),
+          cm.offset('bottom', -12),
+          cm.w(48),
+          cm.h(48),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute right-8 top-8 w-12 h-12 rounded-full bg-surface/15 blur-xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 8),
+          cm.offset('top', 8),
+          cm.w(12),
+          cm.h(12),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
+        )}
         aria-hidden="true"
       />
     </div>

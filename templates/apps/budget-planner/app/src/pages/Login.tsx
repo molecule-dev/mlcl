@@ -62,11 +62,15 @@ export function Login() {
         { defaultValue: 'Sign in to keep every dollar on the job.' },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('login.noAccount', { appName: APP_NAME }, { defaultValue: 'New to {{appName}}?' })}{' '}
           <Link
             to="/signup"
-            className={cm.cn(cm.fontWeight('bold'), cm.textPrimary, 'hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textPrimary,
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </Link>
@@ -81,7 +85,11 @@ export function Login() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/20',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {error}
@@ -108,7 +116,12 @@ export function Login() {
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
           />
         </AuthField>
@@ -124,7 +137,7 @@ export function Login() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.textPrimary,
-                'hover:underline',
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
@@ -139,7 +152,11 @@ export function Login() {
                   ? t('login.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('login.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
                 {showPassword ? 'visibility_off' : 'visibility'}
@@ -158,7 +175,12 @@ export function Login() {
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
           />
         </AuthField>
@@ -167,14 +189,22 @@ export function Login() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('sm'),
-            'cursor-pointer text-on-surface-variant',
+            cm.cursor('pointer'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <input
             type="checkbox"
             checked={keepSignedIn}
             onChange={(e) => setKeepSignedIn(e.target.checked)}
-            className={cm.cn('h-4 w-4 rounded border-outline text-primary focus:ring-primary/30')}
+            className={cm.cn(
+              cm.h(4),
+              cm.w(4),
+              cm.cornerRadius('default'),
+              cm.borderColor('outline'),
+              cm.textColor('primary'),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+            )}
           />
           <span>{t('login.keepSignedIn', {}, { defaultValue: 'Keep me signed in' })}</span>
         </label>
@@ -187,7 +217,14 @@ export function Login() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('base'),
-            'rounded-xl bg-primary text-white hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-sm hover:shadow-md',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
           )}
         >
           {loading
@@ -220,7 +257,9 @@ export function AuthField({ id, label, icon, children, trailing, trailingLabel }
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
@@ -232,19 +271,27 @@ export function AuthField({ id, label, icon, children, trailing, trailingLabel }
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-xl bg-surface-container-low border border-transparent focus-within:border-primary focus-within:bg-surface transition-all',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('transparent'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.when({ on: 'focus-within' }).bgColor('surface'),
+          cm.transition('all'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('xl'),
-            'material-symbols-outlined text-on-surface-variant shrink-0',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.flexShrink(0),
           )}
           aria-hidden="true"
         >
           {icon}
         </span>
-        <div className={cm.cn('flex-1 min-w-0')}>{children}</div>
+        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>{children}</div>
         {trailing}
       </div>
     </div>

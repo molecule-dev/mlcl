@@ -153,21 +153,24 @@ export function RoomDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             chevron_left
           </span>
           {t('roomDetail.back', {}, { defaultValue: 'All rooms' })}
         </Link>
         <h1
           data-testid="room-detail-name"
-          className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
         >
           {roomName}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'roomDetail.subheading',
             {},
@@ -181,7 +184,10 @@ export function RoomDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-warning-container text-on-warning-container rounded-xl text-sm',
+            cm.bgColor('warning-container'),
+            cm.textColor('on-warning-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -192,13 +198,25 @@ export function RoomDetail() {
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 8),
-          'bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary relative overflow-hidden min-h-[200px]',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.minH({ px: 200 }),
         )}
       >
-        <div className={cm.cn('relative z-10')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
-              'font-bold text-[11px] uppercase tracking-widest text-primary-fixed/80 mb-2',
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-fixed', 80),
+              cm.sp('mb', 2),
             )}
           >
             {t('roomDetail.envLabel', {}, { defaultValue: 'Snapshot' })}
@@ -207,34 +225,79 @@ export function RoomDetail() {
             <div>
               <span
                 data-testid="room-on-count"
-                className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
               >
                 {onCount}
               </span>
-              <span className={cm.cn('text-2xl ml-1 opacity-80')}>/{devices.length}</span>
-              <p className={cm.cn('mt-1 text-xs uppercase tracking-widest opacity-70')}>
+              <span className={cm.cn(cm.textSize('2xl'), cm.sp('ml', 1), cm.opacity(80))}>
+                /{devices.length}
+              </span>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(70),
+                )}
+              >
                 {t('roomDetail.onLabel', {}, { defaultValue: 'Devices on' })}
               </p>
             </div>
             <div>
               <span
                 data-testid="room-watts"
-                className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
               >
                 {Math.round(totalWatts)}
               </span>
-              <span className={cm.cn('text-2xl ml-1 opacity-80')}>W</span>
-              <p className={cm.cn('mt-1 text-xs uppercase tracking-widest opacity-70')}>
+              <span className={cm.cn(cm.textSize('2xl'), cm.sp('ml', 1), cm.opacity(80))}>W</span>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(70),
+                )}
+              >
                 {t('roomDetail.drawLabel', {}, { defaultValue: 'Power draw' })}
               </p>
             </div>
             {room?.area_sqft ? (
               <div>
-                <span className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('5xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {room.area_sqft}
                 </span>
-                <span className={cm.cn('text-2xl ml-1 opacity-80')}>ft²</span>
-                <p className={cm.cn('mt-1 text-xs uppercase tracking-widest opacity-70')}>
+                <span className={cm.cn(cm.textSize('2xl'), cm.sp('ml', 1), cm.opacity(80))}>
+                  ft²
+                </span>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.opacity(70),
+                  )}
+                >
                   {t('roomDetail.areaLabel', {}, { defaultValue: 'Area' })}
                 </p>
               </div>
@@ -243,18 +306,25 @@ export function RoomDetail() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(64),
+            cm.h(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('roomDetail.devicesHeading', {}, { defaultValue: 'Devices in this room' })}
         </h2>
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 6), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('roomDetail.loading', {}, { defaultValue: 'Loading devices…' })}
           </p>
         ) : deviceItems.length === 0 ? (
@@ -263,7 +333,9 @@ export function RoomDetail() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

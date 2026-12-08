@@ -42,7 +42,17 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.sp('p', 6),
-        'group text-left w-full bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 overflow-hidden',
+        'group',
+        cm.textAlign('left'),
+        cm.w('full'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.overflow('hidden'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: template.accentColor }}
@@ -54,7 +64,8 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
           cm.h(12),
           cm.roundedFull,
           cm.sp('mb', 4),
-          'text-white shadow-md',
+          cm.textColor('white'),
+          cm.shadow('md'),
         )}
         style={{ backgroundColor: template.accentColor }}
       >
@@ -69,7 +80,9 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          'text-[10px] uppercase tracking-widest',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
           cm.accentCardLabel({ tone: 'custom' }),
         )}
       >
@@ -80,7 +93,8 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
           cm.textSize('lg'),
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          'text-on-surface tracking-tight',
+          cm.textColor('on-surface'),
+          cm.letterSpacing('tight'),
         )}
       >
         {template.title}
@@ -90,7 +104,8 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.flex1,
-          'text-on-surface-variant leading-relaxed',
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
         )}
       >
         {template.description}
@@ -100,7 +115,8 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mt', 5),
           cm.sp('pt', 4),
-          'border-t border-outline-variant/40',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <span
@@ -108,10 +124,10 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>group_work</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>group_work</span>
           {t(
             'templateCard.usageCount',
             { count: template.usageCount.toLocaleString() },
@@ -123,11 +139,13 @@ export function TemplateCard({ template, onUse }: TemplateCardProps) {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'text-primary group-hover:gap-2 transition-all',
+            cm.textColor('primary'),
+            cm.when({ group: 'hover' }).gap(2),
+            cm.transition('all'),
           )}
         >
           {t('common.usename', {}, { defaultValue: 'Use template' })}
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>arrow_forward</span>
         </span>
       </div>
     </button>

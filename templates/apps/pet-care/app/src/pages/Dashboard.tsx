@@ -184,12 +184,20 @@ export function Dashboard() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('status.today', {}, { defaultValue: 'Today' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.title', {}, { defaultValue: 'Pet household' })}
           </h1>
         </div>
@@ -201,11 +209,15 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           data-mol-id="dashboard-add-pet"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('dashboard.addPetCta', {}, { defaultValue: 'Add a pet' })}
         </Link>
       </div>
@@ -229,7 +241,14 @@ export function Dashboard() {
       </div>
 
       {/* Two-pane: pet roster + upcoming bookings */}
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2', cm.sp('mt', 8))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.sp('mt', 8),
+        )}
+      >
         <section>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -240,7 +259,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-primary uppercase tracking-widest hover:underline',
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -255,13 +277,19 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textCenter,
                 cm.sp('py', 8),
-                'rounded-xl bg-surface-container-low',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
               )}
               data-mol-id="dashboard-empty-pets"
             >
               <span
                 className={cm.cn(
-                  'material-symbols-outlined text-5xl text-primary mb-2 block opacity-50',
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('primary'),
+                  cm.sp('mb', 2),
+                  cm.display('block'),
+                  cm.opacity(50),
                 )}
               >
                 pets
@@ -269,7 +297,7 @@ export function Dashboard() {
               <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {t('dashboard.noPets', {}, { defaultValue: 'No pets yet' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.addFirstPet',
                   {},
@@ -286,7 +314,9 @@ export function Dashboard() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-xl text-white inline-flex',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  cm.display('inline-flex'),
                 )}
                 style={{
                   background:
@@ -297,7 +327,13 @@ export function Dashboard() {
               </Link>
             </div>
           ) : (
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               {profileCardData.map((p) => (
                 <PetProfileCard
                   key={p.id}
@@ -324,7 +360,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-primary uppercase tracking-widest hover:underline',
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -339,13 +378,19 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textCenter,
                 cm.sp('py', 8),
-                'rounded-xl bg-surface-container-low',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
               )}
               data-mol-id="dashboard-empty-bookings"
             >
               <span
                 className={cm.cn(
-                  'material-symbols-outlined text-5xl text-primary mb-2 block opacity-50',
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('primary'),
+                  cm.sp('mb', 2),
+                  cm.display('block'),
+                  cm.opacity(50),
                 )}
               >
                 event_available
@@ -353,7 +398,7 @@ export function Dashboard() {
               <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {t('dashboard.noBookings', {}, { defaultValue: 'No upcoming bookings' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.bookSitter',
                   {},
@@ -368,7 +413,9 @@ export function Dashboard() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-xl text-white inline-flex',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  cm.display('inline-flex'),
                 )}
                 style={{
                   background:

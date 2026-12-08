@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from 'vite'
+import { classMapCandidatesPlugin } from '@molecule/app-vite-config-default/class-map'
 {{TAILWIND_IMPORT}}{{VITE_PLUGIN_IMPORT}}import { stripPreviewBridgePlugin } from '@molecule/app-e2e-preview/vite'
 
 import { staticSitePlugin } from './vite-static-site-plugin.js'
@@ -87,11 +88,21 @@ if (moleculeDir) {
 // unbundled a dev first load fans out into thousands of module requests.
 const isLocaleBondPackage = (name: string): boolean => name.startsWith('@molecule/app-locales-')
 let localePackages: string[] = []
+// The @molecule packages this app declares. The build reads the class-map calls in the compiled
+// output of each, and of the packages they depend on, as well as in the app's own source.
+let declaredMoleculePackages: string[] = []
 try {
   const appPkg = JSON.parse(
     readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'package.json'), 'utf-8'),
-  ) as { dependencies?: Record<string, string> }
+  ) as {
+    dependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+  }
   localePackages = Object.keys(appPkg.dependencies ?? {}).filter(isLocaleBondPackage)
+  declaredMoleculePackages = [
+    ...Object.keys(appPkg.dependencies ?? {}),
+    ...Object.keys(appPkg.devDependencies ?? {}),
+  ].filter((name) => name.startsWith('@molecule/'))
 } catch (_error) {
   /* no readable package.json — keep every @molecule package excluded */
 }

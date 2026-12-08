@@ -60,13 +60,21 @@ export function Products() {
 
   return (
     <div className={cm.cn(cm.sp('p', 8), cm.stack(6))}>
-      <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('products.eyebrow', {}, { defaultValue: 'Catalog' })}
@@ -76,12 +84,14 @@ export function Products() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('products.title', {}, { defaultValue: 'Your products' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'products.subtitle',
               { count: products.length },
@@ -95,7 +105,16 @@ export function Products() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl shadow-md shadow-primary/30 hover:bg-primary-hover transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 20 }}>
@@ -106,15 +125,20 @@ export function Products() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : products.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('p', 12), 'rounded-2xl bg-surface-container-lowest text-center')}
+          className={cm.cn(
+            cm.sp('p', 12),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+          )}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 56 }}
           >
             inventory_2
@@ -124,12 +148,14 @@ export function Products() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('products.emptyTitle', {}, { defaultValue: 'No products yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'products.empty',
               {},
@@ -143,7 +169,14 @@ export function Products() {
               cm.sp('py', 3),
               cm.sp('mt', 6),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl hover:bg-primary-hover transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 20 }}>
@@ -154,13 +187,20 @@ export function Products() {
         </div>
       ) : (
         <section
-          className={cm.cn('rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
         >
           {/* Six columns don't fit a phone — scroll horizontally instead of
               silently clipping (the section is overflow-hidden). */}
-          <div className={cm.cn('overflow-x-auto')}>
-            <table className={cm.cn(cm.w('full'), 'border-collapse min-w-[560px]')}>
-              <thead className={cm.cn('bg-bg-secondary')}>
+          <div className={cm.cn(cm.overflow('auto', 'x'))}>
+            <table
+              className={cm.cn(cm.w('full'), cm.tableBorders('collapse'), cm.minW({ px: 560 }))}
+            >
+              <thead className={cm.cn(cm.bgColor('bg-secondary'))}>
                 <tr>
                   {[
                     { key: 'product', label: t('nav.product', {}, { defaultValue: 'Product' }) },
@@ -179,7 +219,11 @@ export function Products() {
                         cm.sp('px', 5),
                         cm.sp('py', 3),
                         cm.fontWeight('bold'),
-                        'text-left text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textAlign('left'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {col.label}
@@ -187,23 +231,31 @@ export function Products() {
                   ))}
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-border')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
                 {products.map((p) => (
-                  <tr key={p.id} className={cm.cn('hover:bg-bg-secondary transition-colors')}>
+                  <tr
+                    key={p.id}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('bg-secondary'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                         {p.cover_image ? (
                           <img
                             src={p.cover_image}
                             alt=""
-                            className={cm.cn('rounded-lg object-cover')}
+                            className={cm.cn(cm.cornerRadius('lg'), cm.objectFit('cover'))}
                             style={{ width: 56, height: 36 }}
                           />
                         ) : (
                           <div
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
-                              'rounded-lg bg-primary-light text-primary',
+                              cm.cornerRadius('lg'),
+                              cm.bgColor('primary-light'),
+                              cm.textColor('primary'),
                             )}
                             style={{ width: 56, height: 36 }}
                           >
@@ -213,10 +265,14 @@ export function Products() {
                           </div>
                         )}
                         <div>
-                          <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                          <p
+                            className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                          >
                             {p.name}
                           </p>
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {p.slug}
                           </p>
                         </div>
@@ -227,7 +283,7 @@ export function Products() {
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
@@ -241,7 +297,7 @@ export function Products() {
                         cm.sp('py', 4),
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                       style={{ fontFamily: 'var(--font-family-mono)' }}
                     >
@@ -252,7 +308,7 @@ export function Products() {
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
@@ -263,7 +319,7 @@ export function Products() {
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {p.updated_at
@@ -273,7 +329,7 @@ export function Products() {
                           })
                         : '—'}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'text-right')}>
+                    <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.textAlign('right'))}>
                       <Link
                         to={`/products/${p.id}/edit`}
                         className={cm.cn(
@@ -281,7 +337,8 @@ export function Products() {
                           cm.sp('py', 1),
                           cm.fontWeight('semibold'),
                           cm.textSize('sm'),
-                          'text-primary-dark hover:text-primary-hover',
+                          cm.textColor('primary-dark'),
+                          cm.when({ on: 'hover' }).textColor('primary-hover'),
                         )}
                       >
                         {t('common.edit', {}, { defaultValue: 'Edit' })}

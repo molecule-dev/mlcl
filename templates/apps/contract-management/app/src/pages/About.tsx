@@ -49,8 +49,8 @@ export function About() {
         },
       )}
     >
-      <div className={cm.cn(cm.stack(8), 'text-on-surface-variant')}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.textSize('lg'), 'leading-relaxed')}>
+      <div className={cm.cn(cm.stack(8), cm.textColor('on-surface-variant'))}>
+        <p data-mol-id="about-intro" className={cm.cn(cm.textSize('lg'), cm.lineHeight('relaxed'))}>
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -61,10 +61,12 @@ export function About() {
         </p>
 
         <section className={cm.stack(3)}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p data-mol-id="about-mission" className={'leading-relaxed'}>
+          <p data-mol-id="about-mission" className={cm.lineHeight('relaxed')}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -76,12 +78,17 @@ export function About() {
         </section>
 
         <section className={cm.stack(3)}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul data-mol-id="about-features" className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+          <ul
+            data-mol-id="about-features"
+            className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}
+          >
             {FEATURES.map((f) => (
-              <li key={f.key} className={'leading-relaxed'}>
+              <li key={f.key} className={cm.lineHeight('relaxed')}>
                 {t(`about.feature.${f.key}`, {}, { defaultValue: f.defaultValue })}
               </li>
             ))}
@@ -89,10 +96,12 @@ export function About() {
         </section>
 
         <section className={cm.stack(3)}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p data-mol-id="about-contact" className={'leading-relaxed'}>
+          <p data-mol-id="about-contact" className={cm.lineHeight('relaxed')}>
             {t(
               'about.contactBody',
               {},

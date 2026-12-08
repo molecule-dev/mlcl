@@ -17,11 +17,48 @@ interface ApiNotification {
 }
 
 const TYPE_META: Record<string, { icon: string; tint: string }> = {
-  helpful: { icon: 'thumb_up', tint: 'text-accent-on-surface bg-accent/10' },
-  follow: { icon: 'group_add', tint: 'text-primary bg-primary/10' },
-  reply: { icon: 'forum', tint: 'text-info bg-info/10' },
-  mention: { icon: 'alternate_email', tint: 'text-warning bg-warning/10' },
-  restaurant_update: { icon: 'restaurant_menu', tint: 'text-success bg-success-light' },
+  helpful: {
+    icon: 'thumb_up',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().textColor('accent-on-surface'),
+        getClassMap().bgColor('accent', 10),
+      )
+    },
+  },
+  follow: {
+    icon: 'group_add',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().textColor('primary'),
+        getClassMap().bgColor('primary', 10),
+      )
+    },
+  },
+  reply: {
+    icon: 'forum',
+    get tint() {
+      return getClassMap().cn(getClassMap().textColor('info'), getClassMap().bgColor('info', 10))
+    },
+  },
+  mention: {
+    icon: 'alternate_email',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().textColor('warning'),
+        getClassMap().bgColor('warning', 10),
+      )
+    },
+  },
+  restaurant_update: {
+    icon: 'restaurant_menu',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().textColor('success'),
+        getClassMap().bgColor('success-light'),
+      )
+    },
+  },
 }
 
 function formatRelative(iso: string): string {
@@ -103,13 +140,15 @@ export function Notifications() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.3em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.3 }),
+              cm.textColor('primary'),
             )}
           >
             {t('common.countNew', { count: unreadCount }, { defaultValue: '{{count}} new' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), 'leading-tight')}
+            className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), cm.lineHeight('tight'))}
             style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
           >
             {t('nav.activity', {}, { defaultValue: 'Activity' })}
@@ -123,7 +162,10 @@ export function Notifications() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline disabled:opacity-40 disabled:cursor-not-allowed',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.when({ on: 'disabled' }).opacity(40),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {marking
@@ -133,18 +175,22 @@ export function Notifications() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.loadingNotifications', {}, { defaultValue: 'Loading notifications…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : items.length === 0 ? (
         <p
           data-testid="notifications-empty"
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('notifications.empty', {}, { defaultValue: 'You’re all caught up.' })}
@@ -153,7 +199,13 @@ export function Notifications() {
         <ul
           data-testid="notifications-list"
           className={cm.cn(
-            'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden divide-y divide-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
           )}
         >
           {items.map((n) => {
@@ -163,9 +215,9 @@ export function Notifications() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ align: 'start', gap: 'md' }),
-                  'transition-colors',
-                  n.read ? 'bg-surface' : 'bg-primary/5',
-                  'block',
+                  cm.transition('colors'),
+                  n.read ? cm.bgColor('surface') : cm.bgColor('primary', 5),
+                  cm.display('block'),
                 )}
               >
                 <span
@@ -174,24 +226,32 @@ export function Notifications() {
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'shrink-0',
+                    cm.flexShrink(0),
                     meta.tint,
                   )}
                 >
                   <span
-                    className={'material-symbols-outlined text-base'}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     {meta.icon}
                   </span>
                 </span>
-                <span className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+                <span
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'leading-snug text-on-surface block',
+                      cm.lineHeight('snug'),
+                      cm.textColor('on-surface'),
+                      cm.display('block'),
                     )}
                   >
                     {n.title}
@@ -199,18 +259,33 @@ export function Notifications() {
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant leading-snug block',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('snug'),
+                      cm.display('block'),
                     )}
                   >
                     {n.body}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant block')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.display('block'),
+                    )}
+                  >
                     {formatRelative(n.created_at)}
                   </span>
                 </span>
                 {!n.read ? (
                   <span
-                    className={cm.cn(cm.w(2), cm.h(2), 'rounded-full bg-primary mt-2 shrink-0')}
+                    className={cm.cn(
+                      cm.w(2),
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.sp('mt', 2),
+                      cm.flexShrink(0),
+                    )}
                     aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
                   />
                 ) : null}
@@ -223,7 +298,7 @@ export function Notifications() {
                 data-read={n.read ? 'true' : 'false'}
               >
                 {n.href ? (
-                  <Link to={n.href} className={'block'}>
+                  <Link to={n.href} className={cm.display('block')}>
                     {node}
                   </Link>
                 ) : (

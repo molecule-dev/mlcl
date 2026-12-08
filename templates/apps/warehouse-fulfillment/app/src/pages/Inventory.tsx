@@ -117,13 +117,28 @@ export function Inventory() {
   return (
     <div className={cm.stack(8)} data-testid="inventory-page">
       <header className={cm.stack(1)}>
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.textColor('primary'),
+          )}
+        >
           {t('inventory.eyebrow', {}, { defaultValue: 'On-hand inventory' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('inventory.title', {}, { defaultValue: 'Inventory ledger' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'inventory.subtitle',
             { skus: stats.skus, units: stats.units },
@@ -132,7 +147,14 @@ export function Inventory() {
         </p>
       </header>
 
-      <section className={cm.cn('grid grid-cols-2 sm:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <FulfillmentKpiCard
           label={t('inventory.kpis.skus', {}, { defaultValue: 'Active SKUs' })}
           value={String(stats.skus)}
@@ -165,7 +187,11 @@ export function Inventory() {
 
       <article
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-testid="inventory-table"
       >
@@ -174,7 +200,8 @@ export function Inventory() {
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('px', 6),
             cm.sp('py', 4),
-            'border-b border-outline-variant/50',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 50),
           )}
         >
           <div
@@ -182,11 +209,20 @@ export function Inventory() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
               cm.h(10),
-              'flex-1 max-w-md rounded-lg border border-outline-variant bg-background-secondary',
+              cm.flexFactor(1),
+              cm.maxW('md'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('background-secondary'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 18 }),
+                cm.textColor('on-surface-variant'),
+              )}
               data-icon="search"
             >
               search
@@ -202,44 +238,75 @@ export function Inventory() {
               )}
               data-testid="inventory-search"
               className={cm.cn(
-                'w-full bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-on-surface-variant',
+                cm.w('full'),
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.outline('none'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
           </div>
         </header>
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn('w-full min-w-[560px] text-sm')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.minW({ px: 560 }), cm.textSize('sm'))}>
             <thead>
               <tr
-                className={cm.cn('text-left text-[10px] uppercase tracking-[0.2em] text-white')}
+                className={cm.cn(
+                  cm.textAlign('left'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('white'),
+                )}
                 style={{ backgroundColor: 'var(--color-sidebar)' }}
               >
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('inventory.cols.sku', {}, { defaultValue: 'SKU' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('nav.product', {}, { defaultValue: 'Product' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('inventory.cols.bin', {}, { defaultValue: 'Bin' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold text-right')}>
+                <th
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.fontWeight('bold'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {t('inventory.cols.onHand', {}, { defaultValue: 'On hand' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold text-right')}>
+                <th
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.fontWeight('bold'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {t('inventory.cols.reorder', {}, { defaultValue: 'Reorder pt' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/50')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
               {loading && (
                 <tr>
                   <td
                     colSpan={6}
-                    className={cm.cn(cm.sp('p', 6), cm.textMuted, cm.textSize('sm'), 'text-center')}
+                    className={cm.cn(
+                      cm.sp('p', 6),
+                      cm.textMuted,
+                      cm.textSize('sm'),
+                      cm.textAlign('center'),
+                    )}
                   >
                     {t('inventory.loading', {}, { defaultValue: 'Loading inventory…' })}
                   </td>
@@ -251,27 +318,54 @@ export function Inventory() {
                   return (
                     <tr
                       key={row.id}
-                      className={cm.cn('hover:bg-background-secondary transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                        cm.transition('colors'),
+                      )}
                       data-testid="inventory-row"
                     >
                       <td
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono text-xs font-bold',
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
                         )}
                         style={{ color: 'var(--color-sku)' }}
                       >
-                        <Link to={`/inventory/${row.id}`} className={cm.cn('hover:underline')}>
+                        <Link
+                          to={`/inventory/${row.id}`}
+                          className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+                        >
                           {row.sku}
                         </Link>
                       </td>
-                      <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 4),
+                          cm.sp('py', 3),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {row.productName}
                       </td>
-                      <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono text-xs')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 4),
+                          cm.sp('py', 3),
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                        )}
+                      >
                         <span
-                          className={cm.cn('inline-flex rounded px-2 py-0.5 font-bold')}
+                          className={cm.cn(
+                            cm.display('inline-flex'),
+                            cm.cornerRadius('default'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.fontWeight('bold'),
+                          )}
                           style={{
                             backgroundColor: 'var(--color-background-secondary)',
                             color: 'var(--color-text)',
@@ -285,7 +379,11 @@ export function Inventory() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono text-right tabular-nums font-bold text-on-surface',
+                          cm.fontFamily('mono'),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
                         )}
                         data-testid="inventory-onhand"
                       >
@@ -295,7 +393,10 @@ export function Inventory() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono text-right tabular-nums text-on-surface-variant',
+                          cm.fontFamily('mono'),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {row.reorderPoint}
@@ -303,7 +404,14 @@ export function Inventory() {
                       <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                         <span
                           className={cm.cn(
-                            'inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+                            cm.display('inline-flex'),
+                            cm.cornerRadius('full'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 1),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing({ em: 0.16 }),
                           )}
                           style={{ backgroundColor: status.bg, color: status.color }}
                         >
@@ -317,7 +425,12 @@ export function Inventory() {
                 <tr>
                   <td
                     colSpan={6}
-                    className={cm.cn(cm.sp('p', 6), cm.textMuted, cm.textSize('sm'), 'text-center')}
+                    className={cm.cn(
+                      cm.sp('p', 6),
+                      cm.textMuted,
+                      cm.textSize('sm'),
+                      cm.textAlign('center'),
+                    )}
                     data-testid="inventory-empty"
                   >
                     {t('inventory.empty', {}, { defaultValue: 'No SKUs match your search.' })}
@@ -329,7 +442,7 @@ export function Inventory() {
         </div>
         {errored && (
           <p
-            className={cm.cn(cm.sp('p', 4), cm.textSize('xs'), 'text-error italic')}
+            className={cm.cn(cm.sp('p', 4), cm.textSize('xs'), cm.textColor('error'), cm.italic)}
             data-testid="inventory-error"
           >
             {t(

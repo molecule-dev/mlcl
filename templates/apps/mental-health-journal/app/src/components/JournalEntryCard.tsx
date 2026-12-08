@@ -94,14 +94,21 @@ export function JournalEntryCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'block bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group',
+        cm.display('block'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        'group',
       )}
       style={{ ['--mol-accent' as string]: palette.border }}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 2))}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
-            className={cm.cn('rounded-full')}
+            className={cm.cn(cm.cornerRadius('full'))}
             aria-hidden="true"
             style={{ width: 10, height: 10, backgroundColor: palette.dot }}
           />
@@ -113,11 +120,11 @@ export function JournalEntryCard({
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             title={t('common.endToEndEncrypted', {}, { defaultValue: 'End-to-end encrypted' })}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               lock
             </span>
             {t('journalEntryCard.encryptedLabel', {}, { defaultValue: 'Encrypted' })}
@@ -129,7 +136,9 @@ export function JournalEntryCard({
           cm.textSize('lg'),
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          'text-on-surface group-hover:text-primary transition-colors',
+          cm.textColor('on-surface'),
+          cm.when({ group: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {title}
@@ -138,23 +147,30 @@ export function JournalEntryCard({
         className={cm.cn(
           cm.textSize('base'),
           cm.sp('mb', 4),
-          'text-on-surface-variant line-clamp-2 leading-relaxed',
+          cm.textColor('on-surface-variant'),
+          cm.lineClamp(2),
+          cm.lineHeight('relaxed'),
         )}
         style={{ fontFamily: '"Lora", Georgia, serif' }}
       >
         {preview}
       </p>
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
+          cm.flexWrap('wrap'),
+        )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {tags.map((tag) => (
             <span
               key={tag}
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.fontWeight('medium'),
-                'text-[11px] py-0.5 rounded-full',
+                cm.textSize({ px: 11 }),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
               )}
               style={{ backgroundColor: palette.pill, color: palette.pillText }}
             >
@@ -166,7 +182,10 @@ export function JournalEntryCard({
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('common.countWords', { count: wordCount }, { defaultValue: '{{count}} words' })}

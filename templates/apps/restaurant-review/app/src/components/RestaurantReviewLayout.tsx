@@ -52,10 +52,15 @@ export function RestaurantReviewLayout(): JSX.Element {
       cm.sp('py', 2),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'rounded-md transition-colors',
+      cm.cornerRadius('md'),
+      cm.transition('colors'),
       isActive
-        ? cm.cn('bg-primary-container', cm.textPrimary)
-        : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+        ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
+        : cm.cn(
+            cm.textMuted,
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          ),
     )
 
   // The SAME nav element for `.Sidebar` and `.Drawer` — only the mounted
@@ -77,13 +82,16 @@ export function RestaurantReviewLayout(): JSX.Element {
   )
 
   const brand = (
-    <Link to="/discover" className="shrink-0">
+    <Link to="/discover" className={cm.flexShrink(0)}>
       <BrandWordmark as="span" size="md" />
     </Link>
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="bg-background text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
+    >
       {/* Mobile top bar (<768px): the shell renders the menu trigger next to
           the brand; the desktop shell carries no top bar. */}
       <ResponsiveAppShell.TopBar mobileOnly brand={brand} actions={<UserMenu />} />
@@ -99,13 +107,30 @@ export function RestaurantReviewLayout(): JSX.Element {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>

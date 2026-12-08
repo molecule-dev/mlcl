@@ -56,12 +56,21 @@ export function SojournAuthShell({
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased flex flex-col',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
       )}
     >
       {/* Slim top header */}
       <header
-        className={cm.cn('border-b border-outline-variant/40 bg-surface/95 backdrop-blur-md')}
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+        )}
       >
         <div
           className={cm.cn(
@@ -83,10 +92,24 @@ export function SojournAuthShell({
       </header>
 
       {/* Split body */}
-      <div className={cm.cn('flex-1 grid grid-cols-1 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         {/* Brand panel */}
         <aside
-          className={cm.cn('relative hidden lg:block bg-primary text-on-primary overflow-hidden')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.overflow('hidden'),
+          )}
         >
           <img
             src={brandImage}
@@ -94,13 +117,21 @@ export function SojournAuthShell({
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'absolute inset-0 object-cover opacity-70',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.objectFit('cover'),
+              cm.opacity(70),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute inset-0 bg-gradient-to-br from-primary/95 via-primary/70 to-primary-container/80',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 95),
+              cm.gradientVia('primary', 70),
+              cm.gradientTo('primary-container', 80),
             )}
             aria-hidden="true"
           />
@@ -110,7 +141,11 @@ export function SojournAuthShell({
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -right-20 -top-20 bg-accent/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('top', -20),
+              cm.bgColor('accent', 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -119,14 +154,20 @@ export function SojournAuthShell({
               cm.w(64),
               cm.h(64),
               cm.roundedFull,
-              'absolute -left-16 -bottom-16 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -16),
+              cm.offset('bottom', -16),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
 
           <div
             className={cm.cn(
-              'relative z-10 h-full',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.h('full'),
               cm.sp('p', 12),
               cm.flex({ direction: 'col', justify: 'between' }),
             )}
@@ -136,7 +177,9 @@ export function SojournAuthShell({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent'),
                 )}
               >
                 {t(
@@ -150,7 +193,8 @@ export function SojournAuthShell({
                   cm.textSize('5xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mt', 4),
-                  'leading-[0.95] text-white',
+                  cm.lineHeight({ ratio: 0.95 }),
+                  cm.textColor('white'),
                 )}
                 style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
               >
@@ -169,11 +213,15 @@ export function SojournAuthShell({
             <figure
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface/15 backdrop-blur-xl rounded-2xl ring-1 ring-white/20',
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('xl'),
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('white', 20),
               )}
             >
               <span
-                className="material-symbols-outlined text-3xl text-accent"
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('accent'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -183,7 +231,9 @@ export function SojournAuthShell({
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.sp('mt', 3),
-                  'text-white leading-snug font-medium',
+                  cm.textColor('white'),
+                  cm.lineHeight('snug'),
+                  cm.fontWeight('medium'),
                 )}
               >
                 {testimonial.quote}
@@ -193,7 +243,9 @@ export function SojournAuthShell({
                   cm.textSize('xs'),
                   cm.sp('mt', 4),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-white/80',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 80),
                 )}
               >
                 {testimonial.author}
@@ -204,14 +256,22 @@ export function SojournAuthShell({
 
         {/* Form panel */}
         <main
-          className={cm.cn('flex items-center justify-center', cm.sp('px', 6), cm.sp('py', 12))}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+          )}
         >
           <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('primary'),
               )}
             >
               {eyebrow}
@@ -221,7 +281,7 @@ export function SojournAuthShell({
                 cm.textSize('4xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'leading-tight',
+                cm.lineHeight('tight'),
               )}
               style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
             >
@@ -231,7 +291,8 @@ export function SojournAuthShell({
               className={cm.cn(
                 cm.textSize('base'),
                 cm.sp('mt', 3),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {subheading}
@@ -250,20 +311,26 @@ export function SojournAuthShell({
                 cm.sp('mt', 8),
                 cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={'hover:text-primary transition-colors'}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </button>
               <button
                 type="button"
                 onClick={openTerms}
-                className={'hover:text-primary transition-colors'}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
               </button>

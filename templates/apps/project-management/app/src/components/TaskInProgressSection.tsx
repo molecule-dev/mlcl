@@ -28,7 +28,9 @@ export default function TaskInProgressSection({ tasks }: { tasks: Task[] }) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('taskInProgressSection.heading', {}, { defaultValue: 'In Progress' })}
@@ -41,7 +43,8 @@ export default function TaskInProgressSection({ tasks }: { tasks: Task[] }) {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'bg-primary/10 text-[10px]',
+            cm.bgColor('primary', 10),
+            cm.textSize({ px: 10 }),
           )}
         >
           {tasks.length}
@@ -52,7 +55,7 @@ export default function TaskInProgressSection({ tasks }: { tasks: Task[] }) {
           <Link
             key={task.id}
             to={`/projects/${projectId}/tasks/${task.id}`}
-            className={cm.cn('contents')}
+            className={cm.cn(cm.display('contents'))}
             onClick={(e) => e.stopPropagation()}
           >
             <TaskCard task={task} />
@@ -63,8 +66,8 @@ export default function TaskInProgressSection({ tasks }: { tasks: Task[] }) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('py', 4),
-              'text-left',
-              'text-on-surface-variant',
+              cm.textAlign('left'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('taskInProgressSection.emptyState', {}, { defaultValue: 'No tasks in progress' })}

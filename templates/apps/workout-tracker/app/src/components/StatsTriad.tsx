@@ -25,12 +25,42 @@ interface StatsTriadProps {
 }
 
 const TONE: Record<NonNullable<StatItem['tone']>, { accent: string; icon: string }> = {
-  primary: { accent: 'var(--color-primary)', icon: 'text-primary' },
-  pr: { accent: 'var(--color-pr)', icon: 'text-pr' },
-  'volume-up': { accent: 'var(--color-volume-up)', icon: 'text-volume-up' },
-  'volume-down': { accent: 'var(--color-volume-down)', icon: 'text-volume-down' },
-  'rest-timer': { accent: 'var(--color-rest-timer)', icon: 'text-rest-timer' },
-  streak: { accent: 'var(--color-streak-active)', icon: 'text-streak-active' },
+  primary: {
+    accent: 'var(--color-primary)',
+    get icon() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  pr: {
+    accent: 'var(--color-pr)',
+    get icon() {
+      return getClassMap().textColor('pr')
+    },
+  },
+  'volume-up': {
+    accent: 'var(--color-volume-up)',
+    get icon() {
+      return getClassMap().textColor('volume-up')
+    },
+  },
+  'volume-down': {
+    accent: 'var(--color-volume-down)',
+    get icon() {
+      return getClassMap().textColor('volume-down')
+    },
+  },
+  'rest-timer': {
+    accent: 'var(--color-rest-timer)',
+    get icon() {
+      return getClassMap().textColor('rest-timer')
+    },
+  },
+  streak: {
+    accent: 'var(--color-streak-active)',
+    get icon() {
+      return getClassMap().textColor('streak-active')
+    },
+  },
 }
 
 /**
@@ -44,7 +74,15 @@ const TONE: Record<NonNullable<StatItem['tone']>, { accent: string; icon: string
 export function StatsTriad({ items }: StatsTriadProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
+    <div
+      className={cm.cn(
+        cm.display('grid'),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+        cm.gap(4),
+      )}
+    >
       {items.map((item) => {
         const tone = TONE[item.tone ?? 'primary']
         const trendIcon =
@@ -53,7 +91,8 @@ export function StatsTriad({ items }: StatsTriadProps) {
             : item.trend?.direction === 'flat'
               ? 'trending_flat'
               : 'trending_up'
-        const trendColor = item.trend?.direction === 'down' ? 'text-volume-down' : 'text-volume-up'
+        const trendColor =
+          item.trend?.direction === 'down' ? cm.textColor('volume-down') : cm.textColor('volume-up')
         return (
           <article
             key={item.key}
@@ -61,14 +100,20 @@ export function StatsTriad({ items }: StatsTriadProps) {
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
               cm.accentCard({ tone: 'custom' }),
-              'rounded-xl bg-surface shadow-sm border border-outline/40 transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
             style={{ ['--mol-accent' as string]: tone.accent }}
           >
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-2xl', tone.icon)}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), tone.icon)}
               >
                 {item.icon}
               </span>
@@ -79,27 +124,41 @@ export function StatsTriad({ items }: StatsTriadProps) {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.fontWeight('semibold'),
-                    'rounded-full text-[10px] uppercase tracking-widest bg-surface-variant',
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('surface-variant'),
                     trendColor,
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                     {trendIcon}
                   </span>
-                  <span className="tabular-nums">{item.trend.value}</span>
+                  <span className={cm.tabularNumbers}>{item.trend.value}</span>
                 </span>
               ) : null}
             </div>
             <div className={cm.accentCardLabel({ tone: 'custom' })}>{item.label}</div>
             <div
               className={cm.cn(
-                'text-4xl font-extrabold tracking-tight tabular-nums text-on-surface',
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
               )}
             >
               {item.value}
             </div>
             {item.caption ? (
-              <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+              <div
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {item.caption}
               </div>
             ) : null}

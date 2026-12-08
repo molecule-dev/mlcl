@@ -14,11 +14,12 @@ function LoginLogo() {
           cm.h(12),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 4),
-          'rounded-xl bg-login-gradient login-card-shadow',
+          cm.cornerRadius('xl'),
+          'bg-login-gradient login-card-shadow',
         )}
       >
         <span
-          className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+          className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
           data-icon="cloud_done"
         >
           cloud_done
@@ -28,7 +29,8 @@ function LoginLogo() {
         className={cm.cn(
           cm.textSize('xl'),
           cm.fontWeight('bold'),
-          'tracking-tight text-on-surface',
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {t('app.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}

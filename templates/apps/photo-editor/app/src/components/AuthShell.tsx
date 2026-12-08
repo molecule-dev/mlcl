@@ -47,7 +47,9 @@ export function AuthShell({
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-[var(--photo-background)] text-[var(--photo-text)] antialiased',
+        cm.bgColor({ var: '--photo-background' }),
+        cm.textColor({ var: '--photo-text' }),
+        cm.antialiased,
       )}
     >
       <header
@@ -55,7 +57,11 @@ export function AuthShell({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'absolute top-0 left-0 right-0 z-30',
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.zIndex(30),
         )}
       >
         <BrandWordmark size="md" to="/" />
@@ -67,7 +73,10 @@ export function AuthShell({
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 12),
-            'col-span-5 relative overflow-hidden text-white',
+            cm.columnSpan(5),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.textColor('white'),
           )}
           webStyle={{
             background:
@@ -76,35 +85,64 @@ export function AuthShell({
         >
           <div
             className={cm.cn(
-              'absolute -top-20 -right-20 w-80 h-80 rounded-full bg-surface/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', -20),
+              cm.offset('right', -20),
+              cm.w(80),
+              cm.h(80),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-[var(--photo-secondary)]/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('bottom', -20),
+              cm.offset('left', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--photo-secondary' }, 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute top-1/3 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[var(--photo-accent)]/25 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', '1/3'),
+              cm.offset('left', '1/2'),
+              cm.translateX('-1/2'),
+              cm.w(60),
+              cm.h(60),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--photo-accent' }, 25),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
 
-          <div className={cm.cn('relative z-10')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'w-fit text-[10px] uppercase tracking-widest bg-surface/15 backdrop-blur-md text-white/95 rounded-full',
+                cm.w('fit'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.textColor('white', 95),
+                cm.cornerRadius('full'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[14px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
@@ -114,7 +152,12 @@ export function AuthShell({
             </span>
             <h2
               className={cm.cn(
-                'text-4xl xl:text-5xl font-extrabold tracking-tighter leading-[0.95] mt-5',
+                cm.textSize('4xl'),
+                cm.when({ from: 'xl' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.lineHeight({ ratio: 0.95 }),
+                cm.sp('mt', 5),
               )}
             >
               {t(
@@ -126,11 +169,11 @@ export function AuthShell({
           </div>
 
           {/* Stylised darkroom canvas SVG */}
-          <div className={cm.cn('relative z-10 my-12')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.sp('my', 12))}>
             <svg
               viewBox="0 0 480 320"
               preserveAspectRatio="xMidYMid meet"
-              className={cm.cn('w-full opacity-95')}
+              className={cm.cn(cm.w('full'), cm.opacity(95))}
               aria-hidden="true"
             >
               <defs>
@@ -296,8 +339,16 @@ export function AuthShell({
             </svg>
           </div>
 
-          <div className={cm.cn('relative z-10')}>
-            <p className={cm.cn('text-sm font-medium text-white/85 leading-relaxed max-w-md')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'authShell.brandFooter',
                 {},
@@ -309,7 +360,13 @@ export function AuthShell({
             </p>
             <span
               className={cm.cn(
-                'font-bold text-[10px] uppercase tracking-widest text-white/65 mt-3 block',
+                cm.fontWeight('bold'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 65),
+                cm.sp('mt', 3),
+                cm.display('block'),
               )}
             >
               {t(
@@ -326,18 +383,37 @@ export function AuthShell({
           className={cm.cn(
             cm.sp('px', 6),
             cm.sp('py', 24),
-            'col-span-12 lg:col-span-7 relative overflow-hidden',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             className={cm.cn(
-              'absolute -top-20 right-1/4 w-[400px] h-[400px] rounded-full bg-[var(--photo-accent)]/15 blur-[120px] pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('top', -20),
+              cm.offset('right', '1/4'),
+              cm.w({ px: 400 }),
+              cm.h({ px: 400 }),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--photo-accent' }, 15),
+              cm.blur({ px: 120 }),
+              cm.pointerEvents('none'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute -bottom-20 left-1/4 w-[320px] h-[320px] rounded-full bg-[var(--photo-danger)]/10 blur-[120px] pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('bottom', -20),
+              cm.offset('left', '1/4'),
+              cm.w({ px: 320 }),
+              cm.h({ px: 320 }),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--photo-danger' }, 10),
+              cm.blur({ px: 120 }),
+              cm.pointerEvents('none'),
             )}
             aria-hidden="true"
           />
@@ -349,25 +425,45 @@ export function AuthShell({
               cm.sp('p', 10),
               cm.maxW('md'),
               cm.w('full'),
-              'relative bg-[var(--photo-surface)]/85 backdrop-blur-md rounded-3xl shadow-2xl shadow-black/60 border border-[var(--photo-border)]',
+              cm.position('relative'),
+              cm.bgColor({ var: '--photo-surface' }, 85),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 60),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
             )}
           >
             <div className={cm.cn(cm.stack(2))}>
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest font-bold text-[var(--photo-panel-text-accent)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor({ var: '--photo-panel-text-accent' }),
                 )}
               >
                 {eyebrow}
               </span>
               <h1
-                className={cm.cn('text-3xl font-extrabold tracking-tight text-[var(--photo-text)]')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--photo-text' }),
+                )}
               >
                 {heading}
               </h1>
               <p
                 className={cm.cn(
-                  'text-sm font-medium text-[var(--photo-text-muted)] leading-relaxed',
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor({ var: '--photo-text-muted' }),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {subheading}
@@ -382,14 +478,20 @@ export function AuthShell({
               <p
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-                  'font-semibold text-sm text-[var(--photo-text-muted)]',
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.textColor({ var: '--photo-text-muted' }),
                 )}
               >
                 {bottomLink.prompt}
                 <Link
                   to={bottomLink.to}
                   className={cm.cn(
-                    'font-bold text-[var(--photo-panel-text-highlight)] hover:text-[var(--photo-danger)] hover:underline transition-colors',
+                    cm.fontWeight('bold'),
+                    cm.textColor({ var: '--photo-panel-text-highlight' }),
+                    cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.transition('colors'),
                   )}
                 >
                   {bottomLink.cta}

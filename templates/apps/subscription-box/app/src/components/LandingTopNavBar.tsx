@@ -21,7 +21,12 @@ export function LandingTopNavBar() {
     <header
       data-mol-id="landing-nav"
       className={cm.cn(
-        'sticky top-0 z-40 backdrop-blur-xl bg-surface-container-lowest/80 shadow-landing-nav',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.backdropBlur('xl'),
+        cm.bgColor('surface-container-lowest', 80),
+        'shadow-landing-nav',
       )}
     >
       <nav
@@ -33,7 +38,14 @@ export function LandingTopNavBar() {
           cm.flex({ align: 'center', justify: 'between' }),
         )}
       >
-        <Link to="/" className={cm.cn('hover:opacity-80 transition-opacity rounded')}>
+        <Link
+          to="/"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('opacity'),
+            cm.cornerRadius('default'),
+          )}
+        >
           <BrandWordmark as="span" />
         </Link>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
@@ -46,7 +58,13 @@ export function LandingTopNavBar() {
                 cm.sp('px', 6),
                 cm.sp('py', 2.5),
                 cm.fontWeight('medium'),
-                'text-sm rounded-xl btn-gradient text-white ambient-shadow hover:opacity-90 transition-opacity',
+                cm.textSize('sm'),
+                cm.cornerRadius('xl'),
+                'btn-gradient',
+                cm.textColor('white'),
+                'ambient-shadow',
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -56,7 +74,13 @@ export function LandingTopNavBar() {
               <Link
                 to="/login"
                 className={cm.cn(
-                  'hidden sm:inline-block text-sm font-semibold text-on-surface-variant hover:text-primary transition-colors',
+                  cm.display('hidden'),
+                  cm.when({ from: 'sm' }).display('inline-block'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -68,7 +92,13 @@ export function LandingTopNavBar() {
                   cm.sp('px', 6),
                   cm.sp('py', 2.5),
                   cm.fontWeight('medium'),
-                  'text-sm rounded-xl btn-gradient text-white ambient-shadow hover:opacity-90 transition-opacity',
+                  cm.textSize('sm'),
+                  cm.cornerRadius('xl'),
+                  'btn-gradient',
+                  cm.textColor('white'),
+                  'ambient-shadow',
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
               >
                 {t('landing.nav.start', {}, { defaultValue: 'Get the Box' })}

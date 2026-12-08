@@ -142,22 +142,36 @@ export function NewFlag() {
           <Link
             to="/flags"
             className={cm.cn(
-              'font-mono text-xs text-on-surface-variant hover:opacity-80 transition-opacity',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
             )}
           >
             {t('newFlag.crumb.flags', {}, { defaultValue: 'Flags' })}
           </Link>
-          <span className={cm.cn('text-on-surface-variant')} aria-hidden="true">
+          <span className={cm.cn(cm.textColor('on-surface-variant'))} aria-hidden="true">
             /
           </span>
-          <span className={cm.cn('font-mono text-xs text-on-surface')}>
+          <span
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textColor('on-surface'))}
+          >
             {t('newFlag.crumb.new', {}, { defaultValue: 'New flag' })}
           </span>
         </nav>
-        <h1 className={cm.cn('mt-2 text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('newFlag.heading', {}, { defaultValue: 'Create flag' })}
         </h1>
-        <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'newFlag.subheading',
             {},
@@ -172,22 +186,37 @@ export function NewFlag() {
       <form className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))} onSubmit={handleSubmit}>
         {/* Identity */}
         <section
-          className={cm.cn('rounded-xl p-6 space-y-4')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
           }}
         >
-          <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('nav.identity', {}, { defaultValue: 'Identity' })}
           </h2>
 
-          <div className={cm.cn('grid gap-4 md:grid-cols-2')}>
+          <div
+            className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(2))}
+          >
             <div>
               <label
                 htmlFor="flag-name"
                 className={cm.cn(
-                  'block font-mono text-[10px] font-black uppercase tracking-widest mb-1.5 text-on-surface-variant',
+                  cm.display('block'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 1.5),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -197,7 +226,14 @@ export function NewFlag() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('newFlag.namePh', {}, { defaultValue: 'New onboarding wizard' })}
-                className={cm.cn('h-10 w-full rounded-md px-3 text-sm transition-colors')}
+                className={cm.cn(
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.textSize('sm'),
+                  cm.transition('colors'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -210,7 +246,14 @@ export function NewFlag() {
               <label
                 htmlFor="flag-key"
                 className={cm.cn(
-                  'block font-mono text-[10px] font-black uppercase tracking-widest mb-1.5 text-on-surface-variant',
+                  cm.display('block'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 1.5),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('newFlag.key', {}, { defaultValue: 'Flag key' })}
@@ -219,14 +262,29 @@ export function NewFlag() {
                 id="flag-key"
                 value={keyOverride || derivedKey}
                 onChange={(e) => setKeyOverride(e.target.value)}
-                className={cm.cn('h-10 w-full rounded-md px-3 font-mono text-sm transition-colors')}
+                className={cm.cn(
+                  cm.h(10),
+                  cm.w('full'),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.transition('colors'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
                   color: 'var(--color-primary-hover)',
                 }}
               />
-              <p className={cm.cn('mt-1 font-mono text-[11px] text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {keyOverride
                   ? t(
                       'newFlag.keyManual',
@@ -246,7 +304,14 @@ export function NewFlag() {
             <label
               htmlFor="flag-description"
               className={cm.cn(
-                'block font-mono text-[10px] font-black uppercase tracking-widest mb-1.5 text-on-surface-variant',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 1.5),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.description', {}, { defaultValue: 'Description' })}
@@ -261,7 +326,13 @@ export function NewFlag() {
                 {},
                 { defaultValue: 'What does this flag gate? Why does it exist?' },
               )}
-              className={cm.cn('w-full rounded-md p-3 text-sm transition-colors')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.sp('p', 3),
+                cm.textSize('sm'),
+                cm.transition('colors'),
+              )}
               style={{
                 backgroundColor: 'var(--color-code-block)',
                 border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -273,12 +344,25 @@ export function NewFlag() {
           <div>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest mb-2 text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.type', {}, { defaultValue: 'Type' })}
             </p>
-            <div className={cm.cn('grid grid-cols-2 sm:grid-cols-4 gap-2')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(4),
+                cm.gap(2),
+              )}
+            >
               {FLAG_TYPES.map((type) => {
                 const active = flagType === type
                 return (
@@ -287,7 +371,15 @@ export function NewFlag() {
                     type="button"
                     onClick={() => setFlagType(type)}
                     className={cm.cn(
-                      'rounded-md px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors text-left',
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
+                      cm.textAlign('left'),
                     )}
                     style={
                       active
@@ -314,7 +406,13 @@ export function NewFlag() {
           <div>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest mb-2 text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.tags', {}, { defaultValue: 'Tags' })}
@@ -324,7 +422,15 @@ export function NewFlag() {
                 <span
                   key={tag}
                   className={cm.cn(
-                    'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[11px] font-bold',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-accent-chip-bg)',
@@ -341,11 +447,16 @@ export function NewFlag() {
                       { defaultValue: 'Remove tag {{tag}}' },
                     )}
                     className={cm.cn(
-                      'inline-flex min-h-[28px] min-w-[28px] items-center justify-center hover:opacity-80',
+                      cm.display('inline-flex'),
+                      cm.minH({ px: 28 }),
+                      cm.minW({ px: 28 }),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.when({ on: 'hover' }).opacity(80),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[12px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                       aria-hidden="true"
                     >
                       close
@@ -363,7 +474,13 @@ export function NewFlag() {
                   }
                 }}
                 placeholder={t('newFlag.tagPh', {}, { defaultValue: 'add-tag' })}
-                className={cm.cn('h-7 rounded-md px-2 font-mono text-xs')}
+                className={cm.cn(
+                  cm.h(7),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-code-block)',
                   border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -376,14 +493,20 @@ export function NewFlag() {
 
         {/* Variants */}
         <section
-          className={cm.cn('rounded-xl p-6 space-y-4')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
           }}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
-            <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('newFlag.variants.heading', {}, { defaultValue: 'Variants' })}
             </h2>
             {flagType !== 'boolean' ? (
@@ -391,14 +514,26 @@ export function NewFlag() {
                 type="button"
                 onClick={addVariant}
                 className={cm.cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-bold transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.transition('colors'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-accent-chip-bg)',
                   color: 'var(--color-accent-chip-text)',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   add
                 </span>
                 {t('newFlag.variants.add', {}, { defaultValue: 'Add variant' })}
@@ -407,9 +542,9 @@ export function NewFlag() {
           </div>
 
           {flagType === 'boolean' ? (
-            <div className={cm.cn('grid grid-cols-2 gap-3')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
               <div
-                className={cm.cn('rounded-md px-4 py-3')}
+                className={cm.cn(cm.cornerRadius('md'), cm.sp('px', 4), cm.sp('py', 3))}
                 style={{
                   backgroundColor: 'var(--color-surface-secondary)',
                   border: '1px solid var(--color-success-banner-border)',
@@ -417,20 +552,30 @@ export function NewFlag() {
               >
                 <p
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   true
                 </p>
                 <p
-                  className={cm.cn('font-mono text-lg font-extrabold mt-0.5')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.sp('mt', 0.5),
+                  )}
                   style={{ color: 'var(--color-primary-hover)' }}
                 >
                   {t('newFlag.variants.on', {}, { defaultValue: 'flag is on' })}
                 </p>
               </div>
               <div
-                className={cm.cn('rounded-md px-4 py-3')}
+                className={cm.cn(cm.cornerRadius('md'), cm.sp('px', 4), cm.sp('py', 3))}
                 style={{
                   backgroundColor: 'var(--color-surface-secondary)',
                   border: '1px solid rgba(100, 116, 139, 0.30)',
@@ -438,14 +583,23 @@ export function NewFlag() {
               >
                 <p
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   false
                 </p>
                 <p
                   className={cm.cn(
-                    'font-mono text-lg font-extrabold mt-0.5 text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.sp('mt', 0.5),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('newFlag.variants.off', {}, { defaultValue: 'flag is off' })}
@@ -453,12 +607,18 @@ export function NewFlag() {
               </div>
             </div>
           ) : (
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {variants.map((v) => (
                 <li
                   key={v.id}
                   className={cm.cn(
-                    'grid gap-2 grid-cols-[1fr_1fr_120px_36px] items-center rounded-md px-3 py-2',
+                    cm.display('grid'),
+                    cm.gap(2),
+                    cm.gridTemplate([{ fr: 1 }, { fr: 1 }, { px: 120 }, { px: 36 }]),
+                    cm.alignItems('center'),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
                   )}
                   style={{
                     backgroundColor: 'var(--color-surface-secondary)',
@@ -470,7 +630,14 @@ export function NewFlag() {
                     onChange={(e) => updateVariant(v.id, { key: e.target.value })}
                     placeholder={t('newFlag.variantKeyPh', {}, { defaultValue: 'variant_key' })}
                     aria-label={t('newFlag.variantKeyAria', {}, { defaultValue: 'Variant key' })}
-                    className={cm.cn('h-8 w-full rounded-sm px-2 font-mono text-sm')}
+                    className={cm.cn(
+                      cm.h(8),
+                      cm.w('full'),
+                      cm.cornerRadius('sm'),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-code-block)',
                       border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -486,14 +653,21 @@ export function NewFlag() {
                       {},
                       { defaultValue: 'Variant value' },
                     )}
-                    className={cm.cn('h-8 w-full rounded-sm px-2 font-mono text-sm')}
+                    className={cm.cn(
+                      cm.h(8),
+                      cm.w('full'),
+                      cm.cornerRadius('sm'),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-code-block)',
                       border: '1px solid rgba(30, 41, 59, 0.8)',
                       color: 'var(--color-text-code)',
                     }}
                   />
-                  <div className={cm.cn('relative')}>
+                  <div className={cm.cn(cm.position('relative'))}>
                     <input
                       type="number"
                       min={0}
@@ -510,7 +684,14 @@ export function NewFlag() {
                         })
                       }
                       className={cm.cn(
-                        'h-8 w-full rounded-sm px-2 pr-7 font-mono text-sm text-right',
+                        cm.h(8),
+                        cm.w('full'),
+                        cm.cornerRadius('sm'),
+                        cm.sp('px', 2),
+                        cm.sp('pr', 7),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.textAlign('right'),
                       )}
                       style={{
                         backgroundColor: 'var(--color-code-block)',
@@ -520,7 +701,13 @@ export function NewFlag() {
                     />
                     <span
                       className={cm.cn(
-                        'absolute right-2 top-1/2 -translate-y-1/2 font-mono text-xs text-on-surface-variant',
+                        cm.position('absolute'),
+                        cm.offset('right', 2),
+                        cm.offset('top', '1/2'),
+                        cm.translateY('-1/2'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       %
@@ -535,10 +722,19 @@ export function NewFlag() {
                       { defaultValue: 'Remove variant {{key}}' },
                     )}
                     className={cm.cn(
-                      'inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-md p-1.5 text-on-surface-variant hover:text-on-surface transition-colors',
+                      cm.display('inline-flex'),
+                      cm.minH({ px: 28 }),
+                      cm.minW({ px: 28 }),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('md'),
+                      cm.sp('p', 1.5),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                      cm.transition('colors'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-base')}>delete</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>delete</span>
                   </button>
                 </li>
               ))}
@@ -548,19 +744,31 @@ export function NewFlag() {
 
         {/* Default + Environments */}
         <section
-          className={cm.cn('rounded-xl p-6 space-y-5')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.spaceBetween(5, 'vertical'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
           }}
         >
-          <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('newFlag.defaults.heading', {}, { defaultValue: 'Defaults & environments' })}
           </h2>
           <div>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest mb-2 text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -572,7 +780,13 @@ export function NewFlag() {
             <select
               value={defaultRule}
               onChange={(e) => setDefaultRule(e.target.value)}
-              className={cm.cn('h-10 rounded-md px-3 font-mono text-sm')}
+              className={cm.cn(
+                cm.h(10),
+                cm.cornerRadius('md'),
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-code-block)',
                 border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -598,17 +812,36 @@ export function NewFlag() {
           <div>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest mb-2 text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newFlag.defaults.envs', {}, { defaultValue: 'Enable in environments' })}
             </p>
-            <div className={cm.cn('grid gap-2 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(2),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               {ENV_OPTIONS.map((opt) => (
                 <label
                   key={opt.key}
                   className={cm.cn(
-                    'flex items-center gap-3 rounded-md px-3 py-2 cursor-pointer transition-colors',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cursor('pointer'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-surface-secondary)',
@@ -619,7 +852,7 @@ export function NewFlag() {
                     type="checkbox"
                     checked={envs[opt.key]}
                     onChange={(e) => setEnvs((cur) => ({ ...cur, [opt.key]: e.target.checked }))}
-                    className={cm.cn('h-4 w-4 accent-emerald-500')}
+                    className={cm.cn(cm.h(4), cm.w(4), cm.accentColor('emerald-500'))}
                   />
                   <EnvironmentBadge tone={opt.key} compact />
                 </label>
@@ -631,7 +864,12 @@ export function NewFlag() {
         {submitError ? (
           <div
             role="alert"
-            className={cm.cn('rounded-md px-4 py-3 text-sm')}
+            className={cm.cn(
+              cm.cornerRadius('md'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.textSize('sm'),
+            )}
             style={{
               backgroundColor: 'var(--color-error-banner-bg)',
               border: '1px solid var(--color-error-banner-border)',
@@ -651,7 +889,15 @@ export function NewFlag() {
           <Link
             to="/flags"
             className={cm.cn(
-              'inline-flex items-center rounded-md px-4 py-2 font-mono text-sm font-bold transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.cornerRadius('md'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
             )}
             style={{ backgroundColor: 'rgba(30, 41, 59, 0.7)', color: 'var(--color-text-code)' }}
           >
@@ -661,7 +907,17 @@ export function NewFlag() {
             type="submit"
             disabled={submitting}
             className={cm.cn(
-              'inline-flex items-center gap-1.5 rounded-md px-5 py-2 font-mono text-sm font-bold transition-colors disabled:opacity-60',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.cornerRadius('md'),
+              cm.sp('px', 5),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -669,7 +925,7 @@ export function NewFlag() {
               boxShadow: '0 12px 28px -12px rgba(16, 185, 129, 0.55)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               flag
             </span>
             {submitting

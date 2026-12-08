@@ -79,20 +79,45 @@ const FOLDERS: SidebarItem[] = [
 ]
 
 const COUNT_TONES: Record<NonNullable<SidebarItem['countTone']>, string> = {
-  primary: 'bg-primary text-white',
-  starred: 'bg-warning text-white',
-  draft: 'bg-secondary text-white',
-  muted: 'bg-surface-container text-on-surface-variant',
+  get primary() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('white'))
+  },
+  get starred() {
+    return getClassMap().cn(getClassMap().bgColor('warning'), getClassMap().textColor('white'))
+  },
+  get draft() {
+    return getClassMap().cn(getClassMap().bgColor('secondary'), getClassMap().textColor('white'))
+  },
+  get muted() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 const LABEL_DOT_TONES: Record<string, string> = {
-  Work: 'bg-primary',
-  Personal: 'bg-warning',
-  Travel: 'bg-success',
-  Newsletters: 'bg-secondary',
-  Newsletter: 'bg-secondary',
-  Receipts: 'bg-warning',
-  Urgent: 'bg-error',
+  get Work() {
+    return getClassMap().bgColor('primary')
+  },
+  get Personal() {
+    return getClassMap().bgColor('warning')
+  },
+  get Travel() {
+    return getClassMap().bgColor('success')
+  },
+  get Newsletters() {
+    return getClassMap().bgColor('secondary')
+  },
+  get Newsletter() {
+    return getClassMap().bgColor('secondary')
+  },
+  get Receipts() {
+    return getClassMap().bgColor('warning')
+  },
+  get Urgent() {
+    return getClassMap().bgColor('error')
+  },
 }
 
 /**
@@ -130,7 +155,10 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
         cm.flex({ direction: 'col' }),
         cm.sp('py', 5),
         cm.sp('px', 3),
-        'h-full w-full bg-surface-container-lowest overflow-y-auto',
+        cm.h('full'),
+        cm.w('full'),
+        cm.bgColor('surface-container-lowest'),
+        cm.overflow('auto', 'y'),
       )}
       data-mol-id="sidebar"
     >
@@ -142,7 +170,17 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
           cm.fontWeight('semibold'),
           cm.sp('py', 3),
           cm.sp('mb', 6),
-          'rounded-2xl bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 active:scale-[0.98] transition-all',
+          cm.cornerRadius('2xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).shadow('lg'),
+          cm.when({ on: 'hover' }).shadowColor('primary', 30),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.transition('all'),
         )}
       >
         <span
@@ -171,10 +209,15 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
                 cm.textSize('sm'),
                 cm.fontWeight(active ? 'semibold' : 'medium'),
                 // 44px — the fleet's minimum tap target (mobile drawer).
-                'min-h-[44px] rounded-xl transition-colors',
+                cm.minH({ px: 44 }),
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary/10 text-primary-dark'
-                  : 'text-on-surface hover:bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary-dark'))
+                  : cm.cn(
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
               aria-current={active ? 'page' : undefined}
             >
@@ -182,7 +225,7 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
                 <span
                   className={cm.cn(
                     'material-symbols-outlined',
-                    active ? '' : 'text-on-surface-variant',
+                    active ? '' : cm.textColor('on-surface-variant'),
                   )}
                   style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   aria-hidden="true"
@@ -210,14 +253,23 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
         })}
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), cm.sp('pt', 4), 'border-t border-outline-variant/40')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.sp('pt', 4),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
+        )}
+      >
         <p
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('mb', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('meridian.sidebar.labels', {}, { defaultValue: 'Labels' })}
@@ -228,7 +280,12 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
         >
           {labels.length === 0 && (
             <li
-              className={cm.cn(cm.sp('px', 3), cm.textSize('xs'), 'text-on-surface-variant italic')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.italic,
+              )}
             >
               {t('meridian.sidebar.noLabels', {}, { defaultValue: 'No labels yet' })}
             </li>
@@ -244,7 +301,12 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
                   // 44px — the fleet's minimum tap target (mobile drawer).
-                  'min-h-[44px] rounded-xl text-on-surface hover:bg-surface-container-low transition-colors text-left',
+                  cm.minH({ px: 44 }),
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  cm.textAlign('left'),
                 )}
               >
                 <span
@@ -252,7 +314,7 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
                     cm.w(2),
                     cm.h(2),
                     cm.roundedFull,
-                    LABEL_DOT_TONES[l.name] ?? 'bg-on-surface-variant',
+                    LABEL_DOT_TONES[l.name] ?? cm.bgColor('on-surface-variant'),
                   )}
                   style={LABEL_DOT_TONES[l.name] ? undefined : { backgroundColor: l.color }}
                   aria-hidden="true"
@@ -266,7 +328,7 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
 
       {storage && (
         <div
-          className={cm.cn(cm.sp('pt', 6), cm.sp('px', 3), 'mt-auto')}
+          className={cm.cn(cm.sp('pt', 6), cm.sp('px', 3), cm.sp('mt', 'auto'))}
           data-mol-id="sidebar-storage"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 2))}>
@@ -274,13 +336,19 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('meridian.sidebar.storage', {}, { defaultValue: 'Storage' })}
             </span>
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
               data-mol-id="sidebar-storage-label"
             >
               {storageLabel}
@@ -291,11 +359,18 @@ export function MeridianMailSidebar({ refreshKey = 0 }: MeridianMailSidebarProps
               cm.w('full'),
               cm.h(2),
               cm.roundedFull,
-              'bg-surface-container overflow-hidden',
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={'h-full bg-gradient-to-r from-primary to-secondary transition-all'}
+              className={cm.cn(
+                cm.h('full'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.transition('all'),
+              )}
               style={{ width: `${usedPct}%` }}
               aria-hidden="true"
             />

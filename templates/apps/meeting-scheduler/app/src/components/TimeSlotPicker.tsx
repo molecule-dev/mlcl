@@ -51,19 +51,30 @@ export function TimeSlotPicker({ slots, selectedStart, onSelect }: TimeSlotPicke
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('p', 8),
           cm.textCenter,
-          'gap-3 bg-surface-container-low rounded-2xl border border-dashed border-outline-variant',
+          cm.gap(3),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-3xl text-primary/60')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary', 60))}
           aria-hidden="true"
         >
           event_busy
         </span>
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {t('timeSlotPicker.empty.title', {}, { defaultValue: 'No times available' })}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant max-w-[280px]')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW({ px: 280 }),
+          )}
+        >
           {t(
             'timeSlotPicker.empty.subtitle',
             { app: APP_NAME },
@@ -96,21 +107,51 @@ export function TimeSlotPicker({ slots, selectedStart, onSelect }: TimeSlotPicke
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
-              'h-11 font-mono tabular-nums text-sm rounded-xl border transition-colors',
+              cm.h(11),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.textSize('sm'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.transition('colors'),
               isUnavailable
-                ? 'bg-surface-container text-on-surface-variant/50 border-outline-variant/40 cursor-not-allowed'
+                ? cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant', 50),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.cursor('not-allowed'),
+                  )
                 : isSelected
-                  ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
-                  : 'bg-surface text-on-surface border-outline-variant hover:bg-primary/5 hover:border-primary',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.borderColor('primary'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 20),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 5),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
+                    ),
             )}
           >
             <span>{formatTime(slot.start)}</span>
             {isSelected ? (
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 check_circle
               </span>
             ) : isUnavailable ? (
-              <span className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest font-bold')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                )}
+              >
                 {t('timeSlotPicker.unavailable', {}, { defaultValue: 'Booked' })}
               </span>
             ) : null}

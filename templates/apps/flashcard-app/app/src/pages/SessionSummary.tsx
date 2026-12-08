@@ -16,15 +16,16 @@ export function SessionSummary() {
         cm.maxW('2xl'),
         cm.mxAuto,
         cm.textCenter,
-        'space-y-6',
+        cm.spaceBetween(6, 'vertical'),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {t('sessionSummary.label', {}, { defaultValue: 'Session complete' })}
@@ -35,7 +36,14 @@ export function SessionSummary() {
       >
         {t('sessionSummary.heading', {}, { defaultValue: 'Well done.' })}
       </h1>
-      <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant', cm.maxW('2xl'), cm.mxAuto)}>
+      <p
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.textColor('on-surface-variant'),
+          cm.maxW('2xl'),
+          cm.mxAuto,
+        )}
+      >
         {t(
           'sessionSummary.body',
           {},
@@ -53,7 +61,9 @@ export function SessionSummary() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'border border-outline-variant rounded-md',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -65,7 +75,9 @@ export function SessionSummary() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('sessionSummary.deckLink', {}, { defaultValue: 'Back to deck' })}

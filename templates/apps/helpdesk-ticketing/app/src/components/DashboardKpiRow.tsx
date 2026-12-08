@@ -24,12 +24,22 @@ function DashboardKpiRow({
   // rate only until the caller supplies it.
   const slaValue = slaCompliance ?? resolutionRate
   return (
-    <div className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'md:grid-cols-2 lg:grid-cols-4')}>
+    <div
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 6 }),
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
+    >
       {/* KPI Card 1 */}
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-xl border-t-4 border-primary editorial-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(4, 'top'),
+          cm.borderColor('primary'),
+          'editorial-shadow',
         )}
       >
         <div className={cm.flex({ justify: 'between', align: 'start' })}>
@@ -37,7 +47,9 @@ function DashboardKpiRow({
             className={cm.cn(
               cm.sp('p', 2),
               cm.textPrimary,
-              'material-symbols-outlined bg-primary/10 rounded-lg',
+              cm.iconGlyphFont,
+              cm.bgColor('primary', 10),
+              cm.cornerRadius('lg'),
             )}
             data-icon="assignment_late"
           >
@@ -48,7 +60,7 @@ function DashboardKpiRow({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 1 }),
-              'text-error',
+              cm.textColor('error'),
             )}
           >
             {t('dashboardKpiRow.openTrend', { change: '+12' }, { defaultValue: '{{change}}%' })}
@@ -65,7 +77,7 @@ function DashboardKpiRow({
             cm.textSize('4xl'),
             cm.sp('mt', 4),
             cm.fontWeight('bold'),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {loading ? t('common.loading', {}, { defaultValue: '—' }) : counts.open}
@@ -74,7 +86,9 @@ function DashboardKpiRow({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('dashboardKpiRow.openTickets', {}, { defaultValue: 'Open Tickets' })}
@@ -84,7 +98,11 @@ function DashboardKpiRow({
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-xl border-t-4 border-primary editorial-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(4, 'top'),
+          cm.borderColor('primary'),
+          'editorial-shadow',
         )}
       >
         <div className={cm.flex({ justify: 'between', align: 'start' })}>
@@ -92,7 +110,9 @@ function DashboardKpiRow({
             className={cm.cn(
               cm.sp('p', 2),
               cm.textPrimary,
-              'material-symbols-outlined bg-primary/10 rounded-lg',
+              cm.iconGlyphFont,
+              cm.bgColor('primary', 10),
+              cm.cornerRadius('lg'),
             )}
             data-icon="schedule"
           >
@@ -103,7 +123,7 @@ function DashboardKpiRow({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 1 }),
-              'text-success',
+              cm.textColor('success'),
             )}
           >
             {t(
@@ -124,7 +144,7 @@ function DashboardKpiRow({
             cm.textSize('4xl'),
             cm.sp('mt', 4),
             cm.fontWeight('bold'),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('dashboardKpiRow.responseTimeValue', { value: '2.4' }, { defaultValue: '{{value}}h' })}
@@ -133,7 +153,9 @@ function DashboardKpiRow({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('dashboardKpiRow.avgResponseTime', {}, { defaultValue: 'Avg Response Time' })}
@@ -143,7 +165,11 @@ function DashboardKpiRow({
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-xl border-t-4 border-primary editorial-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(4, 'top'),
+          cm.borderColor('primary'),
+          'editorial-shadow',
         )}
       >
         <div className={cm.flex({ justify: 'between', align: 'start' })}>
@@ -151,7 +177,9 @@ function DashboardKpiRow({
             className={cm.cn(
               cm.sp('p', 2),
               cm.textPrimary,
-              'material-symbols-outlined bg-primary/10 rounded-lg',
+              cm.iconGlyphFont,
+              cm.bgColor('primary', 10),
+              cm.cornerRadius('lg'),
             )}
             data-icon="verified"
           >
@@ -162,7 +190,7 @@ function DashboardKpiRow({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 1 }),
-              'text-error',
+              cm.textColor('error'),
             )}
           >
             {t('dashboardKpiRow.slaTrend', { change: '-2' }, { defaultValue: '{{change}}%' })}
@@ -179,7 +207,7 @@ function DashboardKpiRow({
             cm.textSize('4xl'),
             cm.sp('mt', 4),
             cm.fontWeight('bold'),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {loading
@@ -194,7 +222,9 @@ function DashboardKpiRow({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('dashboardKpiRow.slaCompliance', {}, { defaultValue: 'SLA Compliance' })}
@@ -204,7 +234,11 @@ function DashboardKpiRow({
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-xl border-t-4 border-primary editorial-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(4, 'top'),
+          cm.borderColor('primary'),
+          'editorial-shadow',
         )}
       >
         <div className={cm.flex({ justify: 'between', align: 'start' })}>
@@ -212,7 +246,9 @@ function DashboardKpiRow({
             className={cm.cn(
               cm.sp('p', 2),
               cm.textPrimary,
-              'material-symbols-outlined bg-primary/10 rounded-lg',
+              cm.iconGlyphFont,
+              cm.bgColor('primary', 10),
+              cm.cornerRadius('lg'),
             )}
             data-icon="thumb_up"
           >
@@ -223,7 +259,7 @@ function DashboardKpiRow({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 1 }),
-              'text-success',
+              cm.textColor('success'),
             )}
           >
             {t(
@@ -239,13 +275,20 @@ function DashboardKpiRow({
             </span>
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 4), 'font-black text-on-surface')}>
+        <p
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.sp('mt', 4),
+            cm.fontWeight('black'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('dashboardKpiRow.satisfactionValue', { value: '4.6' }, { defaultValue: '{{value}}' })}
           <span
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('normal'),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('dashboardKpiRow.ratingMax', { max: 5 }, { defaultValue: '/{{max}}' })}
@@ -255,7 +298,9 @@ function DashboardKpiRow({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('dashboardKpiRow.customerSatisfaction', {}, { defaultValue: 'Customer Satisfaction' })}

@@ -72,26 +72,39 @@ export function NightHistory() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.history', {}, { defaultValue: 'History' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('nightHistory.heading', {}, { defaultValue: 'Every night you’ve tracked' })}
           </h1>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => {
             const active = filter === f.key
             return (
@@ -103,10 +116,17 @@ export function NightHistory() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
-                  'text-xs rounded-full uppercase tracking-widest transition-colors',
+                  cm.textSize('xs'),
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary shadow-md'
-                    : 'text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('md'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
                 style={active ? undefined : { backgroundColor: f.tone }}
               >
@@ -127,10 +147,19 @@ export function NightHistory() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow min-h-10',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
+            cm.minH(10),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             bedtime
           </span>
           {t('nightHistory.logNight', {}, { defaultValue: 'Log a night' })}
@@ -161,11 +190,20 @@ export function NightHistory() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest text-center space-y-2',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+            cm.spaceBetween(2, 'vertical'),
           )}
           data-testid="history-empty"
         >
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('nightHistory.empty.title', {}, { defaultValue: 'No nights tracked yet' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -179,7 +217,7 @@ export function NightHistory() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('space-y-3')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {nights.map((n) => {
             const stages = n.sleep_stages ?? { deep: 0, light: 0, rem: 0, awake: 0 }
             return (

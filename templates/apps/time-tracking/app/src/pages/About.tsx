@@ -47,7 +47,9 @@ export function About() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-secondary text-foreground antialiased',
+        cm.bgColor('surface-secondary'),
+        cm.textColor('foreground'),
+        cm.antialiased,
       )}
     >
       <PublicTopNav />
@@ -57,7 +59,7 @@ export function About() {
           cm.flex1,
           cm.mxAuto,
           cm.w('full'),
-          'max-w-3xl',
+          cm.maxW('3xl'),
           cm.sp('px', 6),
           cm.sp('py', 16),
         )}
@@ -67,13 +69,15 @@ export function About() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mb', 6),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('about.pageTitle', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
         </h1>
 
-        <div className={cm.cn('prose', cm.stack(4), 'text-foreground-secondary')}>
+        <div
+          className={cm.cn(cm.appStyle('prose'), cm.stack(4), cm.textColor('foreground-secondary'))}
+        >
           <p data-mol-id="about-intro" className={cm.cn(cm.textSize('lg'))}>
             {t(
               'about.intro',
@@ -90,7 +94,7 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
@@ -111,15 +115,18 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('about.whatYouGetTitle', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul data-mol-id="about-features" className={cm.cn(cm.stack(3), 'list-disc pl-6')}>
+          <ul
+            data-mol-id="about-features"
+            className={cm.cn(cm.stack(3), cm.listStyle('disc'), cm.sp('pl', 6))}
+          >
             {FEATURES.map((f) => (
               <li key={f.key}>
-                <span className={cm.cn(cm.fontWeight('semibold'), 'text-foreground')}>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('foreground'))}>
                   {t(`about.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
                 </span>
                 {' — '}
@@ -133,7 +140,7 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('about.plansTitle', {}, { defaultValue: 'Plans that grow with you' })}
@@ -154,7 +161,7 @@ export function About() {
               cm.textSize('xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'text-foreground',
+              cm.textColor('foreground'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}

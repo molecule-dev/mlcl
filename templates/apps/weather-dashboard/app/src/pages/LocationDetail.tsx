@@ -255,7 +255,7 @@ export function LocationDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 24), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 24), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('locationDetail.loading', {}, { defaultValue: 'Reading the local sky…' })}
       </p>
     )
@@ -263,10 +263,14 @@ export function LocationDetail() {
   if (error || !location) {
     return (
       <div className={cm.cn(cm.sp('py', 24), cm.textCenter, cm.stack(4))}>
-        <p className="text-error">{error}</p>
+        <p className={cm.textColor('error')}>{error}</p>
         <Link
           to="/locations"
-          className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('locationDetail.back', {}, { defaultValue: 'All locations' })}
         </Link>
@@ -285,7 +289,10 @@ export function LocationDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span
@@ -301,7 +308,7 @@ export function LocationDetail() {
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 2),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {location.name}
@@ -309,7 +316,10 @@ export function LocationDetail() {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'font-mono uppercase tracking-widest text-on-surface-variant',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {location.region || location.address || ''}
@@ -329,7 +339,12 @@ export function LocationDetail() {
 
       {current ? (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('stretch'),
+          )}
         >
           <WeatherHeroCard
             locationName={location.name}
@@ -344,7 +359,14 @@ export function LocationDetail() {
             updatedAt={current.fetched_at ?? null}
             trace={hourly.map((h) => ({ hour: h.time, temperature: h.temperature }))}
           />
-          <div className={cm.cn('lg:col-span-4 grid grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             <MetricGaugeCard
               kind="humidity"
               value={num(current.humidity)}
@@ -379,7 +401,9 @@ export function LocationDetail() {
 
       {hourly.length > 0 ? (
         <section className={cm.stack(4)}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('locationDetail.hourlyHeading', {}, { defaultValue: 'Next 24 hours' })}
           </h2>
           <HourlyForecastStrip hours={hourly} unit="°" />
@@ -388,11 +412,18 @@ export function LocationDetail() {
 
       {daily.length > 0 ? (
         <section className={cm.stack(4)}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('locationDetail.dailyHeading', {}, { defaultValue: '10-day breakdown' })}
           </h2>
           <div
-            className={cm.cn('bg-surface-container-lowest rounded-2xl', cm.sp('p', 6), cm.stack(1))}
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.sp('p', 6),
+              cm.stack(1),
+            )}
           >
             {daily.map((d) => (
               <DailyForecastRow
@@ -410,17 +441,25 @@ export function LocationDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
             cm.flex({ direction: 'col', gap: 'md' }),
           )}
         >
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('locationDetail.activitiesHeading', {}, { defaultValue: 'Today’s outlook' })}
             </h2>
           </div>
           <div
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {activities.map((a) => (
               <div
@@ -428,8 +467,8 @@ export function LocationDetail() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
                   cm.sp('p', 4),
-                  'rounded-xl',
-                  'bg-surface-container/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container', 40),
                 )}
               >
                 <span
@@ -438,7 +477,9 @@ export function LocationDetail() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'bg-surface text-primary shadow-sm',
+                    cm.bgColor('surface'),
+                    cm.textColor('primary'),
+                    cm.shadow('sm'),
                   )}
                   aria-hidden="true"
                 >
@@ -450,12 +491,14 @@ export function LocationDetail() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     a.tone === 'success'
-                      ? 'text-success'
+                      ? cm.textColor('success')
                       : a.tone === 'warning'
-                        ? 'text-warning'
-                        : 'text-error',
+                        ? cm.textColor('warning')
+                        : cm.textColor('error'),
                   )}
                 >
                   {t(

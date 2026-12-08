@@ -20,10 +20,18 @@ interface MacrosCardProps {
 }
 
 const BAR_COLOR: Record<MacroValue['key'], string> = {
-  protein: 'bg-protein',
-  carbs: 'bg-carbs',
-  fat: 'bg-fat',
-  fiber: 'bg-fiber',
+  get protein() {
+    return getClassMap().bgColor('protein')
+  },
+  get carbs() {
+    return getClassMap().bgColor('carbs')
+  },
+  get fat() {
+    return getClassMap().bgColor('fat')
+  },
+  get fiber() {
+    return getClassMap().bgColor('fiber')
+  },
 }
 
 /**
@@ -40,10 +48,15 @@ export function MacrosCard({ title, macros }: MacrosCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'center', gap: 'lg' }),
         cm.sp('p', 8),
-        'bg-surface rounded-2xl shadow-sm min-h-[320px]',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.minH({ px: 320 }),
       )}
     >
-      <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+      <h3
+        className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+      >
         {title}
       </h3>
       {macros.map(({ key, label, current, goal, unit = 'g' }) => {
@@ -55,21 +68,36 @@ export function MacrosCard({ title, macros }: MacrosCardProps) {
                 cm.flex({ justify: 'between' }),
                 cm.textSize('sm'),
                 cm.sp('mb', 2),
-                'font-medium',
+                cm.fontWeight('medium'),
               )}
             >
-              <span className={cm.cn('text-on-surface')}>{label}</span>
-              <span className={cm.cn('text-on-surface-variant tabular-nums')}>
+              <span className={cm.cn(cm.textColor('on-surface'))}>{label}</span>
+              <span className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}>
                 {current}{' '}
-                <span className={cm.cn('text-on-surface-variant/70')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant', 70))}>
                   / {goal}
                   {unit}
                 </span>
               </span>
             </div>
-            <div className={cm.cn('w-full bg-surface-variant rounded-full h-2 overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.w('full'),
+                cm.bgColor('surface-variant'),
+                cm.cornerRadius('full'),
+                cm.h(2),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
-                className={`${BAR_COLOR[key]} h-2 rounded-full transition-[width] duration-700 ease-out`}
+                className={[
+                  BAR_COLOR[key],
+                  cm.h(2),
+                  cm.cornerRadius('full'),
+                  cm.transition('width'),
+                  cm.duration(700),
+                  cm.ease('out'),
+                ].join(' ')}
                 style={{ width: `${pct}%` }}
                 role="progressbar"
                 aria-valuenow={current}

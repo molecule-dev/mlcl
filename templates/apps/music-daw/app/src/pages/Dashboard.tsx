@@ -100,30 +100,66 @@ export function Dashboard() {
   const heroProject = projects.find((p) => p.is_pinned) ?? projects[0] ?? null
 
   return (
-    <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'space-y-10')}>
-      <header className={cm.cn('flex items-end justify-between gap-4 flex-wrap')}>
+    <div
+      className={cm.cn(
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Studio overview' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('dashboard.title', {}, { defaultValue: 'Welcome back to the booth' })}
           </h1>
         </div>
         <Link
           to="/projects"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-5 py-2.5 font-semibold text-sm text-white rounded-full transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.textColor('white'),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--daw-primary), var(--daw-secondary))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('nav.newProject', {}, { defaultValue: 'New project' })}
@@ -134,7 +170,12 @@ export function Dashboard() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
@@ -162,19 +203,43 @@ export function Dashboard() {
       ) : !loading ? (
         <section
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-8 py-12 text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 8),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             music_note
           </span>
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.emptyTitle', {}, { defaultValue: 'No projects yet' })}
           </h2>
-          <p className={cm.cn('text-sm text-on-surface-variant max-w-md mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {t(
               'dashboard.emptyBody',
               {},
@@ -187,13 +252,22 @@ export function Dashboard() {
           <Link
             to="/projects"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-5 py-2.5 font-semibold text-sm text-white rounded-full mt-2',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.textColor('white'),
+              cm.cornerRadius('full'),
+              cm.sp('mt', 2),
             )}
             style={{
               background: 'linear-gradient(135deg, var(--daw-primary), var(--daw-secondary))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('dashboard.emptyCta', {}, { defaultValue: 'Create your first project' })}
@@ -202,23 +276,41 @@ export function Dashboard() {
       ) : null}
 
       <section>
-        <div className={cm.cn('flex items-end justify-between mb-5')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('end'),
+            cm.justifyContent('between'),
+            cm.sp('mb', 5),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.projectsHeading', {}, { defaultValue: 'Recent projects' })}
           </h2>
           <Link
             to="/projects"
-            className={cm.cn('text-sm font-semibold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View all' })}
           </Link>
         </div>
         {loading ? (
-          <p className={cm.cn('text-sm', cm.textMuted)}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
             {t('dashboard.loadingProjects', {}, { defaultValue: 'Loading recent projects…' })}
           </p>
         ) : projects.length === 0 ? (
-          <p className={cm.cn('text-sm', cm.textMuted)}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
             {t(
               'dashboard.noProjects',
               {},
@@ -231,23 +323,41 @@ export function Dashboard() {
       </section>
 
       <section>
-        <div className={cm.cn('flex items-end justify-between mb-5')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('end'),
+            cm.justifyContent('between'),
+            cm.sp('mb', 5),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.samplesHeading', {}, { defaultValue: 'Sample library highlights' })}
           </h2>
           <Link
             to="/samples"
-            className={cm.cn('text-sm font-semibold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.browseSamples', {}, { defaultValue: 'Browse the library' })}
           </Link>
         </div>
         {loading ? (
-          <p className={cm.cn('text-sm', cm.textMuted)}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
             {t('dashboard.loadingSamples', {}, { defaultValue: 'Loading samples…' })}
           </p>
         ) : samples.length === 0 ? (
-          <p className={cm.cn('text-sm', cm.textMuted)}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
             {t('dashboard.noSamples', {}, { defaultValue: 'Sample library is empty.' })}
           </p>
         ) : (

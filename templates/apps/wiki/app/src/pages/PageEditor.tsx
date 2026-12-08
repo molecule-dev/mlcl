@@ -344,13 +344,19 @@ export function PageEditor() {
   return (
     <div className={cm.stack(6)} data-testid="page-editor">
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {isNew
@@ -365,7 +371,14 @@ export function PageEditor() {
             data-testid="page-editor-title"
             className={cm.cn(
               cm.textSize('3xl'),
-              'w-full bg-transparent border-0 font-extrabold tracking-tight text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+              cm.w('full'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
             style={{ fontFamily: '"Source Serif 4", Georgia, serif' }}
           />
@@ -377,7 +390,14 @@ export function PageEditor() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.textSize('sm'),
-                'h-9 w-fit rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none',
+                cm.h(9),
+                cm.w('fit'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             >
               {spaces.map((s) => (
@@ -401,7 +421,7 @@ export function PageEditor() {
           </StatPill>
           {savedAt ? (
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
               data-testid="page-editor-saved-at"
             >
               {t('pageEditor.savedAt', { when: savedAt }, { defaultValue: 'Saved {{when}}' })}
@@ -413,7 +433,15 @@ export function PageEditor() {
               cm.sp('px', 4),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'h-9 inline-flex items-center rounded-md border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors',
+              cm.h(9),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -428,10 +456,16 @@ export function PageEditor() {
               cm.sp('px', 4),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'h-9 rounded-md bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors',
+              cm.h(9),
+              cm.cornerRadius('md'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               check
             </span>
             {saving
@@ -446,7 +480,9 @@ export function PageEditor() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-md bg-error/10 text-on-surface',
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('on-surface'),
           )}
           role="alert"
         >
@@ -458,7 +494,14 @@ export function PageEditor() {
         className={cm.cn(
           cm.sp('px', 2),
           cm.flex({ align: 'center', gap: 'xs' }),
-          'h-10 rounded-md border border-outline-variant/60 bg-surface-container-lowest sticky top-14 z-10',
+          cm.h(10),
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.position('sticky'),
+          cm.offset('top', 14),
+          cm.zIndex(10),
         )}
       >
         {TOOLBAR_BUTTONS.map((btn) => (
@@ -469,10 +512,16 @@ export function PageEditor() {
             aria-label={t(`pageEditor.toolbar.${btn.icon}`, {}, { defaultValue: btn.label })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-md text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('md'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {btn.icon}
             </span>
           </button>
@@ -485,10 +534,16 @@ export function PageEditor() {
           data-testid="page-editor-summarize"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-8 w-8 ml-auto rounded-md text-primary hover:bg-surface-container-high disabled:opacity-50',
+            cm.h(8),
+            cm.w(8),
+            cm.sp('ml', 'auto'),
+            cm.cornerRadius('md'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             auto_awesome
           </span>
         </button>
@@ -499,18 +554,28 @@ export function PageEditor() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'primary' }),
-            'rounded-md bg-primary/5',
+            cm.cornerRadius('md'),
+            cm.bgColor('primary', 5),
           )}
           data-testid="page-editor-summary"
         >
           <p className={cm.accentCardLabel({ tone: 'primary' })}>
             {t('pageEditor.summaryLabel', {}, { defaultValue: 'AI summary' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface mt-1 leading-snug')}>{summary}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
+              cm.lineHeight('snug'),
+            )}
+          >
+            {summary}
+          </p>
         </div>
       ) : null}
 
-      <div className={cm.cn('grid gap-4 lg:grid-cols-2')}>
+      <div className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'lg' }).gridColumns(2))}>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -518,7 +583,18 @@ export function PageEditor() {
           data-testid="page-editor-body"
           className={cm.cn(
             cm.sp('p', 5),
-            'min-h-[480px] rounded-xl border border-outline-variant/60 bg-surface-container-lowest text-sm leading-relaxed text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 resize-y',
+            cm.minH({ px: 480 }),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.textSize('sm'),
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 40),
+            cm.resize('y'),
           )}
           style={{ fontFamily: '"JetBrains Mono", monospace' }}
           aria-label={t('pageEditor.bodyLabel', {}, { defaultValue: 'Markdown body' })}
@@ -529,7 +605,12 @@ export function PageEditor() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'min-h-[480px] rounded-xl bg-surface-container-lowest border border-outline-variant/40 overflow-auto',
+            cm.minH({ px: 480 }),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('auto'),
           )}
           style={{ fontFamily: '"Source Serif 4", Georgia, serif' }}
         >
@@ -540,7 +621,9 @@ export function PageEditor() {
                   key={i}
                   className={cm.cn(
                     cm.textSize('3xl'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {blk.text}
@@ -551,7 +634,12 @@ export function PageEditor() {
               return (
                 <h2
                   key={i}
-                  className={cm.cn(cm.textSize('xl'), 'font-bold tracking-tight text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {blk.text}
                 </h2>
@@ -561,7 +649,12 @@ export function PageEditor() {
               return (
                 <h3
                   key={i}
-                  className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {blk.text}
                 </h3>
@@ -571,7 +664,11 @@ export function PageEditor() {
               return (
                 <p
                   key={i}
-                  className={cm.cn(cm.textSize('base'), 'leading-relaxed text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {blk.text}
                 </p>
@@ -579,9 +676,17 @@ export function PageEditor() {
             }
             if (blk.tag === 'ul') {
               return (
-                <ul key={i} className={cm.cn('list-disc pl-6 leading-relaxed text-on-surface')}>
+                <ul
+                  key={i}
+                  className={cm.cn(
+                    cm.listStyle('disc'),
+                    cm.sp('pl', 6),
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {blk.items.map((item, j) => (
-                    <li key={j} className={cm.cn('mb-1')}>
+                    <li key={j} className={cm.cn(cm.sp('mb', 1))}>
                       {item}
                     </li>
                   ))}
@@ -590,9 +695,17 @@ export function PageEditor() {
             }
             if (blk.tag === 'ol') {
               return (
-                <ol key={i} className={cm.cn('list-decimal pl-6 leading-relaxed text-on-surface')}>
+                <ol
+                  key={i}
+                  className={cm.cn(
+                    cm.listStyle('decimal'),
+                    cm.sp('pl', 6),
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {blk.items.map((item, j) => (
-                    <li key={j} className={cm.cn('mb-1')}>
+                    <li key={j} className={cm.cn(cm.sp('mb', 1))}>
                       {item}
                     </li>
                   ))}
@@ -604,7 +717,11 @@ export function PageEditor() {
                 <blockquote
                   key={i}
                   className={cm.cn(
-                    'border-l-[3px] border-primary pl-4 italic text-on-surface-variant',
+                    cm.borderWidth({ px: 3 }, 'left'),
+                    cm.borderColor('primary'),
+                    cm.sp('pl', 4),
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {blk.text}
@@ -617,7 +734,11 @@ export function PageEditor() {
                   key={i}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-lg overflow-x-auto bg-on-surface text-surface-container-lowest text-[13px]',
+                    cm.cornerRadius('lg'),
+                    cm.overflow('auto', 'x'),
+                    cm.bgColor('on-surface'),
+                    cm.textColor('surface-container-lowest'),
+                    cm.textSize({ px: 13 }),
                   )}
                   style={{ fontFamily: '"JetBrains Mono", monospace' }}
                 >
@@ -634,18 +755,24 @@ export function PageEditor() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.stack(3),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <h2
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('form.tags', {}, { defaultValue: 'Tags' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {tags.map((tag) => (
             <span
               key={tag}
@@ -653,21 +780,27 @@ export function PageEditor() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full bg-primary/10 text-primary font-semibold inline-flex items-center gap-1',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.fontWeight('semibold'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
               )}
             >
               #{tag}
               <button
                 type="button"
                 onClick={() => setTags(tags.filter((x) => x !== tag))}
-                className={cm.cn('hover:text-primary-hover')}
+                className={cm.cn(cm.when({ on: 'hover' }).textColor('primary-hover'))}
                 aria-label={t(
                   'pageEditor.tags.remove',
                   { tag },
                   { defaultValue: 'Remove tag {{tag}}' },
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')}>close</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>close</span>
               </button>
             </span>
           ))}
@@ -686,7 +819,16 @@ export function PageEditor() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.textSize('xs'),
-              'h-7 min-w-[8rem] rounded-full border border-outline-variant/60 bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40',
+              cm.h(7),
+              cm.minW({ rem: 8 }),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
             )}
           />
         </div>

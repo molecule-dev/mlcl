@@ -26,9 +26,18 @@ function PostEditorCoverImage({ image, onImageChange }: PostEditorCoverImageProp
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.w('full'),
-          'h-[320px]',
+          cm.h({ px: 320 }),
           cm.cursorPointer,
-          'group relative rounded-lg border-2 border-dashed border-outline-variant bg-surface-container-low overflow-hidden transition-all hover:bg-surface-container-highest',
+          'group',
+          cm.position('relative'),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-low'),
+          cm.overflow('hidden'),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
         )}
       >
         <img
@@ -36,7 +45,12 @@ function PostEditorCoverImage({ image, onImageChange }: PostEditorCoverImageProp
           className={cm.cn(
             cm.w('full'),
             cm.h('full'),
-            'absolute inset-0 object-cover opacity-10 group-hover:opacity-20 transition-opacity',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.objectFit('cover'),
+            cm.opacity(10),
+            cm.when({ group: 'hover' }).opacity(20),
+            cm.transition('opacity'),
           )}
           data-alt="Overhead shot of a minimalist workspace with a vintage typewriter, an open journal, and a steaming cup of coffee on a wooden desk"
           src={image ?? 'https://picsum.photos/seed/PostEditorCoverImage-1/1200/800'}
@@ -44,7 +58,9 @@ function PostEditorCoverImage({ image, onImageChange }: PostEditorCoverImageProp
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-            'relative z-10 text-on-surface-variant',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
@@ -57,7 +73,9 @@ function PostEditorCoverImage({ image, onImageChange }: PostEditorCoverImageProp
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-label tracking-wide uppercase',
+              cm.fontFamily('label'),
+              cm.letterSpacing('wide'),
+              cm.textTransform('uppercase'),
             )}
           >
             {t('postEditorCoverImage.uploadCta', {}, { defaultValue: 'Add a cover image' })}

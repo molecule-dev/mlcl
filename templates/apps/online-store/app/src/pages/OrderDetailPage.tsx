@@ -171,14 +171,17 @@ function OrderDetailPage() {
 
   if (loading) {
     return (
-      <div className={cm.cn('bg-surface text-foreground antialiased')}>
+      <div className={cm.cn(cm.bgColor('surface'), cm.textColor('foreground'), cm.antialiased)}>
         <TopNavBar />
         <main
           className={cm.cn(
             cm.mxAuto,
             cm.sp('px', 6),
             cm.flex({ align: 'center', justify: 'center' }),
-            'pt-32 pb-24 max-w-[1280px] min-h-[60vh]',
+            cm.sp('pt', 32),
+            cm.sp('pb', 24),
+            cm.maxW({ px: 1280 }),
+            cm.minH({ vh: 60 }),
           )}
         >
           <p style={{ color: 'var(--color-text-secondary)' }}>
@@ -192,17 +195,20 @@ function OrderDetailPage() {
 
   if (error || !order) {
     return (
-      <div className={cm.cn('bg-surface text-foreground antialiased')}>
+      <div className={cm.cn(cm.bgColor('surface'), cm.textColor('foreground'), cm.antialiased)}>
         <TopNavBar />
         <main
           className={cm.cn(
             cm.mxAuto,
             cm.sp('px', 6),
             cm.flex({ align: 'center', justify: 'center' }),
-            'pt-32 pb-24 max-w-[1280px] min-h-[60vh]',
+            cm.sp('pt', 32),
+            cm.sp('pb', 24),
+            cm.maxW({ px: 1280 }),
+            cm.minH({ vh: 60 }),
           )}
         >
-          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}>
             {error ?? t('orderDetail.notFound', {}, { defaultValue: 'Order not found' })}
           </p>
         </main>
@@ -212,17 +218,31 @@ function OrderDetailPage() {
   }
 
   return (
-    <div className={cm.cn('bg-surface text-foreground antialiased')}>
+    <div className={cm.cn(cm.bgColor('surface'), cm.textColor('foreground'), cm.antialiased)}>
       <TopNavBar />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), 'pt-32 pb-24 max-w-[1280px]')}>
+      <main
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('pt', 32),
+          cm.sp('pb', 24),
+          cm.maxW({ px: 1280 }),
+        )}
+      >
         {/* Breadcrumbs */}
         <OrderDetailBreadcrumb orderId={order.id} />
         {/* Order Header */}
         <OrderDetailHeader order={order} />
         {/* Main Content Grid */}
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-3 items-start')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'xl' }),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.alignItems('start'),
+          )}
+        >
           {/* Left Column: Items & Summary */}
-          <div className={cm.cn(cm.stack(8), 'lg:col-span-2')}>
+          <div className={cm.cn(cm.stack(8), cm.when({ from: 'lg' }).columnSpan(2))}>
             {/* Order Items Card */}
             <OrderItemsCard items={order.items ?? []} />
             {/* Order Summary */}

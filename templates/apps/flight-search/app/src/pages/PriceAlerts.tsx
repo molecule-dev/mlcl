@@ -187,7 +187,9 @@ export function PriceAlerts() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('priceAlerts.eyebrow', { app: APP_NAME }, { defaultValue: '{{app}} watchlist' })}
@@ -197,7 +199,8 @@ export function PriceAlerts() {
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('priceAlerts.heading', {}, { defaultValue: 'Price alerts' })}
@@ -207,7 +210,7 @@ export function PriceAlerts() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -228,10 +231,15 @@ export function PriceAlerts() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {showForm ? 'close' : 'add_alert'}
           </span>
           {showForm
@@ -246,7 +254,11 @@ export function PriceAlerts() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.sp('mb', 8),
-            'bg-surface rounded-2xl ring-1 ring-outline-variant/40 shadow-sm',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
+            cm.shadow('sm'),
           )}
         >
           <h2
@@ -254,18 +266,29 @@ export function PriceAlerts() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'uppercase tracking-[0.25em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('priceAlerts.form.heading', {}, { defaultValue: 'Track a route' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-1 md:grid-cols-4 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(4),
+              cm.gap(3),
+            )}
+          >
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('priceAlerts.form.origin', {}, { defaultValue: 'Origin (IATA)' })}
@@ -280,7 +303,16 @@ export function PriceAlerts() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors uppercase',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
                 )}
               />
             </label>
@@ -289,7 +321,9 @@ export function PriceAlerts() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('priceAlerts.form.destination', {}, { defaultValue: 'Destination (IATA)' })}
@@ -304,7 +338,16 @@ export function PriceAlerts() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors uppercase',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
                 )}
               />
             </label>
@@ -313,7 +356,9 @@ export function PriceAlerts() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('priceAlerts.form.target', {}, { defaultValue: 'Target price (USD)' })}
@@ -329,7 +374,15 @@ export function PriceAlerts() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
@@ -338,7 +391,9 @@ export function PriceAlerts() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('priceAlerts.form.departure', {}, { defaultValue: 'Departure (optional)' })}
@@ -351,13 +406,23 @@ export function PriceAlerts() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
           </div>
           {createError ? (
-            <p className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), 'text-error')}>{createError}</p>
+            <p className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.textColor('error'))}>
+              {createError}
+            </p>
           ) : null}
           <div
             className={cm.cn(
@@ -373,7 +438,13 @@ export function PriceAlerts() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'rounded-xl bg-accent text-on-accent hover:bg-accent/90 transition-colors shadow-lg disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.when({ on: 'hover' }).bgColor('accent', 90),
+                cm.transition('colors'),
+                cm.shadow('lg'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {creating
@@ -385,7 +456,15 @@ export function PriceAlerts() {
       ) : null}
 
       {/* Stat triad */}
-      <section className={cm.cn(cm.sp('mb', 8), 'grid grid-cols-1 md:grid-cols-3 gap-5')}>
+      <section
+        className={cm.cn(
+          cm.sp('mb', 8),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.gap(5),
+        )}
+      >
         <StatCard
           eyebrow={t('priceAlerts.stat.tracked', {}, { defaultValue: 'Routes tracked' })}
           value={`${alerts.length}`}
@@ -413,7 +492,11 @@ export function PriceAlerts() {
             cm.sp('p', 5),
             cm.sp('mb', 8),
             cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
-            'rounded-2xl bg-cheapest-light text-cheapest ring-1 ring-cheapest/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('cheapest-light'),
+            cm.textColor('cheapest'),
+            cm.ring(1),
+            cm.ringColor('cheapest', 30),
           )}
         >
           <span
@@ -422,19 +505,21 @@ export function PriceAlerts() {
               cm.w(10),
               cm.h(10),
               cm.roundedFull,
-              'bg-cheapest text-white',
+              cm.bgColor('cheapest'),
+              cm.textColor('white'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
               celebration
             </span>
           </span>
-          <div className={'min-w-0 flex-1'}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t(
@@ -443,7 +528,7 @@ export function PriceAlerts() {
                 { defaultValue: '{{count}} target hit' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-cheapest/85')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('cheapest', 85))}>
               {t(
                 'priceAlerts.hits.body',
                 {},
@@ -464,7 +549,9 @@ export function PriceAlerts() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'uppercase tracking-[0.25em] text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('priceAlerts.listHeading', {}, { defaultValue: 'Watching' })}
@@ -474,12 +561,18 @@ export function PriceAlerts() {
           // no retry handler; refetch happens on next mount).
           <LoadErrorBanner message={error} />
         ) : loading ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('priceAlerts.loading', {}, { defaultValue: 'Loading alerts…' })}
           </p>
         ) : alerts.length === 0 ? (
           <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-            <p className={cm.cn(cm.textSize('lg'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.sp('mb', 4),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('priceAlerts.empty', {}, { defaultValue: 'No tracked routes yet.' })}
             </p>
             <Link
@@ -489,7 +582,13 @@ export function PriceAlerts() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'inline-block rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm',
+                cm.display('inline-block'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('sm'),
               )}
             >
               {t('priceAlerts.emptyCta', {}, { defaultValue: 'Search a route to track' })}
@@ -529,7 +628,13 @@ function StatCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'group bg-surface rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        'group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
@@ -538,7 +643,10 @@ function StatCard({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(10),
           cm.h(10),
-          'rounded-xl bg-surface-container ring-1 ring-outline-variant',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
         aria-hidden="true"
       >
@@ -550,7 +658,9 @@ function StatCard({
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 2),
-          'tabular-nums leading-none text-[var(--mol-accent)]',
+          cm.tabularNumbers,
+          cm.lineHeight('none'),
+          cm.textColor({ var: '--mol-accent' }),
         )}
       >
         {value}

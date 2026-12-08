@@ -213,14 +213,19 @@ export function Settings() {
   return (
     <div
       data-mol-id="page-settings"
-      className={cm.cn(cm.sp('py', 8), 'px-4 md:px-8', cm.grid({ cols: 12, gap: 'lg' }))}
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.grid({ cols: 12, gap: 'lg' }),
+      )}
     >
-      <aside className={cm.cn('col-span-12 md:col-span-3')}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <nav
-          className={cm.cn('space-y-1')}
+          className={cm.cn(cm.spaceBetween(1, 'vertical'))}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
           {SECTIONS.map((s) => {
@@ -244,12 +249,16 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block w-full text-left rounded-md',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('md'),
                   isActive
-                    ? cm.cn('bg-primary-container', cm.textPrimary)
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
                     : cm.cn(
-                        'text-on-surface-variant',
-                        'hover:bg-surface-container hover:text-on-surface',
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
                       ),
                 )}
                 aria-current={isActive ? 'page' : undefined}
@@ -265,22 +274,28 @@ export function Settings() {
         </nav>
       </aside>
 
-      <main className={cm.cn('col-span-12 md:col-span-9 space-y-4')}>
+      <main
+        className={cm.cn(
+          cm.columnSpan(12),
+          cm.when({ from: 'md' }).columnSpan(9),
+          cm.spaceBetween(4, 'vertical'),
+        )}
+      >
         {section === 'account' && <AccountSettings />}
 
         {section === 'team' && (
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('settings.team.heading', {}, { defaultValue: 'Hiring team' })}
             </h2>
             {teamError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{teamError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{teamError}</p>
             ) : team === null ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('settings.team.loading', {}, { defaultValue: 'Loading team…' })}
               </p>
             ) : team.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.team.empty',
                   {},
@@ -288,25 +303,31 @@ export function Settings() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('space-y-2')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 {team.map((m) => (
                   <li
                     key={m.id}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('py', 2),
-                      'border-b border-outline-variant last:border-b-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <div>
                       <p className={cm.fontWeight('medium')}>{m.name}</p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {m.email} · {m.role}
                       </p>
                     </div>
                     <button
                       type="button"
-                      className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       onClick={() => removeMember(m.id)}
                       aria-label={t(
                         'settings.team.removeAria',
@@ -327,7 +348,10 @@ export function Settings() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
               onClick={inviteTeammate}
             >
@@ -337,18 +361,18 @@ export function Settings() {
         )}
 
         {section === 'email_templates' && (
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('settings.emailTemplates.heading', {}, { defaultValue: 'Email templates' })}
             </h2>
             {templatesError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{templatesError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{templatesError}</p>
             ) : emailTemplates === null ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('nav.loadingTemplates', {}, { defaultValue: 'Loading templates…' })}
               </p>
             ) : emailTemplates.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.emailTemplates.empty',
                   {},
@@ -356,14 +380,16 @@ export function Settings() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('space-y-2')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 {emailTemplates.map((template) => (
                   <li
                     key={template.id}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('py', 2),
-                      'border-b border-outline-variant last:border-b-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <span>{template.name}</span>
@@ -375,18 +401,18 @@ export function Settings() {
         )}
 
         {section === 'integrations' && (
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
             </h2>
             {integrationsError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{integrationsError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{integrationsError}</p>
             ) : integrations === null ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('settings.integrations.loading', {}, { defaultValue: 'Loading integrations…' })}
               </p>
             ) : integrations.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.integrations.empty',
                   {},
@@ -394,19 +420,21 @@ export function Settings() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('space-y-2')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 {integrations.map((i) => (
                   <li
                     key={i.id}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('py', 2),
-                      'border-b border-outline-variant last:border-b-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <div>
                       <p className={cm.fontWeight('medium')}>{i.name}</p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {i.status === 'connected'
                           ? t('status.connected', {}, { defaultValue: 'Connected' })
                           : t(
@@ -418,7 +446,11 @@ export function Settings() {
                     </div>
                     <button
                       type="button"
-                      className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textPrimary,
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       onClick={() => toggleIntegration(i.id)}
                     >
                       {i.status === 'connected'
@@ -433,11 +465,11 @@ export function Settings() {
         )}
 
         {section === 'language' && (
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.chooseTheLanguage',
                 {},
@@ -449,11 +481,11 @@ export function Settings() {
         )}
 
         {section === 'pipeline_stages' && (
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('settings.stages.heading', {}, { defaultValue: 'Pipeline stages' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.stages.help',
                 {},
@@ -461,29 +493,38 @@ export function Settings() {
               )}
             </p>
             {stagesError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{stagesError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{stagesError}</p>
             ) : stages === null ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('settings.stages.loading', {}, { defaultValue: 'Loading stages…' })}
               </p>
             ) : stages.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('settings.stages.empty', {}, { defaultValue: 'No stages configured yet.' })}
               </p>
             ) : (
-              <ol className={cm.cn('space-y-1')}>
+              <ol className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
                 {stages.map((stage, i) => (
                   <li
                     key={stage.id}
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'border border-outline-variant rounded-md flex items-center justify-between',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
                     )}
                   >
                     <span>
                       <span
-                        className={cm.cn('font-mono', 'text-on-surface-variant', cm.sp('mr', 2))}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('mr', 2),
+                        )}
                       >
                         {i + 1}.
                       </span>
@@ -491,7 +532,11 @@ export function Settings() {
                     </span>
                     <button
                       type="button"
-                      className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       onClick={() => removeStage(stage.id)}
                       aria-label={t(
                         'settings.stages.removeAria',
@@ -511,14 +556,20 @@ export function Settings() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'col-span-12 md:col-start-4 md:col-span-9 bg-surface-container-low rounded-xl',
+          cm.columnSpan(12),
+          cm.when({ from: 'md' }).columnStart(4),
+          cm.when({ from: 'md' }).columnSpan(9),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
         )}
       >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.appearance.description',
               {},

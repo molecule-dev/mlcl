@@ -166,7 +166,12 @@ export function Dashboard() {
     <div data-mol-id="page-dashboard">
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="dashboard-error"
           role="alert"
         >
@@ -197,26 +202,34 @@ export function Dashboard() {
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
-        <div className="col-span-8">
+        <div className={cm.columnSpan(8)}>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
             <h2
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dashboard.activeAgents', {}, { defaultValue: 'Active Agents' })}
             </h2>
             <Link
-              className={cm.cn(cm.textSize('sm'), 'text-secondary font-mono hover:underline')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('secondary'),
+                cm.fontFamily('mono'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               to="/agents"
             >
               {t('dashboard.viewAll', {}, { defaultValue: 'View All' })}
             </Link>
           </div>
           {loading ? (
-            <p className={'font-mono text-sm text-tertiary'}>
+            <p
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.textColor('tertiary'))}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : visibleAgents.length === 0 ? (
@@ -224,7 +237,13 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('py', 8),
                 cm.textCenter,
-                'rounded border border-dashed border-outline-variant/30 font-mono text-sm text-tertiary',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.textColor('tertiary'),
               )}
               data-mol-id="dashboard-agents-empty"
             >
@@ -243,13 +262,14 @@ export function Dashboard() {
           )}
         </div>
 
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'col-span-4')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.columnSpan(4))}>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
             <h2
               className={cm.cn(
                 cm.textSize('base'),
                 cm.fontWeight('medium'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dashboard.recentRuns', {}, { defaultValue: 'Recent Runs' })}
@@ -260,12 +280,20 @@ export function Dashboard() {
               cm.flex({ direction: 'col' }),
               cm.flex1,
               cm.sp('p', 4),
-              'bg-surface-container-low rounded border border-outline-variant/15 space-y-2',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.spaceBetween(2, 'vertical'),
             )}
           >
             {recentRuns.length === 0 ? (
               <p
-                className={cm.cn(cm.textSize('sm'), 'font-mono text-tertiary')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('tertiary'),
+                )}
                 data-mol-id="dashboard-runs-empty"
               >
                 {t('dashboard.noRuns', {}, { defaultValue: 'No recent runs.' })}
@@ -277,8 +305,11 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 3),
-                    'bg-surface-container rounded hover:bg-surface-container-high transition-colors',
-                    run.status === 'failed' ? 'opacity-70' : '',
+                    cm.bgColor('surface-container'),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    cm.transition('colors'),
+                    run.status === 'failed' ? cm.opacity(70) : '',
                   )}
                   to={`/runs/${run.id}`}
                 >
@@ -289,17 +320,30 @@ export function Dashboard() {
                         cm.h(2),
                         cm.roundedFull,
                         run.status === 'running'
-                          ? 'bg-secondary'
+                          ? cm.bgColor('secondary')
                           : run.status === 'succeeded'
-                            ? 'bg-emerald-500'
-                            : 'bg-error',
+                            ? cm.bgColor('emerald-500')
+                            : cm.bgColor('error'),
                       )}
                     />
                     <div>
-                      <div className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface')}>
+                      <div
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {run.id.slice(0, 8)}
                       </div>
-                      <div className={'text-[10px] text-tertiary font-headline mt-0.5'}>
+                      <div
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('tertiary'),
+                          cm.fontFamily('headline'),
+                          cm.sp('mt', 0.5),
+                        )}
+                      >
                         {agentNameById.get(run.agent_id) ?? run.agent_id.slice(0, 8)}
                       </div>
                     </div>
@@ -308,8 +352,11 @@ export function Dashboard() {
                     <div
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-mono tabular-nums',
-                        run.status === 'failed' ? 'text-error' : 'text-on-surface',
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        run.status === 'failed'
+                          ? cm.textColor('error')
+                          : cm.textColor('on-surface'),
                       )}
                     >
                       {(run.duration_ms ?? 0) > 0

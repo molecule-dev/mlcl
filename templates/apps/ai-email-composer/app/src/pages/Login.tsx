@@ -46,7 +46,7 @@ export function Login() {
     <AuthShell
       subtitle={t('login.tagline', {}, { defaultValue: 'Welcome back. Compose with confidence.' })}
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))} onSubmit={handleSubmit}>
         <AuthInputField
           id="email"
           type="email"
@@ -62,7 +62,12 @@ export function Login() {
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <span
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant ml-1',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('ml', 1),
               )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -71,7 +76,12 @@ export function Login() {
               to="/forgot-password"
               className={cm.cn(
                 cm.textSize('xs'),
-                'inline-block py-2 -my-2 font-bold text-primary hover:opacity-80',
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.sp('my', -2),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(80),
               )}
             >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -99,10 +109,13 @@ export function Login() {
                   }
                   className={cm.cn(
                     cm.sp('p', 2),
-                    '-mr-2 text-on-surface-variant hover:text-primary transition-colors',
+                    cm.sp('mr', -2),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                     {showPassword ? 'visibility_off' : 'visibility'}
                   </span>
                 </button>
@@ -120,7 +133,9 @@ export function Login() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error.message}
@@ -135,7 +150,11 @@ export function Login() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -156,14 +175,21 @@ export function Login() {
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('login.noAccount', { app: APP_NAME }, { defaultValue: `New to ${APP_NAME}?` })}{' '}
         <Link
           to="/signup"
           className={cm.cn(
-            'inline-block py-2 font-bold text-primary hover:underline decoration-2 underline-offset-4 ml-1',
+            cm.display('inline-block'),
+            cm.sp('py', 2),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(4),
+            cm.sp('ml', 1),
           )}
         >
           {t('login.signUp', {}, { defaultValue: 'Start writing' })}

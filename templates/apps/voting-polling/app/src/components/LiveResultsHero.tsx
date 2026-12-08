@@ -58,38 +58,72 @@ export function LiveResultsHero({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container shadow-md shadow-primary/20',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.shadow('md'),
+        cm.shadowColor('primary', 20),
       )}
       data-mol-id="live-results-hero"
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-20 -bottom-20 h-80 w-80 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -left-16 -top-20 h-64 w-64 rounded-full bg-secondary-fixed/20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('top', -20),
+          cm.h(64),
+          cm.w(64),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary-fixed', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.flex({ align: 'start', justify: 'between', wrap: 'wrap', gap: 'md' }),
         )}
       >
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-on-primary/70')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 70),
+            )}
           >
             {eyebrow}
           </p>
           <h2
             className={cm.cn(
               cm.sp('mt', 1),
-              'text-2xl md:text-3xl font-extrabold tracking-tight text-on-primary',
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-primary'),
             )}
           >
             {title}
@@ -99,13 +133,23 @@ export function LiveResultsHero({
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'inline-flex items-center gap-2 rounded-full bg-surface/15 backdrop-blur-md border border-surface/10',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 10),
           )}
         >
           <span
             className={cm.cn(
-              'inline-block h-2 w-2 rounded-full',
-              state === 'live' && 'animate-pulse',
+              cm.display('inline-block'),
+              cm.h(2),
+              cm.w(2),
+              cm.cornerRadius('full'),
+              state === 'live' && cm.animation('pulse'),
             )}
             style={{
               backgroundColor:
@@ -121,7 +165,15 @@ export function LiveResultsHero({
             }}
             aria-hidden="true"
           />
-          <span className="text-[10px] font-black uppercase tracking-widest text-on-primary/70">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 70),
+            )}
+          >
             {state === 'live'
               ? t('liveResultsHero.live', {}, { defaultValue: 'Live · ballots cast' })
               : state === 'closed'
@@ -129,14 +181,27 @@ export function LiveResultsHero({
                 : t('liveResultsHero.scheduled', {}, { defaultValue: 'Scheduled · opens soon' })}
           </span>
           <span
-            className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight text-on-primary')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              cm.textColor('on-primary'),
+            )}
           >
             {totalVotes.toLocaleString()}
           </span>
         </div>
       </div>
 
-      <ul className={cm.cn(cm.sp('mt', 6), 'relative z-10 space-y-3')}>
+      <ul
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.spaceBetween(3, 'vertical'),
+        )}
+      >
         {options.map((o) => {
           const pct = Math.round((o.votes / total) * 100)
           const widthPct = Math.max((o.votes / max) * 100, 2)
@@ -150,14 +215,34 @@ export function LiveResultsHero({
                   cm.sp('mb', 1),
                 )}
               >
-                <span className="font-semibold text-on-primary truncate">{o.label}</span>
-                <span className="font-mono font-bold tabular-nums text-on-primary">
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-primary'),
+                    cm.textTruncate,
+                  )}
+                >
+                  {o.label}
+                </span>
+                <span
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-primary'),
+                  )}
+                >
                   {o.votes.toLocaleString()}
-                  <span className={cm.cn('ml-2 opacity-70')}>{pct}%</span>
+                  <span className={cm.cn(cm.sp('ml', 2), cm.opacity(70))}>{pct}%</span>
                 </span>
               </div>
               <div
-                className={cm.cn('h-10 overflow-hidden rounded-lg bg-surface/15')}
+                className={cm.cn(
+                  cm.h(10),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface', 15),
+                )}
                 role="progressbar"
                 aria-label={t(
                   'liveResultsHero.optionShare',
@@ -169,7 +254,13 @@ export function LiveResultsHero({
                 aria-valuemax={100}
               >
                 <div
-                  className={cm.cn('h-full rounded-lg transition-all duration-500 ease-out')}
+                  className={cm.cn(
+                    cm.h('full'),
+                    cm.cornerRadius('lg'),
+                    cm.transition('all'),
+                    cm.duration(500),
+                    cm.ease('out'),
+                  )}
                   style={{
                     width: `${widthPct}%`,
                     background: o.color
@@ -192,7 +283,12 @@ export function LiveResultsHero({
         <p
           className={cm.cn(
             cm.sp('mt', 6),
-            'relative z-10 text-[11px] font-semibold tracking-wide text-on-primary/80',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('semibold'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-primary', 80),
           )}
         >
           {caption}

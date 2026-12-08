@@ -21,14 +21,44 @@ function TopNavBar() {
 
   return (
     <ResponsiveAppShell.TopBar
-      className="w-full h-16 px-4 md:px-8 bg-surface/80 backdrop-blur-xl shadow-sm dark:shadow-none"
+      className={cm.cn(
+        cm.w('full'),
+        cm.h(16),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
+      )}
       brand={
-        <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1, 'gap-3 md:gap-8 min-w-0')}>
-          <div className={cm.cn(cm.w('full'), 'max-w-[10rem] sm:max-w-md relative min-w-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.flex1,
+            cm.gap(3),
+            cm.when({ from: 'md' }).gap(8),
+            cm.minW(0),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.w('full'),
+              cm.maxW({ rem: 10 }),
+              cm.when({ from: 'sm' }).maxW('md'),
+              cm.position('relative'),
+              cm.minW(0),
+            )}
+          >
             <span
               className={cm.cn(
                 cm.textSize('lg'),
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
               data-icon="search"
             >
@@ -41,7 +71,12 @@ function TopNavBar() {
                 cm.sp('pl', 10),
                 cm.sp('pr', 4),
                 cm.sp('py', 2),
-                'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 transition-all',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('all'),
               )}
               placeholder={t(
                 'topNavBar.searchHint',
@@ -69,7 +104,9 @@ function TopNavBar() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-foreground-secondary hover:opacity-90 transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('colors'),
             )}
             aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
             onClick={() => navigate('/notifications')}
@@ -85,7 +122,15 @@ function TopNavBar() {
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
               cm.sp('py', 2),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl hover:opacity-90 transition-opacity active:scale-95 duration-150',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.duration(150),
             )}
             onClick={() => navigate('/tickets/new')}
           >

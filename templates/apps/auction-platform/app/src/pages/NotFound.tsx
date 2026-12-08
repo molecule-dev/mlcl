@@ -11,7 +11,7 @@ export function NotFound() {
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ align: 'center', justify: 'center' }),
-        'bg-background',
+        cm.bgColor('background'),
       )}
     >
       <div
@@ -26,7 +26,10 @@ export function NotFound() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-20 h-20 rounded-full mx-auto',
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.sp('mx', 'auto'),
           )}
           style={{
             background:
@@ -35,22 +38,40 @@ export function NotFound() {
           aria-hidden="true"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))}
             style={{ color: 'var(--mol-color-primary)' }}
           >
             gavel
           </span>
         </div>
-        <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('notFound.eyebrow', {}, { defaultValue: 'Lot 404' })}
         </p>
-        <h1 className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('notFound.heading', {}, { defaultValue: 'Going once… going twice…' })}
         </h1>
         <p
           className={cm.cn(
             cm.textSize('lg'),
-            'text-on-surface-variant max-w-md mx-auto leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.maxW('md'),
+            cm.sp('mx', 'auto'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -68,14 +89,21 @@ export function NotFound() {
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'rounded-full text-white font-bold shadow-md shadow-primary/30 inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.fontWeight('bold'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
             style={{
               background:
                 'linear-gradient(135deg, var(--mol-color-primary), var(--color-primary-gradient-end))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               explore
             </span>
             {t('notFound.browseCta', {}, { defaultValue: 'Browse live auctions' })}
@@ -85,7 +113,11 @@ export function NotFound() {
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'rounded-full font-semibold border border-outline-variant hover:bg-surface-container-low',
+              cm.cornerRadius('full'),
+              cm.fontWeight('semibold'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
             {t('notFound.homeCta', {}, { defaultValue: 'Go home' })}

@@ -33,9 +33,24 @@ const STATUS_LABEL: Record<NonNullable<CategoryCardProps['status']>, string> = {
 }
 
 const STATUS_TONE: Record<NonNullable<CategoryCardProps['status']>, string> = {
-  live: 'bg-success-light text-success',
-  pinned: 'bg-warning-light text-warning',
-  archived: 'bg-surface-secondary text-foreground-secondary',
+  get live() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get pinned() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get archived() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground-secondary'),
+    )
+  },
 }
 
 const formatCompact = (n: number | undefined | null) => {
@@ -80,12 +95,30 @@ export function CategoryCard({
         cm.sp('p', 5),
         // Stats wrap BELOW the text on phones (a side column crushed the
         // name into mid-word breaks at 390px); side-by-side from sm up.
-        'group relative flex-wrap overflow-hidden rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/10 hover:border-primary/40 transition-all',
+        'group',
+        cm.position('relative'),
+        cm.flexWrap('wrap'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).shadowColor('primary', 10),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.transition('all'),
       )}
     >
       <div
         aria-hidden
-        className={cm.cn('absolute inset-y-0 left-0 w-1.5')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'y'),
+          cm.offset('left', 0),
+          cm.w(1.5),
+        )}
         style={{ background: color }}
       />
       <div
@@ -94,7 +127,13 @@ export function CategoryCard({
           cm.h(12),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
-          'shrink-0 ml-2 text-white shadow-sm shadow-primary/30 transition-transform group-hover:scale-105',
+          cm.flexShrink(0),
+          cm.sp('ml', 2),
+          cm.textColor('white'),
+          cm.shadow('sm'),
+          cm.shadowColor('primary', 30),
+          cm.transition('transform'),
+          cm.when({ group: 'hover' }).scale(105),
         )}
         style={{ background: color }}
       >
@@ -102,15 +141,18 @@ export function CategoryCard({
           {icon}
         </span>
       </div>
-      <div className={cm.cn(cm.flex1, cm.stack(2), 'min-w-0')}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex1, cm.stack(2), cm.minW(0))}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <h3
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               // Wrap whole words to two lines instead of truncating: category
               // names are the primary scan target on a phone.
-              'text-on-surface group-hover:text-primary transition-colors line-clamp-2',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.lineClamp(2),
             )}
           >
             {name}
@@ -120,22 +162,37 @@ export function CategoryCard({
               cm.sp('px', 2),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'py-0.5 text-[10px] uppercase tracking-widest',
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               STATUS_TONE[status],
             )}
           >
             {t(`categoryCard.status.${status}`, {}, { defaultValue: STATUS_LABEL[status] })}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-2')}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.lineClamp(2))}
+        >
           {description}
         </p>
         {lastThreadTitle && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-primary mr-2',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+                cm.sp('mr', 2),
               )}
             >
               {t('categoryCard.latestLabel', {}, { defaultValue: 'Latest' })}
@@ -146,19 +203,43 @@ export function CategoryCard({
       </div>
       <div
         className={cm.cn(
-          'flex w-full flex-row items-end justify-between gap-4 border-t border-outline-variant/20 pt-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0',
+          cm.display('flex'),
+          cm.w('full'),
+          cm.flexDirection('row'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.sp('pt', 3),
+          cm.when({ from: 'sm' }).w('auto'),
+          cm.when({ from: 'sm' }).flexDirection('col'),
+          cm.when({ from: 'sm' }).alignItems('end'),
+          cm.when({ from: 'sm' }).gap(2),
+          cm.when({ from: 'sm' }).borderWidth(0, 'top'),
+          cm.when({ from: 'sm' }).sp('pt', 0),
         )}
       >
         <div className={cm.cn(cm.textRight)}>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('categoryCard.threadsLabel', {}, { defaultValue: 'Threads' })}
           </p>
-          <p className={cm.cn('text-2xl font-extrabold tabular-nums text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+            )}
+          >
             {formatCompact(threadCount)}
           </p>
         </div>
@@ -166,7 +247,10 @@ export function CategoryCard({
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('categoryCard.postsLabel', {}, { defaultValue: 'Posts' })}
@@ -175,14 +259,15 @@ export function CategoryCard({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'tabular-nums text-on-surface-variant',
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
             )}
           >
             {formatCompact(postCount)}
           </p>
         </div>
         {lastActivityAt && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {formatRelative(lastActivityAt)}
           </p>
         )}

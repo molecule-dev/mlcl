@@ -130,17 +130,19 @@ export function RecipeDetail() {
               onClick={() => navigate('/recipes')}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 arrow_back
               </span>
               {t('nosh.recipeDetail.back', {}, { defaultValue: 'Back to recipes' })}
             </button>
           }
         />
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('nosh.recipeDetail.loadingBody', {}, { defaultValue: 'Looking up details…' })}
         </p>
       </>
@@ -158,10 +160,12 @@ export function RecipeDetail() {
               onClick={() => navigate('/recipes')}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 arrow_back
               </span>
               {t('nosh.recipeDetail.back', {}, { defaultValue: 'Back to recipes' })}
@@ -169,7 +173,12 @@ export function RecipeDetail() {
           }
         />
         <div
-          className={cm.cn(cm.sp('p', 4), 'rounded-lg bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
           role="alert"
         >
           {error ??
@@ -184,7 +193,11 @@ export function RecipeDetail() {
         </div>
         <Link
           to="/recipes"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('nosh.recipeDetail.backToRecipes', {}, { defaultValue: 'Return to your recipes' })}
         </Link>
@@ -205,10 +218,12 @@ export function RecipeDetail() {
             onClick={() => navigate('/recipes')}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               arrow_back
             </span>
             {t('nosh.recipeDetail.back', {}, { defaultValue: 'Back to recipes' })}
@@ -224,12 +239,18 @@ export function RecipeDetail() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors shadow-sm disabled:opacity-50',
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('accent', 90),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-lg')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               add
@@ -246,7 +267,9 @@ export function RecipeDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -258,7 +281,9 @@ export function RecipeDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
           role="status"
         >
@@ -266,27 +291,50 @@ export function RecipeDetail() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'lg:col-span-2 bg-gradient-to-br from-primary-container to-surface rounded-2xl shadow-sm relative overflow-hidden',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container'),
+            cm.gradientTo('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             className={cm.cn(
-              'absolute -top-12 -right-12 w-48 h-48 bg-primary/20 rounded-full blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', -12),
+              cm.offset('right', -12),
+              cm.w(48),
+              cm.h(48),
+              cm.bgColor('primary', 20),
+              cm.cornerRadius('full'),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
-          <div className={cm.cn('text-7xl mb-2')} aria-hidden="true">
+          <div className={cm.cn(cm.textSize('7xl'), cm.sp('mb', 2))} aria-hidden="true">
             🥗
           </div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t(
@@ -296,7 +344,13 @@ export function RecipeDetail() {
             )}
           </p>
           <h2
-            className={cm.cn(cm.fontWeight('bold'), 'text-3xl text-on-surface tracking-tight mt-2')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 2),
+            )}
           >
             {meal.name}
           </h2>
@@ -306,12 +360,21 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nosh.recipeDetail.totalKcal', {}, { defaultValue: 'Total kcal' })}
               </p>
-              <p className={cm.cn('text-3xl font-extrabold text-on-surface tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {totalCalories}
               </p>
             </div>
@@ -320,7 +383,9 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nosh.recipeDetail.protein', {}, { defaultValue: 'Protein' })}
@@ -329,7 +394,8 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface tabular-nums',
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
                 )}
               >
                 {Math.round(num(meal.total_protein))}g
@@ -340,7 +406,9 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nosh.recipeDetail.carbs', {}, { defaultValue: 'Carbs' })}
@@ -349,7 +417,8 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface tabular-nums',
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
                 )}
               >
                 {Math.round(num(meal.total_carbs))}g
@@ -358,19 +427,30 @@ export function RecipeDetail() {
           </div>
         </section>
 
-        <aside className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+        <aside
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
+        >
+          <h3
+            className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+          >
             {t('nosh.recipeDetail.ingredientsTitle', {}, { defaultValue: 'Ingredients' })}
           </h3>
           {items.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('nosh.recipeDetail.noItems', {}, { defaultValue: 'No ingredients listed yet.' })}
             </p>
           ) : (
             <ul
               className={cm.cn(
                 cm.flex({ direction: 'col' }),
-                'list-none divide-y divide-outline/30',
+                cm.listStyle('none'),
+                cm.divider('y'),
+                cm.dividerColor('outline', 30),
               )}
             >
               {items.map((i) => (
@@ -382,11 +462,11 @@ export function RecipeDetail() {
                   )}
                 >
                   <div>
-                    <p className={cm.cn(cm.fontWeight('medium'), 'text-on-surface')}>
+                    <p className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface'))}>
                       {i.food_name ??
                         t('nosh.recipeDetail.unnamed', {}, { defaultValue: 'Ingredient' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {Math.round(num(i.servings) * 100) / 100} {i.serving_unit}
                     </p>
                   </div>
@@ -395,7 +475,8 @@ export function RecipeDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface-variant tabular-nums',
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {Math.round(num(i.calories))} kcal

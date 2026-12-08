@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createSimpleI18nProvider } from '@molecule/app-i18n'
+import type * as AppUi from '@molecule/app-ui'
 
 import ModuleProgressCard from '../../../templates/apps/lms/app/src/components/ModuleProgressCard.js'
 import { ui as lmsFrench } from '../../../templates/apps/lms/app/src/locales/fr/ui.js'
@@ -15,7 +16,11 @@ const state = vi.hoisted(() => ({
 }))
 vi.mock('@molecule/app-react', () => ({ useTranslation: () => ({ t: state.t }) }))
 // Styling is independent of the heading's real component → t() value flow.
-vi.mock('@molecule/app-ui', () => ({ getClassMap: () => new Proxy({}, { get: () => () => '' }) }))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 function moduleHeading(provider: ReturnType<typeof createSimpleI18nProvider>): string {
   state.t = provider.t

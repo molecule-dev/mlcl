@@ -22,9 +22,24 @@ interface ReviewRow {
 }
 
 const STATUS_PILL: Record<ReviewRow['status'], string> = {
-  draft: 'bg-warning-light text-warning',
-  in_progress: 'bg-indigo-100 text-indigo-700',
-  completed: 'bg-success-light text-success-text',
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('indigo-100'),
+      getClassMap().textColor('indigo-700'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success-text'),
+    )
+  },
 }
 
 function ratingToGrade(rating: number | null): string {
@@ -110,18 +125,28 @@ export function Reviews() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-[0.22em] text-indigo-700',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('indigo-700'),
             )}
           >
             {t('reviews.eyebrow', {}, { defaultValue: 'Quarter retrospectives' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-heading-ink)' }}
           >
             {t('nav.reviews', {}, { defaultValue: 'Reviews' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'reviews.subheading',
               {},
@@ -142,7 +167,14 @@ export function Reviews() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'shrink-0 whitespace-nowrap rounded-xl bg-primary text-on-primary hover:opacity-90 transition-colors disabled:opacity-60',
+            cm.flexShrink(0),
+            cm.whiteSpace('nowrap'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {creating
@@ -158,7 +190,11 @@ export function Reviews() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-light text-error border border-red-200',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
           )}
         >
           {createError}
@@ -166,7 +202,7 @@ export function Reviews() {
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('reviews.loading', {}, { defaultValue: 'Loading reviews…' })}
         </p>
       ) : error ? (
@@ -175,7 +211,11 @@ export function Reviews() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-light text-error border border-red-200',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
           )}
         >
           {t('reviews.error', {}, { defaultValue: 'Could not load reviews. Try again later.' })}
@@ -186,13 +226,19 @@ export function Reviews() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(3),
-            'rounded-2xl border border-dashed border-outline-variant text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textAlign('center'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold text-on-surface')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('reviews.empty.heading', {}, { defaultValue: 'No reviews yet' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'reviews.empty.body',
               {},
@@ -216,7 +262,15 @@ export function Reviews() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.flex({ align: 'center', gap: 'lg' }),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
+                  cm.duration(200),
                 )}
               >
                 <ProgressRing
@@ -225,12 +279,15 @@ export function Reviews() {
                   stroke={9}
                   status={fraction > 0.75 ? 'on-track' : fraction > 0.5 ? 'at-risk' : 'behind'}
                 />
-                <div className={cm.cn(cm.flex1, cm.stack(2), 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.stack(2), cm.minW(0))}>
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {new Date(review.updated_at).toLocaleDateString()}
@@ -238,7 +295,12 @@ export function Reviews() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('full'),
                         STATUS_PILL[status],
                       )}
                     >
@@ -251,7 +313,14 @@ export function Reviews() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('indigo-100'),
+                        cm.textColor('indigo-700'),
                       )}
                     >
                       {t(
@@ -262,7 +331,12 @@ export function Reviews() {
                     </span>
                   </div>
                   <h2
-                    className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {review.summary && review.summary.trim().length > 0
                       ? review.summary.split('\n')[0]?.slice(0, 140)
@@ -272,7 +346,7 @@ export function Reviews() {
                           { defaultValue: 'Untitled review · click to edit' },
                         )}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {review.submitted_at
                       ? t(
                           'reviews.submittedAt',
@@ -284,7 +358,11 @@ export function Reviews() {
                 </div>
                 <span
                   aria-hidden
-                  className="material-symbols-outlined text-on-surface-variant text-[24px]"
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize({ px: 24 }),
+                  )}
                 >
                   arrow_forward
                 </span>

@@ -34,26 +34,70 @@ export function AuthShell({ children, footer }: AuthShellProps) {
   const { t } = useTranslation()
 
   return (
-    <AuthShellSplit className="bg-surface-container-low font-body text-on-surface">
-      <AuthShellSplitRow className="grid grid-cols-1 lg:grid-cols-2">
-        <AuthShellPanel className="relative overflow-hidden flex-col justify-between p-12 bg-gradient-to-br from-primary via-tertiary to-primary text-on-primary">
-          <div className="relative z-10">
+    <AuthShellSplit
+      className={cm.cn(
+        cm.bgColor('surface-container-low'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+      )}
+    >
+      <AuthShellSplitRow
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
+        <AuthShellPanel
+          className={cm.cn(
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.flexDirection('col'),
+            cm.justifyContent('between'),
+            cm.sp('p', 12),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('tertiary'),
+            cm.gradientTo('primary'),
+            cm.textColor('on-primary'),
+          )}
+        >
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <BrandWordmark as="span" size="md" invert />
           </div>
 
-          <div className={cm.cn('relative z-10 max-w-md')}>
-            <p className={cm.cn('text-xs uppercase tracking-widest font-bold opacity-80 mb-4')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('md'))}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.opacity(80),
+                cm.sp('mb', 4),
+              )}
+            >
               {t('authShell.eyebrow', {}, { defaultValue: 'Welcome back to service' })}
             </p>
             <h2
               className={cm.cn(
                 cm.textSize('4xl'),
-                'font-extrabold tracking-tight leading-tight font-display',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+                cm.fontFamily('display'),
               )}
             >
               {t('authShell.heading', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}.' })}
             </h2>
-            <p className={cm.cn('mt-6 text-base opacity-90 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.textSize('base'),
+                cm.opacity(90),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'authShell.subheading',
                 {},
@@ -68,17 +112,32 @@ export function AuthShell({ children, footer }: AuthShellProps) {
               className={cm.cn(
                 cm.sp('mt', 10),
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface/10 backdrop-blur-md border border-surface/20',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 20),
               )}
             >
-              <p className={cm.cn('text-[10px] uppercase tracking-widest font-bold opacity-80')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.opacity(80),
+                )}
+              >
                 {t('authShell.sampleLabel', {}, { defaultValue: 'Live, since opening' })}
               </p>
               <p
                 className={cm.cn(
                   cm.textSize('4xl'),
                   cm.sp('mt', 1),
-                  'font-extrabold tracking-tighter tabular-nums font-display',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                  cm.fontFamily('display'),
                 )}
               >
                 $5,970
@@ -89,13 +148,24 @@ export function AuthShell({ children, footer }: AuthShellProps) {
                   cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' }),
                 )}
               >
-                <span className={cm.cn('text-xs font-bold opacity-90')}>12 active · 3 ready</span>
-                <span className={cm.cn('text-xs font-bold opacity-90')}>9/14 tables seated</span>
+                <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.opacity(90))}>
+                  12 active · 3 ready
+                </span>
+                <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.opacity(90))}>
+                  9/14 tables seated
+                </span>
               </div>
             </div>
           </div>
 
-          <p className={cm.cn('relative z-10 text-xs opacity-70')}>
+          <p
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.textSize('xs'),
+              cm.opacity(70),
+            )}
+          >
             {t(
               'authShell.tip',
               {},
@@ -105,19 +175,40 @@ export function AuthShell({ children, footer }: AuthShellProps) {
 
           <div
             className={cm.cn(
-              'absolute -right-24 -bottom-24 w-96 h-96 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -24),
+              cm.offset('bottom', -24),
+              cm.w(96),
+              cm.h(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute right-12 top-12 w-24 h-24 rounded-full bg-on-primary/15 blur-xl',
+              cm.position('absolute'),
+              cm.offset('right', 12),
+              cm.offset('top', 12),
+              cm.w(24),
+              cm.h(24),
+              cm.cornerRadius('full'),
+              cm.bgColor('on-primary', 15),
+              cm.blur('xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute -left-16 top-1/2 w-64 h-64 rounded-full bg-tertiary/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -16),
+              cm.offset('top', '1/2'),
+              cm.w(64),
+              cm.h(64),
+              cm.cornerRadius('full'),
+              cm.bgColor('tertiary', 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -129,7 +220,10 @@ export function AuthShell({ children, footer }: AuthShellProps) {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xl' }),
                 cm.sp('p', 10),
-                'bg-surface-container-lowest rounded-3xl shadow-xl shadow-on-surface/5',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('3xl'),
+                cm.shadow('xl'),
+                cm.shadowColor('on-surface', 5),
               )}
             >
               <AuthBrandHeader />

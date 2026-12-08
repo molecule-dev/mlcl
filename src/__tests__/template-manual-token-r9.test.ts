@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
 import { BrowserRouter } from '@molecule/app-routing-react-router'
+import type * as AppUi from '@molecule/app-ui'
 
 // The real binding, so the routing bond's BrowserRouter gets its RouterProvider; only these hooks are faked.
 vi.mock('@molecule/app-react', async (importOriginal) => ({
@@ -21,7 +22,11 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
 vi.mock('@molecule/app-auth-shell-react', () => ({
   useAuthFormState: () => ({ fields: {}, setField: vi.fn(), clear: vi.fn() }),
 }))
-vi.mock('@molecule/app-ui', () => ({ getClassMap: () => new Proxy({}, { get: () => () => '' }) }))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-legal-pages-react', () => ({ useLegalModals: () => ({}) }))
 vi.mock('../../templates/apps/workout-tracker/app/src/components/ForjaAuthShell.js', () => ({
   ForjaAuthShell: ({ children }: { children: ReactNode }) =>

@@ -76,7 +76,7 @@ export function About() {
       <div className={cm.cn(cm.stack(10))}>
         <p
           data-mol-id="about-intro"
-          className={cm.cn(cm.textSize('lg'), cm.prose, 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('lg'), cm.prose, cm.textColor('on-surface-variant'))}
         >
           {t(
             'about.intro',
@@ -88,10 +88,12 @@ export function About() {
         </p>
 
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -103,10 +105,18 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(6))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {FEATURES.map((f) => (
               <article
                 key={f.id}
@@ -114,13 +124,22 @@ export function About() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(2),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                   {t(f.titleKey, {}, { defaultValue: f.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(f.bodyKey, {}, { defaultValue: f.bodyDefault })}
                 </p>
               </article>
@@ -129,10 +148,12 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               {},

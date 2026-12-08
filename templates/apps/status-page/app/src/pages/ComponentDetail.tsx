@@ -70,7 +70,12 @@ export function ComponentDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('componentDetail.loading', {}, { defaultValue: 'Loading component…' })}
       </div>
@@ -79,7 +84,7 @@ export function ComponentDetail() {
 
   if (!component) {
     return (
-      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, 'text-error')}>
+      <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>
         {t('componentDetail.notFound', {}, { defaultValue: 'Component not found.' })}
       </div>
     )
@@ -91,14 +96,24 @@ export function ComponentDetail() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-component-detail">
-      <nav className={cm.cn('mb-6')}>
+      <nav className={cm.cn(cm.sp('mb', 6))}>
         <Link
           to="/components"
           className={cm.cn(
-            'inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('componentDetail.back', {}, { defaultValue: 'All components' })}
@@ -107,7 +122,11 @@ export function ComponentDetail() {
 
       <header
         className={cm.cn(
-          'rounded-2xl p-8 mb-8 relative overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 8),
+          cm.sp('mb', 8),
+          cm.position('relative'),
+          cm.overflow('hidden'),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{
@@ -118,27 +137,54 @@ export function ComponentDetail() {
       >
         <div
           className={cm.cn(
-            'absolute -right-24 -bottom-24 h-72 w-72 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: 'rgba(16, 185, 129, 0.30)' }}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <span
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {component.group ?? 'platform'}
             </span>
             <StatusPill status={component.status} emphasis />
           </div>
-          <h1 className={cm.cn('mt-2 text-3xl md:text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {component.name}
           </h1>
           {component.description ? (
-            <p className={cm.cn('mt-2 text-base text-on-surface-variant max-w-2xl')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('2xl'),
+              )}
+            >
               {component.description}
             </p>
           ) : null}
@@ -146,12 +192,19 @@ export function ComponentDetail() {
             <a
               href={component.monitor_url}
               className={cm.cn(
-                'mt-3 inline-flex items-center gap-1 font-mono text-xs text-primary hover:opacity-80',
+                cm.sp('mt', 3),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(80),
               )}
               target="_blank"
               rel="noreferrer"
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 link
               </span>
               {component.monitor_url}
@@ -160,7 +213,15 @@ export function ComponentDetail() {
         </div>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricKpiCard
           eyebrow={t('componentDetail.kpi.uptime', {}, { defaultValue: '90-day uptime' })}
           value={(component.uptime_pct_90 ?? 99.9).toFixed(2)}
@@ -189,21 +250,32 @@ export function ComponentDetail() {
       </section>
 
       <section
-        className={cm.cn('rounded-2xl p-6 mb-8')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6), cm.sp('mb', 8))}
         style={{
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           border: '1px solid var(--color-border-card)',
         }}
       >
-        <header className={cm.cn('mb-4')}>
+        <header className={cm.cn(cm.sp('mb', 4))}>
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('componentDetail.history', {}, { defaultValue: '90-day uptime history' })}
           </p>
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('componentDetail.historyHeading', {}, { defaultValue: 'Daily check timeline' })}
           </h2>
         </header>
@@ -227,11 +299,18 @@ export function ComponentDetail() {
       </section>
 
       <section>
-        <h2 className={cm.cn('text-xl font-extrabold tracking-tight mb-4')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 4),
+          )}
+        >
           {t('componentDetail.incidentsHeading', {}, { defaultValue: 'Recent incidents' })}
         </h2>
         {relatedIncidents.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t(
               'componentDetail.incidentsEmpty',
               {},
@@ -239,7 +318,7 @@ export function ComponentDetail() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {relatedIncidents.map((i) => (
               <li key={i.id}>
                 <IncidentCard incident={i} />

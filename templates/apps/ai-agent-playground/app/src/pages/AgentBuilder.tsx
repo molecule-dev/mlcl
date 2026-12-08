@@ -232,20 +232,27 @@ export function AgentBuilder() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
               cm.textSize('xs'),
-              'font-mono uppercase tracking-wider text-tertiary hover:text-on-surface transition-colors',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             data-mol-id="agent-builder-back"
             to="/agents"
           >
-            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_back</span>
             {t('agentBuilder.backToAgents', {}, { defaultValue: 'agents' })}
           </Link>
-          <span className="text-tertiary">/</span>
+          <span className={cm.textColor('tertiary')}>/</span>
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'font-mono text-on-surface tracking-tight',
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
             data-mol-id="agent-builder-id"
           >
@@ -259,7 +266,14 @@ export function AgentBuilder() {
               cm.sp('py', 2),
               cm.fontWeight('medium'),
               cm.textSize('xs'),
-              'font-mono uppercase tracking-wider text-on-surface bg-surface-container-high hover:bg-surface-container-highest rounded transition-colors',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface-container-high'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+              cm.cornerRadius('default'),
+              cm.transition('colors'),
             )}
             data-mol-id="agent-builder-save"
             disabled={busy || !agent?.id}
@@ -275,14 +289,19 @@ export function AgentBuilder() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.flex({ align: 'center', gap: 2 }),
-              'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+              'btn-primary-gradient',
+              cm.cornerRadius('default'),
+              cm.textColor('on-primary-fixed'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
             data-mol-id="agent-builder-run"
             disabled={busy || !agent?.id}
             onClick={runTest}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">play_arrow</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>play_arrow</span>
             {t('agentBuilder.runTest', {}, { defaultValue: 'Run Test' })}
           </button>
         </div>
@@ -292,7 +311,7 @@ export function AgentBuilder() {
         <div className={cm.cn(cm.sp('mb', 4))}>
           {error && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-error font-mono')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontFamily('mono'))}
               data-mol-id="agent-builder-error"
               role="alert"
             >
@@ -301,7 +320,7 @@ export function AgentBuilder() {
           )}
           {info && !error && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-success font-mono')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('success'), cm.fontFamily('mono'))}
               data-mol-id="agent-builder-info"
             >
               {info}
@@ -311,12 +330,15 @@ export function AgentBuilder() {
       )}
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
-        <aside className="col-span-3">
+        <aside className={cm.columnSpan(3)}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('agentBuilder.toolPalette', {}, { defaultValue: 'Tool Palette' })}
@@ -325,7 +347,10 @@ export function AgentBuilder() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 2),
-              'font-mono uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('agentBuilder.builtinHeading', {}, { defaultValue: 'Built-in' })}
@@ -338,26 +363,45 @@ export function AgentBuilder() {
                   cm.w('full'),
                   cm.sp('p', 3),
                   cm.flex({ align: 'start', justify: 'between', gap: 2 }),
-                  'bg-surface-container-low rounded border transition-colors text-left',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
+                  cm.textAlign('left'),
                   tool.enabled
-                    ? 'border-secondary/40 hover:border-secondary'
-                    : 'border-outline-variant/15 hover:border-outline-variant/30',
+                    ? cm.cn(
+                        cm.borderColor('secondary', undefined, 40),
+                        cm.when({ on: 'hover' }).borderColor('secondary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 15),
+                        cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 30),
+                      ),
                 )}
                 data-mol-id={`agent-builder-tool-${tool.name}`}
                 onClick={() => toggleTool(tool.name)}
                 type="button"
               >
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'font-mono text-on-surface truncate',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
                     )}
                   >
                     {tool.name}
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-tertiary leading-relaxed mt-0.5')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('tertiary'),
+                      cm.lineHeight('relaxed'),
+                      cm.sp('mt', 0.5),
+                    )}
+                  >
                     {tool.description}
                   </div>
                 </div>
@@ -367,7 +411,9 @@ export function AgentBuilder() {
                     cm.w(4),
                     cm.h(4),
                     cm.roundedFull,
-                    tool.enabled ? 'bg-secondary' : 'bg-surface-container-highest',
+                    tool.enabled
+                      ? cm.bgColor('secondary')
+                      : cm.bgColor('surface-container-highest'),
                   )}
                 />
               </button>
@@ -378,7 +424,10 @@ export function AgentBuilder() {
               cm.textSize('xs'),
               cm.sp('mb', 2),
               cm.flex({ align: 'center', justify: 'between' }),
-              'font-mono uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>{t('agentBuilder.customHeading', {}, { defaultValue: 'Custom' })}</span>
@@ -392,15 +441,21 @@ export function AgentBuilder() {
                 cm.w(5),
                 cm.h(5),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded bg-surface-container text-tertiary hover:text-primary transition-colors',
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container'),
+                cm.textColor('tertiary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               data-mol-id="agent-builder-custom-add"
               to="/tools"
             >
-              <span className="material-symbols-outlined text-[14px]">add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>add</span>
             </Link>
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-tertiary leading-relaxed')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('tertiary'), cm.lineHeight('relaxed'))}
+          >
             {t(
               'agentBuilder.customHint',
               {},
@@ -411,13 +466,17 @@ export function AgentBuilder() {
           </p>
         </aside>
 
-        <section className="col-span-6">
-          <label className="block">
+        <section className={cm.columnSpan(6)}>
+          <label className={cm.display('block')}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'font-mono uppercase tracking-wider text-tertiary block',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('tertiary'),
+                cm.display('block'),
               )}
             >
               {t('agentBuilder.nameLabel', {}, { defaultValue: 'Agent name' })}
@@ -428,7 +487,14 @@ export function AgentBuilder() {
                 cm.sp('p', 3),
                 cm.sp('mb', 4),
                 cm.textSize('sm'),
-                'bg-surface-container-low text-on-surface font-mono rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.fontFamily('mono'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'focus' }).borderColor('secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
               data-mol-id="agent-builder-name"
               onChange={(e) => setName(e.target.value)}
@@ -441,7 +507,10 @@ export function AgentBuilder() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('agentBuilder.systemPrompt', {}, { defaultValue: 'System Prompt' })}
@@ -451,7 +520,18 @@ export function AgentBuilder() {
               cm.w('full'),
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'h-[280px] bg-surface-container-lowest text-on-surface font-mono leading-relaxed rounded border border-outline-variant/15 focus:border-secondary focus:outline-none focus:ring-1 focus:ring-secondary',
+              cm.h({ px: 280 }),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.lineHeight('relaxed'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.when({ on: 'focus' }).borderColor('secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('secondary'),
             )}
             data-mol-id="agent-builder-prompt"
             onChange={(e) => setPrompt(e.target.value)}
@@ -467,7 +547,10 @@ export function AgentBuilder() {
               cm.textSize('xs'),
               cm.sp('mt', 6),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('agentBuilder.testInput', {}, { defaultValue: 'Test Input' })}
@@ -477,7 +560,18 @@ export function AgentBuilder() {
               cm.w('full'),
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'h-[100px] bg-surface-container-low text-on-surface font-mono leading-relaxed rounded border border-outline-variant/15 focus:border-secondary focus:outline-none focus:ring-1 focus:ring-secondary',
+              cm.h({ px: 100 }),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.lineHeight('relaxed'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.when({ on: 'focus' }).borderColor('secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('secondary'),
             )}
             data-mol-id="agent-builder-test-input"
             onChange={(e) => setTestInput(e.target.value)}
@@ -490,14 +584,17 @@ export function AgentBuilder() {
           />
         </section>
 
-        <aside className="col-span-3" data-mol-id="agent-builder-inspector">
+        <aside className={cm.columnSpan(3)} data-mol-id="agent-builder-inspector">
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('mb', 4),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'bg-surface-container-low rounded border border-outline-variant/15',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
@@ -506,12 +603,20 @@ export function AgentBuilder() {
                   cm.w(6),
                   cm.h(6),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded bg-surface-container-highest text-primary',
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container-highest'),
+                  cm.textColor('primary'),
                 )}
               >
-                <span className="material-symbols-outlined text-[14px]">tune</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>tune</span>
               </span>
-              <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('agentBuilder.inspector', {}, { defaultValue: 'Inspector' })}
               </h2>
             </div>
@@ -520,7 +625,10 @@ export function AgentBuilder() {
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'font-mono text-tertiary bg-surface-container-lowest rounded',
+                cm.fontFamily('mono'),
+                cm.textColor('tertiary'),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('default'),
               )}
             >
               node_llm
@@ -531,12 +639,14 @@ export function AgentBuilder() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'text-primary',
+              cm.textColor('primary'),
             )}
           >
             {t('agentBuilder.nodeLlmCall', {}, { defaultValue: 'LLM Call' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'agentBuilder.inspectorHint',
               {},
@@ -547,12 +657,15 @@ export function AgentBuilder() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('agentBuilder.provider', {}, { defaultValue: 'Provider' })}
           </h2>
-          <div className={cm.cn(cm.flex({ gap: 2 }), cm.sp('mb', 4), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 2 }), cm.sp('mb', 4), cm.flexWrap('wrap'))}>
             {PROVIDERS.map((p) => (
               <button
                 key={p}
@@ -560,10 +673,23 @@ export function AgentBuilder() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'font-mono uppercase tracking-wider rounded border transition-colors',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   p === provider
-                    ? 'bg-primary/15 text-primary border-primary'
-                    : 'text-tertiary border-outline-variant/30 hover:border-outline-variant',
+                    ? cm.cn(
+                        cm.bgColor('primary', 15),
+                        cm.textColor('primary'),
+                        cm.borderColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.textColor('tertiary'),
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.when({ on: 'hover' }).borderColor('outline-variant'),
+                      ),
                 )}
                 data-mol-id={`agent-builder-provider-${p}`}
                 onClick={() => {
@@ -581,7 +707,10 @@ export function AgentBuilder() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('form.model', {}, { defaultValue: 'Model' })}
@@ -591,7 +720,14 @@ export function AgentBuilder() {
               cm.w('full'),
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-surface-container-low text-on-surface font-mono rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.when({ on: 'focus' }).borderColor('secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
             data-mol-id="agent-builder-model"
             onChange={(e) => setModel(e.target.value)}
@@ -605,26 +741,40 @@ export function AgentBuilder() {
           </select>
 
           <div className={cm.sp('mt', 5)}>
-            <label className="block" htmlFor="agent-builder-temperature">
+            <label className={cm.display('block')} htmlFor="agent-builder-temperature">
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mb', 2),
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'font-mono uppercase tracking-wider text-tertiary',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('tertiary'),
                 )}
               >
                 <span>
                   {t('agentBuilder.temperatureLabel', {}, { defaultValue: 'Temperature' })}
                 </span>
-                <span className="font-mono text-primary tabular-nums">
+                <span
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textColor('primary'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {temperature.toFixed(1)}
                 </span>
               </span>
               <input
                 className={cm.cn(
                   cm.w('full'),
-                  'h-1 bg-surface-container-lowest rounded-full appearance-none cursor-pointer accent-primary',
+                  cm.h(1),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('full'),
+                  cm.appearance,
+                  cm.cursor('pointer'),
+                  cm.accentColor('primary'),
                 )}
                 data-mol-id="agent-builder-temperature"
                 id="agent-builder-temperature"
@@ -636,12 +786,19 @@ export function AgentBuilder() {
                 value={temperature}
               />
             </label>
-            <label className={cm.cn(cm.sp('mt', 4), 'block')} htmlFor="agent-builder-max-tokens">
+            <label
+              className={cm.cn(cm.sp('mt', 4), cm.display('block'))}
+              htmlFor="agent-builder-max-tokens"
+            >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mb', 2),
-                  'font-mono uppercase tracking-wider text-tertiary block',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('tertiary'),
+                  cm.display('block'),
                 )}
               >
                 {t('agentBuilder.maxTokensLabel', {}, { defaultValue: 'Max Tokens' })}
@@ -651,7 +808,14 @@ export function AgentBuilder() {
                   cm.w('full'),
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'bg-surface-container-low text-on-surface font-mono rounded border border-outline-variant/15 focus:border-secondary focus:outline-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('mono'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.when({ on: 'focus' }).borderColor('secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
                 data-mol-id="agent-builder-max-tokens"
                 id="agent-builder-max-tokens"
@@ -672,7 +836,12 @@ export function AgentBuilder() {
               className={cm.cn(
                 cm.sp('mt', 4),
                 cm.textSize('xs'),
-                'block font-mono text-secondary hover:text-on-surface uppercase tracking-wider',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
               data-mol-id="agent-builder-open-prompt-editor"
               to={`/agents/${agent.id}/prompt`}

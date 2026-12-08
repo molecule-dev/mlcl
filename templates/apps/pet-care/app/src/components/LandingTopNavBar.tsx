@@ -23,12 +23,20 @@ export function LandingTopNavBar() {
     <header
       data-mol-id="landing-top-nav"
       className={cm.cn(
-        'fixed top-0 left-0 right-0 z-40 bg-surface/80 backdrop-blur-md border-b border-outline-variant/10',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.offset('left', 0),
+        cm.offset('right', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <div
         className={cm.cn(
-          'max-w-7xl',
+          cm.maxW('7xl'),
           cm.mxAuto,
           cm.sp('px', 6),
           cm.sp('py', 4),
@@ -42,13 +50,21 @@ export function LandingTopNavBar() {
         >
           <BrandWordmark as="span" />
         </Link>
-        <nav className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'hidden md:flex')}>
+        <nav
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'lg' }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+          )}
+        >
           <a
             href="/#features"
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.features', {}, { defaultValue: 'Features' })}
@@ -58,7 +74,9 @@ export function LandingTopNavBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {t('landing.nav.sitters', {}, { defaultValue: 'Sitters' })}
@@ -68,7 +86,9 @@ export function LandingTopNavBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.about', {}, { defaultValue: 'About' })}
@@ -85,7 +105,10 @@ export function LandingTopNavBar() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-white rounded-lg hover:shadow-lg transition-all',
+                cm.textColor('white'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('all'),
               )}
               style={{ background: heroGradient }}
             >
@@ -98,7 +121,9 @@ export function LandingTopNavBar() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant hover:text-primary transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -110,7 +135,10 @@ export function LandingTopNavBar() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-white rounded-lg hover:shadow-lg transition-all',
+                  cm.textColor('white'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('all'),
                 )}
                 style={{ background: heroGradient }}
               >

@@ -35,17 +35,19 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const glyphSize = size === 'sm' ? 'text-xl' : size === 'lg' ? 'text-3xl' : 'text-2xl'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const glyphSize =
+    size === 'sm' ? cm.textSize('xl') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('2xl')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
       aria-label={APP_NAME}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined shrink-0', glyphSize)}
+        className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0), glyphSize)}
         style={{ color: 'var(--color-flame)', fontVariationSettings: "'FILL' 1" }}
       >
         local_fire_department
@@ -53,9 +55,11 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'tracking-tight leading-none truncate',
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          invert ? 'text-surface' : undefined,
+          invert ? cm.textColor('surface') : undefined,
         )}
       >
         {APP_NAME}
@@ -64,7 +68,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

@@ -36,10 +36,16 @@ function QuickLinks({ onNavigate }: { onNavigate: () => void }) {
     cm.flex({ align: 'center', gap: 'sm' }),
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'rounded-xl text-on-surface hover:bg-surface-container transition-colors',
+    cm.cornerRadius('xl'),
+    cm.textColor('on-surface'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
+    cm.transition('colors'),
   )
   const icon = (name: string) => (
-    <span className={'material-symbols-outlined text-xl text-primary'} aria-hidden="true">
+    <span
+      className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'), cm.textColor('primary'))}
+      aria-hidden="true"
+    >
       {name}
     </span>
   )

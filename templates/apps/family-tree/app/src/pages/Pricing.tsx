@@ -117,15 +117,19 @@ export function Pricing() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 8),
           )}
           data-mol-id="pricing-promise"
         >
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('pricing.promiseTitle', {}, { defaultValue: 'The Branches Archival Promise' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'pricing.promiseBody',
               {},
@@ -143,31 +147,34 @@ export function Pricing() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-display',
+              cm.fontFamily('display'),
               cm.sp('mb', 4),
             )}
           >
             {t('pricing.compareTitle', {}, { defaultValue: 'Compare Archival Standards' })}
           </h3>
-          <div className="overflow-x-auto">
+          <div className={cm.overflow('auto', 'x')}>
             <table
               className={cm.cn(
                 cm.w('full'),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest rounded-2xl shadow-sm border-collapse',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.tableBorders('collapse'),
               )}
             >
               <thead>
                 <tr>
-                  <th className={cm.cn('text-left', cm.sp('p', 4))}>
-                    <span className="sr-only">
+                  <th className={cm.cn(cm.textAlign('left'), cm.sp('p', 4))}>
+                    <span className={cm.srOnly}>
                       {t('pricing.compare.feature', {}, { defaultValue: 'Standard' })}
                     </span>
                   </th>
                   {tiers.map((tier) => (
                     <th
                       key={tier.key}
-                      className={cm.cn('text-left', cm.sp('p', 4), cm.fontWeight('bold'))}
+                      className={cm.cn(cm.textAlign('left'), cm.sp('p', 4), cm.fontWeight('bold'))}
                       style={{ fontFamily: 'var(--font-headline)' }}
                     >
                       {tier.name}
@@ -177,8 +184,16 @@ export function Pricing() {
               </thead>
               <tbody>
                 {limitRows.map((row) => (
-                  <tr key={row.key} className="border-t border-outline-variant/30">
-                    <td className={cm.cn(cm.sp('p', 4), 'text-on-surface-variant')}>{row.label}</td>
+                  <tr
+                    key={row.key}
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                    )}
+                  >
+                    <td className={cm.cn(cm.sp('p', 4), cm.textColor('on-surface-variant'))}>
+                      {row.label}
+                    </td>
                     {tiers.map((tier) => (
                       <td
                         key={tier.key}
@@ -198,15 +213,19 @@ export function Pricing() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 8),
           )}
           data-mol-id="pricing-inquiries"
         >
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('pricing.inquiriesTitle', {}, { defaultValue: 'Archival Inquiries & Custody' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'pricing.inquiriesBody',
               {},
@@ -225,7 +244,11 @@ export function Pricing() {
                 cm.fontWeight('semibold'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/50 hover:bg-surface-container transition-colors',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('pricing.inquiriesAbout', {}, { defaultValue: 'About the archive' })}
@@ -238,7 +261,11 @@ export function Pricing() {
                 cm.fontWeight('semibold'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/50 hover:bg-surface-container transition-colors',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('pricing.inquiriesPrivacy', {}, { defaultValue: 'Privacy covenant' })}
@@ -248,14 +275,19 @@ export function Pricing() {
 
         {/* Closing line */}
         <section
-          className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-center')}
+          className={cm.cn(cm.sp('p', 8), cm.cornerRadius('2xl'), cm.textAlign('center'))}
           style={{
             background: 'color-mix(in srgb, var(--color-forest) 92%, transparent)',
           }}
           data-mol-id="pricing-cta"
         >
           <h3
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display text-white')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.fontFamily('display'),
+              cm.textColor('white'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t(
@@ -271,7 +303,12 @@ export function Pricing() {
             to="/signup"
             data-mol-id="pricing-cta-start"
             className={cm.cn(
-              'inline-block rounded-xl text-white font-bold transition-all hover:shadow-lg',
+              cm.display('inline-block'),
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.fontWeight('bold'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).shadow('lg'),
               cm.textSize('sm'),
               cm.sp('px', 6),
               cm.sp('py', 3),

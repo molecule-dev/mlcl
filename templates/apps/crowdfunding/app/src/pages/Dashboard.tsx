@@ -9,10 +9,30 @@ import { KpiStatCard } from '../components/KpiStatCard.js'
 import { api, type ApiCampaign, type ApiNotification, toCardData } from '../lib/api.js'
 
 const ACTIVITY_TINT: Record<ApiNotification['kind'], string> = {
-  pledge_received: 'bg-primary/10 text-primary',
-  pledge_made: 'bg-tertiary/10 text-tertiary',
-  campaign_funded: 'bg-accent/10 text-accent-700',
-  campaign_update: 'bg-warning/10 text-warning',
+  get pledge_received() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get pledge_made() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary', 10),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get campaign_funded() {
+    return getClassMap().cn(
+      getClassMap().bgColor('accent', 10),
+      getClassMap().textColor('accent-700'),
+    )
+  },
+  get campaign_update() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
 }
 const ACTIVITY_ICON: Record<ApiNotification['kind'], string> = {
   pledge_received: 'volunteer_activism',
@@ -92,14 +112,20 @@ export function Dashboard() {
       data-mol-id="page-dashboard"
     >
       <header
-        className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'baseline', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Creator overview' })}
@@ -109,12 +135,14 @@ export function Dashboard() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Welcome back, creator' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -129,7 +157,16 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-white shadow-sm hover:shadow-md active:scale-95 flex items-center gap-2 transition-all',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.transition('all'),
           )}
           data-mol-id="dashboard-new-campaign"
         >
@@ -144,13 +181,21 @@ export function Dashboard() {
       </header>
 
       {error ? (
-        <div className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="dashboard-error">
+        <div
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          data-mol-id="dashboard-error"
+        >
           {error}
         </div>
       ) : null}
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
         data-mol-id="dashboard-kpis"
       >
         <KpiStatCard
@@ -179,8 +224,18 @@ export function Dashboard() {
         />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3 items-start')}>
-        <div className={cm.cn('lg:col-span-2', cm.stack(4))} data-mol-id="dashboard-my-campaigns">
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.alignItems('start'),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(4))}
+          data-mol-id="dashboard-my-campaigns"
+        >
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('dashboard.active.title', {}, { defaultValue: 'My campaigns' })}
@@ -192,7 +247,12 @@ export function Dashboard() {
                 cm.fontWeight('bold'),
                 // inline-block + symmetric padding: ~40px tap target with no
                 // layout shift (the negative margin cancels the padding).
-                'inline-block px-1 py-3 -my-3 text-primary hover:underline',
+                cm.display('inline-block'),
+                cm.sp('px', 1),
+                cm.sp('py', 3),
+                cm.sp('my', -3),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.active.viewAll', {}, { defaultValue: 'Discover more' })}
@@ -207,7 +267,11 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.textCenter,
-                'rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-lowest',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
               )}
               data-mol-id="dashboard-no-campaigns"
             >
@@ -218,7 +282,13 @@ export function Dashboard() {
                   { defaultValue: "You haven't started a campaign yet" },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'dashboard.noCampaigns.body',
                   {},
@@ -231,14 +301,25 @@ export function Dashboard() {
                   cm.sp('mt', 4),
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'inline-block rounded-lg bg-primary text-white text-sm font-bold',
+                  cm.display('inline-block'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('dashboard.noCampaigns.cta', {}, { defaultValue: 'Create campaign' })}
               </Link>
             </div>
           ) : (
-            <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'lg' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               {myCampaigns.map((c) => (
                 <Link
                   key={c.id}
@@ -256,7 +337,11 @@ export function Dashboard() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-activity"
         >
@@ -269,14 +354,19 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'inline-block px-1 py-3 -my-3 text-primary hover:underline',
+                cm.display('inline-block'),
+                cm.sp('px', 1),
+                cm.sp('py', 3),
+                cm.sp('my', -3),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.activity.viewAll', {}, { defaultValue: 'All →' })}
             </Link>
           </div>
           {!loading && activity.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.activity.empty',
                 {},
@@ -291,7 +381,9 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'rounded-lg hover:bg-surface-container transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div
@@ -300,7 +392,7 @@ export function Dashboard() {
                       cm.h(8),
                       cm.roundedFull,
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'shrink-0',
+                      cm.flexShrink(0),
                       ACTIVITY_TINT[a.kind],
                     )}
                   >
@@ -311,33 +403,45 @@ export function Dashboard() {
                       {ACTIVITY_ICON[a.kind]}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {a.title}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {a.body}
                     </p>
                   </div>
-                  <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }), 'shrink-0')}>
+                  <div
+                    className={cm.cn(cm.flex({ direction: 'col', align: 'end' }), cm.flexShrink(0))}
+                  >
                     {a.amount ? (
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-primary tabular-nums',
+                          cm.textColor('primary'),
+                          cm.tabularNumbers,
                         )}
                       >
                         ${a.amount.toLocaleString()}
                       </span>
                     ) : null}
-                    <span className="text-[11px] text-on-surface-variant">
+                    <span
+                      className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}
+                    >
                       {relTime(a.created_at, t)}
                     </span>
                   </div>

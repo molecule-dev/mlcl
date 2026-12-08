@@ -22,10 +22,18 @@ export default function ReadingProgressBar() {
   }, [])
   return (
     <div
-      className={cm.cn(cm.w('full'), 'h-[3px]', 'fixed top-0 left-0 bg-surface-container z-[60]')}
+      className={cm.cn(
+        cm.w('full'),
+        cm.h({ px: 3 }),
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.offset('left', 0),
+        cm.bgColor('surface-container'),
+        cm.zIndex(60),
+      )}
     >
       <div
-        className={cm.cn(cm.h('full'), 'bg-primary-container progress-bar-shadow')}
+        className={cm.cn(cm.h('full'), cm.bgColor('primary-container'), 'progress-bar-shadow')}
         style={{ width: `${progress}%` }}
       ></div>
     </div>

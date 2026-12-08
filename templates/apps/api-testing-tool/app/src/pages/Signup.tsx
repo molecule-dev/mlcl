@@ -20,7 +20,9 @@ const fieldClass = (cm: ReturnType<typeof getClassMap>) =>
     cm.sp('py', 3),
     cm.sp('px', 4),
     cm.textSize('sm'),
-    'rounded-md font-mono transition-colors',
+    cm.cornerRadius('md'),
+    cm.fontFamily('mono'),
+    cm.transition('colors'),
   )
 
 const fieldStyle = {
@@ -55,7 +57,11 @@ export function Signup() {
   // In-place Privacy/Terms modals (bonded legal HTML) instead of route
   // navigation — the standalone /privacy and /terms routes still exist.
   const legalLinkClass = cm.cn(
-    'font-mono font-semibold transition-opacity hover:opacity-80 hover:underline',
+    cm.fontFamily('mono'),
+    cm.fontWeight('semibold'),
+    cm.transition('opacity'),
+    cm.when({ on: 'hover' }).opacity(80),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
   )
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -87,13 +93,17 @@ export function Signup() {
             {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
             <Link
               to="/login"
-              className={cm.cn('font-bold ml-1 hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.sp('ml', 1),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               style={{ color: 'var(--color-primary)' }}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
           </p>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'text-xs')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.textSize('xs'))}>
             <LegalModalLinks
               linkClassName={legalLinkClass}
               appName={APP_NAME}
@@ -105,11 +115,17 @@ export function Signup() {
         </div>
       }
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))} onSubmit={handleSubmit}>
         <div>
           <label
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+              cm.fontFamily('mono'),
             )}
             style={{ color: 'var(--color-text-secondary)' }}
             htmlFor="name"
@@ -132,7 +148,13 @@ export function Signup() {
         <div>
           <label
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+              cm.fontFamily('mono'),
             )}
             style={{ color: 'var(--color-text-secondary)' }}
             htmlFor="email"
@@ -160,7 +182,13 @@ export function Signup() {
         <div>
           <label
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+              cm.fontFamily('mono'),
             )}
             style={{ color: 'var(--color-text-secondary)' }}
             htmlFor="password"
@@ -184,7 +212,13 @@ export function Signup() {
         <div>
           <label
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+              cm.fontFamily('mono'),
             )}
             style={{ color: 'var(--color-text-secondary)' }}
             htmlFor="confirmPassword"
@@ -213,7 +247,8 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-md text-center',
+              cm.cornerRadius('md'),
+              cm.textAlign('center'),
             )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-error) 10%, transparent)',
@@ -231,7 +266,13 @@ export function Signup() {
           className={cm.cn(
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-md font-mono font-bold transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-60',
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.fontWeight('bold'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',

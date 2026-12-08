@@ -75,11 +75,13 @@ const YOUR_RIGHTS = [
 export function Privacy() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const sectionTitle = cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')
+  const sectionTitle = cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))
   const clauseLabel = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-primary',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('primary'),
   )
 
   const card = (
@@ -93,7 +95,10 @@ export function Privacy() {
       key={key}
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
         cm.stack(2),
       )}
     >
@@ -102,16 +107,24 @@ export function Privacy() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(10),
           cm.h(10),
-          'rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+          cm.cornerRadius('lg'),
+          cm.bgColor({ var: '--color-primary' }, 10),
+          cm.textColor('primary'),
         )}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>{icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{icon}</span>
       </span>
       <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
         {t(`privacy.card.${title}`, {}, { defaultValue: title })}
       </h3>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {t(`privacy.cardBody.${title}`, { app: APP_NAME }, { defaultValue: body })}
       </p>
       {point ? (
@@ -120,10 +133,10 @@ export function Privacy() {
             cm.flex({ align: 'center', gap: 2 }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-primary',
+            cm.textColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             task_alt
           </span>
           {t(`privacy.cardPoint.${title}`, {}, { defaultValue: point })}
@@ -149,14 +162,26 @@ export function Privacy() {
       <div className={cm.stack(10)}>
         {/* Promise — Stitch hero statement */}
         <section className={cm.stack(4)} data-mol-id="privacy-promise">
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'privacy.promiseTitle',
               {},
               { defaultValue: 'Our Privacy Promise: Your finances are your business.' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.promiseBody',
               { app: APP_NAME },
@@ -169,7 +194,12 @@ export function Privacy() {
         </section>
 
         <section
-          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(6),
+          )}
           data-mol-id="privacy-trust-cards"
         >
           {TRUST_CARDS.map((c) => card(c.title, c.icon, c.title, c.body, c.point))}
@@ -183,7 +213,13 @@ export function Privacy() {
           <h2 className={sectionTitle}>
             {t('privacy.summaryTitle', {}, { defaultValue: 'Plain English Executive Summary' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.summaryBody',
               { app: APP_NAME },
@@ -193,9 +229,21 @@ export function Privacy() {
               },
             )}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(6),
+            )}
+          >
             <div
-              className={cm.cn(cm.sp('p', 5), 'rounded-2xl bg-primary-container/40', cm.stack(3))}
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('primary-container', 40),
+                cm.stack(3),
+              )}
             >
               <h3
                 className={cm.cn(
@@ -205,7 +253,7 @@ export function Privacy() {
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-lg text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   check_circle
@@ -216,19 +264,30 @@ export function Privacy() {
                 {WE_DO.map((row, i) => (
                   <li key={row} className={cm.flex({ align: 'start', gap: 2 })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-base text-primary')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden="true"
                     >
                       done
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                       {t(`privacy.weDo.${i}`, {}, { defaultValue: row })}
                     </span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className={cm.cn(cm.sp('p', 5), 'rounded-2xl bg-error-container/30', cm.stack(3))}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('error-container', 30),
+                cm.stack(3),
+              )}
+            >
               <h3
                 className={cm.cn(
                   cm.textSize('sm'),
@@ -237,7 +296,7 @@ export function Privacy() {
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-lg text-error')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('error'))}
                   aria-hidden="true"
                 >
                   cancel
@@ -248,12 +307,16 @@ export function Privacy() {
                 {WE_NEVER.map((row, i) => (
                   <li key={row} className={cm.flex({ align: 'start', gap: 2 })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-base text-error')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('error'),
+                      )}
                       aria-hidden="true"
                     >
                       close
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                       {t(`privacy.weNever.${i}`, {}, { defaultValue: row })}
                     </span>
                   </li>
@@ -275,7 +338,13 @@ export function Privacy() {
               { defaultValue: "Information We Collect (And What We Don't)" },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.collectionBody',
               { app: APP_NAME },
@@ -285,23 +354,41 @@ export function Privacy() {
               },
             )}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(6),
+            )}
+          >
             {WE_COLLECT.map((c) => card(c.title, c.icon, c.title, c.body))}
           </div>
           <aside
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-warning-container/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('warning-container', 30),
               cm.flex({ align: 'start', gap: 3 }),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-xl text-on-warning-container')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('xl'),
+                cm.textColor('on-warning-container'),
+              )}
               aria-hidden="true"
             >
               warning
             </span>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               <strong className={cm.fontWeight('bold')}>
                 {t(
                   'privacy.nonCollectionTitle',
@@ -329,7 +416,14 @@ export function Privacy() {
           <h2 className={sectionTitle}>
             {t('privacy.ledgerUseTitle', {}, { defaultValue: 'How We Use Shared Ledger Data' })}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(6),
+            )}
+          >
             {card(
               'Isolated Group Boundaries',
               'group_work',
@@ -377,7 +471,14 @@ export function Privacy() {
               { defaultValue: 'Payment Rails (Venmo, Cash App, Zelle)' },
             )}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(6),
+            )}
+          >
             {card(
               'Client-Side Deep Links',
               'link',
@@ -431,7 +532,7 @@ export function Privacy() {
               { defaultValue: 'Data Retention, Portability & Deletion' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.retentionBody',
               { app: APP_NAME },
@@ -441,7 +542,14 @@ export function Privacy() {
               },
             )}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(6),
+            )}
+          >
             {card(
               'Permanent Account & Ledger Erasure',
               'delete_forever',
@@ -465,7 +573,13 @@ export function Privacy() {
           <h2 className={sectionTitle}>
             {t('privacy.cookiesTitle', {}, { defaultValue: 'Cookies & Minimal Telemetry' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.cookiesBody',
               {},
@@ -485,7 +599,7 @@ export function Privacy() {
           <h2 className={sectionTitle}>
             {t('privacy.rightsTitle', {}, { defaultValue: 'Your Rights & Contacting our DPO' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.rightsBody',
               {},
@@ -495,22 +609,31 @@ export function Privacy() {
               },
             )}
           </p>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(3),
+            )}
+          >
             {YOUR_RIGHTS.map((right) => (
               <li key={right} className={cm.flex({ align: 'center', gap: 2 })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-lg text-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   check
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                   {t(`privacy.right.${right}`, {}, { defaultValue: right })}
                 </span>
               </li>
             ))}
           </ul>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'privacy.dpoContact',
               { app: APP_NAME },

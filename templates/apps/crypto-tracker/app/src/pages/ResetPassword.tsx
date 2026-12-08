@@ -42,10 +42,14 @@ export function ResetPassword() {
         { defaultValue: 'Pick something only you can decode.' },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -53,7 +57,15 @@ export function ResetPassword() {
       }
     >
       {!token ? (
-        <p className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-md bg-error/10 text-error')}>
+        <p
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.textSize('sm'),
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+          )}
+        >
           {t(
             'resetPassword.missingToken',
             {},
@@ -61,7 +73,7 @@ export function ResetPassword() {
           )}
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+        <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <FloatingInput
             type="password"
             value={password}
@@ -92,7 +104,7 @@ export function ResetPassword() {
           />
 
           {passwordsMismatch ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {t(
                 'auth.signup.passwordsDoNotMatchPeriod',
                 {},
@@ -106,7 +118,9 @@ export function ResetPassword() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-md bg-error/10 text-error',
+                cm.cornerRadius('md'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
               )}
             >
               {confirmError.message}

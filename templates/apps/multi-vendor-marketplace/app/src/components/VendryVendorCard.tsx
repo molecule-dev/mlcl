@@ -53,40 +53,84 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
     <article
       className={cm.cn(
         cm.accentCard({ tone: 'info' }),
-        'group overflow-hidden rounded-2xl border border-info/20 bg-surface transition-all hover:shadow-lg hover:-translate-y-0.5',
+        'group',
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('info', undefined, 20),
+        cm.bgColor('surface'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
     >
       {!compact && (
-        <div className="relative aspect-[5/2] overflow-hidden bg-info/10">
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.aspectRatio([5, 2]),
+            cm.overflow('hidden'),
+            cm.bgColor('info', 10),
+          )}
+        >
           <img
             src={banner}
             alt=""
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             loading="lazy"
           />
           {/* Fade the banner's bottom edge into the card surface: the name +
               FEATURED row straddles this edge (-mt-10), so its dark text needs
               a light field here, not a tinted one (WAVE-3 contrast fix). */}
           <div
-            className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface via-surface/80 to-transparent"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
+              cm.h(16),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('surface'),
+              cm.gradientVia('surface', 80),
+              cm.gradientTo('transparent'),
+            )}
             aria-hidden
           />
         </div>
       )}
-      <div className={cm.cn(cm.sp('p', 5), cm.stack(3), compact ? '' : '-mt-10 relative')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.stack(3),
+          compact ? '' : cm.cn(cm.sp('mt', -10), cm.position('relative')),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }))}>
-          <div className="relative shrink-0">
+          <div className={cm.cn(cm.position('relative'), cm.flexShrink(0))}>
             <img
               src={avatar}
               alt={vendor.name}
-              className={cm.cn('h-14 w-14 rounded-2xl object-cover ring-4 ring-surface bg-surface')}
+              className={cm.cn(
+                cm.h(14),
+                cm.w(14),
+                cm.cornerRadius('2xl'),
+                cm.objectFit('cover'),
+                cm.ring(4),
+                cm.ringColor('surface'),
+                cm.bgColor('surface'),
+              )}
               loading="lazy"
             />
             {vendor.verified && (
               <span
-                className={
-                  'material-symbols-outlined absolute -bottom-1 -right-1 text-secondary bg-surface rounded-full'
-                }
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('bottom', -1),
+                  cm.offset('right', -1),
+                  cm.textColor('secondary'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('full'),
+                )}
                 style={{ fontSize: '20px', fontVariationSettings: "'FILL' 1" }}
                 aria-label={t('vendryVendorCard.verified', {}, { defaultValue: 'Verified vendor' })}
               >
@@ -94,18 +138,29 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
               </span>
             )}
           </div>
-          <div className={'min-w-0 flex-1'}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <Link
               to={`/vendors/${vendor.slug}`}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-lg text-on-surface hover:text-info transition-colors block truncate',
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('info'),
+                cm.transition('colors'),
+                cm.display('block'),
+                cm.textTruncate,
               )}
             >
               {vendor.name}
             </Link>
             {vendor.tagline && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTruncate,
+                )}
+              >
                 {vendor.tagline}
               </p>
             )}
@@ -115,7 +170,7 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
@@ -137,7 +192,11 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-primary/10 text-orange-700 dark:text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary', 10),
+                cm.textColor('orange-700'),
+                cm.when({ dark: true }).textColor('primary'),
               )}
             >
               {t('vendryVendorCard.featuredBadge', {}, { defaultValue: 'Featured' })}
@@ -148,19 +207,29 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
           className={cm.cn(
             cm.grid({ cols: 3, gap: 'sm' }),
             cm.sp('pt', 2),
-            'border-t border-outline-variant',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <div>
             <dt
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('vendryVendorCard.productsLabel', {}, { defaultValue: 'Products' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+            <dd
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+              )}
+            >
               {productCount.toLocaleString()}
             </dd>
           </div>
@@ -168,7 +237,10 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
             <dt
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('form.rating', {}, { defaultValue: 'Rating' })}
@@ -177,11 +249,12 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
-                'text-on-surface tabular-nums',
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
               )}
             >
               <span
-                className="material-symbols-outlined text-warning"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
                 style={{ fontSize: '16px', fontVariationSettings: "'FILL' 1" }}
                 aria-hidden
               >
@@ -194,12 +267,21 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
             <dt
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('vendryVendorCard.salesLabel', {}, { defaultValue: 'Sales' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+            <dd
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+              )}
+            >
               {totalSales >= 1000
                 ? `${Math.floor(totalSales / 1000)}k`
                 : totalSales.toLocaleString()}
@@ -216,7 +298,13 @@ export function VendryVendorCard({ vendor, onFollow, compact = false }: VendryVe
               cm.sp('px', 4),
               cm.roundedFull,
               cm.textSize('sm'),
-              'border border-info text-sky-700 dark:text-info hover:bg-info hover:text-on-surface transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('info'),
+              cm.textColor('sky-700'),
+              cm.when({ dark: true }).textColor('info'),
+              cm.when({ on: 'hover' }).bgColor('info'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {t('vendryVendorCard.followCta', {}, { defaultValue: 'Follow shop' })}

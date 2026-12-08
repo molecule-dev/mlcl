@@ -19,9 +19,33 @@ export interface Subject {
 }
 
 const DIFFICULTY_TONES: Record<Subject['difficulty'], { bg: string; fg: string; label: string }> = {
-  easy: { bg: 'bg-success-light/70', fg: 'text-success', label: 'Easy' },
-  medium: { bg: 'bg-info-container/40', fg: 'text-info', label: 'Medium' },
-  hard: { bg: 'bg-error-container', fg: 'text-on-error-container', label: 'Hard' },
+  easy: {
+    get bg() {
+      return getClassMap().bgColor('success-light', 70)
+    },
+    get fg() {
+      return getClassMap().textColor('success')
+    },
+    label: 'Easy',
+  },
+  medium: {
+    get bg() {
+      return getClassMap().bgColor('info-container', 40)
+    },
+    get fg() {
+      return getClassMap().textColor('info')
+    },
+    label: 'Medium',
+  },
+  hard: {
+    get bg() {
+      return getClassMap().bgColor('error-container')
+    },
+    get fg() {
+      return getClassMap().textColor('on-error-container')
+    },
+    label: 'Hard',
+  },
 }
 
 /**
@@ -40,7 +64,16 @@ export function SubjectCard({ subject }: { subject: Subject }) {
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col', justify: 'between' }),
-        'group relative h-full overflow-hidden rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-lowest transition-shadow hover:shadow-ambient',
+        'group',
+        cm.position('relative'),
+        cm.h('full'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 1.5 }),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.bgColor('surface-container-lowest'),
+        cm.transition('shadow'),
+        'hover:shadow-ambient',
       )}
       data-mol-id={`subject-card-${subject.id}`}
     >
@@ -50,10 +83,15 @@ export function SubjectCard({ subject }: { subject: Subject }) {
             cm.w(12),
             cm.h(12),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-2xl bg-surface-container-low shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-low'),
+            cm.shadow('sm'),
           )}
         >
-          <span className={'material-symbols-outlined text-primary text-2xl'} aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('2xl'))}
+            aria-hidden="true"
+          >
             {subject.icon}
           </span>
         </div>
@@ -64,7 +102,8 @@ export function SubjectCard({ subject }: { subject: Subject }) {
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.roundedFull,
-            'uppercase tracking-wider',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
             tone.bg,
             tone.fg,
           )}
@@ -74,13 +113,16 @@ export function SubjectCard({ subject }: { subject: Subject }) {
       </div>
 
       <div className={cm.sp('mb', 4)}>
-        <h4 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h4 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {subject.title}
         </h4>
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'serif-text mt-1 text-on-surface-variant line-clamp-2',
+            'serif-text',
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(2),
           )}
         >
           {subject.subtitle}
@@ -93,24 +135,49 @@ export function SubjectCard({ subject }: { subject: Subject }) {
             cm.flex({ justify: 'between' }),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'font-medium',
+            cm.fontWeight('medium'),
           )}
         >
-          <span className="text-on-surface-variant">
+          <span className={cm.textColor('on-surface-variant')}>
             {t('subjectCard.mastery', {}, { defaultValue: 'Mastery' })}
           </span>
-          <span className="font-bold text-primary tabular-nums">{pct}%</span>
+          <span
+            className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'), cm.tabularNumbers)}
+          >
+            {pct}%
+          </span>
         </div>
-        <div className={'h-2 w-full overflow-hidden rounded-full bg-surface-container-highest'}>
+        <div
+          className={cm.cn(
+            cm.h(2),
+            cm.w('full'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-highest'),
+          )}
+        >
           <div
-            className={
-              'h-full rounded-full bg-gradient-to-r from-primary to-inverse-primary transition-all duration-700 ease-out'
-            }
+            className={cm.cn(
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('inverse-primary'),
+              cm.transition('all'),
+              cm.duration(700),
+              cm.ease('out'),
+            )}
             style={{ width: `${pct}%` }}
           />
         </div>
         {subject.cardCount != null ? (
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant/70')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant', 70),
+            )}
+          >
             {t(
               'subjectCard.cardCount',
               { count: subject.cardCount },

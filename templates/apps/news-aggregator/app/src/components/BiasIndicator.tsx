@@ -12,11 +12,11 @@ interface BiasIndicatorProps {
 
 const TONE_BG = [
   // -1.0 → -0.6 → ... → 1.0
-  'bg-blue-600',
-  'bg-blue-400',
-  'bg-slate-400',
-  'bg-amber-400',
-  'bg-red-500',
+  () => getClassMap().bgColor('blue-600'),
+  () => getClassMap().bgColor('blue-400'),
+  () => getClassMap().bgColor('slate-400'),
+  () => getClassMap().bgColor('amber-400'),
+  () => getClassMap().bgColor('red-500'),
 ] as const
 
 function bucketFor(value: number): number {
@@ -74,7 +74,12 @@ export function BiasIndicator({ value, variant = 'compact', hideLabel }: BiasInd
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('px', 2),
           cm.roundedFull,
-          'text-[10px] font-black uppercase tracking-widest bg-surface-container-low text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.bgColor('surface-container-low'),
+          cm.textColor('on-surface-variant'),
         )}
         aria-label={t(
           'biasIndicator.ariaCompact',
@@ -83,7 +88,7 @@ export function BiasIndicator({ value, variant = 'compact', hideLabel }: BiasInd
         )}
       >
         <span
-          className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, TONE_BG[bucket])}
+          className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, TONE_BG[bucket]())}
           aria-hidden="true"
         />
         {label}
@@ -102,12 +107,27 @@ export function BiasIndicator({ value, variant = 'compact', hideLabel }: BiasInd
       )}
     >
       <div
-        className={
-          'relative h-2 rounded-full overflow-hidden bg-gradient-to-r from-blue-600 via-slate-300 to-red-500'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h(2),
+          cm.cornerRadius('full'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('r'),
+          cm.gradientFrom('blue-600'),
+          cm.gradientVia('slate-300'),
+          cm.gradientTo('red-500'),
+        )}
       >
         <div
-          className={'absolute -top-1 w-3 h-4 rounded-sm bg-on-surface shadow-md'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', -1),
+            cm.w(3),
+            cm.h(4),
+            cm.cornerRadius('sm'),
+            cm.bgColor('on-surface'),
+            cm.shadow('md'),
+          )}
           style={{ left: `calc(${cursorPct}% - 6px)` }}
           aria-hidden="true"
         />
@@ -116,11 +136,16 @@ export function BiasIndicator({ value, variant = 'compact', hideLabel }: BiasInd
         className={cm.cn(
           cm.flex({ justify: 'between' }),
           cm.textSize('xs'),
-          'text-on-surface-variant font-semibold uppercase tracking-widest',
+          cm.textColor('on-surface-variant'),
+          cm.fontWeight('semibold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         <span>{t('biasIndicator.left', {}, { defaultValue: 'Left' })}</span>
-        {!hideLabel && <span className="text-on-surface font-bold">{label}</span>}
+        {!hideLabel && (
+          <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('bold'))}>{label}</span>
+        )}
         <span>{t('biasIndicator.right', {}, { defaultValue: 'Right' })}</span>
       </div>
     </div>

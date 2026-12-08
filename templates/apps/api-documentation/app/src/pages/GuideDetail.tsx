@@ -20,17 +20,43 @@ interface Guide {
 }
 
 const CATEGORY_TINT: Record<GuideCategory, string> = {
-  'getting-started': 'bg-emerald-500/15 text-emerald-300',
-  authentication: 'bg-blue-500/15 text-blue-300',
-  core: 'bg-violet-500/15 text-violet-300',
-  advanced: 'bg-amber-500/15 text-amber-300',
-  recipes: 'bg-rose-500/15 text-rose-300',
+  get 'getting-started'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 15),
+      getClassMap().textColor('emerald-300'),
+    )
+  },
+  get authentication() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 15),
+      getClassMap().textColor('blue-300'),
+    )
+  },
+  get core() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 15),
+      getClassMap().textColor('violet-300'),
+    )
+  },
+  get advanced() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('amber-300'),
+    )
+  },
+  get recipes() {
+    return getClassMap().cn(
+      getClassMap().bgColor('rose-500', 15),
+      getClassMap().textColor('rose-300'),
+    )
+  },
 }
 
 function categoryTint(c: string | null | undefined): string {
+  const cm = getClassMap()
   return c && c in CATEGORY_TINT
     ? CATEGORY_TINT[c as GuideCategory]
-    : 'bg-surface-container text-on-surface-variant'
+    : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
 }
 
 function fmtUpdated(value: string | null | undefined): string {
@@ -77,7 +103,7 @@ export function GuideDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -86,12 +112,16 @@ export function GuideDetail() {
   if (error || !guide) {
     return (
       <div className={cm.cn(cm.sp('p', 8), cm.stack(4))}>
-        <p className={cm.cn('text-error')}>
+        <p className={cm.cn(cm.textColor('error'))}>
           {error ?? t('guideDetail.notFound', {}, { defaultValue: 'Guide not found.' })}
         </p>
         <Link
           to="/docs/guides"
-          className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('guideDetail.back', {}, { defaultValue: 'All guides' })}
         </Link>
@@ -103,7 +133,11 @@ export function GuideDetail() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, cm.stack(8))}>
       <Link
         to="/docs/guides"
-        className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('guideDetail.back', {}, { defaultValue: 'All guides' })}
       </Link>
@@ -114,7 +148,14 @@ export function GuideDetail() {
         >
           <span
             className={cm.cn(
-              'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest font-mono',
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontFamily('mono'),
               categoryTint(guide.category),
             )}
           >
@@ -122,7 +163,12 @@ export function GuideDetail() {
           </span>
           {guide.read_time != null ? (
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums font-mono')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+                cm.fontFamily('mono'),
+              )}
             >
               {t(
                 'guides.readTime',
@@ -133,7 +179,12 @@ export function GuideDetail() {
           ) : null}
           {guide.updated ? (
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums font-mono')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+                cm.fontFamily('mono'),
+              )}
             >
               {t(
                 'guides.updated',
@@ -143,13 +194,31 @@ export function GuideDetail() {
             </span>
           ) : null}
         </div>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {guide.title}
         </h1>
       </header>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {guide.description}
         </p>
       </section>
@@ -163,11 +232,16 @@ export function GuideDetail() {
               <aside
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-r-lg border-l-4 border-primary bg-primary/5 flex gap-3',
+                  cm.cornerRadius('lg', 'right'),
+                  cm.borderWidth(4, 'left'),
+                  cm.borderColor('primary'),
+                  cm.bgColor('primary', 5),
+                  cm.display('flex'),
+                  cm.gap(3),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-primary"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                   aria-hidden="true"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -181,7 +255,8 @@ export function GuideDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 1),
-                      'text-on-surface-variant leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {t(body.callout.bodyKey, {}, { defaultValue: body.callout.bodyDefault })}
@@ -191,24 +266,43 @@ export function GuideDetail() {
             )}
 
             {body.steps.map((step) => (
-              <section key={step.id} id={step.id} className={cm.cn('scroll-mt-24', cm.stack(3))}>
+              <section
+                key={step.id}
+                id={step.id}
+                className={cm.cn(cm.scrollMargin(24, 'top'), cm.stack(3))}
+              >
                 <h2
                   className={cm.cn(
                     cm.textSize('2xl'),
                     cm.fontWeight('semibold'),
                     cm.sp('pb', 2),
-                    'border-b border-outline-variant',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
                   )}
                 >
                   {t(step.headingKey, {}, { defaultValue: step.headingDefault })}
                 </h2>
                 <p
-                  className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
                 >
                   {t(step.bodyKey, {}, { defaultValue: step.bodyDefault })}
                 </p>
                 {step.bullets && step.bullets.length > 0 && (
-                  <ol className="list-decimal list-outside ml-5 space-y-2 text-on-surface-variant marker:text-primary marker:font-semibold">
+                  <ol
+                    className={cm.cn(
+                      cm.listStyle('decimal'),
+                      cm.listStyle('outside'),
+                      cm.sp('ml', 5),
+                      cm.spaceBetween(2),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ part: 'marker' }).textColor('primary'),
+                      cm.when({ part: 'marker' }).fontWeight('semibold'),
+                    )}
+                  >
                     {step.bullets.map((b) => (
                       <li key={b.key}>{t(b.key, {}, { defaultValue: b.text })}</li>
                     ))}
@@ -218,7 +312,13 @@ export function GuideDetail() {
                   <pre
                     className={cm.cn(
                       cm.sp('p', 4),
-                      'bg-secondary text-on-secondary rounded-lg font-mono text-[13px] leading-relaxed overflow-x-auto',
+                      cm.bgColor('secondary'),
+                      cm.textColor('on-secondary'),
+                      cm.cornerRadius('lg'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 13 }),
+                      cm.lineHeight('relaxed'),
+                      cm.overflow('auto', 'x'),
                     )}
                   >
                     {step.code}
@@ -228,14 +328,22 @@ export function GuideDetail() {
                   <div
                     className={cm.cn(
                       cm.sp('p', 6),
-                      'bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col items-center justify-center',
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('lg'),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                   >
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
                         cm.w('full'),
-                        'max-w-md justify-between',
+                        cm.maxW('md'),
+                        cm.justifyContent('between'),
                       )}
                     >
                       <div
@@ -246,14 +354,21 @@ export function GuideDetail() {
                             cm.w(12),
                             cm.h(12),
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'rounded bg-surface-container border border-outline-variant',
+                            cm.cornerRadius('default'),
+                            cm.bgColor('surface-container'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
                           )}
                           aria-hidden="true"
                         >
                           <span className="material-symbols-outlined">desktop_windows</span>
                         </span>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {t(step.flow.fromKey, {}, { defaultValue: step.flow.fromDefault })}
                         </span>
@@ -261,12 +376,36 @@ export function GuideDetail() {
                       <div
                         className={cm.cn(
                           cm.flex({ direction: 'col', align: 'center' }),
-                          'flex-1 min-w-[96px] relative h-10',
+                          cm.flexFactor(1),
+                          cm.minW({ px: 96 }),
+                          cm.position('relative'),
+                          cm.h(10),
                         )}
                         aria-hidden="true"
                       >
-                        <span className="absolute top-1/2 left-0 right-0 h-px bg-primary/50" />
-                        <span className="bg-surface-container-lowest px-2 z-10 text-[10px] font-mono text-primary relative top-1/2 -translate-y-1/2">
+                        <span
+                          className={cm.cn(
+                            cm.position('absolute'),
+                            cm.offset('top', '1/2'),
+                            cm.offset('left', 0),
+                            cm.offset('right', 0),
+                            cm.h('px'),
+                            cm.bgColor('primary', 50),
+                          )}
+                        />
+                        <span
+                          className={cm.cn(
+                            cm.bgColor('surface-container-lowest'),
+                            cm.sp('px', 2),
+                            cm.zIndex(10),
+                            cm.textSize({ px: 10 }),
+                            cm.fontFamily('mono'),
+                            cm.textColor('primary'),
+                            cm.position('relative'),
+                            cm.offset('top', '1/2'),
+                            cm.translateY('-1/2'),
+                          )}
+                        >
                           {t(step.flow.actionKey, {}, { defaultValue: step.flow.actionDefault })}
                         </span>
                       </div>
@@ -278,14 +417,22 @@ export function GuideDetail() {
                             cm.w(12),
                             cm.h(12),
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'rounded bg-primary/10 border border-primary text-primary',
+                            cm.cornerRadius('default'),
+                            cm.bgColor('primary', 10),
+                            cm.borderWidth(),
+                            cm.borderColor('primary'),
+                            cm.textColor('primary'),
                           )}
                           aria-hidden="true"
                         >
                           <span className="material-symbols-outlined">api</span>
                         </span>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {t(
                             step.flow.toKey,

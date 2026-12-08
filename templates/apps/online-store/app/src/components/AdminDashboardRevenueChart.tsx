@@ -8,9 +8,16 @@ function AdminDashboardRevenueChart() {
   const cm = getClassMap()
   const [period, setPeriod] = useState('weekly')
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 8))}>
-        <h5 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <h5 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('revenueChart.title', {}, { defaultValue: 'Revenue Overview' })}
         </h5>
         <select
@@ -22,7 +29,7 @@ function AdminDashboardRevenueChart() {
           <option value="monthly">{t('status.monthly', {}, { defaultValue: 'Monthly' })}</option>
         </select>
       </div>
-      <div className={cm.cn(cm.h(64), cm.w('full'), 'relative')}>
+      <div className={cm.cn(cm.h(64), cm.w('full'), cm.position('relative'))}>
         {/* SVG Area Chart Placeholder */}
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
@@ -78,7 +85,9 @@ function AdminDashboardRevenueChart() {
             cm.sp('mt', 4),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'text-foreground-tertiary uppercase tracking-wider',
+            cm.textColor('foreground-tertiary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           <span>{t('common.mon', {}, { defaultValue: 'Mon' })}</span>

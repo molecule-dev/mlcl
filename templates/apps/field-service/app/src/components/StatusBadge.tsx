@@ -9,12 +9,42 @@ import { getClassMap } from '@molecule/app-ui'
  * readably before it gets a translation.
  */
 const TONE_CLASS: Record<string, string> = {
-  neutral: 'bg-surface-container text-on-surface-variant',
-  info: 'bg-info-container text-on-info-container',
-  progress: 'bg-primary-container text-on-primary-container',
-  warning: 'bg-warning-container text-on-warning-container',
-  success: 'bg-success-container text-on-success-container',
-  error: 'bg-error-container text-on-error-container',
+  get neutral() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get error() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 export const QUOTE_TONE: Record<string, string> = {
@@ -56,7 +86,9 @@ export function StatusBadge({
         cm.sp('py', 1),
         cm.textSize('xs'),
         cm.fontWeight('medium'),
-        'rounded-full inline-block whitespace-nowrap',
+        cm.cornerRadius('full'),
+        cm.display('inline-block'),
+        cm.whiteSpace('nowrap'),
         TONE_CLASS[tone] ?? TONE_CLASS['neutral']!,
       )}
     >

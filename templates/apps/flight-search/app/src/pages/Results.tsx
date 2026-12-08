@@ -245,7 +245,15 @@ export function Results() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'relative overflow-hidden bg-gradient-to-br from-primary via-secondary to-primary-container text-white rounded-[2rem] shadow-lg',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('secondary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.shadow('lg'),
           )}
         >
           <div
@@ -253,7 +261,11 @@ export function Results() {
               cm.w(64),
               cm.h(64),
               cm.roundedFull,
-              'absolute -right-20 -top-20 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('top', -20),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -262,22 +274,29 @@ export function Results() {
               cm.w(48),
               cm.h(48),
               cm.roundedFull,
-              'absolute -left-12 -bottom-12 bg-accent/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -12),
+              cm.offset('bottom', -12),
+              cm.bgColor('accent', 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'relative z-10',
+              cm.position('relative'),
+              cm.zIndex(10),
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
             )}
           >
-            <div className={'min-w-0'}>
+            <div className={cm.minW(0)}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent'),
                 )}
               >
                 {t('results.multiEyebrow', {}, { defaultValue: 'Multi-city itinerary' })}
@@ -287,14 +306,16 @@ export function Results() {
                   cm.textSize('4xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mt', 2),
-                  'leading-[0.95] tracking-tight tabular-nums',
+                  cm.lineHeight({ ratio: 0.95 }),
+                  cm.letterSpacing('tight'),
+                  cm.tabularNumbers,
                 )}
               >
                 {multiLegs.map((l) => l.origin).join(' → ')}
-                {multiLegs.length > 0 ? <span className="text-accent"> → </span> : null}
+                {multiLegs.length > 0 ? <span className={cm.textColor('accent')}> → </span> : null}
                 {multiLegs[multiLegs.length - 1]?.destination ?? ''}
               </h1>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-white/85')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('white', 85))}>
                 {t(
                   'results.multiSummary',
                   { count: multiLegs.length, passengers },
@@ -305,14 +326,21 @@ export function Results() {
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'bg-surface/15 backdrop-blur-md rounded-2xl ring-1 ring-white/25 text-right',
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('white', 25),
+                cm.textAlign('right'),
               )}
             >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent'),
                 )}
               >
                 {t('results.totalCheapestLabel', {}, { defaultValue: 'Cheapest total' })}
@@ -322,7 +350,8 @@ export function Results() {
                   cm.textSize('4xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mt', 1),
-                  'tabular-nums leading-none',
+                  cm.tabularNumbers,
+                  cm.lineHeight('none'),
                 )}
               >
                 {multiTotalCheapest > 0 ? `$${multiTotalCheapest.toLocaleString()}` : '—'}
@@ -336,11 +365,15 @@ export function Results() {
             // Shared load-failure banner, display-only (multi-city branch).
             <LoadErrorBanner message={error} />
           ) : loading ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('results.loading', {}, { defaultValue: 'Searching live fares…' })}
             </p>
           ) : multiResults.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('results.empty', {}, { defaultValue: 'No flights match these filters.' })}
             </p>
           ) : (
@@ -354,7 +387,9 @@ export function Results() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-[0.25em] text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.25 }),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -369,7 +404,7 @@ export function Results() {
                   )}
                 </h2>
                 {result.flights.length === 0 ? (
-                  <p className={cm.cn(cm.sp('py', 4), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.sp('py', 4), cm.textColor('on-surface-variant'))}>
                     {t('results.empty', {}, { defaultValue: 'No flights match these filters.' })}
                   </p>
                 ) : (
@@ -393,7 +428,15 @@ export function Results() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden bg-gradient-to-br from-primary via-secondary to-primary-container text-white rounded-[2rem] shadow-lg',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('secondary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.shadow('lg'),
         )}
       >
         <div
@@ -401,7 +444,11 @@ export function Results() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -right-20 -top-20 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -20),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -410,22 +457,29 @@ export function Results() {
             cm.w(48),
             cm.h(48),
             cm.roundedFull,
-            'absolute -left-12 -bottom-12 bg-accent/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('bottom', -12),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
           )}
         >
-          <div className={'min-w-0'}>
+          <div className={cm.minW(0)}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-accent',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('accent'),
               )}
             >
               {t('results.eyebrow', {}, { defaultValue: 'Live results' })}
@@ -435,12 +489,14 @@ export function Results() {
                 cm.textSize('5xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'leading-[0.95] tracking-tight tabular-nums',
+                cm.lineHeight({ ratio: 0.95 }),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
               )}
             >
-              {origin} <span className="text-accent">→</span> {destination}
+              {origin} <span className={cm.textColor('accent')}>→</span> {destination}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-white/85')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('white', 85))}>
               {t(
                 'results.summary',
                 { count: flights.length, passengers },
@@ -454,14 +510,21 @@ export function Results() {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'bg-surface/15 backdrop-blur-md rounded-2xl ring-1 ring-white/25 text-right',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('2xl'),
+              cm.ring(1),
+              cm.ringColor('white', 25),
+              cm.textAlign('right'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-accent',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('accent'),
               )}
             >
               {t('results.cheapestLabel', {}, { defaultValue: 'Cheapest fare' })}
@@ -471,7 +534,8 @@ export function Results() {
                 cm.textSize('4xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               ${cheapest.toLocaleString()}
@@ -487,7 +551,15 @@ export function Results() {
           cm.sp('py', 3),
           cm.sp('mt', 6),
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap', justify: 'between' }),
-          'sticky top-16 z-20 bg-surface/95 backdrop-blur-md rounded-2xl ring-1 ring-outline-variant/40 shadow-sm',
+          cm.position('sticky'),
+          cm.offset('top', 16),
+          cm.zIndex(20),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+          cm.cornerRadius('2xl'),
+          cm.ring(1),
+          cm.ringColor('outline-variant', 40),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
@@ -501,10 +573,17 @@ export function Results() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 stopFilter === filter.id
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               aria-pressed={stopFilter === filter.id}
             >
@@ -517,7 +596,9 @@ export function Results() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('results.sortLabel', {}, { defaultValue: 'Sort' })}
@@ -531,7 +612,12 @@ export function Results() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-surface-container ring-1 ring-outline-variant rounded-full outline-none focus:ring-primary',
+              cm.bgColor('surface-container'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
+              cm.cornerRadius('full'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           >
             {SORT_OPTIONS.map((opt) => (
@@ -549,11 +635,11 @@ export function Results() {
           // Shared load-failure banner, display-only (one-way/roundtrip list).
           <LoadErrorBanner message={error} />
         ) : loading ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('results.loading', {}, { defaultValue: 'Searching live fares…' })}
           </p>
         ) : filtered.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('results.empty', {}, { defaultValue: 'No flights match these filters.' })}
           </p>
         ) : (

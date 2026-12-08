@@ -121,7 +121,8 @@ function History() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -129,7 +130,8 @@ function History() {
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }))}>
@@ -138,12 +140,20 @@ function History() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.textMuted,
-                'uppercase tracking-widest font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('history.eyebrow', {}, { defaultValue: 'Voice archive' })}
             </span>
-            <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('nav.history', {}, { defaultValue: 'History' })}
             </h1>
           </div>
@@ -152,29 +162,50 @@ function History() {
               cm.flex({ direction: 'col', align: 'center' }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-2xl bg-primary/15 border border-primary/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('primary', 15),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 30),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums text-primary',
+                cm.tabularNumbers,
+                cm.textColor('primary'),
               )}
             >
               {totalMinutes}m
             </span>
-            <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'uppercase tracking-widest')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textMuted,
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
+            >
               {t('history.total', {}, { defaultValue: 'logged' })}
             </span>
           </span>
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
           <label className={cm.cn(cm.position('relative'), cm.flex1)}>
-            <span className="sr-only">
+            <span className={cm.srOnly}>
               {t('history.searchLabel', {}, { defaultValue: 'Search history' })}
             </span>
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary text-[20px]">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
+                cm.textSize({ px: 20 }),
+              )}
+            >
               search
             </span>
             <input
@@ -188,7 +219,19 @@ function History() {
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('py', 3),
-                'rounded-full bg-surface border border-border pl-10 pr-4 text-foreground placeholder-foreground-tertiary focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.sp('pl', 10),
+                cm.sp('pr', 4),
+                cm.textColor('foreground'),
+                cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
+                cm.transition('all'),
               )}
             />
           </label>
@@ -204,19 +247,38 @@ function History() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               voiceOnly
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow shadow-primary/30'
-                : 'bg-surface text-foreground border border-border hover:bg-surface-secondary',
-              'transition-all',
+                ? cm.cn(
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('secondary'),
+                    cm.textColor('white'),
+                    cm.shadow(),
+                    cm.shadowColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.textColor('foreground'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  ),
+              cm.transition('all'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]">graphic_eq</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>graphic_eq</span>
             {t('history.voiceOnly', {}, { defaultValue: 'Voice only' })}
           </button>
         </div>
       </header>
 
       <main
-        className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.mxAuto, cm.w('full'), 'max-w-[960px]')}
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 6),
+          cm.mxAuto,
+          cm.w('full'),
+          cm.maxW({ px: 960 }),
+        )}
       >
         {conversations === null ? (
           <p className={cm.cn(cm.textMuted, cm.textSize('sm'))}>
@@ -234,10 +296,15 @@ function History() {
               className={cm.cn(
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-16 w-16 bg-surface border border-border text-foreground-tertiary',
+                cm.h(16),
+                cm.w(16),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
-              <span className="material-symbols-outlined text-[28px]">forum</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}>forum</span>
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
               {t('history.emptyTitle', {}, { defaultValue: 'Nothing matches that yet.' })}
@@ -263,14 +330,15 @@ function History() {
                     cm.textMuted,
                     cm.sp('mb', 3),
                     cm.sp('px', 2),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t(`history.bucket.${bucket.key}`, {}, { defaultValue: bucket.defaultLabel })}
                 </h2>
                 <div className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(2))}>
                   {items.map((item) => (
-                    <div key={item.id} className={cm.cn(isMuted(item) ? 'opacity-40' : '')}>
+                    <div key={item.id} className={cm.cn(isMuted(item) ? cm.opacity(40) : '')}>
                       <ConversationListItem
                         to={`/history/${item.id}`}
                         title={item.title}
@@ -294,7 +362,11 @@ function History() {
               cm.sp('mt', 4),
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}

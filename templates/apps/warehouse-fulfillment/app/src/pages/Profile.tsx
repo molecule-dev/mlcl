@@ -48,38 +48,87 @@ const ACHIEVEMENT_BADGES: AchievementBadge[] = [
     icon: 'star',
     labelKey: 'profile.badge.tenKPicks',
     label: '10K picks',
-    tileClass: 'bg-gradient-to-br from-warning to-error border-2 border-surface shadow-sm',
+    get tileClass() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('warning'),
+        getClassMap().gradientTo('error'),
+        getClassMap().borderWidth(2),
+        getClassMap().borderColor('surface'),
+        getClassMap().shadow('sm'),
+      )
+    },
   },
   {
     icon: 'local_fire_department',
     labelKey: 'profile.badge.pickStreak',
     label: '100-day streak',
-    tileClass: 'bg-gradient-to-br from-error to-error-active border-2 border-surface shadow-sm',
+    get tileClass() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('error'),
+        getClassMap().gradientTo('error-active'),
+        getClassMap().borderWidth(2),
+        getClassMap().borderColor('surface'),
+        getClassMap().shadow('sm'),
+      )
+    },
   },
   {
     icon: 'verified',
     labelKey: 'profile.badge.zeroErrorWeek',
     label: 'Zero-error week',
-    tileClass: 'bg-gradient-to-br from-success to-success-active border-2 border-surface shadow-sm',
+    get tileClass() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('success'),
+        getClassMap().gradientTo('success-active'),
+        getClassMap().borderWidth(2),
+        getClassMap().borderColor('surface'),
+        getClassMap().shadow('sm'),
+      )
+    },
   },
   {
     icon: 'bolt',
     labelKey: 'profile.badge.speedDemon',
     label: 'Speed demon',
-    tileClass: 'bg-surface-hover border-2 border-outline',
+    get tileClass() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-hover'),
+        getClassMap().borderWidth(2),
+        getClassMap().borderColor('outline'),
+      )
+    },
     locked: true,
   },
   {
     icon: 'bedtime',
     labelKey: 'profile.badge.nightOwl',
     label: 'Night owl',
-    tileClass: 'bg-surface border-2 border-dashed border-info',
+    get tileClass() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface'),
+        getClassMap().borderWidth(2),
+        getClassMap().borderStyle('dashed'),
+        getClassMap().borderColor('info'),
+      )
+    },
   },
   {
     icon: 'science',
     labelKey: 'profile.badge.hazmatCertified',
     label: 'Hazmat certified',
-    tileClass: 'bg-gradient-to-br from-primary to-primary-dark border-2 border-surface shadow-sm',
+    get tileClass() {
+      return getClassMap().cn(
+        getClassMap().gradientDirection('br'),
+        getClassMap().gradientFrom('primary'),
+        getClassMap().gradientTo('primary-dark'),
+        getClassMap().borderWidth(2),
+        getClassMap().borderColor('surface'),
+        getClassMap().shadow('sm'),
+      )
+    },
   },
 ]
 
@@ -183,7 +232,8 @@ export function Profile() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('p', 6),
-          'rounded-2xl text-white',
+          cm.cornerRadius('2xl'),
+          cm.textColor('white'),
         )}
         style={{
           backgroundImage:
@@ -192,30 +242,51 @@ export function Profile() {
       >
         <div
           className={cm.cn(
-            'h-20 w-20 rounded-2xl bg-surface/15 backdrop-blur-md flex items-center justify-center font-extrabold text-3xl',
+            cm.h(20),
+            cm.w(20),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.fontWeight('extrabold'),
+            cm.textSize('3xl'),
           )}
         >
           {initial}
         </div>
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-white/70')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('white', 70),
+            )}
+          >
             {t('profile.eyebrow', {}, { defaultValue: 'Operator profile' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             data-testid="profile-name-display"
           >
             {displayName}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-white/80')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80))}
             data-testid="profile-role-display"
           >
             {role}
           </p>
           {auth.user?.email && (
             <p
-              className={cm.cn('font-mono text-xs text-white/60')}
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textColor('white', 60))}
               data-testid="profile-email-display"
             >
               {auth.user.email}
@@ -225,7 +296,12 @@ export function Profile() {
       </header>
 
       <section
-        className={cm.cn('grid grid-cols-2 sm:grid-cols-4 gap-4')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+          cm.gap(4),
+        )}
         data-testid="profile-kpis"
       >
         <FulfillmentKpiCard
@@ -257,7 +333,10 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
           cm.stack(4),
         )}
         data-testid="profile-achievements"
@@ -266,31 +345,47 @@ export function Profile() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('lg'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 20 }),
+              cm.textColor('on-surface-variant'),
+            )}
             data-icon="military_tech"
           >
             military_tech
           </span>
           {t('profile.achievements.title', {}, { defaultValue: 'Achievements' })}
         </h2>
-        <div className={cm.cn('grid grid-cols-3 gap-x-4 gap-y-6')}>
+        <div
+          className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.columnGap(4), cm.rowGap(6))}
+        >
           {ACHIEVEMENT_BADGES.map((badge) => (
-            <div key={badge.labelKey} className={cm.cn(cm.stack(2), 'items-center text-center')}>
+            <div
+              key={badge.labelKey}
+              className={cm.cn(cm.stack(2), cm.alignItems('center'), cm.textAlign('center'))}
+            >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'relative h-14 w-14 shrink-0 rounded-full',
+                  cm.position('relative'),
+                  cm.h(14),
+                  cm.w(14),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('full'),
                   badge.tileClass,
                 )}
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-[26px]',
-                    badge.locked ? 'text-on-surface-variant' : 'text-white',
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 26 }),
+                    badge.locked ? cm.textColor('on-surface-variant') : cm.textColor('white'),
                   )}
                   data-icon={badge.icon}
                 >
@@ -300,11 +395,23 @@ export function Profile() {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-surface bg-on-surface-variant',
+                      cm.position('absolute'),
+                      cm.offset('bottom', -1),
+                      cm.offset('right', -1),
+                      cm.h(5),
+                      cm.w(5),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.borderColor('surface'),
+                      cm.bgColor('on-surface-variant'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[10px] text-surface')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('surface'),
+                      )}
                       data-icon="lock"
                     >
                       lock
@@ -316,8 +423,8 @@ export function Profile() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'leading-tight',
-                  badge.locked ? 'text-on-surface-variant' : 'text-on-surface',
+                  cm.lineHeight('tight'),
+                  badge.locked ? cm.textColor('on-surface-variant') : cm.textColor('on-surface'),
                 )}
               >
                 {t(badge.labelKey, {}, { defaultValue: badge.label })}
@@ -330,19 +437,40 @@ export function Profile() {
       <article
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
           cm.stack(4),
         )}
         data-testid="profile-form"
       >
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('profile.editTitle', {}, { defaultValue: 'Operator details' })}
         </h2>
-        <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           <label className={cm.stack(2)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -355,14 +483,22 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
           </label>
           <label className={cm.stack(2)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.role', {}, { defaultValue: 'Role' })}
@@ -375,14 +511,22 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
           </label>
           <label className={cm.stack(2)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('profile.field.shift', {}, { defaultValue: 'Shift window' })}
@@ -395,12 +539,16 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
           </label>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <button
             type="button"
             onClick={save}
@@ -411,7 +559,11 @@ export function Profile() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-primary text-on-primary hover:opacity-95 disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -419,7 +571,10 @@ export function Profile() {
               : t('common.saveProfile', {}, { defaultValue: 'Save profile' })}
           </button>
           {savedAt && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-stock-in')} data-testid="profile-saved">
+            <span
+              className={cm.cn(cm.textSize('xs'), cm.textColor('stock-in'))}
+              data-testid="profile-saved"
+            >
               {t(
                 'common.savedAt',
                 { time: savedAt.toLocaleTimeString() },
@@ -428,7 +583,10 @@ export function Profile() {
             </span>
           )}
           {error && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-error')} data-testid="profile-error">
+            <span
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+              data-testid="profile-error"
+            >
               {error}
             </span>
           )}

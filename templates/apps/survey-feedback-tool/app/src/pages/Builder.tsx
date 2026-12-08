@@ -251,7 +251,7 @@ export function Builder() {
 
   if (!surveyId) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('builder.missingId', {}, { defaultValue: 'Survey id is missing.' })}
       </div>
     )
@@ -259,7 +259,7 @@ export function Builder() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('builder.loading', {}, { defaultValue: 'Loading builder…' })}
       </div>
     )
@@ -282,7 +282,10 @@ export function Builder() {
             cm.flex({ align: 'center', gap: 1 }),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'text-primary hover:underline uppercase tracking-widest',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
@@ -291,10 +294,18 @@ export function Builder() {
           {t('builder.back', {}, { defaultValue: 'Survey overview' })}
         </Link>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('builder.heading', {}, { defaultValue: 'Build your survey' })}
           </h1>
@@ -303,7 +314,9 @@ export function Builder() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-widest',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
@@ -321,7 +334,15 @@ export function Builder() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-md bg-gradient-to-r from-primary to-secondary text-white shadow-md hover:shadow-lg transition-all disabled:opacity-60',
+                  cm.cornerRadius('md'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 <span
@@ -339,7 +360,10 @@ export function Builder() {
           </div>
         </div>
         {error && (
-          <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+          <p
+            role="alert"
+            className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+          >
             {error}
           </p>
         )}
@@ -349,14 +373,20 @@ export function Builder() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 5),
-          'rounded-xl bg-surface border border-[color:var(--color-border)]',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
         <label className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('builder.surveyTitle', {}, { defaultValue: 'Survey title' })}
@@ -379,27 +409,47 @@ export function Builder() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('lg'),
-              'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 15),
+              cm.transition('shadow'),
+              cm.textColor('on-surface'),
             )}
           />
         </label>
       </section>
 
       <div
-        className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'lg:grid-cols-[260px_minmax(0,1fr)_320px]')}
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 6 }),
+          cm
+            .when({ from: 'lg' })
+            .gridTemplate([{ px: 260 }, { min: 0, max: { fr: 1 } }, { px: 320 }]),
+        )}
       >
         <aside
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 3 }),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-[color:var(--color-border)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
           )}
           aria-label={t('builder.paletteAria', {}, { defaultValue: 'Question palette' })}
         >
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('builder.paletteTitle', {}, { defaultValue: 'Add question' })}
@@ -416,7 +466,13 @@ export function Builder() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.w('full'),
-                    'rounded-md border border-transparent hover:border-primary/40 hover:bg-primary/5 transition-colors text-left',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                    cm.when({ on: 'hover' }).bgColor('primary', 5),
+                    cm.transition('colors'),
+                    cm.textAlign('left'),
                   )}
                 >
                   <span
@@ -424,7 +480,9 @@ export function Builder() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(8),
                       cm.h(8),
-                      'rounded-md bg-primary/10 text-primary',
+                      cm.cornerRadius('md'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span
@@ -440,12 +498,12 @@ export function Builder() {
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {t(`builder.type.${option.type}.label`, {}, { defaultValue: option.label })}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `builder.type.${option.type}.description`,
                         {},
@@ -463,12 +521,21 @@ export function Builder() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 4 }),
             cm.sp('p', 6),
-            'rounded-xl bg-surface border border-[color:var(--color-border)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
           )}
           aria-label={t('builder.canvasAria', {}, { defaultValue: 'Survey canvas' })}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 2 }))}>
-            <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('builder.canvasTitle', {}, { defaultValue: 'Survey questions' })}
             </h2>
             <StatusPill variant={statusToVariant(survey?.status)} />
@@ -479,17 +546,21 @@ export function Builder() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', gap: 2 }),
                 cm.sp('p', 8),
-                'rounded-md border border-dashed border-[color:var(--color-border)] text-center',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor({ var: '--color-border' }),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 style={{ fontSize: 36 }}
                 aria-hidden="true"
               >
                 quiz
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'builder.empty',
                   {},
@@ -511,24 +582,46 @@ export function Builder() {
                         cm.flex({ direction: 'col', gap: 2 }),
                         cm.sp('p', 5),
                         cm.w('full'),
-                        'rounded-xl border bg-surface text-left transition-colors',
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.bgColor('surface'),
+                        cm.textAlign('left'),
+                        cm.transition('colors'),
                         active
-                          ? 'border-primary shadow-[0_0_0_2px_color-mix(in_srgb,var(--color-primary)_25%,transparent)]'
-                          : 'border-[color:var(--color-border)] hover:border-primary/40',
+                          ? cm.cn(
+                              cm.borderColor('primary'),
+                              cm.shadow({
+                                x: 0,
+                                y: 0,
+                                blur: 0,
+                                spread: 2,
+                                color: 'primary',
+                                alpha: 25,
+                              }),
+                            )
+                          : cm.cn(
+                              cm.borderColor({ var: '--color-border' }),
+                              cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                            ),
                       )}
                     >
                       <button
                         type="button"
                         onClick={() => setActiveQuestionId(question.id)}
                         aria-pressed={active}
-                        className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), 'text-left')}
+                        className={cm.cn(
+                          cm.flex({ direction: 'col', gap: 2 }),
+                          cm.textAlign('left'),
+                        )}
                       >
                         <div
                           className={cm.cn(
                             cm.flex({ align: 'center', gap: 2 }),
                             cm.fontWeight('bold'),
                             cm.textSize('xs'),
-                            'uppercase tracking-widest text-primary',
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('primary'),
                           )}
                         >
                           <span>
@@ -538,7 +631,7 @@ export function Builder() {
                               { defaultValue: 'Q{{num}}' },
                             )}
                           </span>
-                          <span className="text-on-surface-variant">
+                          <span className={cm.textColor('on-surface-variant')}>
                             {t(
                               `builder.type.${question.type}.label`,
                               {},
@@ -546,7 +639,7 @@ export function Builder() {
                             )}
                           </span>
                           {question.required && (
-                            <span className={cm.cn('text-danger')}>
+                            <span className={cm.cn(cm.textColor('danger'))}>
                               {t('builder.required', {}, { defaultValue: 'Required' })}
                             </span>
                           )}
@@ -555,7 +648,7 @@ export function Builder() {
                           className={cm.cn(
                             cm.textSize('lg'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {question.text}
@@ -588,10 +681,18 @@ export function Builder() {
                             cm.sp('py', 2),
                             cm.fontWeight('semibold'),
                             cm.textSize('xs'),
-                            'min-h-[32px] rounded-md transition-colors',
+                            cm.minH({ px: 32 }),
+                            cm.cornerRadius('md'),
+                            cm.transition('colors'),
                             confirmDeleteId === question.id
-                              ? 'bg-error-light text-[color:var(--color-on-error)]'
-                              : 'text-[color:var(--color-on-error)] hover:bg-error-light',
+                              ? cm.cn(
+                                  cm.bgColor('error-light'),
+                                  cm.textColor({ var: '--color-on-error' }),
+                                )
+                              : cm.cn(
+                                  cm.textColor({ var: '--color-on-error' }),
+                                  cm.when({ on: 'hover' }).bgColor('error-light'),
+                                ),
                           )}
                         >
                           {confirmDeleteId === question.id
@@ -611,20 +712,26 @@ export function Builder() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 3 }),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-[color:var(--color-border)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
           )}
           aria-label={t('builder.propsAria', {}, { defaultValue: 'Question properties' })}
         >
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('builder.propsTitle', {}, { defaultValue: 'Properties' })}
           </h2>
           {!activeQuestion ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'builder.noQuestionSelected',
                 {},
@@ -638,7 +745,7 @@ export function Builder() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('builder.props.label', {}, { defaultValue: 'Question text' })}
@@ -667,7 +774,16 @@ export function Builder() {
                     cm.sp('py', 2),
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
-                    'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--color-border' }),
+                    cm.bgColor('surface-secondary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 15),
+                    cm.transition('shadow'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </label>
@@ -684,9 +800,9 @@ export function Builder() {
                     patchQuestion(activeQuestion.id, { required: e.target.checked })
                   }}
                   data-testid="question-required-checkbox"
-                  className="accent-primary"
+                  className={cm.accentColor('primary')}
                 />
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                   {t('builder.props.required', {}, { defaultValue: 'Required answer' })}
                 </span>
               </label>
@@ -696,7 +812,7 @@ export function Builder() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('builder.props.options', {}, { defaultValue: 'Options (one per line)' })}
@@ -720,7 +836,16 @@ export function Builder() {
                       cm.sp('py', 2),
                       cm.fontWeight('medium'),
                       cm.textSize('sm'),
-                      'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--color-border' }),
+                      cm.bgColor('surface-secondary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 15),
+                      cm.transition('shadow'),
+                      cm.textColor('on-surface'),
                     )}
                   />
                 </label>

@@ -25,7 +25,14 @@ export function SavedPropertiesTopAppBar() {
 
   return (
     <header
-      className={cm.cn('bg-background sticky top-0 z-50 transition-colors duration-200')}
+      className={cm.cn(
+        cm.bgColor('background'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.transition('colors'),
+        cm.duration(200),
+      )}
       data-mol-id="nav-01"
     >
       <nav
@@ -34,7 +41,7 @@ export function SavedPropertiesTopAppBar() {
           cm.w('full'),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'max-w-7xl',
+          cm.maxW('7xl'),
           cm.mxAuto,
         )}
       >
@@ -43,17 +50,29 @@ export function SavedPropertiesTopAppBar() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-manrope tracking-tighter text-primary',
+              'font-manrope',
+              cm.letterSpacing('tighter'),
+              cm.textColor('primary'),
             )}
             to="/"
           >
             {t('nav.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </Link>
-          <div className={cm.cn(cm.flex({ gap: 'xl', align: 'center' }), 'hidden md:flex')}>
+          <div
+            className={cm.cn(
+              cm.flex({ gap: 'xl', align: 'center' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+            )}
+          >
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-secondary dark:hover:text-blue-400 transition-colors duration-200',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.when({ dark: true, on: 'hover' }).textColor('blue-400'),
+                cm.transition('colors'),
+                cm.duration(200),
               )}
               to="/"
             >
@@ -62,7 +81,11 @@ export function SavedPropertiesTopAppBar() {
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-secondary dark:hover:text-blue-400 transition-colors duration-200',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.when({ dark: true, on: 'hover' }).textColor('blue-400'),
+                cm.transition('colors'),
+                cm.duration(200),
               )}
               to="/"
             >
@@ -71,7 +94,11 @@ export function SavedPropertiesTopAppBar() {
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-secondary dark:hover:text-blue-400 transition-colors duration-200',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.when({ dark: true, on: 'hover' }).textColor('blue-400'),
+                cm.transition('colors'),
+                cm.duration(200),
               )}
               to="/"
             >
@@ -80,13 +107,16 @@ export function SavedPropertiesTopAppBar() {
           </div>
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-          <div className={cm.cn('relative')} ref={notificationsRef}>
+          <div className={cm.cn(cm.position('relative'))} ref={notificationsRef}>
             <button
               onClick={() => setNotificationsOpen(!notificationsOpen)}
               aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
               aria-expanded={notificationsOpen}
               className={cm.cn(
-                'material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors',
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               notifications
@@ -97,10 +127,18 @@ export function SavedPropertiesTopAppBar() {
                   cm.sp('mt', 2),
                   cm.w(64),
                   cm.sp('p', 4),
-                  'absolute right-0 top-full bg-surface rounded-lg shadow-lg border border-border z-50',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.offset('top', 'full'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.zIndex(50),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                   {t('notifications.emptyState', {}, { defaultValue: 'No new notifications' })}
                 </p>
               </div>
@@ -113,13 +151,15 @@ export function SavedPropertiesTopAppBar() {
               cm.w(10),
               cm.roundedFull,
               cm.cursorPointer,
-              'overflow-hidden border-2 border-primary-fixed',
+              cm.overflow('hidden'),
+              cm.borderWidth(2),
+              cm.borderColor('primary-fixed'),
             )}
             onClick={() => navigate('/saved')}
           >
             <img
               alt={t('user.avatarAlt', {}, { defaultValue: 'User profile avatar' })}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               data-alt="close-up portrait of a professional man with a friendly expression in a brightly lit modern office setting"
               src="https://picsum.photos/seed/SavedPropertiesTopAppBar-1/1200/800"
             />

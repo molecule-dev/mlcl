@@ -39,11 +39,36 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]
 
 const STATUS_COLOR: Record<Shipment['status'], string> = {
-  pending: 'bg-surface-container text-on-surface',
-  in_transit: 'bg-primary-container text-on-primary-container',
-  out_for_delivery: 'bg-warning-container text-on-warning-container',
-  delivered: 'bg-success-container text-on-success-container',
-  exception: 'bg-error-container text-on-error-container',
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get in_transit() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get out_for_delivery() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get delivered() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get exception() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 export function Shipments() {
@@ -174,13 +199,23 @@ export function Shipments() {
   }, [list, filter, search])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('shipments.heading', {}, { defaultValue: 'Shipments' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'shipments.subheading',
               { count: visible.length, total: list.length },
@@ -197,8 +232,13 @@ export function Shipments() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
-            'inline-flex items-center justify-center min-h-10',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.minH(10),
           )}
         >
           + {t('shipments.createLabel', {}, { defaultValue: 'New shipment' })}
@@ -214,18 +254,30 @@ export function Shipments() {
             cm.overlay,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('p', 4),
-            'z-50',
+            cm.zIndex(50),
           )}
         >
           <form
             onSubmit={submitNew}
-            className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('lg'), 'w-full space-y-4')}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.maxW('lg'),
+              cm.w('full'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <header>
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
                 {t('shipments.newDialog.heading', {}, { defaultValue: 'New shipment' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'shipments.newDialog.subheading',
                   {},
@@ -269,7 +321,7 @@ export function Shipments() {
             <div className={cm.flex({ gap: 'md' })}>
               <Field
                 label={t('shipments.field.recipientName', {}, { defaultValue: 'Recipient name' })}
-                className="flex-1"
+                className={cm.flexFactor(1)}
               >
                 <input
                   data-mol-id="input-recipient-name"
@@ -281,7 +333,7 @@ export function Shipments() {
               </Field>
               <Field
                 label={t('shipments.field.recipientEmail', {}, { defaultValue: 'Recipient email' })}
-                className="flex-1"
+                className={cm.flexFactor(1)}
               >
                 <input
                   data-mol-id="input-recipient-email"
@@ -325,7 +377,7 @@ export function Shipments() {
               />
             </Field>
             {submitError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{submitError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{submitError}</p>
             ) : null}
             <footer className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pt', 2))}>
               <button
@@ -339,7 +391,10 @@ export function Shipments() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md border border-outline-variant text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -353,7 +408,10 @@ export function Shipments() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -365,7 +423,7 @@ export function Shipments() {
         </div>
       ) : null}
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
         <input
           type="search"
           value={search}
@@ -378,13 +436,19 @@ export function Shipments() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'border border-outline-variant rounded-md flex-1 min-w-0 max-w-md font-mono',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.maxW('md'),
+            cm.fontFamily('mono'),
             cm.textSize('sm'),
           )}
         />
         <nav
           aria-label={t('shipments.filterLabel', {}, { defaultValue: 'Filter shipments' })}
-          className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
         >
           {FILTERS.map((f) => {
             const active = filter === f
@@ -398,12 +462,21 @@ export function Shipments() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   // 40px hit target on touch; compact on pointer devices.
-                  'inline-flex items-center justify-center min-h-10 md:min-h-0',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.minH(10),
+                  cm.when({ from: 'md' }).minH(0),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -426,12 +499,12 @@ export function Shipments() {
           onRetry={refresh}
         />
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('shipments.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
         <div className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter)}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {list.length === 0
               ? t(
                   'shipments.emptyAll',
@@ -449,10 +522,15 @@ export function Shipments() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('shipments.col.tracking', {}, { defaultValue: 'Tracking #' })}</Th>
                 <Th>{t('shipments.col.carrier', {}, { defaultValue: 'Carrier' })}</Th>
                 <Th>{t('nav.customer', {}, { defaultValue: 'Customer' })}</Th>
@@ -465,23 +543,35 @@ export function Shipments() {
               {visible.map((s) => (
                 <tr
                   key={s.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                     <Link
                       to={`/shipments/${s.id}`}
                       className={cm.cn(
                         cm.fontWeight('medium'),
-                        'font-mono',
+                        cm.fontFamily('mono'),
                         cm.textSize('xs'),
                         // Enlarge the tap target without changing the row layout.
-                        'inline-block p-2 -m-2',
+                        cm.display('inline-block'),
+                        cm.sp('p', 2),
+                        cm.sp('m', -2),
                       )}
                     >
                       {s.tracking_number}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {s.carrier}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('medium'))}>
@@ -491,7 +581,7 @@ export function Shipments() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                       cm.textSize('xs'),
                     )}
                   >
@@ -501,7 +591,7 @@ export function Shipments() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                       cm.textSize('xs'),
                     )}
                   >
@@ -513,7 +603,7 @@ export function Shipments() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded',
+                        cm.cornerRadius('default'),
                         STATUS_COLOR[s.status],
                       )}
                     >
@@ -543,8 +633,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}
@@ -565,14 +656,16 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn('block', className)}>
+    <label className={cm.cn(cm.display('block'), className)}>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant uppercase tracking-wider',
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
           cm.sp('mb', 1),
-          'block',
+          cm.display('block'),
         )}
       >
         {label}
@@ -588,6 +681,11 @@ function fieldClass(cm: ReturnType<typeof getClassMap>): string {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full bg-surface text-on-surface',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
+    cm.bgColor('surface'),
+    cm.textColor('on-surface'),
   )
 }

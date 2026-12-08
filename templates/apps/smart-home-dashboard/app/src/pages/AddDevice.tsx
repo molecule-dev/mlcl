@@ -110,18 +110,21 @@ export function AddDevice() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             chevron_left
           </span>
           {t('settings.devices', {}, { defaultValue: 'Devices' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('addDevice.heading', {}, { defaultValue: 'Add a device' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'addDevice.subheading',
             {},
@@ -138,7 +141,10 @@ export function AddDevice() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -148,14 +154,22 @@ export function AddDevice() {
       <form
         aria-label={t('addDevice.formLabel', {}, { defaultValue: 'Add a device' })}
         onSubmit={handleSubmit}
-        className={cm.cn(cm.sp('p', 6), cm.stack(5), 'bg-surface-container-lowest rounded-2xl')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.stack(5),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <label
             htmlFor="device-name"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.name', {}, { defaultValue: 'Name' })}
@@ -175,7 +189,13 @@ export function AddDevice() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
         </div>
@@ -185,7 +205,10 @@ export function AddDevice() {
             htmlFor="device-type"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.type', {}, { defaultValue: 'Type' })}
@@ -198,7 +221,13 @@ export function AddDevice() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           >
             {DEVICE_TYPES.map((opt) => (
@@ -214,7 +243,10 @@ export function AddDevice() {
             htmlFor="device-room"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('addDevice.field.room', {}, { defaultValue: 'Room' })}
@@ -229,18 +261,33 @@ export function AddDevice() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <label
               htmlFor="device-manufacturer"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('addDevice.field.manufacturer', {}, { defaultValue: 'Manufacturer' })}
@@ -259,7 +306,13 @@ export function AddDevice() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -269,7 +322,10 @@ export function AddDevice() {
               htmlFor="device-model"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.model', {}, { defaultValue: 'Model' })}
@@ -284,7 +340,13 @@ export function AddDevice() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -295,7 +357,10 @@ export function AddDevice() {
             htmlFor="device-firmware"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('addDevice.field.firmware', {}, { defaultValue: 'Firmware version' })}
@@ -310,7 +375,13 @@ export function AddDevice() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
         </div>
@@ -328,7 +399,10 @@ export function AddDevice() {
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.roundedFull,
-              'uppercase tracking-widest text-on-surface-variant hover:text-on-surface',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -343,7 +417,12 @@ export function AddDevice() {
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.roundedFull,
-              'uppercase tracking-widest bg-primary text-on-primary disabled:opacity-50 hover:bg-primary/90',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
             )}
           >
             {submitting

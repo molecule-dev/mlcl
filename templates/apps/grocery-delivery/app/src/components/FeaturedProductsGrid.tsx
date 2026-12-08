@@ -41,10 +41,42 @@ const CATEGORY_GRADIENT: Record<string, string> = {
 }
 
 const BADGE_LABEL: Record<string, { label: string; cls: string }> = {
-  organic: { label: 'Organic', cls: 'bg-success-container text-on-success-container' },
-  sale: { label: 'Sale', cls: 'bg-error-container text-on-error-container' },
-  new: { label: 'New', cls: 'bg-info-container text-on-info-container' },
-  local: { label: 'Local', cls: 'bg-primary text-on-primary' },
+  organic: {
+    label: 'Organic',
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-container'),
+        getClassMap().textColor('on-success-container'),
+      )
+    },
+  },
+  sale: {
+    label: 'Sale',
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container'),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
+  },
+  new: {
+    label: 'New',
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('info-container'),
+        getClassMap().textColor('on-info-container'),
+      )
+    },
+  },
+  local: {
+    label: 'Local',
+    get cls() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary'),
+        getClassMap().textColor('on-primary'),
+      )
+    },
+  },
 }
 
 function fmt(cents: number): string {
@@ -68,8 +100,21 @@ export function FeaturedProductsGrid({
   const { t } = useTranslation()
   const gridCls =
     cols === '2-3-4'
-      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4'
-      : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4'
+      ? cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )
+      : cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.when({ from: 'xl' }).gridColumns(5),
+          cm.gap(4),
+        )
 
   if (products.length === 0) return null
 
@@ -82,15 +127,28 @@ export function FeaturedProductsGrid({
         return (
           <div
             key={p.id}
-            className={
-              'group relative bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all overflow-hidden'
-            }
+            className={cm.cn(
+              'group',
+              cm.position('relative'),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('all'),
+              cm.overflow('hidden'),
+            )}
           >
-            <Link to={`/product/${p.id}`} className="block">
+            <Link to={`/product/${p.id}`} className={cm.display('block')}>
               <div
-                className={
-                  'aspect-square relative overflow-hidden flex items-center justify-center'
-                }
+                className={cm.cn(
+                  cm.aspectRatio('square'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
@@ -99,30 +157,64 @@ export function FeaturedProductsGrid({
                     src={p.thumbnail_url}
                     alt={p.name}
                     loading="lazy"
-                    className={
-                      'w-full h-full object-cover group-hover:scale-105 transition-transform'
-                    }
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.h('full'),
+                      cm.objectFit('cover'),
+                      cm.when({ group: 'hover' }).scale(105),
+                      cm.transition('transform'),
+                    )}
                   />
                 ) : (
-                  <span className="material-symbols-outlined text-[60px] text-white/60">
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 60 }),
+                      cm.textColor('white', 60),
+                    )}
+                  >
                     shopping_basket
                   </span>
                 )}
                 {!inStock && (
                   <div
-                    className={'absolute inset-0 bg-foreground/55 flex items-center justify-center'}
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.bgColor('foreground', 55),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                    )}
                   >
                     <span
-                      className={
-                        'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface text-on-surface'
-                      }
+                      className={cm.cn(
+                        cm.sp('px', 3),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('surface'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t('featuredProductsGrid.outOfStock', {}, { defaultValue: 'Out of stock' })}
                     </span>
                   </div>
                 )}
                 {badges.length > 0 && (
-                  <div className={'absolute top-2 left-2 flex flex-col gap-1'}>
+                  <div
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('left', 2),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(1),
+                    )}
+                  >
                     {badges.map((b) => {
                       const meta = BADGE_LABEL[b]
                       if (!meta) return null
@@ -130,7 +222,14 @@ export function FeaturedProductsGrid({
                         <span
                           key={b}
                           className={cm.cn(
-                            'px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest shadow-sm',
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('default'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.shadow('sm'),
                             meta.cls,
                           )}
                         >
@@ -142,44 +241,99 @@ export function FeaturedProductsGrid({
                 )}
                 {p.rating != null && (
                   <span
-                    className={
-                      'absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface/95 text-on-surface shadow-sm'
-                    }
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('right', 2),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.bgColor('surface', 95),
+                      cm.textColor('on-surface'),
+                      cm.shadow('sm'),
+                    )}
                   >
                     <span
-                      className="material-symbols-outlined text-[12px] text-warning"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 12 }),
+                        cm.textColor('warning'),
+                      )}
                       aria-hidden="true"
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       star
                     </span>
-                    <span className="tabular-nums">{p.rating.toFixed(1)}</span>
+                    <span className={cm.tabularNumbers}>{p.rating.toFixed(1)}</span>
                   </span>
                 )}
               </div>
 
-              <div className={'p-3'}>
-                <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant truncate">
+              <div className={cm.sp('p', 3)}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTruncate,
+                  )}
+                >
                   {p.brand}
                 </p>
                 <h3
-                  className={
-                    'text-sm font-extrabold tracking-tight text-on-surface line-clamp-2 mt-0.5 group-hover:text-primary transition-colors'
-                  }
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                    cm.lineClamp(2),
+                    cm.sp('mt', 0.5),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                  )}
                   style={{ fontFamily: 'DM Sans, sans-serif' }}
                 >
                   {p.name}
                 </h3>
-                <p className={'text-[11px] text-on-surface-variant mt-0.5'}>{p.size}</p>
-                <div className={'mt-2 flex items-baseline gap-2'}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 0.5),
+                  )}
+                >
+                  {p.size}
+                </p>
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.display('flex'),
+                    cm.alignItems('baseline'),
+                    cm.gap(2),
+                  )}
+                >
                   <span
-                    className={'text-base font-black tabular-nums text-on-surface'}
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('black'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                   >
                     {fmt(p.price_cents)}
                   </span>
                   {p.unit_price_cents && p.unit_label && (
-                    <span className="text-[10px] text-on-surface-variant">
+                    <span
+                      className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}
+                    >
                       {fmt(p.unit_price_cents)}/{p.unit_label}
                     </span>
                   )}
@@ -196,11 +350,25 @@ export function FeaturedProductsGrid({
                   { name: p.name },
                   { defaultValue: 'Add {{name}} to cart' },
                 )}
-                className={
-                  'absolute bottom-3 right-3 w-9 h-9 rounded-full bg-primary text-on-primary shadow-md hover:bg-primary/90 active:scale-95 transition-all inline-flex items-center justify-center'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('bottom', 3),
+                  cm.offset('right', 3),
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
               >
-                <span className={'material-symbols-outlined text-lg'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                   add
                 </span>
               </button>

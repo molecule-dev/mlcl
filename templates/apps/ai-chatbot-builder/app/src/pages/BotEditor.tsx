@@ -78,13 +78,26 @@ function CreateBotForm() {
   }
 
   return (
-    <main className={cm.cn(cm.minH('screen'), 'flex items-center justify-center px-6 py-12')}>
+    <main
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('px', 6),
+        cm.sp('py', 12),
+      )}
+    >
       <form
         onSubmit={handleSubmit}
         className={cm.cn(
           cm.w('full'),
           cm.stack(6),
-          'max-w-xl bg-surface-container-lowest rounded-3xl ambient-shadow p-10',
+          cm.maxW('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          'ambient-shadow',
+          cm.sp('p', 10),
         )}
         aria-label={t('botCreate.formLabel', {}, { defaultValue: 'Create a new bot' })}
       >
@@ -93,12 +106,15 @@ function CreateBotForm() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'font-headline tracking-tight',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('botCreate.heading', {}, { defaultValue: 'Create a new bot' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant text-sm')}>
+          <p
+            className={cm.cn(cm.sp('mt', 2), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+          >
             {t(
               'botCreate.subtitle',
               {},
@@ -115,7 +131,9 @@ function CreateBotForm() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('botCreate.nameLabel', {}, { defaultValue: 'Bot name' })}
@@ -134,7 +152,15 @@ function CreateBotForm() {
             )}
             className={cm.cn(
               cm.w('full'),
-              'bg-surface-container-high border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-shadow',
+              cm.bgColor('surface-container-high'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.transition('shadow'),
             )}
           />
         </div>
@@ -144,7 +170,9 @@ function CreateBotForm() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -162,7 +190,15 @@ function CreateBotForm() {
             )}
             className={cm.cn(
               cm.w('full'),
-              'bg-surface-container-high border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-shadow',
+              cm.bgColor('surface-container-high'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.transition('shadow'),
             )}
           />
         </div>
@@ -172,7 +208,9 @@ function CreateBotForm() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('botCreate.welcomeLabel', {}, { defaultValue: 'Welcome message' })}
@@ -185,7 +223,15 @@ function CreateBotForm() {
             onChange={(e) => setWelcomeMessage(e.target.value)}
             className={cm.cn(
               cm.w('full'),
-              'bg-surface-container-high border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-shadow',
+              cm.bgColor('surface-container-high'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.transition('shadow'),
             )}
           />
         </div>
@@ -195,7 +241,9 @@ function CreateBotForm() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('botCreate.systemPromptLabel', {}, { defaultValue: 'System prompt' })}
@@ -209,12 +257,20 @@ function CreateBotForm() {
             onChange={(e) => setSystemPrompt(e.target.value)}
             className={cm.cn(
               cm.w('full'),
-              'bg-surface-container-high border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-shadow',
+              cm.bgColor('surface-container-high'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.transition('shadow'),
             )}
           />
         </div>
         {error && (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {error}
           </p>
         )}
@@ -224,7 +280,13 @@ function CreateBotForm() {
           className={cm.cn(
             cm.w('full'),
             cm.fontWeight('bold'),
-            'btn-gradient text-on-primary py-3 rounded-xl text-base shadow-md disabled:opacity-50',
+            'btn-gradient',
+            cm.textColor('on-primary'),
+            cm.sp('py', 3),
+            cm.cornerRadius('xl'),
+            cm.textSize('base'),
+            cm.shadow('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {submitting
@@ -281,7 +343,14 @@ function BotEditor() {
   // actions. The editor canvas fills the content column (h-screen, internal
   // overflow) exactly as before.
   const shellLeading = (
-    <h1 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface truncate')}>
+    <h1
+      className={cm.cn(
+        cm.fontWeight('bold'),
+        cm.textSize('lg'),
+        cm.textColor('on-surface'),
+        cm.textTruncate,
+      )}
+    >
       {botName ?? t('botEditorTopBar.untitledBot', {}, { defaultValue: 'Untitled bot' })}
     </h1>
   )
@@ -289,7 +358,14 @@ function BotEditor() {
     <>
       <Link
         className={cm.cn(
-          'text-foreground-tertiary dark:text-outline-variant hover:text-indigo-300 dark:hover:text-[var(--mol-color-primary-light)] transition-all flex items-center gap-2',
+          cm.textColor('foreground-tertiary'),
+          cm.when({ dark: true }).textColor('outline-variant'),
+          cm.when({ on: 'hover' }).textColor('indigo-300'),
+          cm.when({ dark: true, on: 'hover' }).textColor({ var: '--mol-color-primary-light' }),
+          cm.transition('all'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
         )}
         to={`/test-chat?botId=${id}`}
       >
@@ -303,7 +379,15 @@ function BotEditor() {
       </Link>
       <Link
         className={cm.cn(
-          'bg-primary px-5 py-1.5 rounded-lg text-on-primary font-semibold hover:opacity-90 active:opacity-80 transition-all',
+          cm.bgColor('primary'),
+          cm.sp('px', 5),
+          cm.sp('py', 1.5),
+          cm.cornerRadius('lg'),
+          cm.textColor('on-primary'),
+          cm.fontWeight('semibold'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.when({ on: 'active' }).opacity(80),
+          cm.transition('all'),
         )}
         to={`/bots/${id}/deploy`}
       >
@@ -314,7 +398,9 @@ function BotEditor() {
         aria-label={t('botEditorTopBar.botSettings', {}, { defaultValue: 'Bot settings' })}
         className={cm.cn(
           cm.cursorPointer,
-          'material-symbols-outlined hover:text-indigo-300 transition-colors',
+          cm.iconGlyphFont,
+          cm.when({ on: 'hover' }).textColor('indigo-300'),
+          cm.transition('colors'),
         )}
         data-icon="settings"
         onClick={() => navigate(`/bots/${id}/settings`)}
@@ -327,14 +413,29 @@ function BotEditor() {
 
   return (
     <AppShell
-      className="dark bg-background text-on-surface font-body selection:bg-primary/30 antialiased overflow-hidden"
+      className={cm.cn(
+        'dark',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.when({ part: 'selection' }).bgColor('primary', 30),
+        cm.antialiased,
+        cm.overflow('hidden'),
+      )}
       leading={shellLeading}
       actions={shellActions}
-      contentClassName="h-screen overflow-hidden"
+      contentClassName={cm.cn(cm.h('screen'), cm.overflow('hidden'))}
     >
-      <main className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'relative h-full')}>
+      <main
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.flex1,
+          cm.position('relative'),
+          cm.h('full'),
+        )}
+      >
         {/* Workspace Content: Canvas + Right Panel */}
-        <div className={cm.cn(cm.flex(), cm.flex1, 'overflow-hidden')}>
+        <div className={cm.cn(cm.flex(), cm.flex1, cm.overflow('hidden'))}>
           {/* Main Canvas (Visual Flow Editor) */}
           <BotEditorCanvas />
           {/* Right Panel (Node Properties) */}
@@ -344,7 +445,17 @@ function BotEditor() {
           <div
             role="alert"
             className={cm.cn(
-              'absolute bottom-4 right-4 max-w-xs px-3 py-2 rounded text-sm bg-error-container text-on-error-container shadow',
+              cm.position('absolute'),
+              cm.offset('bottom', 4),
+              cm.offset('right', 4),
+              cm.maxW('xs'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.cornerRadius('default'),
+              cm.textSize('sm'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.shadow(),
             )}
           >
             {loadError}

@@ -37,25 +37,33 @@ const STATUS_STYLES: Record<
   { strip: string; pillBg: string; pillFg: string; defaultLabel: string }
 > = {
   pending: {
-    strip: 'border-t-warning',
+    get strip() {
+      return getClassMap().borderColor('warning', 'top')
+    },
     pillBg: 'var(--mol-color-warning-light)',
     pillFg: 'var(--mol-color-warning)',
     defaultLabel: 'PENDING',
   },
   approved: {
-    strip: 'border-t-warning',
+    get strip() {
+      return getClassMap().borderColor('warning', 'top')
+    },
     pillBg: 'var(--mol-color-warning-light)',
     pillFg: 'var(--mol-color-warning)',
     defaultLabel: 'APPROVED',
   },
   processed: {
-    strip: 'border-t-primary',
+    get strip() {
+      return getClassMap().borderColor('primary', 'top')
+    },
     pillBg: 'var(--mol-color-info-light)',
     pillFg: 'var(--mol-color-info)',
     defaultLabel: 'PROCESSED',
   },
   draft: {
-    strip: 'border-t-on-surface-variant',
+    get strip() {
+      return getClassMap().borderColor('on-surface-variant', 'top')
+    },
     pillBg: 'var(--mol-color-border)',
     pillFg: 'var(--mol-color-text-secondary)',
     defaultLabel: 'DRAFT',
@@ -88,12 +96,30 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
             key={i}
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-xl bg-surface-container-lowest border-t-4 border-t-surface-container shadow-sm animate-pulse',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(4, 'top'),
+              cm.borderColor('surface-container', 'top'),
+              cm.shadow('sm'),
+              cm.animation('pulse'),
             )}
           >
-            <div className={cm.cn(cm.h(3), cm.w(24), 'rounded bg-surface-container')} />
             <div
-              className={cm.cn(cm.sp('mt', 3), cm.h(6), cm.w(40), 'rounded bg-surface-container')}
+              className={cm.cn(
+                cm.h(3),
+                cm.w(24),
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container'),
+              )}
+            />
+            <div
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.h(6),
+                cm.w(40),
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container'),
+              )}
             />
           </div>
         ))}
@@ -103,7 +129,7 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
 
   if (rows.length === 0) {
     return (
-      <div className={cm.cn(cm.sp('py', 10), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('py', 10), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t(
           'payRunsList.empty',
           {},
@@ -139,16 +165,24 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'lg' }),
               cm.sp('p', 5),
-              'rounded-xl bg-surface-container-lowest border-t-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(4, 'top'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('all'),
               style.strip,
             )}
           >
-            <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -162,7 +196,8 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
                   cm.textSize('lg'),
                   cm.sp('mt', 1),
                   cm.fontWeight('bold'),
-                  'text-on-surface tabular-nums',
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
                 )}
               >
                 {fmtMoney(grossNum)}
@@ -171,7 +206,7 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
                     cm.textSize('xs'),
                     cm.sp('ml', 2),
                     cm.fontWeight('normal'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -182,7 +217,13 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
                 </span>
               </p>
               {periodLabel ? (
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'payRunsList.period',
                     { period: periodLabel },
@@ -192,7 +233,7 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
               ) : null}
             </div>
 
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
@@ -201,10 +242,11 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'bg-surface-container text-on-surface-variant',
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn(`material-symbols-outlined text-sm`)} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   group
                 </span>
                 {t(
@@ -220,14 +262,15 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'uppercase tracking-widest',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{ backgroundColor: style.pillBg, color: style.pillFg }}
               >
                 {t(`payRunsList.status.${run.status}`, {}, { defaultValue: style.defaultLabel })}
               </span>
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 aria-hidden="true"
               >
                 chevron_right
@@ -246,7 +289,10 @@ export function PayRunsList({ payRuns, loading = false, limit, viewAllTo }: PayR
             cm.textCenter,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'block text-on-surface-variant hover:text-primary transition-colors',
+            cm.display('block'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('payRunsList.viewAll', {}, { defaultValue: 'View all pay runs →' })}

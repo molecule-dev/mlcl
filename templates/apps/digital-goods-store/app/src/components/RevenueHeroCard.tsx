@@ -71,16 +71,25 @@ function RevenueHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 80),
           )}
         >
           {t(
@@ -89,9 +98,13 @@ function RevenueHeroCard({
             { defaultValue: 'Total Revenue' },
           )}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
           <span
-            className={cm.cn('text-6xl font-extrabold tracking-tighter')}
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {formatUsd(totalRevenueCents)}
@@ -104,7 +117,8 @@ function RevenueHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -121,7 +135,15 @@ function RevenueHeroCard({
           </span>
         </div>
       </div>
-      <div className={cm.cn(cm.sp('mt', 12), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 12),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -143,7 +165,11 @@ function RevenueHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -151,7 +177,11 @@ function RevenueHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-surface/20 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 20),
+          cm.blur('xl'),
         )}
       />
     </div>

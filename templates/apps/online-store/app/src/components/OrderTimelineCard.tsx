@@ -12,9 +12,17 @@ function OrderTimelineCard({ timeline }: { timeline: TimelineEvent[] }) {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>history</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>history</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('orderTimelineCard.heading', {}, { defaultValue: 'Order Timeline' })}
         </h2>
@@ -22,22 +30,42 @@ function OrderTimelineCard({ timeline }: { timeline: TimelineEvent[] }) {
       <div
         className={cm.cn(
           cm.stack(4),
-          'relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-[2px] before:bg-border',
+          cm.position('relative'),
+          cm.when({ part: 'before' }).position('absolute'),
+          cm.when({ part: 'before' }).offset('left', 2),
+          cm.when({ part: 'before' }).offset('top', 2),
+          cm.when({ part: 'before' }).offset('bottom', 2),
+          cm.when({ part: 'before' }).w({ px: 2 }),
+          cm.when({ part: 'before' }).bgColor('border'),
         )}
       >
         {timeline.map((event, i) => (
-          <div key={i} className={cm.cn(cm.sp('pl', 8), 'relative')}>
+          <div key={i} className={cm.cn(cm.sp('pl', 8), cm.position('relative'))}>
             <span
               className={cm.cn(
-                'absolute left-0 top-0 w-4 h-4 rounded-full',
-                event.completed ? 'bg-primary flex items-center justify-center' : 'bg-border',
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('top', 0),
+                cm.w(4),
+                cm.h(4),
+                cm.cornerRadius('full'),
+                event.completed
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                    )
+                  : cm.bgColor('border'),
               )}
             >
               {event.completed && (
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'material-symbols-outlined text-white text-[10px]',
+                    cm.iconGlyphFont,
+                    cm.textColor('white'),
+                    cm.textSize({ px: 10 }),
                   )}
                 >
                   check
@@ -49,12 +77,14 @@ function OrderTimelineCard({ timeline }: { timeline: TimelineEvent[] }) {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  event.completed ? '' : 'text-foreground-secondary',
+                  event.completed ? '' : cm.textColor('foreground-secondary'),
                 )}
               >
                 {event.label}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>{event.date}</p>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
+                {event.date}
+              </p>
             </div>
           </div>
         ))}

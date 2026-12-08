@@ -30,11 +30,18 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-xl' : size === 'lg' ? 'text-3xl' : 'text-2xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('xl') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn('font-display italic text-primary leading-none', textSize)}
+      className={cm.cn(
+        cm.fontFamily('display'),
+        cm.italic,
+        cm.textColor('primary'),
+        cm.lineHeight('none'),
+        textSize,
+      )}
       style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
     >
       {APP_NAME}
@@ -42,7 +49,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))}>
       {mark}
     </Link>
   )

@@ -23,31 +23,66 @@ export function LoginBrandPanel() {
     <aside
       className={cm.cn(
         cm.sp('p', 12),
-        'hidden lg:flex w-[42%] flex-col justify-between bg-gradient-to-br from-primary to-secondary relative overflow-hidden text-white',
+        cm.display('hidden'),
+        cm.when({ from: 'lg' }).display('flex'),
+        cm.w({ percent: 42 }),
+        cm.flexDirection('col'),
+        cm.justifyContent('between'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.textColor('white'),
       )}
       aria-hidden="true"
     >
       <div
         className={cm.cn(
-          'absolute -top-32 -left-20 h-[28rem] w-[28rem] rounded-full bg-surface/5 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -20),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 5),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -bottom-32 -right-20 h-[28rem] w-[28rem] rounded-full bg-success/20 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('right', -20),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('success', 20),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <BrandWordmark as="span" size="lg" invert />
       </div>
 
       <div
-        className={cm.cn('relative z-10', cm.flex({ direction: 'col', align: 'start', gap: 'lg' }))}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ direction: 'col', align: 'start', gap: 'lg' }),
+        )}
       >
-        <h2 className={cm.cn('text-5xl font-extrabold leading-[1.05] tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('loginBrandPanel.headline', {}, { defaultValue: 'Where talent meets' })}
           <br />
           {t(
@@ -57,7 +92,15 @@ export function LoginBrandPanel() {
           )}
         </h2>
 
-        <p className={cm.cn(cm.maxW('sm'), 'text-lg font-medium leading-relaxed text-white/80')}>
+        <p
+          className={cm.cn(
+            cm.maxW('sm'),
+            cm.textSize('lg'),
+            cm.fontWeight('medium'),
+            cm.lineHeight('relaxed'),
+            cm.textColor('white', 80),
+          )}
+        >
           {t(
             'loginBrandPanel.subtext',
             {},
@@ -69,7 +112,17 @@ export function LoginBrandPanel() {
         </p>
 
         {/* Stylized mock job-listing rows */}
-        <div className={cm.cn('mt-4 flex w-full max-w-sm flex-col gap-4 opacity-95')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('flex'),
+            cm.w('full'),
+            cm.maxW('sm'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+            cm.opacity(95),
+          )}
+        >
           <MockListingRow
             tone="muted"
             initial="A"
@@ -97,7 +150,15 @@ export function LoginBrandPanel() {
         </div>
       </div>
 
-      <p className={cm.cn('relative z-10 text-sm font-medium text-white/60')}>
+      <p
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('white', 60),
+        )}
+      >
         {t(
           'loginBrandPanel.copyright',
           { year, app: APP_NAME },
@@ -128,22 +189,47 @@ function MockListingRow({
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'flex items-center gap-4 rounded-xl bg-surface/10 backdrop-blur-md border border-surface/10',
-        indent ? 'ml-6' : '',
-        indent2 ? 'ml-12' : '',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface', 10),
+        cm.backdropBlur('md'),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 10),
+        indent ? cm.sp('ml', 6) : '',
+        indent2 ? cm.sp('ml', 12) : '',
       )}
     >
       <div
         className={cm.cn(
-          'h-10 w-10 shrink-0 grid place-items-center rounded-lg font-bold',
-          tone === 'solid' ? 'bg-success text-white' : 'bg-surface/20 text-white',
+          cm.h(10),
+          cm.w(10),
+          cm.flexShrink(0),
+          cm.display('grid'),
+          cm.placeItems('center'),
+          cm.cornerRadius('lg'),
+          cm.fontWeight('bold'),
+          tone === 'solid'
+            ? cm.cn(cm.bgColor('success'), cm.textColor('white'))
+            : cm.cn(cm.bgColor('surface', 20), cm.textColor('white')),
         )}
       >
         {initial}
       </div>
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <p className={cm.cn('text-sm font-bold tracking-tight')}>{title}</p>
-        <p className={cm.cn('text-[11px] font-medium text-white/70')}>{meta}</p>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
+          {title}
+        </p>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('medium'),
+            cm.textColor('white', 70),
+          )}
+        >
+          {meta}
+        </p>
       </div>
     </div>
   )

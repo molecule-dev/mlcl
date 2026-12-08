@@ -52,10 +52,30 @@ type Shelf = NonNullable<Book['my']>['shelf']
 const SHELF_ACTIONS: Shelf[] = ['want_to_read', 'reading', 'read', 'dnf']
 
 const SHELF_TONE: Record<Shelf, string> = {
-  reading: 'bg-primary-container text-on-primary-container',
-  read: 'bg-success-container text-on-success-container',
-  want_to_read: 'bg-secondary-container text-on-secondary-container',
-  dnf: 'bg-error-container text-on-error-container',
+  get reading() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get read() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get want_to_read() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get dnf() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const SHELF_LABEL: Record<Shelf, string> = {
@@ -311,16 +331,16 @@ export function BookDetail() {
   }
 
   if (error && !book)
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!book)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('bookDetail.notFound', {}, { defaultValue: 'Book not found.' })}
       </p>
     )
@@ -328,11 +348,23 @@ export function BookDetail() {
   const my = book.my
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/books"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('bookDetail.backLink', {}, { defaultValue: 'All books' })}
         </Link>
@@ -347,7 +379,7 @@ export function BookDetail() {
               { defaultValue: 'Delete this book?' },
             )}
           >
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'bookDetail.deleteConfirmBody',
                 {},
@@ -364,7 +396,13 @@ export function BookDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'border border-error text-error rounded hover:bg-error hover:text-on-error disabled:opacity-50',
+                cm.borderWidth(),
+                cm.borderColor('error'),
+                cm.textColor('error'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('error'),
+                cm.when({ on: 'hover' }).textColor('on-error'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {busy
@@ -381,7 +419,10 @@ export function BookDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'border border-outline-variant rounded disabled:opacity-50',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -398,7 +439,9 @@ export function BookDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'border border-outline-variant rounded',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('default'),
               )}
             >
               {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -418,7 +461,13 @@ export function BookDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'border border-error text-error rounded hover:bg-error hover:text-on-error disabled:opacity-50',
+                cm.borderWidth(),
+                cm.borderColor('error'),
+                cm.textColor('error'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('error'),
+                cm.when({ on: 'hover' }).textColor('on-error'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -433,13 +482,15 @@ export function BookDetail() {
             e.preventDefault()
             void saveEdit()
           }}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('books.title', {}, { defaultValue: 'Title' })}
@@ -452,7 +503,18 @@ export function BookDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'block w-full text-base font-semibold text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                cm.display('block'),
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -460,7 +522,9 @@ export function BookDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('books.author', {}, { defaultValue: 'Author' })}
@@ -473,7 +537,17 @@ export function BookDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'block w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                cm.display('block'),
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -481,7 +555,9 @@ export function BookDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('books.pageCount', {}, { defaultValue: 'Page count' })}
@@ -495,12 +571,25 @@ export function BookDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'block w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                cm.display('block'),
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
           {editError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="book-edit-error">
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+              data-mol-id="book-edit-error"
+            >
               {editError}
             </p>
           ) : null}
@@ -512,7 +601,9 @@ export function BookDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('default'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -526,7 +617,10 @@ export function BookDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {savingEdit
@@ -545,7 +639,13 @@ export function BookDetail() {
           />
           <div className={cm.flex1}>
             <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>{book.title}</h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'bookDetail.byLine',
                 { author: book.author, pages: book.page_count },
@@ -553,7 +653,7 @@ export function BookDetail() {
               )}
             </p>
             {book.genres.length > 0 ? (
-              <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.sp('mt', 3), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.sp('mt', 3), cm.flexWrap('wrap'))}>
                 {book.genres.map((g) => (
                   <span
                     key={g}
@@ -561,7 +661,9 @@ export function BookDetail() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-full bg-surface-container text-on-surface-variant',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`genre.${g}`, {}, { defaultValue: g })}
@@ -571,7 +673,11 @@ export function BookDetail() {
             ) : null}
             {book.description ? (
               <p
-                className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
                 style={{ fontFamily: 'var(--font-headline)' }}
               >
                 {book.description}
@@ -591,7 +697,7 @@ export function BookDetail() {
         <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
           {t('bookDetail.myShelfHeading', {}, { defaultValue: 'My shelf' })}
         </h2>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           {SHELF_ACTIONS.map((s) => {
             const active = my?.shelf === s
             return (
@@ -605,10 +711,16 @@ export function BookDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full transition-all',
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
                   active
                     ? SHELF_TONE[s]
-                    : 'border border-outline-variant text-on-surface-variant hover:border-primary',
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -623,7 +735,9 @@ export function BookDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('bookDetail.stat.progress', {}, { defaultValue: 'Progress' })}
@@ -634,7 +748,9 @@ export function BookDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('bookDetail.stat.started', {}, { defaultValue: 'Started' })}
@@ -647,7 +763,9 @@ export function BookDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('bookDetail.stat.finished', {}, { defaultValue: 'Finished' })}
@@ -667,14 +785,18 @@ export function BookDetail() {
             {t('bookDetail.progressHeading', {}, { defaultValue: 'Log progress' })}
           </h2>
           <form
-            className={cm.cn(cm.flex({ align: 'end', gap: 'md' }), 'flex-wrap')}
+            className={cm.cn(cm.flex({ align: 'end', gap: 'md' }), cm.flexWrap('wrap'))}
             onSubmit={(e) => void logProgress(e)}
           >
             <label>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider block mb-1',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.display('block'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('bookDetail.currentPage', {}, { defaultValue: 'Current page' })}
@@ -690,7 +812,14 @@ export function BookDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-28 border-2 border-outline-variant rounded-lg bg-surface text-on-surface focus:border-primary focus:outline-none',
+                  cm.w(28),
+                  cm.borderWidth(2),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
@@ -698,7 +827,11 @@ export function BookDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider block mb-1',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.display('block'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('bookDetail.minutes', {}, { defaultValue: 'Minutes (optional)' })}
@@ -714,7 +847,14 @@ export function BookDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-28 border-2 border-outline-variant rounded-lg bg-surface text-on-surface focus:border-primary focus:outline-none',
+                  cm.w(28),
+                  cm.borderWidth(2),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
@@ -727,15 +867,26 @@ export function BookDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-full disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('bookDetail.logProgress', {}, { defaultValue: 'Log progress' })}
             </button>
           </form>
-          <div className={cm.cn('h-2 rounded-full bg-surface-container overflow-hidden mt-4')}>
+          <div
+            className={cm.cn(
+              cm.h(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.overflow('hidden'),
+              cm.sp('mt', 4),
+            )}
+          >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{
                 width: `${my?.percent ?? 0}%`,
                 background:
@@ -752,7 +903,10 @@ export function BookDetail() {
           <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
             {t('bookDetail.reviewHeading', {}, { defaultValue: 'Rating & review' })}
           </h2>
-          <form className={cm.cn('space-y-4')} onSubmit={(e) => void saveReview(e)}>
+          <form
+            className={cm.cn(cm.spaceBetween(4, 'vertical'))}
+            onSubmit={(e) => void saveReview(e)}
+          >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -766,7 +920,7 @@ export function BookDetail() {
                   )}
                   aria-pressed={rating === n}
                   data-mol-id={`book-rate-${n}`}
-                  className={cm.cn('material-symbols-outlined text-2xl')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                   style={{
                     color:
                       n <= (rating ?? 0)
@@ -792,7 +946,17 @@ export function BookDetail() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors resize-none',
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
+                cm.resize('none'),
               )}
             />
             <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -805,14 +969,17 @@ export function BookDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-full disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('bookDetail.saveReview', {}, { defaultValue: 'Save review' })}
               </button>
               {reviewSaved ? (
                 <span
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   data-mol-id="book-review-saved"
                 >
                   {t('common.saved', {}, { defaultValue: 'Saved' })}
@@ -828,12 +995,23 @@ export function BookDetail() {
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
           <div>
             <h3
-              className={cm.cn('text-xl font-medium text-primary tracking-tight')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('bookDetail.marginTitle', {}, { defaultValue: 'Margin notes & paged citations' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {t(
                 'bookDetail.marginSubtitle',
                 {},
@@ -849,10 +1027,13 @@ export function BookDetail() {
               cm.flex({ align: 'center', gap: 1.5 }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline px-3 py-2',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
             )}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('bookDetail.marginAdd', {}, { defaultValue: 'Transcribe quote' })}
@@ -862,18 +1043,25 @@ export function BookDetail() {
         {marginFormOpen ? (
           <form
             className={cm.cn(
-              'space-y-3',
+              cm.spaceBetween(3, 'vertical'),
               cm.sp('mt', 4),
               cm.sp('p', 4),
-              'bg-surface-container-low rounded-xl border border-outline-variant',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
             )}
             onSubmit={addMarginNote}
           >
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider block mb-1',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.display('block'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('bookDetail.marginPageLabel', {}, { defaultValue: 'Page (optional)' })}
@@ -888,15 +1076,26 @@ export function BookDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-28 border-2 border-outline-variant rounded-lg bg-surface text-on-surface focus:border-primary focus:outline-none',
+                  cm.w(28),
+                  cm.borderWidth(2),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider block mb-1',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.display('block'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('bookDetail.marginQuoteLabel', {}, { defaultValue: 'The sentence itself' })}
@@ -914,7 +1113,17 @@ export function BookDetail() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'w-full text-base text-on-surface bg-surface rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors resize-none',
+                  cm.w('full'),
+                  cm.textSize('base'),
+                  cm.textColor('on-surface'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.borderColor('transparent'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
+                  cm.resize('none'),
                 )}
               />
             </label>
@@ -928,7 +1137,10 @@ export function BookDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-full disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('bookDetail.marginSave', {}, { defaultValue: 'Keep in the archive' })}
@@ -940,7 +1152,9 @@ export function BookDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-full',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('full'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -950,7 +1164,9 @@ export function BookDetail() {
         ) : null}
 
         {marginNotes.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 4))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 4))}
+          >
             {t(
               'bookDetail.marginEmpty',
               {},
@@ -961,13 +1177,17 @@ export function BookDetail() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-4', cm.sp('mt', 4))}>
+          <ul className={cm.cn(cm.spaceBetween(4, 'vertical'), cm.sp('mt', 4))}>
             {marginNotes.map((n) => (
               <li
                 key={n.id}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'bg-surface-container-lowest border border-outline-variant rounded-xl space-y-2',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('xl'),
+                  cm.spaceBetween(2, 'vertical'),
                 )}
               >
                 <div
@@ -982,10 +1202,10 @@ export function BookDetail() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 1.5 }),
                       cm.textSize('xs'),
-                      'text-secondary',
+                      cm.textColor('secondary'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))} aria-hidden="true">
                       bookmark
                     </span>
                     {n.page != null
@@ -997,7 +1217,7 @@ export function BookDetail() {
                       : t('bookDetail.marginPageUnpaged', {}, { defaultValue: 'Unpaged' })}
                   </span>
                   <span className={cm.flex({ align: 'center', gap: 'sm' })}>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-outline')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('outline'))}>
                       {new Date(n.created_at).toLocaleDateString()}
                     </span>
                     <button
@@ -1010,10 +1230,16 @@ export function BookDetail() {
                       )}
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-outline hover:text-error py-1 px-1',
+                        cm.textColor('outline'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.sp('py', 1),
+                        cm.sp('px', 1),
                       )}
                     >
-                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
+                        aria-hidden="true"
+                      >
                         delete
                       </span>
                     </button>
@@ -1021,7 +1247,13 @@ export function BookDetail() {
                 </div>
                 <blockquote
                   className={cm.cn(
-                    'text-lg text-primary italic leading-relaxed border-l-2 pl-4 py-1',
+                    cm.textSize('lg'),
+                    cm.textColor('primary'),
+                    cm.italic,
+                    cm.lineHeight('relaxed'),
+                    cm.borderWidth(2, 'left'),
+                    cm.sp('pl', 4),
+                    cm.sp('py', 1),
                   )}
                   style={{
                     fontFamily: 'var(--font-headline)',
@@ -1043,11 +1275,11 @@ export function BookDetail() {
             {t('bookDetail.sessionsHeading', {}, { defaultValue: 'Reading log' })}
           </h2>
           {sessions.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('bookDetail.sessionsEmpty', {}, { defaultValue: 'No sessions logged yet.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-1.5')}>
+            <ul className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               {sessions.slice(0, 10).map((s) => (
                 <li
                   key={s.id}
@@ -1060,7 +1292,7 @@ export function BookDetail() {
                       day: 'numeric',
                     })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'bookDetail.sessionSummary',
                       { pages: s.pages_read, minutes: s.minutes },
@@ -1074,7 +1306,7 @@ export function BookDetail() {
         </section>
       ) : null}
 
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+      {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
     </div>
   )
 }

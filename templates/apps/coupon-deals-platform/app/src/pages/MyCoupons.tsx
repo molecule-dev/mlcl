@@ -30,9 +30,21 @@ function readTabFromHash(): Status {
 }
 
 const STATUS_COLOR: Record<Status, string> = {
-  active: 'bg-success/15 text-success',
-  redeemed: 'bg-info/15 text-info',
-  expired: 'bg-surface-container line-through',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get redeemed() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get expired() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textDecoration('line-through'),
+    )
+  },
 }
 
 function fmtDate(iso?: string | null): string {
@@ -93,7 +105,7 @@ export function MyCoupons() {
   const filtered = useMemo(() => coupons.filter((c) => c.status === tab), [coupons, tab])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('myCoupons.heading', {}, { defaultValue: 'My coupons' })}
@@ -115,11 +127,11 @@ export function MyCoupons() {
                 cm.fontWeight('medium'),
                 cm.roundedFull,
                 tab === s
-                  ? cm.cn('bg-primary text-on-primary')
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                   : cm.cn(
-                      'bg-surface-container',
-                      'text-on-surface-variant',
-                      'hover:bg-surface-container-high',
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                     ),
               )}
             >
@@ -135,19 +147,28 @@ export function MyCoupons() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('myCoupons.empty', {}, { defaultValue: 'No coupons in this tab.' })}
         </p>
       ) : (
-        <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+        <ul
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {filtered.map((c) => (
-            <li key={c.id} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <li
+              key={c.id}
+              className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+            >
               <header className={cm.flex({ align: 'center', justify: 'between' })}>
                 <span
                   className={cm.cn(
@@ -155,7 +176,8 @@ export function MyCoupons() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-success/15 text-success',
+                    cm.bgColor('success', 15),
+                    cm.textColor('success'),
                   )}
                 >
                   {c.discount_pct}% OFF
@@ -177,24 +199,37 @@ export function MyCoupons() {
                 className={cm.cn(
                   cm.textSize('base'),
                   cm.fontWeight('semibold'),
-                  'hover:underline block py-1',
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.display('block'),
+                  cm.sp('py', 1),
                 )}
               >
                 {c.title}
               </Link>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{c.merchant}</p>
-              <div className={cm.cn(cm.sp('p', 3), 'bg-surface-container rounded-md text-center')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                {c.merchant}
+              </p>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.bgColor('surface-container'),
+                  cm.cornerRadius('md'),
+                  cm.textAlign('center'),
+                )}
+              >
                 <code
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
-                    'font-mono tabular-nums tracking-widest',
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {c.redemption_code}
                 </code>
               </div>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {c.status === 'redeemed'
                   ? t(
                       'myCoupons.redeemedAt',

@@ -85,19 +85,32 @@ export function PostCard({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'lg' }),
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border md:flex-row',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.when({ from: 'md' }).flexDirection('row'),
         isSolution
-          ? 'border-emerald-300/60 ring-1 ring-emerald-200/60 bg-success-light/40'
+          ? cm.cn(
+              cm.borderColor('emerald-300', undefined, 60),
+              cm.ring(1),
+              cm.ringColor('emerald-200', 60),
+              cm.bgColor('success-light', 40),
+            )
           : isOriginalPost
-            ? 'border-primary/30 shadow-sm shadow-primary/5'
-            : 'border-outline-variant/30',
+            ? cm.cn(
+                cm.borderColor('primary', undefined, 30),
+                cm.shadow('sm'),
+                cm.shadowColor('primary', 5),
+              )
+            : cm.borderColor('outline-variant', undefined, 30),
       )}
     >
       <aside
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
           cm.textCenter,
-          'shrink-0 md:w-40',
+          cm.flexShrink(0),
+          cm.when({ from: 'md' }).w(40),
         )}
       >
         <div
@@ -107,24 +120,35 @@ export function PostCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-gradient-to-br from-primary to-primary-dark text-white text-base shadow-md shadow-primary/30',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('white'),
+            cm.textSize('base'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
         >
           {author.avatarUrl ? (
             <img
               src={author.avatarUrl}
               alt=""
-              className={cm.cn('h-full w-full rounded-full object-cover')}
+              className={cm.cn(
+                cm.h('full'),
+                cm.w('full'),
+                cm.cornerRadius('full'),
+                cm.objectFit('cover'),
+              )}
             />
           ) : (
             initials
           )}
         </div>
-        <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}>
+        <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('on-surface'))}>
           {`@${author.username}`}
         </p>
         {author.displayName && author.displayName !== author.username && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {author.displayName}
           </p>
         )}
@@ -135,10 +159,20 @@ export function PostCard({
               cm.sp('px', 2),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest bg-[var(--color-moderator-light)] text-[var(--color-moderator)] ring-1 ring-[var(--color-moderator)]/30',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor({ var: '--color-moderator-light' }),
+              cm.textColor({ var: '--color-moderator' }),
+              cm.ring(1),
+              cm.ringColor({ var: '--color-moderator' }, 30),
             )}
           >
-            <span className="material-symbols-outlined text-[12px]" aria-hidden>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden>
               shield
             </span>
             {t(
@@ -149,7 +183,7 @@ export function PostCard({
           </span>
         ) : null}
         {author.joinedAt && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'postCard.joinedAt',
               { date: formatJoinDate(author.joinedAt) },
@@ -158,7 +192,13 @@ export function PostCard({
           </p>
         )}
         {typeof author.postCount === 'number' && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'postCard.postCount',
               { count: author.postCount.toLocaleString() },
@@ -167,21 +207,26 @@ export function PostCard({
           </p>
         )}
       </aside>
-      <div className={cm.cn(cm.flex1, cm.stack(4), 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.stack(4), cm.minW(0))}>
         <header
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             {isOriginalPost && (
               <span
                 className={cm.cn(
                   cm.sp('px', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'py-0.5 text-[10px] uppercase tracking-widest bg-primary/10 text-primary',
+                  cm.sp('py', 0.5),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('postCard.originalPost', {}, { defaultValue: 'Original Post' })}
@@ -193,19 +238,29 @@ export function PostCard({
                   cm.sp('px', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest bg-success-light text-success',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('py', 0.5),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
                 )}
               >
-                <span className="material-symbols-outlined text-[12px]" aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden>
                   check_circle
                 </span>
                 {t('postCard.solution', {}, { defaultValue: 'Solution' })}
               </span>
             )}
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {formatPostedAt(createdAt)}
               {editedAt && (
-                <span className={cm.cn('italic ml-1 text-on-surface-variant')}>
+                <span
+                  className={cm.cn(cm.italic, cm.sp('ml', 1), cm.textColor('on-surface-variant'))}
+                >
                   {t('postCard.edited', {}, { defaultValue: '(edited)' })}
                 </span>
               )}
@@ -213,7 +268,12 @@ export function PostCard({
           </div>
         </header>
         <div
-          className="prose max-w-none text-on-surface leading-[1.75]"
+          className={cm.cn(
+            cm.appStyle('prose'),
+            cm.maxW('none'),
+            cm.textColor('on-surface'),
+            cm.lineHeight({ ratio: 1.75 }),
+          )}
           style={{ fontFamily: 'var(--mol-font-serif, Georgia, serif)' }}
         >
           {body.split('\n\n').map((p, i) => (
@@ -223,7 +283,10 @@ export function PostCard({
         <footer
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'flex-wrap pt-2 border-t border-outline-variant/30',
+            cm.flexWrap('wrap'),
+            cm.sp('pt', 2),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           {/* Action buttons render only when a handler is wired — an
@@ -237,17 +300,30 @@ export function PostCard({
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 text-xs transition-colors min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
                 hasUpvoted
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container hover:bg-primary/10 text-on-surface-variant hover:text-primary border border-outline-variant/40',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 10),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                    ),
               )}
               aria-pressed={hasUpvoted}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                 arrow_upward
               </span>
-              <span className="tabular-nums">{upvotes}</span>
+              <span className={cm.tabularNumbers}>{upvotes}</span>
             </button>
           )}
           {onReply && (
@@ -259,10 +335,21 @@ export function PostCard({
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-primary border border-transparent transition-colors min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                 reply
               </span>
               {t('common.reply', {}, { defaultValue: 'Reply' })}
@@ -277,10 +364,21 @@ export function PostCard({
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-primary border border-transparent transition-colors min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                 format_quote
               </span>
               {t('postCard.quote', {}, { defaultValue: 'Quote' })}
@@ -296,13 +394,25 @@ export function PostCard({
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 text-xs transition-colors border border-transparent min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.transition('colors'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
                 bookmarked
-                  ? 'text-warning bg-warning-light'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-warning',
+                  ? cm.cn(cm.textColor('warning'), cm.bgColor('warning-light'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('warning'),
+                    ),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                 {bookmarked ? 'bookmark' : 'bookmark_border'}
               </span>
               {t('common.save', {}, { defaultValue: 'Save' })}
@@ -317,10 +427,20 @@ export function PostCard({
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 text-xs text-success hover:bg-success-light border border-transparent transition-colors min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.textColor('success'),
+                cm.when({ on: 'hover' }).bgColor('success-light'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                 task_alt
               </span>
               {t('postCard.markSolution', {}, { defaultValue: 'Mark solution' })}
@@ -338,13 +458,25 @@ export function PostCard({
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 text-xs border border-transparent transition-colors min-h-10 md:min-h-0',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.transition('colors'),
+                cm.minH(10),
+                cm.when({ from: 'md' }).minH(0),
                 flagged
-                  ? 'text-error bg-error-light cursor-default'
-                  : 'text-on-surface-variant hover:text-error hover:bg-error-light',
+                  ? cm.cn(cm.textColor('error'), cm.bgColor('error-light'), cm.cursor('default'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error-light'),
+                    ),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                 flag
               </span>
               {flagged

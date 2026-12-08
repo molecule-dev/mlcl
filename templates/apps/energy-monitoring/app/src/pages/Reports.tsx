@@ -143,21 +143,21 @@ export function Reports() {
       label: 'Total consumption',
       value: `${totals.consumption.toFixed(1)} kWh`,
       icon: 'electric_bolt',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
     {
       key: 'production',
       label: 'Total production',
       value: `${totals.production.toFixed(1)} kWh`,
       icon: 'solar_power',
-      tint: 'text-warning',
+      tint: cm.textColor('warning'),
     },
     {
       key: 'cost',
       label: 'Total cost',
       value: `$${totals.cost.toFixed(2)}`,
       icon: 'savings',
-      tint: 'text-error',
+      tint: cm.textColor('error'),
     },
   ]
 
@@ -190,15 +190,17 @@ export function Reports() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('reports.eyebrow', {}, { defaultValue: 'Historical usage' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'reports.subheading',
             {},
@@ -216,7 +218,10 @@ export function Reports() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-error-container text-on-error-container rounded-xl text-sm',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -239,10 +244,16 @@ export function Reports() {
                 cm.roundedFull,
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest transition-all',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
                 range === r.key
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
             >
               {t(`reports.range.${r.key}`, {}, { defaultValue: r.defaultLabel })}
@@ -258,7 +269,18 @@ export function Reports() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'bg-surface rounded-full border border-outline-variant focus:border-primary outline-none text-xs uppercase tracking-widest font-bold max-w-full min-w-0',
+                cm.bgColor('surface'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.maxW('full'),
+                cm.minW(0),
               )}
             >
               <option value="all">
@@ -282,11 +304,22 @@ export function Reports() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 transition-all disabled:opacity-50',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span
-              className={'material-symbols-outlined text-base align-middle mr-1'}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               download
@@ -304,7 +337,9 @@ export function Reports() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('reports.loading', {}, { defaultValue: 'Aggregating readings\u2026' })}
@@ -315,7 +350,9 @@ export function Reports() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -330,14 +367,29 @@ export function Reports() {
             data-mol-id="reports-cost-breakdown"
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl grid gap-6 md:grid-cols-[auto,1fr] md:items-center',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.display('grid'),
+              cm.gap(6),
+              cm.when({ from: 'md' }).gridTemplate(['auto', { fr: 1 }]),
+              cm.when({ from: 'md' }).alignItems('center'),
             )}
           >
             <div>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
                 {t('reports.costBreakdown', {}, { defaultValue: 'Cost breakdown' })}
               </h2>
-              <div className={cm.cn('relative w-40 h-40 mx-auto flex items-center justify-center')}>
+              <div
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.w(40),
+                  cm.h(40),
+                  cm.sp('mx', 'auto'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+              >
                 <div
                   data-mol-id="reports-cost-donut"
                   role="img"
@@ -348,25 +400,39 @@ export function Reports() {
                       defaultValue: `Cost breakdown donut — peak $${peakShare.toFixed(2)}, off-peak $${offPeakShare.toFixed(2)}`,
                     },
                   )}
-                  className={cm.cn('absolute inset-0 rounded-full')}
+                  className={cm.cn(cm.position('absolute'), cm.inset(0), cm.cornerRadius('full'))}
                   style={{
                     background: `conic-gradient(var(--color-primary) 0% ${peakPct}%, var(--color-secondary) ${peakPct}% 100%)`,
                   }}
                 />
                 <div
                   className={cm.cn(
-                    'absolute inset-4 bg-surface rounded-full flex flex-col items-center justify-center border border-outline-variant',
+                    cm.position('absolute'),
+                    cm.inset(4),
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant font-medium uppercase tracking-wider',
+                      cm.textColor('on-surface-variant'),
+                      cm.fontWeight('medium'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                   >
                     {t('reports.costTotal', {}, { defaultValue: 'Total' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+                  <span
+                    className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}
+                  >
                     ${totals.cost.toFixed(0)}
                   </span>
                 </div>
@@ -378,13 +444,13 @@ export function Reports() {
                   key: 'peak',
                   label: t('reports.costPeak', {}, { defaultValue: 'Peak time' }),
                   value: peakShare,
-                  swatch: 'bg-primary',
+                  swatch: cm.bgColor('primary'),
                 },
                 {
                   key: 'offPeak',
                   label: t('reports.costOffPeak', {}, { defaultValue: 'Off-peak' }),
                   value: offPeakShare,
-                  swatch: 'bg-secondary',
+                  swatch: cm.bgColor('secondary'),
                 },
               ].map((slice) => (
                 <div
@@ -398,25 +464,37 @@ export function Reports() {
                   <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
                       aria-hidden="true"
-                      className={cm.cn(slice.swatch, 'w-2.5 h-2.5 rounded-full shrink-0')}
+                      className={cm.cn(
+                        slice.swatch,
+                        cm.w(2.5),
+                        cm.h(2.5),
+                        cm.cornerRadius('full'),
+                        cm.flexShrink(0),
+                      )}
                     />
                     {slice.label}
                   </span>
-                  <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+                  <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                     ${slice.value.toFixed(2)}
                   </span>
                 </div>
               ))}
             </div>
           </section>
-          <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
               {t('reports.tableHeading', {}, { defaultValue: 'Daily breakdown' })}
             </h2>
-            <div className={cm.cn('overflow-x-auto')}>
-              <table data-mol-id="reports-table" className={cm.cn('w-full text-sm')}>
+            <div className={cm.cn(cm.overflow('auto', 'x'))}>
+              <table data-mol-id="reports-table" className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                 <thead>
-                  <tr className={cm.cn('text-left text-on-surface-variant')}>
+                  <tr className={cm.cn(cm.textAlign('left'), cm.textColor('on-surface-variant'))}>
                     {[
                       { key: 'date', defaultLabel: 'Date' },
                       { key: 'consumption', defaultLabel: 'Consumption' },
@@ -430,7 +508,9 @@ export function Reports() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.fontWeight('bold'),
-                          'text-[10px] uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         {t(`reports.col.${h.key}`, {}, { defaultValue: h.defaultLabel })}
@@ -438,36 +518,49 @@ export function Reports() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className={cm.cn('divide-y divide-surface-container')}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                   {list.map((row) => (
                     <tr
                       key={row.date}
                       data-mol-id={`reports-row-${row.date}`}
-                      className={cm.cn('hover:bg-surface-container/50 transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                        cm.transition('colors'),
+                      )}
                     >
                       <td
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.fontWeight('semibold'),
-                          'tabular-nums',
+                          cm.tabularNumbers,
                         )}
                       >
                         {row.date}
                       </td>
                       <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 3))}>
                         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                          <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums w-20')}>
+                          <span
+                            className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers, cm.w(20))}
+                          >
                             {row.consumption.toFixed(1)}
                           </span>
                           <div
                             className={cm.cn(
-                              'flex-1 h-1.5 bg-surface-container rounded-full overflow-hidden',
+                              cm.flexFactor(1),
+                              cm.h(1.5),
+                              cm.bgColor('surface-container'),
+                              cm.cornerRadius('full'),
+                              cm.overflow('hidden'),
                             )}
                             aria-hidden="true"
                           >
                             <div
-                              className={cm.cn('h-full bg-primary rounded-full')}
+                              className={cm.cn(
+                                cm.h('full'),
+                                cm.bgColor('primary'),
+                                cm.cornerRadius('full'),
+                              )}
                               style={{ width: `${(row.consumption / max) * 100}%` }}
                             />
                           </div>
@@ -478,19 +571,29 @@ export function Reports() {
                           <span
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              'tabular-nums w-20 text-warning',
+                              cm.tabularNumbers,
+                              cm.w(20),
+                              cm.textColor('warning'),
                             )}
                           >
                             {row.production.toFixed(1)}
                           </span>
                           <div
                             className={cm.cn(
-                              'flex-1 h-1.5 bg-surface-container rounded-full overflow-hidden',
+                              cm.flexFactor(1),
+                              cm.h(1.5),
+                              cm.bgColor('surface-container'),
+                              cm.cornerRadius('full'),
+                              cm.overflow('hidden'),
                             )}
                             aria-hidden="true"
                           >
                             <div
-                              className={cm.cn('h-full bg-warning rounded-full')}
+                              className={cm.cn(
+                                cm.h('full'),
+                                cm.bgColor('warning'),
+                                cm.cornerRadius('full'),
+                              )}
                               style={{ width: `${(row.production / max) * 100}%` }}
                             />
                           </div>
@@ -501,8 +604,8 @@ export function Reports() {
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.fontWeight('semibold'),
-                          'tabular-nums',
-                          row.netExport >= 0 ? 'text-success' : 'text-error',
+                          cm.tabularNumbers,
+                          row.netExport >= 0 ? cm.textColor('success') : cm.textColor('error'),
                         )}
                       >
                         {row.netExport >= 0 ? '+' : ''}
@@ -513,7 +616,7 @@ export function Reports() {
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.fontWeight('semibold'),
-                          'tabular-nums',
+                          cm.tabularNumbers,
                         )}
                       >
                         ${row.cost.toFixed(2)}

@@ -43,22 +43,30 @@ export function BrandWordmark({
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
-        'inline-flex items-center min-w-0',
-        size === 'lg' ? 'items-baseline' : 'gap-2',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.minW(0),
+        size === 'lg' ? cm.alignItems('baseline') : cm.gap(2),
       )}
     >
       {size !== 'lg' ? (
         <span
           aria-hidden="true"
           className={cm.cn(
-            'inline-flex shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary',
-            size === 'sm' ? 'h-7 w-7' : 'h-8 w-8',
+            cm.display('inline-flex'),
+            cm.flexShrink(0),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            size === 'sm' ? cm.cn(cm.h(7), cm.w(7)) : cm.cn(cm.h(8), cm.w(8)),
           )}
         >
           <span
             className={cm.cn(
               'material-symbols-outlined',
-              size === 'sm' ? 'text-base' : 'text-[20px]',
+              size === 'sm' ? cm.textSize('base') : cm.textSize({ px: 20 }),
             )}
           >
             cloud_sync
@@ -67,23 +75,24 @@ export function BrandWordmark({
       ) : null}
       <span
         className={cm.cn(
-          'truncate leading-none',
+          cm.textTruncate,
+          cm.lineHeight('none'),
           size === 'lg'
-            ? 'text-4xl font-black tracking-tighter'
+            ? cm.cn(cm.textSize('4xl'), cm.fontWeight('black'), cm.letterSpacing('tighter'))
             : size === 'sm'
-              ? 'text-lg font-extrabold tracking-tight'
-              : 'text-xl font-extrabold tracking-tight',
-          invert ? 'text-white' : 'text-on-surface',
+              ? cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), cm.letterSpacing('tight'))
+              : cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), cm.letterSpacing('tight')),
+          invert ? cm.textColor('white') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
-        <span className="text-primary">.</span>
+        <span className={cm.textColor('primary')}>.</span>
       </span>
     </span>
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

@@ -211,7 +211,7 @@ export function PetDetail() {
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('petDetail.notFound', {}, { defaultValue: 'Pet not found.' })}
         </p>
-        <Link to="/pets" className={cm.cn(cm.sp('mt', 4), 'text-primary')}>
+        <Link to="/pets" className={cm.cn(cm.sp('mt', 4), cm.textColor('primary'))}>
           {t('petDetail.back', {}, { defaultValue: 'Back to pets' })}
         </Link>
       </div>
@@ -229,17 +229,23 @@ export function PetDetail() {
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 4),
-          'inline-flex text-on-surface-variant hover:text-primary',
+          cm.display('inline-flex'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('petDetail.back', {}, { defaultValue: 'Back to pets' })}
       </Link>
 
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-[2rem] text-white relative overflow-hidden shadow-2xl',
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.shadow('2xl'),
         )}
         style={{
           background:
@@ -248,18 +254,32 @@ export function PetDetail() {
       >
         <div
           className={cm.cn(
-            'absolute -right-16 -bottom-16 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
-          className={cm.cn('relative z-10', cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }))}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
+          )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'overflow-hidden border-4 border-surface/40 shadow-xl',
+              cm.overflow('hidden'),
+              cm.borderWidth(4),
+              cm.borderColor('surface', undefined, 40),
+              cm.shadow('xl'),
             )}
             style={{ width: '128px', height: '128px', background: 'rgba(255,255,255,0.18)' }}
           >
@@ -267,32 +287,42 @@ export function PetDetail() {
               <img
                 src={pet.photo_url}
                 alt={pet.name}
-                className={cm.cn('w-full h-full object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
             ) : (
               <span
-                className={cm.cn('material-symbols-outlined text-7xl text-white')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('7xl'), cm.textColor('white'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 {SPECIES_ICON[species]}
               </span>
             )}
           </div>
-          <div className={cm.cn(cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.flex1, cm.minW(0))}>
             <p
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-widest text-cyan-200/90 mb-2',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('cyan-200', 90),
+                cm.sp('mb', 2),
               )}
             >
               {t('petDetail.eyebrow', {}, { defaultValue: 'Pet profile' })}
             </p>
             <h1
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               data-mol-id="pet-name"
             >
               {pet.name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-white/85')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('white', 85))}>
               {
                 // Join only the non-empty meta bits — pg NUMERIC arrives as a
                 // string ("4.200"), so normalize via Number() before rendering.
@@ -309,7 +339,17 @@ export function PetDetail() {
               <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xs' }), cm.sp('mt', 4))}>
                 <span
                   className={cm.cn(
-                    'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-surface/15 backdrop-blur-md text-white tabular-nums',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('surface', 15),
+                    cm.backdropBlur('md'),
+                    cm.textColor('white'),
+                    cm.tabularNumbers,
                   )}
                   style={{ fontFamily: 'var(--mol-font-mono)' }}
                 >
@@ -321,20 +361,42 @@ export function PetDetail() {
         </div>
       </section>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2', cm.sp('mt', 8))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.sp('mt', 8),
+        )}
+      >
         <section
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark dark:text-primary mb-3',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 3),
             )}
           >
             {t('nav.about', {}, { defaultValue: 'About' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {pet.notes ||
               t(
                 'petDetail.aboutEmpty',
@@ -345,13 +407,22 @@ export function PetDetail() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark dark:text-primary mb-3',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 3),
             )}
           >
             {t('petDetail.factsTitle', {}, { defaultValue: 'Quick facts' })}
@@ -388,11 +459,13 @@ export function PetDetail() {
                 key={fact.key}
                 className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}
               >
-                <dt className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface-variant')}>
+                <dt
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {fact.label}
                 </dt>
                 <dd
-                  className={cm.cn('tabular-nums')}
+                  className={cm.cn(cm.tabularNumbers)}
                   style={{
                     fontFamily: fact.key === 'microchip' ? 'var(--mol-font-mono)' : undefined,
                   }}
@@ -410,7 +483,7 @@ export function PetDetail() {
           {t('petDetail.timelineTitle', {}, { defaultValue: 'Activity timeline' })}
         </h2>
         {timeline.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'petDetail.timelineEmpty',
               {},

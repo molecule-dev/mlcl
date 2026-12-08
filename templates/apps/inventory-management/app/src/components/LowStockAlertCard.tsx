@@ -41,7 +41,7 @@ export function LowStockAlertCard({ alert, onAction, actionLabel, busy }: LowSto
   const accentBg = isCritical
     ? 'color-mix(in srgb, var(--color-stock-out-bg) 75%, var(--color-surface))'
     : 'color-mix(in srgb, var(--color-stock-low-bg) 70%, var(--color-surface))'
-  const dotPulse = isCritical ? 'animate-pulse' : ''
+  const dotPulse = isCritical ? cm.animation('pulse') : ''
   const stateLabel = isCritical
     ? t('lowStockAlertCard.outOfStock', {}, { defaultValue: 'Out of stock' })
     : t(
@@ -58,24 +58,36 @@ export function LowStockAlertCard({ alert, onAction, actionLabel, busy }: LowSto
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         cm.sp('pr', 4),
         cm.sp('py', 3),
-        'rounded-lg transition-shadow hover:shadow-sm',
+        cm.cornerRadius('lg'),
+        cm.transition('shadow'),
+        cm.when({ on: 'hover' }).shadow('sm'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accent, backgroundColor: accentBg }}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0), cm.flexFactor(1))}>
         <span
           aria-hidden="true"
-          className={cm.cn('inline-block h-2 w-2 rounded-full', dotPulse)}
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.h(2),
+            cm.w(2),
+            cm.cornerRadius('full'),
+            dotPulse,
+          )}
           style={{ backgroundColor: accent }}
         />
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <Link
             to={href}
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'block truncate text-on-surface hover:text-primary transition-colors',
+              cm.display('block'),
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {alert.productName}
@@ -86,11 +98,14 @@ export function LowStockAlertCard({ alert, onAction, actionLabel, busy }: LowSto
               cm.sp('mt', 1),
               // min-w-0 + overflow-hidden: the nowrap meta must clip instead of
               // sliding under the quantity cluster on narrow screens.
-              'min-w-0 overflow-hidden text-[11px] text-on-surface-variant',
+              cm.minW(0),
+              cm.overflow('hidden'),
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className={cm.cn('shrink-0 font-mono tracking-wide')}
+              className={cm.cn(cm.flexShrink(0), cm.fontFamily('mono'), cm.letterSpacing('wide'))}
               style={{ color: 'var(--color-sku)' }}
             >
               {alert.sku}
@@ -98,27 +113,32 @@ export function LowStockAlertCard({ alert, onAction, actionLabel, busy }: LowSto
             {alert.warehouse && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+                <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
                   <span
-                    className={cm.cn('material-symbols-outlined shrink-0 text-[12px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0), cm.textSize({ px: 12 }))}
                     data-icon="location_on"
                   >
                     location_on
                   </span>
-                  <span className={cm.cn('truncate')}>{alert.warehouse}</span>
+                  <span className={cm.cn(cm.textTruncate)}>{alert.warehouse}</span>
                 </span>
               </>
             )}
           </div>
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'shrink-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexShrink(0))}>
         <span
-          className={cm.cn('font-mono text-[12px] font-bold tabular-nums')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 12 }),
+            cm.fontWeight('bold'),
+            cm.tabularNumbers,
+          )}
           style={{ color: accent }}
         >
           {alert.quantity}
-          <span className={cm.cn('text-on-surface-variant')}> / {alert.threshold}</span>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}> / {alert.threshold}</span>
         </span>
         <button
           type="button"
@@ -128,7 +148,13 @@ export function LowStockAlertCard({ alert, onAction, actionLabel, busy }: LowSto
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('py', 1),
-            'rounded-md text-[10px] font-black uppercase tracking-[0.16em] transition-colors disabled:opacity-50',
+            cm.cornerRadius('md'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.16 }),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           style={{ color: accent, backgroundColor: 'transparent' }}
           aria-label={t(
@@ -138,7 +164,7 @@ export function LowStockAlertCard({ alert, onAction, actionLabel, busy }: LowSto
           )}
           title={stateLabel}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} data-icon="redo">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} data-icon="redo">
             redo
           </span>
           {actionLabel ?? t('lowStockAlertCard.action', {}, { defaultValue: 'Reorder' })}

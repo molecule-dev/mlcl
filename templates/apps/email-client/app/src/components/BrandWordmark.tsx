@@ -38,13 +38,18 @@ export function BrandWordmark({
   const tile = size === 'sm' ? cm.w(6) : size === 'lg' ? cm.w(14) : cm.w(10)
   const tileH = size === 'sm' ? cm.h(6) : size === 'lg' ? cm.h(14) : cm.h(10)
   const tileText =
-    size === 'sm' ? 'text-sm' : size === 'lg' ? cm.textSize('3xl') : cm.textSize('xl')
-  const tileRadius = size === 'sm' ? 'rounded-md' : size === 'lg' ? 'rounded-2xl' : 'rounded-xl'
+    size === 'sm' ? cm.textSize('sm') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('xl')
+  const tileRadius =
+    size === 'sm'
+      ? cm.cornerRadius('md')
+      : size === 'lg'
+        ? cm.cornerRadius('2xl')
+        : cm.cornerRadius('xl')
   const textSize = size === 'sm' ? 'sm' : size === 'lg' ? '4xl' : 'lg'
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -54,7 +59,12 @@ export function BrandWordmark({
           tileH,
           cm.shrink0,
           tileRadius,
-          'bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 20),
         )}
       >
         <span
@@ -68,8 +78,10 @@ export function BrandWordmark({
         className={cm.cn(
           cm.textSize(textSize),
           cm.fontWeight('bold'),
-          'tracking-tight leading-none truncate',
-          invert ? 'text-surface' : 'text-primary',
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -78,7 +90,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" aria-label={APP_NAME} className={cm.cn(cm.displayInlineBlock, 'shrink-0')}>
+    <Link to="/" aria-label={APP_NAME} className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0))}>
       {mark}
     </Link>
   )

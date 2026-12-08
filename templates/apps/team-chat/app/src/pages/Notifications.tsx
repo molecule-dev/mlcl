@@ -45,13 +45,27 @@ export function Notifications() {
 
   return (
     <ChatShell
-      className={cm.cn(cm.surface, cm.h('screen'), cm.w('full'), 'text-on-surface overflow-hidden')}
+      className={cm.cn(
+        cm.surface,
+        cm.h('screen'),
+        cm.w('full'),
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
+      )}
       contentMolId="page-notifications"
-      contentClassName={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.surface, 'min-h-0')}
+      contentClassName={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.surface, cm.minH(0))}
     >
       <TopNavBar />
-      <div className={cm.cn(cm.flex1, 'min-h-0 overflow-y-auto', cm.sp('px', 6), cm.sp('py', 8))}>
-        <div className={cm.cn(cm.mxAuto, 'max-w-3xl')}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.minH(0),
+          cm.overflow('auto', 'y'),
+          cm.sp('px', 6),
+          cm.sp('py', 8),
+        )}
+      >
+        <div className={cm.cn(cm.mxAuto, cm.maxW('3xl'))}>
           <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>

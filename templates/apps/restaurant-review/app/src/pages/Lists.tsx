@@ -42,22 +42,48 @@ function ListCard({ list, isYours }: { list: ListWithCount; isYours: boolean }) 
       to={`/lists/${list.id}`}
       data-testid={`list-card-${list.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-2xl bg-surface shadow-sm hover:shadow-xl transition-all hover:-translate-y-0.5 border border-outline-variant/40',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
-      <div className={cm.cn('relative aspect-[16/9] overflow-hidden bg-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([16, 9]),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-variant'),
+        )}
+      >
         <img
           src={list.cover_url ?? FALLBACK_COVER}
           alt={t('lists.coverAlt', { name: list.name }, { defaultValue: '{{name}} list cover' })}
           className={cm.cn(
             cm.w('full'),
             cm.h('full'),
-            'object-cover transition-transform duration-500 group-hover:scale-105',
+            cm.objectFit('cover'),
+            cm.transition('transform'),
+            cm.duration(500),
+            cm.when({ group: 'hover' }).scale(105),
           )}
         />
         <div
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 60),
+            cm.gradientVia('black', 10),
+            cm.gradientTo('transparent'),
           )}
           aria-hidden="true"
         />
@@ -67,7 +93,15 @@ function ListCard({ list, isYours }: { list: ListWithCount; isYours: boolean }) 
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-3 left-3 uppercase tracking-widest rounded-full bg-accent text-on-secondary backdrop-blur-md',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('accent'),
+            cm.textColor('on-secondary'),
+            cm.backdropBlur('md'),
           )}
         >
           {pill}
@@ -78,7 +112,14 @@ function ListCard({ list, isYours }: { list: ListWithCount; isYours: boolean }) 
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute bottom-3 right-3 uppercase tracking-widest rounded-full bg-foreground/60 text-white',
+            cm.position('absolute'),
+            cm.offset('bottom', 3),
+            cm.offset('right', 3),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 60),
+            cm.textColor('white'),
           )}
         >
           {t('lists.count', { n: list.itemCount }, { defaultValue: '{{n}} spots' })}
@@ -86,7 +127,7 @@ function ListCard({ list, isYours }: { list: ListWithCount; isYours: boolean }) 
       </div>
       <div className={cm.sp('p', 5)}>
         <h3
-          className={cm.cn(cm.textSize('xl'), 'leading-tight')}
+          className={cm.cn(cm.textSize('xl'), cm.lineHeight('tight'))}
           style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
         >
           {list.name}
@@ -95,7 +136,9 @@ function ListCard({ list, isYours }: { list: ListWithCount; isYours: boolean }) 
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 2),
-            'text-on-surface-variant line-clamp-2 leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(2),
+            cm.lineHeight('relaxed'),
           )}
         >
           {list.description ||
@@ -240,13 +283,15 @@ export function Lists() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.3em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.3 }),
+              cm.textColor('primary'),
             )}
           >
             {t('lists.eyebrow', {}, { defaultValue: 'Curated stacks' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), 'leading-tight')}
+            className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), cm.lineHeight('tight'))}
             style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
           >
             {t('lists.heading', {}, { defaultValue: 'Lists' })}
@@ -256,7 +301,8 @@ export function Lists() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -278,10 +324,15 @@ export function Lists() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('lists.newList', {}, { defaultValue: 'New list' })}
@@ -294,15 +345,24 @@ export function Lists() {
         className={cm.cn(
           cm.sp('mb', 8),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <h2
           id="list-ideas-title"
-          className={cm.cn(cm.textSize('lg'), 'leading-tight flex items-center gap-2')}
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.lineHeight('tight'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
           style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
         >
-          <span className="material-symbols-outlined text-accent" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
             lightbulb
           </span>
           {t('lists.ideas.heading', {}, { defaultValue: 'List ideas' })}
@@ -320,7 +380,11 @@ export function Lists() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline underline-offset-2 text-left transition-colors',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.underlineOffset(2),
+                  cm.textAlign('left'),
+                  cm.transition('colors'),
                 )}
               >
                 {t(idea.key, {}, { defaultValue: idea.label })}
@@ -336,7 +400,14 @@ export function Lists() {
           aria-modal="true"
           aria-label={t('lists.create.heading', {}, { defaultValue: 'Create list' })}
           className={cm.cn(
-            'fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-sm',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.bgColor('foreground', 40),
+            cm.backdropBlur('sm'),
             cm.sp('p', 4),
           )}
         >
@@ -345,11 +416,16 @@ export function Lists() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.maxW('md'),
-              'w-full bg-surface rounded-2xl border border-outline-variant/40 shadow-2xl',
+              cm.w('full'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('2xl'),
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('2xl'), 'leading-tight')}
+              className={cm.cn(cm.textSize('2xl'), cm.lineHeight('tight'))}
               style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
             >
               {t('lists.create.heading', {}, { defaultValue: 'Create list' })}
@@ -360,7 +436,9 @@ export function Lists() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.name', {}, { defaultValue: 'Name' })}
@@ -375,7 +453,15 @@ export function Lists() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
@@ -384,7 +470,9 @@ export function Lists() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.description', {}, { defaultValue: 'Description' })}
@@ -397,7 +485,16 @@ export function Lists() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors leading-relaxed',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
+                    cm.lineHeight('relaxed'),
                   )}
                   style={{ fontFamily: '"Lora", Georgia, serif' }}
                 />
@@ -407,7 +504,10 @@ export function Lists() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant block',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.display('block'),
                   )}
                 >
                   {t('lists.create.visibilityLabel', {}, { defaultValue: 'Visibility' })}
@@ -424,10 +524,19 @@ export function Lists() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'rounded-full transition-colors',
+                        cm.cornerRadius('full'),
+                        cm.transition('colors'),
                         createVisibility === v
-                          ? 'bg-primary text-on-primary shadow-sm'
-                          : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.shadow('sm'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container-low'),
+                              cm.textColor('on-surface'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            ),
                       )}
                     >
                       {t(
@@ -439,7 +548,9 @@ export function Lists() {
                   ))}
                 </div>
               </fieldset>
-              {createError ? <p className={'text-error text-sm'}>{createError}</p> : null}
+              {createError ? (
+                <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{createError}</p>
+              ) : null}
             </div>
             <footer className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('mt', 6))}>
               <button
@@ -453,7 +564,10 @@ export function Lists() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full text-on-surface-variant hover:bg-surface-container transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('lists.create.cancel', {}, { defaultValue: 'Cancel' })}
@@ -467,7 +581,13 @@ export function Lists() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-sm disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {creating
@@ -480,11 +600,11 @@ export function Lists() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('lists.loading', {}, { defaultValue: 'Loading lists…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : (
         <>
           <section className={cm.sp('mb', 12)}>
@@ -493,7 +613,9 @@ export function Lists() {
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('lists.yours.heading', {}, { defaultValue: 'Your lists' })}
@@ -504,7 +626,11 @@ export function Lists() {
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
-                  'rounded-2xl border border-dashed border-outline-variant text-on-surface-variant',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -516,7 +642,12 @@ export function Lists() {
             ) : (
               <div
                 data-testid="lists-yours"
-                className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.gap(6),
+                )}
               >
                 {yourLists.map((l) => (
                   <ListCard key={l.id} list={l} isYours />
@@ -531,7 +662,9 @@ export function Lists() {
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('lists.trending.heading', {}, { defaultValue: 'Trending in the community' })}
@@ -542,7 +675,11 @@ export function Lists() {
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
-                  'rounded-2xl border border-dashed border-outline-variant text-on-surface-variant',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('lists.trending.empty', {}, { defaultValue: 'No public lists yet.' })}
@@ -550,7 +687,13 @@ export function Lists() {
             ) : (
               <div
                 data-testid="lists-public"
-                className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'lg' }).gridColumns(3),
+                  cm.gap(6),
+                )}
               >
                 {trendingLists.map((l) => (
                   <ListCard key={l.id} list={l} isYours={false} />

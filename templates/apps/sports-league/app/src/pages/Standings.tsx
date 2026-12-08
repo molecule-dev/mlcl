@@ -197,17 +197,40 @@ export function Standings() {
   }, [overall, t])
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('6xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('standings.eyebrow', {}, { defaultValue: 'Race for the pennant' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('standings.title', {}, { defaultValue: 'League standings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {loading
             ? t('standings.loading', {}, { defaultValue: 'Loading the table…' })
             : t(
@@ -225,7 +248,11 @@ export function Standings() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('p', 1),
-          'rounded-full bg-surface-container-lowest border border-outline-variant/40 w-fit',
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.w('fit'),
         )}
       >
         <button
@@ -236,10 +263,14 @@ export function Standings() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full transition-colors',
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
             view === 'overall'
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'text-on-surface-variant hover:bg-surface-container-low',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                ),
           )}
         >
           {t('standings.overall', {}, { defaultValue: 'Overall' })}
@@ -252,10 +283,14 @@ export function Standings() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full transition-colors',
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
             view === 'divisions'
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'text-on-surface-variant hover:bg-surface-container-low',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                ),
           )}
         >
           {t('standings.byDivision', {}, { defaultValue: 'By division' })}
@@ -271,7 +306,10 @@ export function Standings() {
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold uppercase tracking-widest text-primary',
+                  cm.fontWeight('extrabold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {div}

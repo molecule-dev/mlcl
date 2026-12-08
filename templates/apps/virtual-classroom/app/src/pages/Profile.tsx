@@ -20,36 +20,63 @@ export function Profile() {
           cm.flex({ align: 'center', gap: 1 }),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'self-start text-on-surface-variant hover:text-primary transition-colors',
+          cm.alignSelf('start'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_back</span>
         {t('common.back', {}, { defaultValue: 'Back' })}
       </Link>
 
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] p-10 text-on-primary shadow-xl bg-gradient-to-br from-primary via-tertiary to-secondary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.sp('p', 10),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('tertiary'),
+          cm.gradientTo('secondary'),
         )}
       >
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -right-20 -top-24 h-72 w-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         ></div>
         <div
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'start', gap: 8 }),
-            'relative z-10 flex-wrap',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flexWrap('wrap'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }), cm.flexWrap('wrap'))}>
             <img
               alt=""
               src={`https://picsum.photos/seed/${profileId}/240/240`}
               className={cm.cn(
-                'h-28 w-28 rounded-3xl border-4 border-surface/40 object-cover shadow-xl',
+                cm.h(28),
+                cm.w(28),
+                cm.cornerRadius('3xl'),
+                cm.borderWidth(4),
+                cm.borderColor('surface', undefined, 40),
+                cm.objectFit('cover'),
+                cm.shadow('xl'),
               )}
             />
             <div className={cm.stack(2)}>
@@ -57,7 +84,9 @@ export function Profile() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest opacity-90',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(90),
                 )}
               >
                 {t('profile.role', {}, { defaultValue: 'Instructor · Mathematics' })}
@@ -65,12 +94,22 @@ export function Profile() {
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-4xl md:text-5xl tracking-tight leading-[1.05]',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight({ ratio: 1.05 }),
                 )}
               >
                 {t('profile.name', {}, { defaultValue: 'Prof. Maya Okafor' })}
               </h1>
-              <p className={cm.cn(cm.textSize('base'), 'opacity-90 max-w-2xl leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.opacity(90),
+                  cm.maxW('2xl'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {t(
                   'profile.bio',
                   {},
@@ -80,7 +119,7 @@ export function Profile() {
                   },
                 )}
               </p>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
                 {['MTH 202', 'MTH 305', 'TOP 410'].map((c) => (
                   <span
                     key={c}
@@ -88,7 +127,12 @@ export function Profile() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.fontWeight('bold'),
-                      'rounded-full bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface', 20),
+                      cm.backdropBlur('md'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {c}
@@ -108,10 +152,15 @@ export function Profile() {
                 cm.sp('px', 5),
                 cm.sp('py', 2.5),
                 cm.textSize('sm'),
-                'rounded-2xl bg-surface text-primary hover:scale-[1.02] transition-transform shadow-md',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.transition('transform'),
+                cm.shadow('md'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>forum</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>forum</span>
               {t('profile.message', {}, { defaultValue: 'Message' })}
             </button>
             <button
@@ -124,17 +173,29 @@ export function Profile() {
                 cm.sp('px', 5),
                 cm.sp('py', 2.5),
                 cm.textSize('sm'),
-                'rounded-2xl border border-surface/40 bg-surface/10 backdrop-blur-md hover:bg-surface/20 transition-colors',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 40),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>person_add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>person_add</span>
               {t('common.follow', {}, { defaultValue: 'Follow' })}
             </button>
           </div>
         </div>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <StatPill
           icon="school"
           tone="primary"
@@ -170,14 +231,19 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.shadow('sm'),
         )}
       >
         <h2
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
             cm.sp('mb', 4),
           )}
         >
@@ -189,20 +255,26 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'h-10 w-10 shrink-0 bg-surface-container-lowest text-primary border border-outline-variant/10',
+                cm.h(10),
+                cm.w(10),
+                cm.flexShrink(0),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>school</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>school</span>
             </span>
             <div className={cm.cn(cm.stack(1))}>
-              <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t(
                   'profile.credentialDoctorateTitle',
                   {},
                   { defaultValue: 'Ph.D. in Mathematics' },
                 )}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.credentialDoctorateMeta',
                   {},
@@ -216,20 +288,26 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'h-10 w-10 shrink-0 bg-surface-container-lowest text-primary border border-outline-variant/10',
+                cm.h(10),
+                cm.w(10),
+                cm.flexShrink(0),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>school</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>school</span>
             </span>
             <div className={cm.cn(cm.stack(1))}>
-              <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t(
                   'profile.credentialMastersTitle',
                   {},
                   { defaultValue: 'M.S. in Applied Mathematics' },
                 )}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.credentialMastersMeta',
                   {},
@@ -243,20 +321,26 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.roundedFull,
-                'h-10 w-10 shrink-0 bg-surface-container-lowest text-primary border border-outline-variant/10',
+                cm.h(10),
+                cm.w(10),
+                cm.flexShrink(0),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>verified</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>verified</span>
             </span>
             <div className={cm.cn(cm.stack(1))}>
-              <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t(
                   'profile.credentialFellowshipTitle',
                   {},
                   { defaultValue: 'National Teaching Fellowship' },
                 )}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.credentialFellowshipMeta',
                   {},
@@ -273,13 +357,20 @@ export function Profile() {
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
             cm.sp('mb', 4),
           )}
         >
           {t('profile.coursesTitle', {}, { defaultValue: 'Courses I teach' })}
         </h2>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           <CourseTileCard
             id="prof-1"
             title={t('profile.course1Title', {}, { defaultValue: 'Calculus II' })}

@@ -231,7 +231,17 @@ function Settings() {
     // Chrome (sidebar/topbar/drawer) comes from StudioLayout; this is content
     // only — padding stays inside the page. The global Save action (formerly
     // the top nav's) lives here now, wired to the same handler and e2e id.
-    <div className={cm.cn('px-4 md:px-16', 'max-w-4xl', 'pt-6 md:pt-10 pb-16 md:pb-24')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 16),
+        cm.maxW('4xl'),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('pt', 10),
+        cm.sp('pb', 16),
+        cm.when({ from: 'md' }).sp('pb', 24),
+      )}
+    >
       <div className={cm.cn(cm.flex({ justify: 'end' }), cm.sp('mb', 4))}>
         <button
           className={cm.cn(
@@ -240,7 +250,14 @@ function Settings() {
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary font-label uppercase tracking-widest hover:scale-95 active:scale-90 transition-transform',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).scale(95),
+            cm.when({ on: 'active' }).scale(90),
+            cm.transition('transform'),
           )}
           data-mol-id="save-settings-top"
           onClick={handleSave}
@@ -258,10 +275,10 @@ function Settings() {
           className={cm.cn(
             cm.sp('mb', 8),
             cm.sp('p', 4),
-            'rounded-lg',
+            cm.cornerRadius('lg'),
             message.type === 'success'
-              ? 'bg-success-container text-on-success-container'
-              : 'bg-error-container text-on-error-container',
+              ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+              : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
           )}
           role="alert"
         >
@@ -288,18 +305,28 @@ function Settings() {
           data-mol-id="settings-language-section"
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'none' }),
-            'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+            cm.when({ from: 'md' }).gridColumns(12),
+            cm.alignItems('start'),
+            cm.columnGap(10),
+            cm.rowGap(6),
           )}
         >
-          <div className={cm.cn('md:col-span-4')}>
-            <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+          <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(4))}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('semibold'),
+                cm.fontFamily('headline'),
+              )}
+            >
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h3>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
-                'text-on-surface-variant font-label',
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
               )}
             >
               {t(
@@ -312,18 +339,33 @@ function Settings() {
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+              cm.when({ from: 'md' }).columnSpan(8),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              'editorial-shadow',
             )}
           >
             <LanguagePicker />
           </div>
         </section>
-        <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},

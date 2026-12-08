@@ -23,17 +23,28 @@ export function BotAnalyticsTopActions() {
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'hidden md:flex items-center bg-surface-container-high rounded-full focus-within:ring-2 focus-within:ring-primary/20 transition-all w-64',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.alignItems('center'),
+          cm.bgColor('surface-container-high'),
+          cm.cornerRadius('full'),
+          cm.when({ on: 'focus-within' }).ring(2),
+          cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+          cm.transition('all'),
+          cm.w(64),
         )}
       >
-        <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined text-outline')}>
+        <span className={cm.cn(cm.textSize('xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
           search
         </span>
         <input
           className={cm.cn(
             cm.textSize('sm'),
             cm.w('full'),
-            'bg-transparent border-none focus:ring-0 placeholder:text-outline/60',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.when({ part: 'placeholder' }).textColor('outline', 60),
           )}
           placeholder={t(
             'botAnalyticsTopBar.searchPlaceholder',
@@ -55,7 +66,10 @@ export function BotAnalyticsTopActions() {
           to="/notifications"
           className={cm.cn(
             cm.sp('p', 2),
-            'relative text-outline hover:text-primary transition-colors',
+            cm.position('relative'),
+            cm.textColor('outline'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         >

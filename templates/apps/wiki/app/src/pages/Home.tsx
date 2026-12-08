@@ -190,7 +190,9 @@ export function Home() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-md bg-error/10 text-on-surface',
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('on-surface'),
           )}
           role="alert"
         >
@@ -202,18 +204,26 @@ export function Home() {
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('home.eyebrow', { appName: APP_NAME }, { defaultValue: 'Today at {{appName}}' })}
         </span>
         <h1
-          className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           data-testid="home-greeting"
         >
           {greeting}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {unreadCount > 0
             ? t(
                 'home.unreadSubtitle',
@@ -248,7 +258,7 @@ export function Home() {
         }
       />
 
-      <div className={cm.cn('grid gap-4 md:grid-cols-3')}>
+      <div className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(3))}>
         {[
           {
             label: 'home.kpi.activePages',
@@ -276,14 +286,25 @@ export function Home() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.accentCard({ tone: 'primary' }),
-              'rounded-xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 transition-transform',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
             )}
           >
             <p className={cm.accentCardLabel({ tone: 'primary' })}>
               {t(k.label, {}, { defaultValue: k.defaultLabel })}
             </p>
             <div className={cm.cn(cm.flex({ align: 'end', gap: 'sm' }), cm.sp('mt', 2))}>
-              <span className={cm.cn('text-4xl font-extrabold text-on-surface tracking-tight')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {k.value}
               </span>
             </div>
@@ -292,12 +313,24 @@ export function Home() {
       </div>
 
       <div
-        className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:flex-row lg:items-start')}
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'md' }),
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.when({ from: 'lg' }).alignItems('start'),
+        )}
       >
-        <section className={cm.cn(cm.stack(4), 'flex-1 min-w-0')} data-testid="home-recent">
+        <section
+          className={cm.cn(cm.stack(4), cm.flexFactor(1), cm.minW(0))}
+          data-testid="home-recent"
+        >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('home.recent.title', {}, { defaultValue: 'Recent pages' })}
             </h2>
@@ -307,12 +340,18 @@ export function Home() {
                 cm.sp('px', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'h-9 inline-flex items-center rounded-md bg-primary text-on-primary hover:bg-primary-hover',
+                cm.h(9),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.cornerRadius('md'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
               )}
               data-testid="home-new-page"
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[16px] mr-1')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.sp('mr', 1))}
                 aria-hidden="true"
               >
                 add
@@ -321,7 +360,7 @@ export function Home() {
             </Link>
           </div>
           {recentEntries.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'home.recent.empty',
                 {},
@@ -339,18 +378,28 @@ export function Home() {
           )}
         </section>
 
-        <aside className={cm.cn(cm.stack(6), 'w-full lg:w-80 shrink-0')}>
+        <aside
+          className={cm.cn(
+            cm.stack(6),
+            cm.w('full'),
+            cm.when({ from: 'lg' }).w(80),
+            cm.flexShrink(0),
+          )}
+        >
           <section className={cm.stack(3)} data-testid="home-spaces">
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('home.spaces.title', {}, { defaultValue: 'Your spaces' })}
             </h2>
             {spacesReady && spaces.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('home.spaces.empty', {}, { defaultValue: 'No spaces yet.' })}
               </p>
             ) : (
@@ -362,19 +411,26 @@ export function Home() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'between' }),
                         cm.sp('p', 3),
-                        'rounded-lg bg-surface-container-lowest border border-outline-variant/40 hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {s.name}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {t(
                           'home.spaces.pageCount',
                           { count: s.page_count ?? 0 },
@@ -392,20 +448,26 @@ export function Home() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
             data-testid="home-activity"
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
             </h2>
             {notificationsReady && notifications.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('home.activity.empty', {}, { defaultValue: 'No notifications yet.' })}
               </p>
             ) : (
@@ -417,17 +479,30 @@ export function Home() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'h-7 w-7 shrink-0 rounded-full bg-secondary/15 text-secondary',
+                        cm.h(7),
+                        cm.w(7),
+                        cm.flexShrink(0),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('secondary', 15),
+                        cm.textColor('secondary'),
                       )}
                       aria-hidden="true"
                     >
                       {n.kind[0]?.toUpperCase() ?? '?'}
                     </span>
-                    <div className={cm.cn(cm.stack(0), 'min-w-0 flex-1')}>
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-snug')}>
-                        <span className={cm.cn('font-semibold')}>{n.title}</span>
+                    <div className={cm.cn(cm.stack(0), cm.minW(0), cm.flexFactor(1))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface'),
+                          cm.lineHeight('snug'),
+                        )}
+                      >
+                        <span className={cm.cn(cm.fontWeight('semibold'))}>{n.title}</span>
                       </p>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {formatRelative(n.created_at)}
                       </span>
                     </div>

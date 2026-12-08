@@ -193,7 +193,10 @@ export function About() {
       subtitle={t('about.tagline', { tagline: APP_TAGLINE }, { defaultValue: APP_TAGLINE })}
     >
       <div className={cm.cn(cm.stack(12))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { appName: APP_NAME },
@@ -205,7 +208,9 @@ export function About() {
         </p>
 
         <section data-mol-id="about-restoring" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t(
               'about.restoringTitle',
               {},
@@ -215,7 +220,7 @@ export function About() {
               },
             )}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.restoringBody',
               {},
@@ -227,14 +232,22 @@ export function About() {
           </p>
           <div className={cm.grid({ cols: 2, gap: 'lg' })}>
             <div className={cm.cn(cm.card(), cm.sp('p', 6), cm.stack(3))}>
-              <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.fontFamily('display'),
+                )}
+              >
                 {t('about.oldWay.title', {}, { defaultValue: 'The Old Way' })}
               </h3>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-error',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('error'),
                 )}
               >
                 {t('about.oldWay.badge', {}, { defaultValue: 'Broken' })}
@@ -246,14 +259,22 @@ export function About() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.roundedFull,
-                        'h-6 w-6 shrink-0 bg-error-light text-error mt-0.5',
+                        cm.h(6),
+                        cm.w(6),
+                        cm.flexShrink(0),
+                        cm.bgColor('error-light'),
+                        cm.textColor('error'),
+                        cm.sp('mt', 0.5),
                       )}
                     >
-                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                        aria-hidden="true"
+                      >
                         cancel
                       </span>
                     </span>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(item.key, {}, { defaultValue: item.def })}
                     </span>
                   </li>
@@ -261,16 +282,30 @@ export function About() {
               </ul>
             </div>
             <div
-              className={cm.cn(cm.card(), cm.sp('p', 6), cm.stack(3), 'border-primary border-2')}
+              className={cm.cn(
+                cm.card(),
+                cm.sp('p', 6),
+                cm.stack(3),
+                cm.borderColor('primary'),
+                cm.borderWidth(2),
+              )}
             >
-              <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.fontFamily('display'),
+                )}
+              >
                 {t('about.standard.title', {}, { defaultValue: 'The Toolbelt Standard' })}
               </h3>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-success',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('success'),
                 )}
               >
                 {t('about.standard.badge', {}, { defaultValue: 'Honest' })}
@@ -282,14 +317,22 @@ export function About() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.roundedFull,
-                        'h-6 w-6 shrink-0 bg-success-container text-on-success-container mt-0.5',
+                        cm.h(6),
+                        cm.w(6),
+                        cm.flexShrink(0),
+                        cm.bgColor('success-container'),
+                        cm.textColor('on-success-container'),
+                        cm.sp('mt', 0.5),
                       )}
                     >
-                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                        aria-hidden="true"
+                      >
                         check_circle
                       </span>
                     </span>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(item.key, {}, { defaultValue: item.def })}
                     </span>
                   </li>
@@ -300,10 +343,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               {},
@@ -316,10 +359,12 @@ export function About() {
         </section>
 
         <section data-mol-id="about-flow" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t('about.flow.title', {}, { defaultValue: 'The 7-Step Signature Flow' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.flow.blurb',
               {},
@@ -337,10 +382,17 @@ export function About() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
-                      'h-9 w-9 shrink-0 bg-primary-container text-on-primary-container',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.flexShrink(0),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                      aria-hidden="true"
+                    >
                       {step.icon}
                     </span>
                   </span>
@@ -348,7 +400,8 @@ export function About() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'font-mono text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {step.step}
@@ -357,7 +410,7 @@ export function About() {
                 <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                   {t(`about.flow.step${step.step}.title`, {}, { defaultValue: step.title })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(`about.flow.step${step.step}.body`, {}, { defaultValue: step.body })}
                 </p>
               </li>
@@ -367,10 +420,12 @@ export function About() {
 
         <section data-mol-id="about-workman-rules" className={cm.cn(cm.stack(4))}>
           <div className={cm.stack(2)}>
-            <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t('about.rules.title', {}, { defaultValue: 'The Workman Rules' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'about.rules.blurb',
                 {},
@@ -389,18 +444,31 @@ export function About() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
-                      'h-10 w-10 shrink-0 bg-primary-container text-on-primary-container',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.flexShrink(0),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                      aria-hidden="true"
+                    >
                       {rule.icon}
                     </span>
                   </span>
-                  <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+                  <h3
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.fontFamily('display'),
+                    )}
+                  >
                     {t(`about.rules.${rule.key}.title`, {}, { defaultValue: rule.title })}
                   </h3>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(`about.rules.${rule.key}.body`, {}, { defaultValue: rule.body })}
                 </p>
                 <p
@@ -409,7 +477,11 @@ export function About() {
                     cm.sp('py', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wider bg-surface-container text-on-surface-variant rounded-md',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   {t(`about.rules.${rule.key}.rule`, {}, { defaultValue: rule.rule })}
@@ -420,12 +492,12 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+          <ul className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}>
             {FEATURES.map((f) => (
-              <li key={f.key} className={'text-on-surface-variant'}>
+              <li key={f.key} className={cm.textColor('on-surface-variant')}>
                 {t(f.key, {}, { defaultValue: f.def })}
               </li>
             ))}
@@ -433,14 +505,16 @@ export function About() {
         </section>
 
         <section data-mol-id="about-team" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t(
               'about.team.title',
               {},
               { defaultValue: 'Contractors first. Software engineers second.' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.team.blurb',
               {},
@@ -458,7 +532,12 @@ export function About() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
-                      'h-11 w-11 shrink-0 font-bold bg-primary-container text-on-primary-container',
+                      cm.h(11),
+                      cm.w(11),
+                      cm.flexShrink(0),
+                      cm.fontWeight('bold'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                     aria-hidden="true"
                   >
@@ -475,7 +554,9 @@ export function About() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant uppercase tracking-wider',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                       )}
                     >
                       {t(
@@ -486,7 +567,7 @@ export function About() {
                     </p>
                   </div>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     `about.team.${member.initials.toLowerCase()}.bio`,
                     {},
@@ -499,10 +580,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { appName: APP_NAME },
@@ -519,17 +600,22 @@ export function About() {
           className={cm.cn(
             cm.stack(3),
             cm.sp('p', 8),
-            'bg-primary-container text-on-primary-container rounded-lg text-center',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.cornerRadius('lg'),
+            cm.textAlign('center'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t(
               'about.cta.title',
               {},
               { defaultValue: 'Get your crew on the same page by Monday morning.' },
             )}
           </h2>
-          <p className={cm.cn(cm.prose, 'mx-auto max-w-2xl')}>
+          <p className={cm.cn(cm.prose, cm.sp('mx', 'auto'), cm.maxW('2xl'))}>
             {t(
               'about.cta.body',
               { appName: APP_NAME },
@@ -548,11 +634,18 @@ export function About() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
               )}
             >
               <span
-                className="material-symbols-outlined text-base align-middle mr-1"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.verticalAlign('middle'),
+                  cm.sp('mr', 1),
+                )}
                 aria-hidden="true"
               >
                 bolt

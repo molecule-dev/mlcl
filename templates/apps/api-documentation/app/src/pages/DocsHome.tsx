@@ -124,15 +124,26 @@ export function DocsHome() {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'text-primary font-bold uppercase tracking-widest font-mono',
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('docsHome.versionLabel', {}, { defaultValue: 'API v3.2 · OpenAPI 3.1' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t('docsHome.heading', {}, { defaultValue: 'Getting started with the API' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'docsHome.subheading',
             {},
@@ -157,10 +168,23 @@ export function DocsHome() {
         <div
           className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('docsHome.coverageHeading', {}, { defaultValue: 'API surface' })}
           </h2>
-          <p className={cm.cn('text-xs font-mono text-on-surface-variant tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {loading
               ? t('docsHome.loadingCounts', {}, { defaultValue: 'Counting endpoints…' })
               : t(
@@ -177,13 +201,25 @@ export function DocsHome() {
         <div
           className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('docsHome.endpointsHeading', {}, { defaultValue: 'Endpoints to get started' })}
           </h2>
           <Link
             to="/docs/endpoints"
             className={cm.cn(
-              'text-sm font-bold text-primary hover:underline inline-flex items-center py-2',
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('py', 2),
             )}
           >
             {t('docsHome.viewAllEndpoints', {}, { defaultValue: 'Browse all →' })}
@@ -194,13 +230,25 @@ export function DocsHome() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('docsHome.guidesHeading', {}, { defaultValue: 'Guides' })}
           </h2>
           <Link
             to="/docs/guides"
             className={cm.cn(
-              'text-sm font-bold text-primary hover:underline inline-flex items-center py-2',
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('py', 2),
             )}
           >
             {t('docsHome.viewAllGuides', {}, { defaultValue: 'All guides →' })}

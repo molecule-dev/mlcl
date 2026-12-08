@@ -143,7 +143,12 @@ export function Privacy() {
     >
       <p
         data-mol-id="privacy-effective"
-        className={cm.cn(cm.textSize('sm'), cm.sp('mb', 8), 'font-body text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.sp('mb', 8),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('privacy.effective', {}, { defaultValue: 'Last updated: 1 May 2026' })}
       </p>
@@ -153,7 +158,8 @@ export function Privacy() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            "font-['Newsreader'] text-on-background",
+            cm.fontFamily('Newsreader'),
+            cm.textColor('on-background'),
             cm.sp('mb', 2),
           )}
         >
@@ -163,7 +169,7 @@ export function Privacy() {
             { defaultValue: 'Privacy as an Architectural Guarantee, Not a Policy Loophole.' },
           )}
         </h2>
-        <p className={cm.cn(cm.prose, cm.sp('mb', 6), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.sp('mb', 6), cm.textColor('on-surface-variant'))}>
           {t(
             'privacy.pledges.intro',
             { appName: APP_NAME },
@@ -173,7 +179,9 @@ export function Privacy() {
             },
           )}
         </p>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           {PLEDGES.map((p) => (
             <div
               key={p.id}
@@ -181,13 +189,21 @@ export function Privacy() {
               className={cm.cn(
                 cm.stack(2),
                 cm.sp('p', 5),
-                'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container-highest'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'w-9 h-9 rounded-sm bg-primary-fixed text-primary justify-center',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('sm'),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('primary'),
+                  cm.justifyContent('center'),
                 )}
               >
                 <span className={cm.fv5b245ffa} aria-hidden>
@@ -195,11 +211,15 @@ export function Privacy() {
                 </span>
               </div>
               <h3
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t(p.titleKey, {}, { defaultValue: p.titleDefault })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(p.bodyKey, { appName: APP_NAME }, { defaultValue: p.bodyDefault })}
               </p>
             </div>
@@ -209,10 +229,12 @@ export function Privacy() {
       <div data-mol-id="privacy-sections" className={cm.cn(cm.stack(8))}>
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`privacy-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(s.bodyKey, {}, { defaultValue: s.bodyDefault })}
             </p>
           </section>

@@ -55,7 +55,7 @@ export function PlanUpdated() {
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.stack(4))} data-mol-id="plan-updated-error">
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'planUpdated.verifyFailedBody',
               {},
@@ -87,7 +87,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -95,7 +100,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'planUpdated.body',
             {},
@@ -105,7 +110,11 @@ export function PlanUpdated() {
             },
           )}
         </p>
-        <Link to="/" data-mol-id="plan-updated-back" className={cm.cn('mx-auto inline-block')}>
+        <Link
+          to="/"
+          data-mol-id="plan-updated-back"
+          className={cm.cn(cm.sp('mx', 'auto'), cm.display('inline-block'))}
+        >
           <Button>{t('planUpdated.returnHome', {}, { defaultValue: 'Return home' })}</Button>
         </Link>
       </div>

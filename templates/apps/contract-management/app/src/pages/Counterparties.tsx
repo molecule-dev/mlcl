@@ -211,7 +211,7 @@ export function Counterparties() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }))}
       >
@@ -219,7 +219,9 @@ export function Counterparties() {
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('counterparties.heading', {}, { defaultValue: 'Counterparties' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'counterparties.subheading',
               {},
@@ -238,7 +240,9 @@ export function Counterparties() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('counterparties.newCta', {}, { defaultValue: 'New counterparty' })}
@@ -260,19 +264,22 @@ export function Counterparties() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('counterparties.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'counterparties.empty',
             {},
@@ -280,44 +287,48 @@ export function Counterparties() {
           )}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
           {/* 6 columns don't fit a 390px screen — scroll the table, never clip it. */}
-          <div className="overflow-x-auto">
-            <table className={'w-full min-w-[640px]'} data-testid="counterparties-table">
+          <div className={cm.overflow('auto', 'x')}>
+            <table
+              className={cm.cn(cm.w('full'), cm.minW({ px: 640 }))}
+              data-testid="counterparties-table"
+            >
               <thead
                 className={cm.cn(
-                  'bg-surface-container',
+                  cm.bgColor('surface-container'),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <tr>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('form.organization', {}, { defaultValue: 'Organization' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('nav.contact', {}, { defaultValue: 'Contact' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('status.active', {}, { defaultValue: 'Active' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('counterparties.col.value', {}, { defaultValue: 'Total value' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('counterparties.col.lastSigned', {}, { defaultValue: 'Last signed' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('nav.actions', {}, { defaultValue: 'Actions' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {filtered.map((r) => (
                   <tr
                     key={r.id}
-                    className={'hover:bg-surface-container'}
+                    className={cm.when({ on: 'hover' }).bgColor('surface-container')}
                     data-testid={`counterparty-row-${r.id}`}
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -329,7 +340,8 @@ export function Counterparties() {
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
                             cm.roundedFull,
-                            'inline-block bg-primary-container',
+                            cm.display('inline-block'),
+                            cm.bgColor('primary-container'),
                             cm.textPrimary,
                             cm.sp('mt', 1),
                           )}
@@ -340,12 +352,17 @@ export function Counterparties() {
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'))}>
                       <p>{r.contact_name || '\u2014'}</p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {r.contact_email || '\u2014'}
                       </p>
                     </td>
                     <td
-                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right tabular-nums')}
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {r.active_contracts}
                     </td>
@@ -353,7 +370,8 @@ export function Counterparties() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                       )}
                     >
@@ -364,8 +382,8 @@ export function Counterparties() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
-                        'whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {fmtDate(r.last_signed_at)}
@@ -374,7 +392,8 @@ export function Counterparties() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right whitespace-nowrap',
+                        cm.textAlign('right'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       <button
@@ -384,7 +403,7 @@ export function Counterparties() {
                           cm.sp('px', 2),
                           cm.textSize('sm'),
                           cm.textPrimary,
-                          'hover:underline',
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
                         )}
                       >
                         {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -398,7 +417,7 @@ export function Counterparties() {
                         )}
                         onConfirm={() => remove(r)}
                         disarmSeconds={6}
-                        className={cm.cn(cm.sp('px', 2), cm.textSize('sm'), 'text-error')}
+                        className={cm.cn(cm.sp('px', 2), cm.textSize('sm'), cm.textColor('error'))}
                       />
                     </td>
                   </tr>
@@ -412,7 +431,16 @@ export function Counterparties() {
       {editing ? (
         <div
           role="presentation"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-foreground/40 p-4"
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(40),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.bgColor('foreground', 40),
+            cm.sp('p', 4),
+          )}
           onClick={(e) => {
             if (e.target === e.currentTarget) closeEditor()
           }}
@@ -421,14 +449,16 @@ export function Counterparties() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="counterparty-editor-title"
-            className={cm.cn('w-full max-w-lg')}
+            className={cm.cn(cm.w('full'), cm.maxW('lg'))}
           >
             <form
               onSubmit={submit}
               className={cm.cn(
                 cm.card(),
                 cm.sp('p', 6),
-                'w-full space-y-4 bg-surface-container-lowest',
+                cm.w('full'),
+                cm.spaceBetween(4, 'vertical'),
+                cm.bgColor('surface-container-lowest'),
               )}
               data-testid="counterparty-form"
             >
@@ -474,12 +504,14 @@ export function Counterparties() {
                 onChange={(v) => setEditing({ ...editing, form: { ...editing.form, phone: v } })}
               />
 
-              <label className={'block'}>
+              <label className={cm.display('block')}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wide text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.type', {}, { defaultValue: 'Type' })}
@@ -497,7 +529,10 @@ export function Counterparties() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.sp('mt', 1),
-                    'w-full border border-outline-variant rounded-md',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   <option value="client">{t('nav.client', {}, { defaultValue: 'Client' })}</option>
@@ -508,7 +543,7 @@ export function Counterparties() {
               </label>
 
               {saveError ? (
-                <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+                <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                   {saveError}
                 </p>
               ) : null}
@@ -521,7 +556,9 @@ export function Counterparties() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'rounded-md border border-outline',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -534,7 +571,10 @@ export function Counterparties() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-primary text-on-primary disabled:opacity-60',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {saving
@@ -562,16 +602,18 @@ interface FieldProps {
 function Field({ id, label, value, onChange, type = 'text', required }: FieldProps) {
   const cm = getClassMap()
   return (
-    <label className={'block'}>
+    <label className={cm.display('block')}>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
-        {required ? <span className="text-error">*</span> : null}
+        {required ? <span className={cm.textColor('error')}>*</span> : null}
       </span>
       <input
         id={id}
@@ -583,7 +625,10 @@ function Field({ id, label, value, onChange, type = 'text', required }: FieldPro
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.sp('mt', 1),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>

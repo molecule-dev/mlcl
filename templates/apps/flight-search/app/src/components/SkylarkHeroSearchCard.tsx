@@ -118,7 +118,15 @@ export function SkylarkHeroSearchCard() {
       className={cm.cn(
         cm.sp('p', 10),
         cm.flex({ direction: 'col', justify: 'between' }),
-        'min-h-[520px] bg-gradient-to-br from-primary via-secondary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 520 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('secondary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -126,7 +134,11 @@ export function SkylarkHeroSearchCard() {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-24 -top-24 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -135,22 +147,28 @@ export function SkylarkHeroSearchCard() {
           cm.w(64),
           cm.h(64),
           cm.roundedFull,
-          'absolute -left-20 -bottom-20 bg-accent/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('accent', 30),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10', cm.maxW('2xl'))}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 4),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'tracking-[0.25em] uppercase text-accent',
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textTransform('uppercase'),
+            cm.textColor('accent'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             travel_explore
           </span>
           {t(
@@ -162,12 +180,24 @@ export function SkylarkHeroSearchCard() {
         <h1
           className={cm.cn(
             cm.sp('mb', 4),
-            'text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[0.95] font-extrabold',
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 0.95 }),
+            cm.fontWeight('extrabold'),
           )}
         >
           {t('skylarkHeroSearchCard.title', {}, { defaultValue: 'Every route, one search.' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.maxW('xl'), 'text-white/85 leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.maxW('xl'),
+            cm.textColor('white', 85),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'skylarkHeroSearchCard.subtitle',
             { tagline: APP_TAGLINE },
@@ -180,7 +210,14 @@ export function SkylarkHeroSearchCard() {
       </div>
 
       {/* Trip-type pill tabs */}
-      <div className={cm.cn('relative z-10', cm.sp('mt', 8), cm.flex({ gap: 'sm', wrap: 'wrap' }))}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mt', 8),
+          cm.flex({ gap: 'sm', wrap: 'wrap' }),
+        )}
+      >
         {TRIP_TYPES.map((tt) => (
           <button
             key={tt.id}
@@ -191,10 +228,17 @@ export function SkylarkHeroSearchCard() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               tripType === tt.id
-                ? 'bg-surface text-primary shadow-md'
-                : 'bg-surface/10 text-white hover:bg-surface/20 ring-1 ring-white/20',
+                ? cm.cn(cm.bgColor('surface'), cm.textColor('primary'), cm.shadow('md'))
+                : cm.cn(
+                    cm.bgColor('surface', 10),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 20),
+                    cm.ring(1),
+                    cm.ringColor('white', 20),
+                  ),
             )}
             aria-pressed={tripType === tt.id}
           >
@@ -211,8 +255,41 @@ export function SkylarkHeroSearchCard() {
           cm.sp('p', 3),
           cm.sp('mt', 4),
           tripType === 'multicity'
-            ? 'relative z-10 flex flex-col gap-3 bg-surface/95 backdrop-blur-xl rounded-2xl shadow-2xl text-on-surface'
-            : 'relative z-10 grid grid-cols-1 md:grid-cols-[1.1fr_auto_1.1fr_1fr_1fr_0.85fr_auto] gap-2 bg-surface/95 backdrop-blur-xl rounded-2xl shadow-2xl text-on-surface',
+            ? cm.cn(
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(3),
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('xl'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('2xl'),
+                cm.textColor('on-surface'),
+              )
+            : cm.cn(
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm
+                  .when({ from: 'md' })
+                  .gridTemplate([
+                    { fr: 1.1 },
+                    'auto',
+                    { fr: 1.1 },
+                    { fr: 1 },
+                    { fr: 1 },
+                    { fr: 0.85 },
+                    'auto',
+                  ]),
+                cm.gap(2),
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('xl'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('2xl'),
+                cm.textColor('on-surface'),
+              ),
         )}
       >
         {tripType === 'multicity' ? (
@@ -223,15 +300,31 @@ export function SkylarkHeroSearchCard() {
                 data-testid={`multi-city-leg-${idx}`}
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'grid grid-cols-1 md:grid-cols-[1.1fr_1.1fr_1fr_auto] gap-2 items-end',
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm
+                    .when({ from: 'md' })
+                    .gridTemplate([{ fr: 1.1 }, { fr: 1.1 }, { fr: 1 }, 'auto']),
+                  cm.gap(2),
+                  cm.alignItems('end'),
                 )}
               >
-                <label className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'flex flex-col min-w-0')}>
+                <label
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.minW(0),
+                  )}
+                >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -252,7 +345,16 @@ export function SkylarkHeroSearchCard() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      'w-full min-w-0 bg-transparent border-0 outline-none uppercase tracking-wide placeholder:text-on-surface-variant/60 placeholder:font-medium placeholder:normal-case',
+                      cm.w('full'),
+                      cm.minW(0),
+                      cm.bgColor('transparent'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                      cm.when({ part: 'placeholder' }).fontWeight('medium'),
+                      cm.when({ part: 'placeholder' }).textTransform('normal'),
                     )}
                     aria-label={t(
                       'skylarkHeroSearchCard.multi.legFromAria',
@@ -261,12 +363,22 @@ export function SkylarkHeroSearchCard() {
                     )}
                   />
                 </label>
-                <label className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'flex flex-col min-w-0')}>
+                <label
+                  className={cm.cn(
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.minW(0),
+                  )}
+                >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('skylarkHeroSearchCard.multi.legTo', {}, { defaultValue: 'To' })}
@@ -283,7 +395,16 @@ export function SkylarkHeroSearchCard() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      'w-full min-w-0 bg-transparent border-0 outline-none uppercase tracking-wide placeholder:text-on-surface-variant/60 placeholder:font-medium placeholder:normal-case',
+                      cm.w('full'),
+                      cm.minW(0),
+                      cm.bgColor('transparent'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                      cm.when({ part: 'placeholder' }).fontWeight('medium'),
+                      cm.when({ part: 'placeholder' }).textTransform('normal'),
                     )}
                     aria-label={t(
                       'skylarkHeroSearchCard.multi.legToAria',
@@ -296,14 +417,20 @@ export function SkylarkHeroSearchCard() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'flex flex-col min-w-0 border-l border-outline-variant/40',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.minW(0),
+                    cm.borderWidth(undefined, 'left'),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('skylarkHeroSearchCard.departLabel', {}, { defaultValue: 'Depart' })}
@@ -315,7 +442,11 @@ export function SkylarkHeroSearchCard() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      'w-full min-w-0 bg-transparent border-0 outline-none',
+                      cm.w('full'),
+                      cm.minW(0),
+                      cm.bgColor('transparent'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
                     )}
                     aria-label={t(
                       'skylarkHeroSearchCard.multi.legDateAria',
@@ -337,10 +468,19 @@ export function SkylarkHeroSearchCard() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'self-center rounded-full bg-surface-container ring-1 ring-outline-variant text-on-surface-variant hover:text-error transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
+                    cm.alignSelf('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.ring(1),
+                    cm.ringColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(40),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     remove_circle_outline
                   </span>
                 </button>
@@ -363,10 +503,18 @@ export function SkylarkHeroSearchCard() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'rounded-full bg-surface-container text-on-surface ring-1 ring-outline-variant hover:bg-surface-container-high transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   add
                 </span>
                 {t('skylarkHeroSearchCard.multi.addLeg', {}, { defaultValue: 'Add another leg' })}
@@ -376,7 +524,9 @@ export function SkylarkHeroSearchCard() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('skylarkHeroSearchCard.passengersLabel', {}, { defaultValue: 'Passengers' })}
@@ -389,7 +539,12 @@ export function SkylarkHeroSearchCard() {
                     cm.sp('py', 1),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container ring-1 ring-outline-variant rounded-full outline-none focus:ring-primary',
+                    cm.bgColor('surface-container'),
+                    cm.ring(1),
+                    cm.ringColor('outline-variant'),
+                    cm.cornerRadius('full'),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
                   )}
                   aria-label={t(
                     'skylarkHeroSearchCard.passengersAria',
@@ -416,27 +571,44 @@ export function SkylarkHeroSearchCard() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                  'bg-accent text-on-accent rounded-xl hover:bg-accent/90 transition-colors shadow-lg',
+                  cm.bgColor('accent'),
+                  cm.textColor('on-accent'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).bgColor('accent', 90),
+                  cm.transition('colors'),
+                  cm.shadow('lg'),
                 )}
               >
-                <span className={'material-symbols-outlined text-xl'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                   search
                 </span>
                 {t('skylarkHeroSearchCard.multi.submit', {}, { defaultValue: 'Search itinerary' })}
               </button>
             </div>
             {legsError ? (
-              <p className={cm.cn(cm.sp('px', 4), cm.textSize('xs'), 'text-error')}>{legsError}</p>
+              <p className={cm.cn(cm.sp('px', 4), cm.textSize('xs'), cm.textColor('error'))}>
+                {legsError}
+              </p>
             ) : null}
           </>
         ) : (
           <>
-            <label className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'flex flex-col min-w-0')}>
+            <label
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.minW(0),
+              )}
+            >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('skylarkHeroSearchCard.fromLabel', {}, { defaultValue: 'From' })}
@@ -453,7 +625,16 @@ export function SkylarkHeroSearchCard() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
-                  'w-full min-w-0 bg-transparent border-0 outline-none uppercase tracking-wide placeholder:text-on-surface-variant/60 placeholder:font-medium placeholder:normal-case',
+                  cm.w('full'),
+                  cm.minW(0),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.outline('none'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                  cm.when({ part: 'placeholder' }).fontWeight('medium'),
+                  cm.when({ part: 'placeholder' }).textTransform('normal'),
                 )}
                 aria-label={t(
                   'skylarkHeroSearchCard.fromAria',
@@ -470,7 +651,14 @@ export function SkylarkHeroSearchCard() {
                 cm.w(10),
                 cm.h(10),
                 cm.roundedFull,
-                'self-center justify-self-center bg-surface-container-low ring-1 ring-outline-variant/40 hover:ring-primary hover:text-primary transition-colors',
+                cm.alignSelf('center'),
+                cm.justifySelf('center'),
+                cm.bgColor('surface-container-low'),
+                cm.ring(1),
+                cm.ringColor('outline-variant', 40),
+                cm.when({ on: 'hover' }).ringColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               aria-label={t(
                 'skylarkHeroSearchCard.swapAria',
@@ -478,16 +666,26 @@ export function SkylarkHeroSearchCard() {
                 { defaultValue: 'Swap origin and destination' },
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 swap_horiz
               </span>
             </button>
-            <label className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'flex flex-col min-w-0')}>
+            <label
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.minW(0),
+              )}
+            >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('skylarkHeroSearchCard.toLabel', {}, { defaultValue: 'To' })}
@@ -504,7 +702,16 @@ export function SkylarkHeroSearchCard() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
-                  'w-full min-w-0 bg-transparent border-0 outline-none uppercase tracking-wide placeholder:text-on-surface-variant/60 placeholder:font-medium placeholder:normal-case',
+                  cm.w('full'),
+                  cm.minW(0),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.outline('none'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                  cm.when({ part: 'placeholder' }).fontWeight('medium'),
+                  cm.when({ part: 'placeholder' }).textTransform('normal'),
                 )}
                 aria-label={t(
                   'skylarkHeroSearchCard.toAria',
@@ -517,14 +724,20 @@ export function SkylarkHeroSearchCard() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'flex flex-col min-w-0 border-l border-outline-variant/40',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.minW(0),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('skylarkHeroSearchCard.departLabel', {}, { defaultValue: 'Depart' })}
@@ -536,7 +749,11 @@ export function SkylarkHeroSearchCard() {
                 className={cm.cn(
                   cm.textSize('base'),
                   cm.fontWeight('semibold'),
-                  'w-full min-w-0 bg-transparent border-0 outline-none',
+                  cm.w('full'),
+                  cm.minW(0),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.outline('none'),
                 )}
                 aria-label={t(
                   'skylarkHeroSearchCard.departAria',
@@ -549,14 +766,20 @@ export function SkylarkHeroSearchCard() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'flex flex-col min-w-0 border-l border-outline-variant/40',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.minW(0),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('skylarkHeroSearchCard.returnLabel', {}, { defaultValue: 'Return' })}
@@ -569,7 +792,12 @@ export function SkylarkHeroSearchCard() {
                 className={cm.cn(
                   cm.textSize('base'),
                   cm.fontWeight('semibold'),
-                  'w-full min-w-0 bg-transparent border-0 outline-none disabled:opacity-40',
+                  cm.w('full'),
+                  cm.minW(0),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.outline('none'),
+                  cm.when({ on: 'disabled' }).opacity(40),
                 )}
                 aria-label={t(
                   'skylarkHeroSearchCard.returnAria',
@@ -582,14 +810,20 @@ export function SkylarkHeroSearchCard() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'flex flex-col min-w-0 border-l border-outline-variant/40',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.minW(0),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('skylarkHeroSearchCard.passengersLabel', {}, { defaultValue: 'Passengers' })}
@@ -600,7 +834,11 @@ export function SkylarkHeroSearchCard() {
                 className={cm.cn(
                   cm.textSize('base'),
                   cm.fontWeight('semibold'),
-                  'w-full min-w-0 bg-transparent border-0 outline-none',
+                  cm.w('full'),
+                  cm.minW(0),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.outline('none'),
                 )}
                 aria-label={t(
                   'skylarkHeroSearchCard.passengersAria',
@@ -626,10 +864,15 @@ export function SkylarkHeroSearchCard() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                'bg-accent text-on-accent rounded-xl hover:bg-accent/90 transition-colors shadow-lg',
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).bgColor('accent', 90),
+                cm.transition('colors'),
+                cm.shadow('lg'),
               )}
             >
-              <span className={'material-symbols-outlined text-xl'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                 search
               </span>
               {t('common.search', {}, { defaultValue: 'Search' })}
@@ -641,7 +884,8 @@ export function SkylarkHeroSearchCard() {
       {/* Trust strip */}
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 6),
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
         )}
@@ -650,11 +894,11 @@ export function SkylarkHeroSearchCard() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('sm'),
-            'text-white/85',
+            cm.textColor('white', 85),
           )}
         >
           <span
-            className="material-symbols-outlined text-accent"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
             aria-hidden="true"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
@@ -666,10 +910,10 @@ export function SkylarkHeroSearchCard() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('sm'),
-            'text-white/85',
+            cm.textColor('white', 85),
           )}
         >
-          <span className="material-symbols-outlined text-accent" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
             trending_down
           </span>
           {t(
@@ -682,10 +926,10 @@ export function SkylarkHeroSearchCard() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('sm'),
-            'text-white/85',
+            cm.textColor('white', 85),
           )}
         >
-          <span className="material-symbols-outlined text-accent" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
             workspace_premium
           </span>
           {t(

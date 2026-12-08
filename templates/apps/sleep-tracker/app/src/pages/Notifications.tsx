@@ -166,25 +166,40 @@ export function Notifications() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('settings.notifications', { count: unreadCount }, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('common.countUnread', { count: unreadCount }, { defaultValue: '{{count}} unread' })}
           </p>
         </div>
@@ -197,7 +212,13 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full border-2 border-outline-variant hover:border-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.cornerRadius('full'),
+            cm.borderWidth(2),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {busy
@@ -214,13 +235,19 @@ export function Notifications() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border-2 border-dashed border-outline-variant text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('notifications.emptyHeading', {}, { defaultValue: "You're all caught up" })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'notifications.emptyBody',
               {},
@@ -231,7 +258,7 @@ export function Notifications() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {items.map((n) => {
             const palette = ACTOR_PALETTE[n.actor]
             return (
@@ -240,9 +267,14 @@ export function Notifications() {
                   to={n.href}
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'block bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-all',
+                    cm.display('block'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
                     cm.accentCard({ tone: 'custom' }),
-                    n.unread ? '' : 'opacity-80',
+                    n.unread ? '' : cm.opacity(80),
                   )}
                   style={{ ['--mol-accent' as string]: palette.fg }}
                 >
@@ -250,12 +282,15 @@ export function Notifications() {
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'h-10 w-10 rounded-xl shrink-0',
+                        cm.h(10),
+                        cm.w(10),
+                        cm.cornerRadius('xl'),
+                        cm.flexShrink(0),
                       )}
                       style={{ backgroundColor: palette.bg, color: palette.fg }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-xl')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                         aria-hidden="true"
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
@@ -266,13 +301,15 @@ export function Notifications() {
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                          'flex-wrap',
+                          cm.flexWrap('wrap'),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.fontWeight('bold'),
-                            'text-[10px] uppercase tracking-widest',
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                             cm.accentCardLabel({ tone: 'custom' }),
                           )}
                         >
@@ -282,7 +319,8 @@ export function Notifications() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface-variant whitespace-nowrap',
+                            cm.textColor('on-surface-variant'),
+                            cm.whiteSpace('nowrap'),
                           )}
                         >
                           {n.createdAt}
@@ -298,7 +336,11 @@ export function Notifications() {
                         {n.title}
                         {n.unread ? (
                           <span
-                            className={cm.cn('ml-2 inline-block rounded-full')}
+                            className={cm.cn(
+                              cm.sp('ml', 2),
+                              cm.display('inline-block'),
+                              cm.cornerRadius('full'),
+                            )}
                             aria-label={t(
                               'notifications.unreadDotAria',
                               {},
@@ -313,7 +355,7 @@ export function Notifications() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.sp('mt', 1),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {n.body}

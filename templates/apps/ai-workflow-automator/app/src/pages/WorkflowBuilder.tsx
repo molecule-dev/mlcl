@@ -251,7 +251,7 @@ export function WorkflowBuilder() {
         <div
           role="alert"
           data-mol-id="workflowbuilder-error"
-          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -265,7 +265,7 @@ export function WorkflowBuilder() {
             cm.sp('mt', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'inline-block',
+            cm.display('inline-block'),
           )}
           style={{ color: 'var(--color-accent-violet)' }}
         >
@@ -305,38 +305,63 @@ export function WorkflowBuilder() {
       flush
       title={t('workflowBuilder.title', {}, { defaultValue: 'Workflow builder' })}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:h-[calc(100vh-64px)]">
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { px: 360 }]),
+          cm.when({ from: 'lg' }).h('[calc(100vh-64px)]'),
+        )}
+      >
         {/* Canvas pane — toolbar pinned, dotted world pans/zooms inside */}
         <div
-          className="relative flex flex-col lg:h-full h-[60vh]"
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'lg' }).h('full'),
+            cm.h({ vh: 60 }),
+          )}
           style={{ background: 'var(--color-canvas, var(--color-text))' }}
         >
           {/* Toolbar */}
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'flex-wrap',
+              cm.flexWrap('wrap'),
               cm.sp('px', 3),
-              'md:px-6',
+              cm.when({ from: 'md' }).sp('px', 6),
               cm.sp('py', 3),
-              'sticky top-0 z-10 backdrop-blur-md',
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.zIndex(10),
+              cm.backdropBlur('md'),
             )}
             style={{
               background: 'var(--color-panel-bg)',
               borderBottom: '1px solid var(--color-border)',
             }}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 shrink')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'sm' }),
+                cm.minW(0),
+                cm.flexShrink(1),
+              )}
+            >
               <Link
                 to="/workflows"
                 aria-label={t('common.back', {}, { defaultValue: 'Back' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
-                  'h-9',
+                  cm.h(9),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-full uppercase tracking-widest shrink-0',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.flexShrink(0),
                 )}
                 style={{
                   background: 'var(--color-surface)',
@@ -344,17 +369,21 @@ export function WorkflowBuilder() {
                   border: '1px solid var(--color-border)',
                 }}
               >
-                <span className={'material-symbols-outlined text-base'}>arrow_back</span>
-                <span className="hidden sm:inline">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
+                <span
+                  className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+                >
                   {t('common.back', {}, { defaultValue: 'Back' })}
                 </span>
               </Link>
-              <div className="min-w-0">
+              <div className={cm.minW(0)}>
                 <div
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest truncate',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textTruncate,
                   )}
                   style={{ color: 'var(--color-secondary)' }}
                 >
@@ -368,7 +397,10 @@ export function WorkflowBuilder() {
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
-                    'tracking-tight truncate max-w-[40vw] sm:max-w-none',
+                    cm.letterSpacing('tight'),
+                    cm.textTruncate,
+                    cm.maxW({ vw: 40 }),
+                    cm.when({ from: 'sm' }).maxW('none'),
                   )}
                 >
                   {workflow.name}
@@ -376,7 +408,13 @@ export function WorkflowBuilder() {
               </div>
               <WorkflowStatusBadge status={statusFromWorkflow(workflow)} size="sm" />
             </div>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap shrink-0')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'sm' }),
+                cm.flexWrap('wrap'),
+                cm.flexShrink(0),
+              )}
+            >
               <ToolbarButton
                 icon="bug_report"
                 label={t('workflowBuilder.test', {}, { defaultValue: 'Test run' })}
@@ -402,7 +440,11 @@ export function WorkflowBuilder() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full text-white shadow-md transition-all hover:-translate-y-0.5',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
                 )}
                 style={{
                   background:
@@ -431,7 +473,7 @@ export function WorkflowBuilder() {
                 cm.sp('mx', 6),
                 cm.sp('mt', 3),
                 cm.textSize('sm'),
-                'rounded-xl',
+                cm.cornerRadius('xl'),
               )}
               style={{
                 background: 'var(--color-surface-hover)',
@@ -443,15 +485,15 @@ export function WorkflowBuilder() {
           )}
 
           {/* Pannable/zoomable canvas area */}
-          <div className="relative flex-1 min-h-0">
-            <div className="absolute inset-0 overflow-auto">
+          <div className={cm.cn(cm.position('relative'), cm.flexFactor(1), cm.minH(0))}>
+            <div className={cm.cn(cm.position('absolute'), cm.inset(0), cm.overflow('auto'))}>
               {/* Dotted grid + nodes — scaled world inside a scroll-honest sizer */}
               <div
-                className="relative"
+                className={cm.position('relative')}
                 style={{ width: (canvasW + 80) * zoom, height: (canvasH + 80) * zoom }}
               >
                 <div
-                  className="relative origin-top-left"
+                  className={cm.cn(cm.position('relative'), cm.transformOrigin('top-left'))}
                   style={{
                     width: canvasW + 80,
                     minHeight: canvasH + 80,
@@ -464,7 +506,11 @@ export function WorkflowBuilder() {
                   {/* Bezier connection layer */}
                   {layout.length > 1 && (
                     <svg
-                      className="absolute inset-0 pointer-events-none"
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.inset(0),
+                        cm.pointerEvents('none'),
+                      )}
                       width={canvasW + 80}
                       height={canvasH + 80}
                       style={{ overflow: 'visible' }}
@@ -508,7 +554,7 @@ export function WorkflowBuilder() {
                       type="button"
                       onClick={() => setSelectedNodeId(node.id)}
                       data-mol-id={`workflowbuilder-node-${node.id}`}
-                      className="absolute text-left"
+                      className={cm.cn(cm.position('absolute'), cm.textAlign('left'))}
                       style={{ left: node.x + 40, top: node.y + 40 }}
                     >
                       <WorkflowNode
@@ -523,7 +569,7 @@ export function WorkflowBuilder() {
 
                   {layout.length === 1 && (
                     <div
-                      className={cm.cn(cm.sp('p', 6), 'absolute')}
+                      className={cm.cn(cm.sp('p', 6), cm.position('absolute'))}
                       style={{ left: 380, top: 80 }}
                     >
                       <p
@@ -544,7 +590,19 @@ export function WorkflowBuilder() {
 
             {/* Zoom controls (mind-mapping's proven canvas-controls cluster) */}
             <div
-              className="absolute bottom-3 left-3 z-10 flex items-center gap-1 rounded-full px-1 py-1 backdrop-blur-md"
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('left', 3),
+                cm.zIndex(10),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('full'),
+                cm.sp('px', 1),
+                cm.sp('py', 1),
+                cm.backdropBlur('md'),
+              )}
               style={{
                 background: 'color-mix(in srgb, var(--color-panel-bg) 85%, transparent)',
                 border: '1px solid var(--color-border)',
@@ -562,14 +620,24 @@ export function WorkflowBuilder() {
                 aria-label={t('workflowBuilder.zoom.out', {}, { defaultValue: 'Zoom out' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 rounded-full cursor-pointer transition-colors hover:bg-surface',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.cornerRadius('full'),
+                  cm.cursor('pointer'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).bgColor('surface'),
                 )}
                 style={{ color: 'var(--color-foreground-secondary)' }}
               >
                 <span className="material-symbols-outlined">zoom_out</span>
               </button>
               <span
-                className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'w-10 text-center')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.w(10),
+                  cm.textAlign('center'),
+                )}
                 style={{ color: 'var(--color-foreground-secondary)' }}
                 aria-live="polite"
               >
@@ -581,7 +649,12 @@ export function WorkflowBuilder() {
                 aria-label={t('workflowBuilder.zoom.in', {}, { defaultValue: 'Zoom in' })}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 rounded-full cursor-pointer transition-colors hover:bg-surface',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.cornerRadius('full'),
+                  cm.cursor('pointer'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).bgColor('surface'),
                 )}
                 style={{ color: 'var(--color-foreground-secondary)' }}
               >
@@ -593,7 +666,11 @@ export function WorkflowBuilder() {
 
         {/* Inspector rail — side rail on desktop, stacked section on mobile */}
         <aside
-          className="border-t lg:border-t-0 lg:border-l"
+          className={cm.cn(
+            cm.borderWidth(undefined, 'top'),
+            cm.when({ from: 'lg' }).borderWidth(0, 'top'),
+            cm.when({ from: 'lg' }).borderWidth(undefined, 'left'),
+          )}
           style={{
             background: 'var(--color-surface)',
             borderColor: 'var(--color-border)',
@@ -604,7 +681,9 @@ export function WorkflowBuilder() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest mb-2',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
               )}
               style={{ color: 'var(--color-secondary)' }}
             >
@@ -612,7 +691,10 @@ export function WorkflowBuilder() {
             </div>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
               <div
-                className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'rounded-lg')}
+                className={cm.cn(
+                  cm.flex({ align: 'center', justify: 'center' }),
+                  cm.cornerRadius('lg'),
+                )}
                 style={{
                   width: 32,
                   height: 32,
@@ -625,13 +707,19 @@ export function WorkflowBuilder() {
                 }}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-lg')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
                   style={{ color: 'white', fontVariationSettings: "'FILL' 1" }}
                 >
                   {selected?.icon ?? 'bolt'}
                 </span>
               </div>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {selected?.title ?? 'trigger'}
               </h2>
             </div>
@@ -684,7 +772,10 @@ export function WorkflowBuilder() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest block mb-1',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.display('block'),
+                      cm.sp('mb', 1),
                     )}
                     style={{ color: 'var(--color-foreground-secondary)' }}
                   >
@@ -695,7 +786,9 @@ export function WorkflowBuilder() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('xs'),
-                      'rounded-lg font-mono overflow-x-auto',
+                      cm.cornerRadius('lg'),
+                      cm.fontFamily('mono'),
+                      cm.overflow('auto', 'x'),
                     )}
                     style={{
                       background: 'var(--color-background-secondary)',
@@ -714,7 +807,9 @@ export function WorkflowBuilder() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest mb-3',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 3),
                 )}
                 style={{ color: 'var(--color-secondary)' }}
               >
@@ -770,7 +865,10 @@ function ToolbarButton({
         cm.sp('py', 2),
         cm.textSize('xs'),
         cm.fontWeight('bold'),
-        'rounded-full uppercase tracking-widest transition-colors',
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.transition('colors'),
       )}
       style={{
         background: 'var(--color-surface)',
@@ -793,7 +891,10 @@ function Field({ label, value, mono = false }: { label: string; value: string; m
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest block mb-1',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.display('block'),
+          cm.sp('mb', 1),
         )}
         style={{ color: 'var(--color-foreground-secondary)' }}
       >
@@ -804,8 +905,8 @@ function Field({ label, value, mono = false }: { label: string; value: string; m
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-lg',
-          mono ? 'font-mono' : '',
+          cm.cornerRadius('lg'),
+          mono ? cm.fontFamily('mono') : '',
         )}
         style={{
           background: 'var(--color-background-secondary)',

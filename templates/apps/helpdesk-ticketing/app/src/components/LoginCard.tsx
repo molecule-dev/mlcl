@@ -50,20 +50,28 @@ function LoginCard() {
   return (
     <div
       className={cm.cn(
-        'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm overflow-hidden',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn(cm.sp('p', 8), 'md:p-10', cm.stack(10))}>
+      <div className={cm.cn(cm.sp('p', 8), cm.when({ from: 'md' }).sp('p', 10), cm.stack(10))}>
         <header className={cm.stack(2)}>
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[2.25rem] leading-tight tracking-[-0.02em] text-on-surface',
+              cm.textSize({ rem: 2.25 }),
+              cm.lineHeight('tight'),
+              cm.letterSpacing({ em: -0.02 }),
+              cm.textColor('on-surface'),
             )}
           >
             {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
           </h2>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {t(
               'login.welcomeSubheading',
               {},
@@ -79,7 +87,9 @@ function LoginCard() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-lg',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('lg'),
             )}
             role="alert"
           >
@@ -93,7 +103,10 @@ function LoginCard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'block text-on-surface-variant tracking-wide uppercase',
+                cm.display('block'),
+                cm.textColor('on-surface-variant'),
+                cm.letterSpacing('wide'),
+                cm.textTransform('uppercase'),
               )}
               htmlFor="email"
             >
@@ -103,7 +116,15 @@ function LoginCard() {
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('px', 4),
-                'py-3.5 bg-surface-container-low border-none rounded-lg text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary-container transition-all',
+                cm.sp('py', 3.5),
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary-container'),
+                cm.transition('all'),
               )}
               id="email"
               name="email"
@@ -125,7 +146,10 @@ function LoginCard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'block text-on-surface-variant tracking-wide uppercase',
+                  cm.display('block'),
+                  cm.textColor('on-surface-variant'),
+                  cm.letterSpacing('wide'),
+                  cm.textTransform('uppercase'),
                 )}
                 htmlFor="password"
               >
@@ -133,19 +157,31 @@ function LoginCard() {
               </label>
               <Link
                 className={cm.cn(
-                  'text-sm font-bold text-primary hover:text-primary-container transition-colors',
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-container'),
+                  cm.transition('colors'),
                 )}
                 to="/forgot-password"
               >
                 {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
               </Link>
             </div>
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <input
                 className={cm.cn(
                   cm.w('full'),
                   cm.sp('px', 4),
-                  'py-3.5 bg-surface-container-low border-none rounded-lg text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary-container transition-all',
+                  cm.sp('py', 3.5),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('outline'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary-container'),
+                  cm.transition('all'),
                 )}
                 id="password"
                 name="password"
@@ -157,7 +193,13 @@ function LoginCard() {
               />
               <button
                 className={cm.cn(
-                  'absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.position('absolute'),
+                  cm.offset('right', 4),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
@@ -168,7 +210,7 @@ function LoginCard() {
                 }
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[20px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                   data-icon="visibility"
                 >
                   {showPassword ? 'visibility_off' : 'visibility'}
@@ -184,7 +226,14 @@ function LoginCard() {
               cm.sp('px', 6),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-login-gradient text-white tracking-wide transition-all hover:opacity-95 active:scale-[0.98] login-card-shadow',
+              cm.cornerRadius('lg'),
+              'bg-login-gradient',
+              cm.textColor('white'),
+              cm.letterSpacing('wide'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              'login-card-shadow',
             )}
             type="submit"
             disabled={loading}
@@ -195,22 +244,36 @@ function LoginCard() {
           </button>
         </form>
         {/* Divider */}
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <div
             aria-hidden="true"
-            className={cm.cn(cm.flex({ align: 'center' }), 'absolute inset-0')}
+            className={cm.cn(cm.flex({ align: 'center' }), cm.position('absolute'), cm.inset(0))}
           >
-            <div className={cm.cn(cm.w('full'), 'border-t border-surface-container-high')}></div>
+            <div
+              className={cm.cn(
+                cm.w('full'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('surface-container-high'),
+              )}
+            ></div>
           </div>
           <div
             className={cm.cn(
               cm.flex({ justify: 'center' }),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'relative uppercase tracking-widest',
+              cm.position('relative'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
-            <span className={cm.cn(cm.sp('px', 4), 'bg-surface-container-lowest text-outline')}>
+            <span
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('outline'),
+              )}
+            >
               {t('login.continueWith', {}, { defaultValue: 'or continue with' })}
             </span>
           </div>
@@ -227,14 +290,24 @@ function LoginCard() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.sp('py', 3),
                   cm.sp('px', 4),
-                  'rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-variant transition-colors group',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-high'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.transition('colors'),
+                  'group',
                 )}
                 onClick={() => {
                   redirect(provider)
                 }}
                 aria-label={t(labelKey, {}, { defaultValue: fallback })}
               >
-                <span className={cm.cn('group-hover:scale-110 transition-transform')}>
+                <span
+                  className={cm.cn(
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
+                  )}
+                >
                   <OAuthProviderLogo provider={provider} size={22} ariaLabel="" />
                 </span>
               </button>
@@ -244,13 +317,22 @@ function LoginCard() {
       </div>
       {/* Card Footer */}
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 5), cm.textCenter, 'bg-surface-container-low')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 5),
+          cm.textCenter,
+          cm.bgColor('surface-container-low'),
+        )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.dontHaveAccount', {}, { defaultValue: "Don't have an account?" })}
           <Link
             className={cm.cn(
-              'font-bold text-primary hover:text-primary-container transition-colors ml-1',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
+              cm.sp('ml', 1),
             )}
             to="/signup"
           >

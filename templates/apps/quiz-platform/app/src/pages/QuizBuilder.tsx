@@ -30,10 +30,34 @@ const KEYS = ['A', 'B', 'C', 'D'] as const
 type AnswerKey = (typeof KEYS)[number]
 
 const ANSWER_PALETTE: Record<AnswerKey, string> = {
-  A: 'bg-rose-500/10 border-rose-300 text-error',
-  B: 'bg-blue-500/10 border-blue-300 text-blue-500',
-  C: 'bg-amber-500/10 border-amber-300 text-warning',
-  D: 'bg-emerald-500/10 border-emerald-300 text-success',
+  get A() {
+    return getClassMap().cn(
+      getClassMap().bgColor('rose-500', 10),
+      getClassMap().borderColor('rose-300'),
+      getClassMap().textColor('error'),
+    )
+  },
+  get B() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 10),
+      getClassMap().borderColor('blue-300'),
+      getClassMap().textColor('blue-500'),
+    )
+  },
+  get C() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 10),
+      getClassMap().borderColor('amber-300'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get D() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 10),
+      getClassMap().borderColor('emerald-300'),
+      getClassMap().textColor('success'),
+    )
+  },
 }
 
 function unwrap<T>(res: unknown): T {
@@ -113,7 +137,7 @@ export function QuizBuilder() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('quizBuilder.loading', {}, { defaultValue: 'Loading editor…' })}
       </div>
     )
@@ -122,12 +146,20 @@ export function QuizBuilder() {
   if (error || !quiz) {
     return (
       <div className={cm.cn(cm.sp('py', 12), cm.textCenter)}>
-        <p className={cm.cn('text-base font-bold mb-4')}>{error}</p>
+        <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mb', 4))}>{error}</p>
         <button
           type="button"
           onClick={() => navigate('/my-quizzes')}
           className={cm.cn(
-            'px-5 py-2 rounded-xl bg-primary text-white text-xs font-extrabold uppercase tracking-widest',
+            cm.sp('px', 5),
+            cm.sp('py', 2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t('quizBuilder.back', {}, { defaultValue: 'Back to my quizzes' })}
@@ -307,15 +339,44 @@ export function QuizBuilder() {
 
   return (
     <div className={cm.cn(cm.stack(6), cm.sp('py', 8))} data-testid="quiz-builder">
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
-          <span className={cm.cn('text-[10px] uppercase tracking-widest font-black text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('black'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('nav.editor', {}, { defaultValue: 'Editor' })}
           </span>
-          <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight mt-1')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('quizBuilder.title', {}, { defaultValue: 'Build your quiz' })}
           </h1>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-2 max-w-md')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 2),
+              cm.maxW('md'),
+            )}
+          >
             {t(
               'quizBuilder.subhead',
               {},
@@ -329,10 +390,19 @@ export function QuizBuilder() {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               quiz.status === 'published'
-                ? 'bg-success-light text-success'
-                : 'bg-warning-light text-warning',
+                ? cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
+                : cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
             )}
             data-testid="quiz-status"
           >
@@ -345,7 +415,17 @@ export function QuizBuilder() {
               type="button"
               onClick={() => navigate(`/quiz/${quiz.id}`)}
               className={cm.cn(
-                'px-4 py-2 rounded-xl bg-surface-container-low text-on-surface-variant text-xs font-extrabold uppercase tracking-widest hover:bg-surface-container transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('xs'),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('quizBuilder.preview', {}, { defaultValue: 'View' })}
@@ -357,7 +437,18 @@ export function QuizBuilder() {
               disabled={publishing}
               data-testid="publish-quiz"
               className={cm.cn(
-                'px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold uppercase tracking-widest shadow-md shadow-primary/20 disabled:opacity-50',
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.textSize('xs'),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {publishing
@@ -370,7 +461,15 @@ export function QuizBuilder() {
 
       {statusMessage ? (
         <p
-          className={cm.cn('text-sm font-bold rounded-xl bg-warning-light text-warning px-4 py-2')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-light'),
+            cm.textColor('warning'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+          )}
           data-testid="builder-status"
         >
           {statusMessage}
@@ -379,13 +478,23 @@ export function QuizBuilder() {
 
       <section
         className={cm.cn(
-          'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
           cm.sp('p', 6),
         )}
       >
         <label
           className={cm.cn(
-            'text-[10px] uppercase tracking-widest font-black text-on-surface-variant mb-2 block',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('black'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
+            cm.display('block'),
           )}
         >
           {t('quizBuilder.titleLabel', {}, { defaultValue: 'Quiz title' })}
@@ -397,10 +506,21 @@ export function QuizBuilder() {
           onBlur={() => void saveTitle()}
           data-testid="quiz-title-input"
           className={cm.cn(
-            'w-full text-2xl md:text-3xl font-extrabold tracking-tight bg-transparent border-b-2 border-outline-variant/40 focus:border-primary focus:outline-none pb-2 transition-colors',
+            cm.w('full'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.bgColor('transparent'),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('pb', 2),
+            cm.transition('colors'),
           )}
         />
-        <p className={cm.cn('text-xs text-on-surface-variant mt-3')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 3))}>
           {savingTitle
             ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
             : t(
@@ -411,17 +531,31 @@ export function QuizBuilder() {
         </p>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-[280px_1fr]')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 280 }, { fr: 1 }]),
+        )}
+      >
         <aside
           className={cm.cn(
-            'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
             cm.sp('p', 4),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
             <h2
               className={cm.cn(
-                'text-sm font-extrabold tracking-tight uppercase tracking-widest text-on-surface-variant',
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('quizBuilder.questionsTitle', {}, { defaultValue: 'Questions' })}
@@ -431,17 +565,24 @@ export function QuizBuilder() {
               onClick={addQuestion}
               data-testid="add-question"
               className={cm.cn(
-                'w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center',
+                cm.w(8),
+                cm.h(8),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               aria-label={t('quizBuilder.addQuestion', {}, { defaultValue: 'Add question' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 add
               </span>
             </button>
           </div>
           {questions.length === 0 ? (
-            <p className={cm.cn('text-xs text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'quizBuilder.noQuestions',
                 {},
@@ -449,7 +590,7 @@ export function QuizBuilder() {
               )}
             </p>
           ) : (
-            <ol className={cm.cn('space-y-2')}>
+            <ol className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {questions.map((q, i) => {
                 const isActive = q.id === active?.id
                 return (
@@ -462,21 +603,46 @@ export function QuizBuilder() {
                         cm.w('full'),
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'rounded-xl text-left text-xs font-bold transition-colors flex items-center gap-2',
+                        cm.cornerRadius('xl'),
+                        cm.textAlign('left'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.transition('colors'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
                         isActive
-                          ? 'bg-primary text-white shadow-md shadow-primary/20'
-                          : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('white'),
+                              cm.shadow('md'),
+                              cm.shadowColor('primary', 20),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container-low'),
+                              cm.textColor('on-surface'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            ),
                       )}
                     >
                       <span
                         className={cm.cn(
-                          'w-6 h-6 rounded-full text-[10px] flex items-center justify-center font-black',
-                          isActive ? 'bg-amber-400 text-amber-950' : 'bg-primary/20 text-primary',
+                          cm.w(6),
+                          cm.h(6),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.fontWeight('black'),
+                          isActive
+                            ? cm.cn(cm.bgColor('amber-400'), cm.textColor('amber-950'))
+                            : cm.cn(cm.bgColor('primary', 20), cm.textColor('primary')),
                         )}
                       >
                         {i + 1}
                       </span>
-                      <span className={cm.cn('truncate flex-1')}>
+                      <span className={cm.cn(cm.textTruncate, cm.flexFactor(1))}>
                         {q.prompt ||
                           t('quizBuilder.untitled', {}, { defaultValue: 'Untitled question' })}
                       </span>
@@ -491,7 +657,11 @@ export function QuizBuilder() {
         {active ? (
           <div
             className={cm.cn(
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
               cm.sp('p', 6),
             )}
             data-testid="question-editor"
@@ -501,7 +671,11 @@ export function QuizBuilder() {
             >
               <label
                 className={cm.cn(
-                  'text-[10px] uppercase tracking-widest font-black text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('quizBuilder.promptLabel', {}, { defaultValue: 'Prompt' })}
@@ -510,7 +684,12 @@ export function QuizBuilder() {
                 type="button"
                 onClick={() => void deleteQuestion(active.id)}
                 data-testid="delete-question"
-                className={cm.cn('text-xs font-bold text-error hover:text-error')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).textColor('error'),
+                )}
               >
                 {t('quizBuilder.delete', {}, { defaultValue: 'Delete question' })}
               </button>
@@ -522,7 +701,15 @@ export function QuizBuilder() {
               rows={3}
               data-testid="question-prompt"
               className={cm.cn(
-                'w-full bg-surface-container-low rounded-2xl p-4 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary/40',
+                cm.w('full'),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.sp('p', 4),
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
               )}
             />
 
@@ -535,14 +722,22 @@ export function QuizBuilder() {
             >
               <p
                 className={cm.cn(
-                  'text-[10px] uppercase tracking-widest font-black text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('quizBuilder.answersLabel', {}, { defaultValue: 'Answer choices' })}
               </p>
               <p
                 className={cm.cn(
-                  'text-[10px] uppercase tracking-widest font-black text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('black'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {savingQuestion === active.id
@@ -554,7 +749,12 @@ export function QuizBuilder() {
                     )}
               </p>
             </div>
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'sm' }), 'sm:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'sm' }),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
+            >
               {KEYS.map((key, idx) => {
                 const choices = parseChoices(active.choices)
                 const value = choices[idx] ?? ''
@@ -566,15 +766,28 @@ export function QuizBuilder() {
                       cm.flex({ align: 'center', gap: 3 }),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-2xl border-2 cursor-pointer transition-all',
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(2),
+                      cm.cursor('pointer'),
+                      cm.transition('all'),
                       ANSWER_PALETTE[key],
-                      isCorrect ? 'ring-4 ring-emerald-400/40' : '',
+                      isCorrect ? cm.cn(cm.ring(4), cm.ringColor('emerald-400', 40)) : '',
                     )}
                     data-testid={`choice-${key}`}
                   >
                     <span
                       className={cm.cn(
-                        'w-9 h-9 rounded-xl bg-surface text-on-surface flex items-center justify-center font-black shadow-sm flex-shrink-0',
+                        cm.w(9),
+                        cm.h(9),
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface'),
+                        cm.textColor('on-surface'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.fontWeight('black'),
+                        cm.shadow('sm'),
+                        cm.flexShrink(0),
                       )}
                     >
                       {key}
@@ -591,7 +804,12 @@ export function QuizBuilder() {
                         { defaultValue: 'Type an option…' },
                       )}
                       className={cm.cn(
-                        'flex-1 bg-transparent placeholder-on-surface-variant focus:outline-none text-sm font-bold',
+                        cm.flexFactor(1),
+                        cm.bgColor('transparent'),
+                        cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
                       )}
                     />
                     <input
@@ -601,7 +819,7 @@ export function QuizBuilder() {
                       onChange={() => value && setCorrect(active.id, value)}
                       disabled={!value}
                       data-testid={`mark-correct-${key}`}
-                      className={cm.cn('w-5 h-5 accent-emerald-500')}
+                      className={cm.cn(cm.w(5), cm.h(5), cm.accentColor('emerald-500'))}
                       aria-label={t(
                         'quizBuilder.markCorrect',
                         { letter: key },
@@ -616,12 +834,16 @@ export function QuizBuilder() {
         ) : (
           <div
             className={cm.cn(
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
               cm.sp('p', 12),
               cm.textCenter,
             )}
           >
-            <p className={cm.cn('text-sm font-bold mb-3')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
               {t(
                 'quizBuilder.firstQuestion',
                 {},
@@ -633,7 +855,15 @@ export function QuizBuilder() {
               onClick={addQuestion}
               data-testid="add-first-question"
               className={cm.cn(
-                'px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold uppercase tracking-widest',
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.textSize('xs'),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('quizBuilder.addQuestion', {}, { defaultValue: 'Add question' })}

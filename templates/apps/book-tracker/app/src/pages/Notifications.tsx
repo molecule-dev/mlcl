@@ -114,11 +114,14 @@ export function Notifications() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
-            'text-primary',
+            cm.textColor('primary'),
             cm.sp('mb', 4),
           )}
         >
-          <span className="material-symbols-outlined text-secondary text-xl" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'), cm.textSize('xl'))}
+            aria-hidden="true"
+          >
             {icon}
           </span>
           {label}
@@ -133,7 +136,9 @@ export function Notifications() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
           cm.sp('mb', 6),
-          'border-b border-outline-variant pb-4',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.sp('pb', 4),
         )}
       >
         <div>
@@ -150,7 +155,19 @@ export function Notifications() {
               { defaultValue: 'Notifications — dispatches & shelf whispers' },
             )}
             {unreadCount > 0 ? (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-secondary-container text-on-secondary-fixed-variant">
+              <span
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.bgColor('secondary-container'),
+                  cm.textColor('on-secondary-fixed-variant'),
+                )}
+              >
                 {t(
                   'notifications.unreflected',
                   { count: unreadCount },
@@ -162,7 +179,7 @@ export function Notifications() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 1),
               cm.maxW('2xl'),
             )}
@@ -187,7 +204,11 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary text-on-primary disabled:opacity-50 shrink-0',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.flexShrink(0),
           )}
         >
           {marking
@@ -200,17 +221,17 @@ export function Notifications() {
         </button>
       </div>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.noNewNotifications', {}, { defaultValue: 'No new notifications.' })}
         </p>
       ) : (
-        <div className="max-w-3xl">
+        <div className={cm.maxW('3xl')}>
           {renderFeedGroup(
             t('notifications.groupThisWeek', {}, { defaultValue: 'This week at the desk' }),
             'calendar_month',

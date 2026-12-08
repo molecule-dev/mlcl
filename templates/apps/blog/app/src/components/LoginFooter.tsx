@@ -9,25 +9,44 @@ function LoginFooter() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <footer className={cm.cn(cm.w('full'), 'mt-20 bg-surface-container-low')}>
+    <footer className={cm.cn(cm.w('full'), cm.sp('mt', 20), cm.bgColor('surface-container-low'))}>
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between', align: 'center', gap: 'lg' }),
           cm.sp('px', 8),
           cm.sp('py', 12),
           cm.mxAuto,
-          'max-w-7xl',
-          'md:flex-row',
+          cm.maxW('7xl'),
+          cm.when({ from: 'md' }).flexDirection('row'),
         )}
       >
-        <SafeLink to="/" className={cm.cn(cm.textSize('lg'), 'font-serif italic text-foreground')}>
+        <SafeLink
+          to="/"
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontFamily('serif'),
+            cm.italic,
+            cm.textColor('foreground'),
+          )}
+        >
           {t('common.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </SafeLink>
-        <div className={cm.cn(cm.flex({ wrap: 'wrap', justify: 'center' }), 'gap-x-8 gap-y-4')}>
+        <div
+          className={cm.cn(
+            cm.flex({ wrap: 'wrap', justify: 'center' }),
+            cm.columnGap(8),
+            cm.rowGap(4),
+          )}
+        >
           <SafeLink
             className={cm.cn(
-              'text-[10px]',
-              'font-sans tracking-wide uppercase text-foreground-secondary hover:text-foreground transition-all',
+              cm.textSize({ px: 10 }),
+              cm.fontFamily('sans'),
+              cm.letterSpacing('wide'),
+              cm.textTransform('uppercase'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.transition('all'),
             )}
             to="/help"
           >
@@ -35,8 +54,13 @@ function LoginFooter() {
           </SafeLink>
           <SafeLink
             className={cm.cn(
-              'text-[10px]',
-              'font-sans tracking-wide uppercase text-foreground-secondary hover:text-foreground transition-all',
+              cm.textSize({ px: 10 }),
+              cm.fontFamily('sans'),
+              cm.letterSpacing('wide'),
+              cm.textTransform('uppercase'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.transition('all'),
             )}
             to="/about"
           >
@@ -44,8 +68,13 @@ function LoginFooter() {
           </SafeLink>
           <LegalModalLinks
             linkClassName={cm.cn(
-              'text-[10px]',
-              'font-sans tracking-wide uppercase text-foreground-secondary hover:text-foreground transition-all',
+              cm.textSize({ px: 10 }),
+              cm.fontFamily('sans'),
+              cm.letterSpacing('wide'),
+              cm.textTransform('uppercase'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.transition('all'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -56,7 +85,10 @@ function LoginFooter() {
         <div
           className={cm.cn(
             cm.textSize('xs'),
-            'font-sans tracking-wide uppercase text-foreground-secondary',
+            cm.fontFamily('sans'),
+            cm.letterSpacing('wide'),
+            cm.textTransform('uppercase'),
+            cm.textColor('foreground-secondary'),
           )}
         >
           {t(

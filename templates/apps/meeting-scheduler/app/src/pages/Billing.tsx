@@ -162,29 +162,38 @@ export function Billing() {
   )
 
   return (
-    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1200px] mx-auto')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}>
       <header className={cm.stack(2)}>
         <Link
           to="/settings"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'font-bold text-primary hover:underline',
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('billing.back', {}, { defaultValue: 'Back to settings' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.billing', {}, { defaultValue: 'Billing' })}
         </h1>
         <p
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant/80 max-w-2xl',
+            cm.textColor('on-surface-variant', 80),
+            cm.maxW('2xl'),
           )}
         >
           {t(
@@ -199,7 +208,7 @@ export function Billing() {
         <p
           role="alert"
           data-testid="billing-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {error}
         </p>
@@ -208,7 +217,7 @@ export function Billing() {
         <p
           role="alert"
           data-testid="billing-checkout-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {checkoutError}
         </p>
@@ -220,24 +229,38 @@ export function Billing() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
             cm.sp('p', 8),
-            'bg-gradient-to-br from-primary to-primary-container text-white rounded-3xl shadow-md shadow-primary/20',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           <div className={cm.stack(2)}>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-primary-fixed/90',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary-fixed', 90),
               )}
             >
               {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
             </p>
             <p
               data-testid="billing-current-plan-name"
-              className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {status.name}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-primary-fixed/90')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('primary-fixed', 90))}>
               {status.isFree
                 ? t('billing.freeNote', {}, { defaultValue: 'You are on the free plan.' })
                 : t('billing.paidNote', {}, { defaultValue: 'Subscription active.' })}
@@ -268,7 +291,10 @@ export function Billing() {
           <h2
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('billing.compareHeading', {}, { defaultValue: 'Compare plans' })}
@@ -277,7 +303,9 @@ export function Billing() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
-              'gap-1 bg-surface-container-low rounded-full',
+              cm.gap(1),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('full'),
             )}
           >
             {(['month', 'year'] as const).map((p) => (
@@ -291,10 +319,16 @@ export function Billing() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'rounded-full uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   period === p
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {t(
@@ -308,13 +342,17 @@ export function Billing() {
         </div>
 
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('billing.loading', {}, { defaultValue: 'Loading plans…' })}
           </p>
         ) : (
           <div
             data-testid="billing-tiers"
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {ordered.map((tier) => {
               const price =
@@ -330,20 +368,33 @@ export function Billing() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.flex({ direction: 'col' }),
-                    'gap-5 rounded-3xl shadow-sm border-t-4 bg-surface-container-lowest',
-                    highlight ? 'border-primary' : 'border-outline-variant',
+                    cm.gap(5),
+                    cm.cornerRadius('3xl'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(4, 'top'),
+                    cm.bgColor('surface-container-lowest'),
+                    highlight ? cm.borderColor('primary') : cm.borderColor('outline-variant'),
                   )}
                 >
                   <div className={cm.stack(1)}>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest',
-                        highlight ? 'text-primary' : 'text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        highlight ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {tier.name}
                     </p>
-                    <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {price?.price ?? '—'}
                     </p>
                   </div>
@@ -354,11 +405,15 @@ export function Billing() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
                           cm.textSize('sm'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         <span
-                          className={'material-symbols-outlined text-base text-success'}
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize('base'),
+                            cm.textColor('success'),
+                          )}
                           aria-hidden="true"
                         >
                           check
@@ -381,13 +436,30 @@ export function Billing() {
                       cm.roundedFull,
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'transition-colors mt-auto',
+                      cm.transition('colors'),
+                      cm.sp('mt', 'auto'),
                       isCurrent
-                        ? 'border border-outline-variant text-on-surface-variant cursor-not-allowed'
+                        ? cm.cn(
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.textColor('on-surface-variant'),
+                            cm.cursor('not-allowed'),
+                          )
                         : highlight
-                          ? 'text-white hover:shadow-md hover:shadow-primary/30'
-                          : 'border border-primary/40 text-primary hover:bg-primary/5',
-                      !price?.stripePriceId && !isCurrent ? 'opacity-50 cursor-not-allowed' : '',
+                          ? cm.cn(
+                              cm.textColor('white'),
+                              cm.when({ on: 'hover' }).shadow('md'),
+                              cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                            )
+                          : cm.cn(
+                              cm.borderWidth(),
+                              cm.borderColor('primary', undefined, 40),
+                              cm.textColor('primary'),
+                              cm.when({ on: 'hover' }).bgColor('primary', 5),
+                            ),
+                      !price?.stripePriceId && !isCurrent
+                        ? cm.cn(cm.opacity(50), cm.cursor('not-allowed'))
+                        : '',
                     )}
                     style={
                       highlight && !isCurrent
@@ -427,13 +499,21 @@ export function Billing() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(2),
-          'bg-surface-container-lowest rounded-3xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('billing.invoiceHeading', {}, { defaultValue: 'Invoice history' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'billing.invoiceBody',
             {},

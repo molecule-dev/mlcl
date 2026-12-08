@@ -16,14 +16,28 @@ function NotificationFilterBar({ active, onChange }: NotificationFilterBarProps)
     cm.roundedFull,
     cm.textSize('sm'),
     cm.fontWeight('medium'),
-    'py-1.5 bg-surface-container-highest text-on-surface shadow-sm transition-transform active:scale-95',
+    cm.sp('py', 1.5),
+    cm.bgColor('surface-container-highest'),
+    cm.textColor('on-surface'),
+    cm.shadow('sm'),
+    cm.transition('transform'),
+    cm.when({ on: 'active' }).scale(95),
   )
   const inactiveClass = cm.cn(
     cm.sp('px', 4),
     cm.roundedFull,
     cm.textSize('sm'),
     cm.fontWeight('medium'),
-    'py-1.5 bg-surface border border-border text-foreground-secondary hover:bg-surface-secondary hover:text-foreground shadow-sm transition-all active:scale-95',
+    cm.sp('py', 1.5),
+    cm.bgColor('surface'),
+    cm.borderWidth(),
+    cm.borderColor('border'),
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+    cm.when({ on: 'hover' }).textColor('foreground'),
+    cm.shadow('sm'),
+    cm.transition('all'),
+    cm.when({ on: 'active' }).scale(95),
   )
   const filters = ['All', 'Mentions', 'Comments', 'Renders', 'Shares'] as const
   const filterLabels: Record<(typeof filters)[number], string> = {

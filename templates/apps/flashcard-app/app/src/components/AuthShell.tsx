@@ -36,18 +36,39 @@ export function AuthShell({
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'relative overflow-hidden bg-gradient-to-br from-surface via-primary-container/30 to-surface',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('surface'),
+        cm.gradientVia('primary-container', 30),
+        cm.gradientTo('surface'),
       )}
     >
       {/* Corner orbs */}
       <div
         aria-hidden="true"
-        className={cm.cn('absolute -top-32 -left-32 h-96 w-96 rounded-full bg-primary/15 blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -32),
+          cm.h(96),
+          cm.w(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 15),
+          cm.blur('3xl'),
+        )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-40 -right-40 h-[28rem] w-[28rem] rounded-full bg-tertiary/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('right', -40),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('tertiary', 15),
+          cm.blur('3xl'),
         )}
       />
 
@@ -64,40 +85,69 @@ export function AuthShell({
       <main
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'relative z-10 px-6 pb-16',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('px', 6),
+          cm.sp('pb', 16),
         )}
       >
         <div
           className={cm.cn(
             cm.w('full'),
-            'grid gap-8 max-w-5xl lg:grid-cols-[1.1fr_1fr] lg:items-stretch',
+            cm.display('grid'),
+            cm.gap(8),
+            cm.maxW('5xl'),
+            cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.1 }, { fr: 1 }]),
+            cm.when({ from: 'lg' }).alignItems('stretch'),
           )}
         >
           {/* Left: form card */}
           <div
             className={cm.cn(
               cm.sp('p', 10),
-              'relative w-full rounded-[2rem] bg-surface-container-lowest shadow-xl border border-outline-variant/20',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
             )}
           >
             <div className={cm.cn(cm.sp('mb', 8))}>
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-3xl md:text-4xl tracking-tight font-extrabold text-on-surface',
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.letterSpacing('tight'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
               </h1>
               {subtitle && (
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mt', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {subtitle}
                 </p>
               )}
             </div>
             {children}
             {footer && (
-              <div className={cm.cn(cm.sp('mt', 6), 'text-sm text-on-surface-variant')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 6),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {footer}
               </div>
             )}
@@ -108,22 +158,55 @@ export function AuthShell({
             <AuthShellPanel
               className={cm.cn(
                 cm.sp('p', 10),
-                'relative flex-col justify-between rounded-[2rem] overflow-hidden text-white',
-                'bg-gradient-to-br from-primary via-primary to-primary-container',
+                cm.position('relative'),
+                cm.flexDirection('col'),
+                cm.justifyContent('between'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.overflow('hidden'),
+                cm.textColor('white'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientVia('primary'),
+                cm.gradientTo('primary-container'),
               )}
               aria-hidden="true"
             >
               <div
                 className={cm.cn(
-                  'absolute -top-10 -right-10 h-48 w-48 rounded-full bg-surface/15 blur-2xl',
+                  cm.position('absolute'),
+                  cm.offset('top', -10),
+                  cm.offset('right', -10),
+                  cm.h(48),
+                  cm.w(48),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 15),
+                  cm.blur('2xl'),
                 )}
               />
-              <span className="material-symbols-outlined absolute -bottom-6 -right-2 text-[160px] text-white/10 select-none">
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('bottom', -6),
+                  cm.offset('right', -2),
+                  cm.textSize({ px: 160 }),
+                  cm.textColor('white', 10),
+                  cm.userSelect('none'),
+                )}
+              >
                 psychology
               </span>
 
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/80">
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.3 }),
+                    cm.textColor('white', 80),
+                  )}
+                >
                   {t(
                     'authShell.sampleEyebrow',
                     {},
@@ -131,13 +214,24 @@ export function AuthShell({
                   )}
                 </p>
                 <p
-                  className={cm.cn('mt-6 text-3xl leading-snug font-medium text-white')}
+                  className={cm.cn(
+                    cm.sp('mt', 6),
+                    cm.textSize('3xl'),
+                    cm.lineHeight('snug'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('white'),
+                  )}
                   style={{ fontFamily: 'var(--mol-font-serif)' }}
                 >
                   {t('authShell.sampleFront', {}, { defaultValue: '“The capital of Lithuania.”' })}
                 </p>
                 <p
-                  className={cm.cn('mt-4 text-lg italic text-white/85')}
+                  className={cm.cn(
+                    cm.sp('mt', 4),
+                    cm.textSize('lg'),
+                    cm.italic,
+                    cm.textColor('white', 85),
+                  )}
                   style={{ fontFamily: 'var(--mol-font-serif)' }}
                 >
                   {t(
@@ -151,10 +245,19 @@ export function AuthShell({
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 8))}>
                 <span
                   className={cm.cn(
-                    'rounded-full bg-surface/20 backdrop-blur-md px-3 py-1 text-xs font-bold inline-flex items-center gap-1',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     local_fire_department
                   </span>
                   {t(
@@ -165,7 +268,13 @@ export function AuthShell({
                 </span>
                 <span
                   className={cm.cn(
-                    'rounded-full bg-surface/20 backdrop-blur-md px-3 py-1 text-xs font-bold',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t(

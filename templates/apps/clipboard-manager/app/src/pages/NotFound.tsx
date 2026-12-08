@@ -19,7 +19,8 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('px', 6),
-        'relative overflow-hidden',
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{
         background:
@@ -29,14 +30,26 @@ export function NotFound() {
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-32 -right-24 w-[36rem] h-[36rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('right', -24),
+          cm.w({ rem: 36 }),
+          cm.h({ rem: 36 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'var(--color-primary)', filter: 'blur(140px)', opacity: 0.16 }}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-32 -left-24 w-[32rem] h-[32rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('left', -24),
+          cm.w({ rem: 32 }),
+          cm.h({ rem: 32 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'var(--color-primary-light)', filter: 'blur(140px)', opacity: 0.14 }}
       />
@@ -45,14 +58,19 @@ export function NotFound() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'lg' }),
           cm.textCenter,
-          'relative z-10 max-w-lg',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW('lg'),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: 'HTTP 404' })}
@@ -61,7 +79,10 @@ export function NotFound() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'tracking-tighter text-7xl md:text-8xl font-mono',
+            cm.letterSpacing('tighter'),
+            cm.textSize('7xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.fontFamily('mono'),
           )}
           style={{ color: 'var(--color-primary)' }}
         >
@@ -72,13 +93,14 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
-            'text-on-surface tracking-tight',
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('notFound.heading', {}, { defaultValue: 'Nothing in the clipboard for that path.' })}
         </p>
 
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('md'))}>
           {t(
             'notFound.body',
             {},
@@ -98,11 +120,15 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md text-white transition-all hover:opacity-90 active:scale-[0.98]',
+              cm.cornerRadius('md'),
+              cm.textColor('white'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
             )}
             style={{ background: 'var(--color-primary)' }}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               arrow_back
             </span>
             <span>{t('notFound.backCta', {}, { defaultValue: 'Back to Clips' })}</span>
@@ -111,7 +137,11 @@ export function NotFound() {
 
           <Link
             to="/"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('notFound.landingLink', {}, { defaultValue: 'Or visit the landing page' })}

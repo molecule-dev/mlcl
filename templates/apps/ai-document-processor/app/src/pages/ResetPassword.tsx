@@ -43,18 +43,32 @@ export function ResetPassword() {
   const inputWrap = cm.cn(
     cm.flex({ align: 'center' }),
     cm.sp('px', 4),
-    'relative bg-surface-container-low rounded-xl py-3.5 border border-outline-variant focus-within:border-primary transition-colors',
+    cm.position('relative'),
+    cm.bgColor('surface-container-low'),
+    cm.cornerRadius('xl'),
+    cm.sp('py', 3.5),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.when({ on: 'focus-within' }).borderColor('primary'),
+    cm.transition('colors'),
   )
   const inputCls = cm.cn(
     cm.w('full'),
     cm.fontWeight('medium'),
-    'bg-transparent border-none focus:ring-0 outline-none text-on-surface placeholder:text-outline/60',
+    cm.bgColor('transparent'),
+    cm.borderStyle('none'),
+    cm.when({ on: 'focus' }).ring(0),
+    cm.outline('none'),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('outline', 60),
   )
   const labelCls = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
     cm.sp('ml', 1),
-    'uppercase tracking-widest text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
 
   return (
@@ -66,19 +80,30 @@ export function ResetPassword() {
         { defaultValue: 'Choose something at least 8 characters long.' },
       )}
       footerPrompt={
-        <Link to="/login" className={cm.cn('font-bold hover:underline text-primary')}>
+        <Link
+          to="/login"
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
         </Link>
       }
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))} onSubmit={handleSubmit}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
           <label htmlFor="password" className={labelCls} style={{ fontSize: 10 }}>
             {t('resetPassword.passwordLabel', {}, { defaultValue: 'New password' })}
           </label>
           <div className={inputWrap}>
             <span
-              className={cm.cn('material-symbols-outlined text-on-surface-variant mr-3')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.sp('mr', 3),
+              )}
               style={{ fontSize: 20 }}
               aria-hidden="true"
             >
@@ -107,7 +132,12 @@ export function ResetPassword() {
                   ? t('resetPassword.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('resetPassword.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn('ml-2 text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.sp('ml', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className={cm.cn('material-symbols-outlined')} style={{ fontSize: 20 }}>
                 {showPassword ? 'visibility_off' : 'visibility'}
@@ -116,13 +146,17 @@ export function ResetPassword() {
           </div>
         </div>
 
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
           <label htmlFor="confirm-password" className={labelCls} style={{ fontSize: 10 }}>
             {t('auth.signup.confirmNewPassword', {}, { defaultValue: 'Confirm new password' })}
           </label>
           <div className={inputWrap}>
             <span
-              className={cm.cn('material-symbols-outlined text-on-surface-variant mr-3')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.sp('mr', 3),
+              )}
               style={{ fontSize: 20 }}
               aria-hidden="true"
             >
@@ -155,7 +189,9 @@ export function ResetPassword() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {mismatch
@@ -176,7 +212,14 @@ export function ResetPassword() {
             cm.textSize('base'),
             cm.fontWeight('bold'),
             cm.sp('mt', 2),
-            'rounded-full text-on-primary hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-60 shadow-md shadow-primary/20',
+            cm.cornerRadius('full'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
           style={{ background: 'var(--color-primary)' }}
         >

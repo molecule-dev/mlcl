@@ -65,13 +65,23 @@ export function Invoices() {
   }, [list])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('invoices.heading', {}, { defaultValue: 'Invoices' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'invoices.subheading',
               {},
@@ -84,7 +94,12 @@ export function Invoices() {
       <div className={cm.grid({ cols: 3, gap: 'md' })}>
         <div className={cm.cn(cm.card(), cm.sp('p', 5))}>
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-wider')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+            )}
           >
             {t('invoices.kpi.paid', {}, { defaultValue: 'Paid' })}
           </p>
@@ -93,7 +108,7 @@ export function Invoices() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'text-success',
+              cm.textColor('success'),
             )}
           >
             {formatMoney(totals.paid)}
@@ -101,7 +116,12 @@ export function Invoices() {
         </div>
         <div className={cm.cn(cm.card(), cm.sp('p', 5))}>
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-wider')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+            )}
           >
             {t('invoices.kpi.outstanding', {}, { defaultValue: 'Outstanding' })}
           </p>
@@ -110,7 +130,7 @@ export function Invoices() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'text-info',
+              cm.textColor('info'),
             )}
           >
             {formatMoney(totals.outstanding)}
@@ -118,7 +138,12 @@ export function Invoices() {
         </div>
         <div className={cm.cn(cm.card(), cm.sp('p', 5))}>
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-wider')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+            )}
           >
             {t('invoices.kpi.draft', {}, { defaultValue: 'Drafts' })}
           </p>
@@ -144,10 +169,15 @@ export function Invoices() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -164,13 +194,20 @@ export function Invoices() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('invoices.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'invoices.empty',
             {},
@@ -180,10 +217,15 @@ export function Invoices() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('invoices.col.number', {}, { defaultValue: 'Invoice' })}</Th>
                 <Th>{t('invoices.col.customer', {}, { defaultValue: 'Customer' })}</Th>
                 <Th>{t('invoices.col.job', {}, { defaultValue: 'Job' })}</Th>
@@ -197,26 +239,51 @@ export function Invoices() {
               {visible.map((i) => (
                 <tr
                   key={i.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono')}>
-                    <Link to={`/invoices/${i.id}`} className={'inline-block py-3 -my-3'}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontFamily('mono'))}>
+                    <Link
+                      to={`/invoices/${i.id}`}
+                      className={cm.cn(cm.display('inline-block'), cm.sp('py', 3), cm.sp('my', -3))}
+                    >
                       {i.number}
                     </Link>
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('medium'))}>
                     {i.customer}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {i.job_title ?? '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {formatDate(i.sent_at)}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {formatDate(i.paid_at)}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontFamily('mono'))}>
                     {formatMoney(i.total_cents)}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -245,8 +312,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

@@ -59,7 +59,11 @@ export function ScoreCard({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'md' }),
         cm.sp('p', compact ? 4 : 6),
-        'bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
       )}
     >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -68,7 +72,9 @@ export function ScoreCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {label || t('scoreCard.label', {}, { defaultValue: 'AI Quality Score' })}
@@ -78,15 +84,16 @@ export function ScoreCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant font-mono',
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {subtitle}
             </p>
           ) : null}
         </div>
-        <div className="relative" style={{ width: dim, height: dim }}>
-          <svg width={dim} height={dim} viewBox={`0 0 ${dim} ${dim}`} className="-rotate-90">
+        <div className={cm.position('relative')} style={{ width: dim, height: dim }}>
+          <svg width={dim} height={dim} viewBox={`0 0 ${dim} ${dim}`} className={cm.rotate(-90)}>
             <circle
               cx={dim / 2}
               cy={dim / 2}
@@ -107,12 +114,20 @@ export function ScoreCard({
               strokeDashoffset={offset}
             />
           </svg>
-          <div className={cm.cn('absolute inset-0 flex items-center justify-center')}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+          >
             <span
               className={cm.cn(
                 compact ? cm.textSize('lg') : cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums',
+                cm.tabularNumbers,
               )}
               style={{ color: ringColor }}
             >
@@ -136,14 +151,20 @@ export function ScoreCard({
               <li key={b.label}>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
                   <span
-                    className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {b.label}
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'tabular-nums font-mono text-on-surface-variant',
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {/* Callers pass both 0-10 subscores and plain counts — don't
@@ -151,9 +172,17 @@ export function ScoreCard({
                     {Number.isInteger(b.value) ? String(b.value) : b.value.toFixed(1)}
                   </span>
                 </div>
-                <div className={cm.cn('h-1 rounded-full bg-surface-variant overflow-hidden mt-1')}>
+                <div
+                  className={cm.cn(
+                    cm.h(1),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-variant'),
+                    cm.overflow('hidden'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   <div
-                    className={cm.cn('h-full rounded-full')}
+                    className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                     style={{ width: `${v * 100}%`, backgroundColor: tint }}
                   />
                 </div>

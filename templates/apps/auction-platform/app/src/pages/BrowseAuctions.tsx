@@ -234,18 +234,31 @@ export function BrowseAuctions() {
 
   const filterRail = (
     <aside
-      className={cm.cn('xl:col-span-3 hidden xl:block')}
+      className={cm.cn(
+        cm.when({ from: 'xl' }).columnSpan(3),
+        cm.display('hidden'),
+        cm.when({ from: 'xl' }).display('block'),
+      )}
       aria-label={t('browseAuctions.filtersLabel', {}, { defaultValue: 'Filters' })}
     >
       <div
         className={cm.cn(
           cm.sp('p', 5),
           cm.stack(5),
-          'rounded-xl bg-surface border border-outline-variant/40',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header className={cm.flex({ align: 'center', justify: 'between' })}>
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('browseAuctions.filtersHeading', {}, { defaultValue: 'Filters' })}
           </h2>
           {filtersActive ? (
@@ -253,7 +266,12 @@ export function BrowseAuctions() {
               type="button"
               onClick={clearFilters}
               data-mol-id="browse-filters-clear"
-              className={cm.cn('text-sm font-semibold text-primary hover:underline')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('browseAuctions.filtersClear', {}, { defaultValue: 'Clear all' })}
             </button>
@@ -265,7 +283,10 @@ export function BrowseAuctions() {
           <h3
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('browseAuctions.facetStatus', {}, { defaultValue: 'Status' })}
@@ -273,20 +294,37 @@ export function BrowseAuctions() {
           <ul className={cm.cn(cm.stack(2))}>
             {STATUS_FACETS.map((f) => (
               <li key={f.key}>
-                <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+                <label
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}
+                >
                   <input
                     type="checkbox"
                     checked={statusSel.includes(f.key)}
                     onChange={() => setStatusSel((prev) => toggleFacet(prev, f.key))}
-                    className={cm.cn('w-4 h-4 accent-[var(--mol-color-primary)]')}
+                    className={cm.cn(
+                      cm.w(4),
+                      cm.h(4),
+                      cm.accentColor({ var: '--mol-color-primary' }),
+                    )}
                   />
-                  <span className={cm.cn(cm.textSize('sm'), 'flex-1 text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.flexFactor(1),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(`browseAuctions.facetStatus.${f.key}`, {}, { defaultValue: f.defaultLabel })}
                   </span>
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
-                      'rounded-full text-xs font-semibold bg-surface-container-low text-on-surface-variant tabular-nums',
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {facetCounts.status[f.key]}
@@ -302,7 +340,10 @@ export function BrowseAuctions() {
           <h3
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('browseAuctions.facetCurrentBid', {}, { defaultValue: 'Current Bid' })}
@@ -323,7 +364,15 @@ export function BrowseAuctions() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.w('full'),
-                'rounded-lg border border-outline-variant bg-surface text-sm font-mono tabular-nums focus:outline-none focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
             <span className={cm.textMuted} aria-hidden="true">
@@ -344,7 +393,15 @@ export function BrowseAuctions() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.w('full'),
-                'rounded-lg border border-outline-variant bg-surface text-sm font-mono tabular-nums focus:outline-none focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </div>
@@ -355,7 +412,10 @@ export function BrowseAuctions() {
           <h3
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('browseAuctions.facetMedium', {}, { defaultValue: 'Art Medium' })}
@@ -363,20 +423,37 @@ export function BrowseAuctions() {
           <ul className={cm.cn(cm.stack(2))}>
             {MEDIUM_FACETS.map((f) => (
               <li key={f}>
-                <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+                <label
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}
+                >
                   <input
                     type="checkbox"
                     checked={mediumSel.includes(f)}
                     onChange={() => setMediumSel((prev) => toggleFacet(prev, f))}
-                    className={cm.cn('w-4 h-4 accent-[var(--mol-color-primary)]')}
+                    className={cm.cn(
+                      cm.w(4),
+                      cm.h(4),
+                      cm.accentColor({ var: '--mol-color-primary' }),
+                    )}
                   />
-                  <span className={cm.cn(cm.textSize('sm'), 'flex-1 text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.flexFactor(1),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {f}
                   </span>
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
-                      'rounded-full text-xs font-semibold bg-surface-container-low text-on-surface-variant tabular-nums',
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {facetCounts.medium[f] ?? 0}
@@ -392,7 +469,10 @@ export function BrowseAuctions() {
           <h3
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('browseAuctions.facetCondition', {}, { defaultValue: 'Condition' })}
@@ -400,20 +480,37 @@ export function BrowseAuctions() {
           <ul className={cm.cn(cm.stack(2))}>
             {CONDITION_FACETS.map((f) => (
               <li key={f}>
-                <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+                <label
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}
+                >
                   <input
                     type="checkbox"
                     checked={conditionSel.includes(f)}
                     onChange={() => setConditionSel((prev) => toggleFacet(prev, f))}
-                    className={cm.cn('w-4 h-4 accent-[var(--mol-color-primary)]')}
+                    className={cm.cn(
+                      cm.w(4),
+                      cm.h(4),
+                      cm.accentColor({ var: '--mol-color-primary' }),
+                    )}
                   />
-                  <span className={cm.cn(cm.textSize('sm'), 'flex-1 text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.flexFactor(1),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {f}
                   </span>
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
-                      'rounded-full text-xs font-semibold bg-surface-container-low text-on-surface-variant tabular-nums',
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {facetCounts.condition[f] ?? 0}
@@ -433,13 +530,27 @@ export function BrowseAuctions() {
       className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
     >
       <header className={cm.stack(2)}>
-        <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('browseAuctions.eyebrow', {}, { defaultValue: 'Live floor' })}
         </p>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('browseAuctions.heading', {}, { defaultValue: 'Browse auctions' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.maxW('2xl'))}>
           {t(
             'browseAuctions.subheading',
             {},
@@ -451,9 +562,24 @@ export function BrowseAuctions() {
         </p>
       </header>
 
-      <div className={cm.cn('grid grid-cols-1 xl:grid-cols-12 gap-8 items-start')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'xl' }).gridColumns(12),
+          cm.gap(8),
+          cm.alignItems('start'),
+        )}
+      >
         {filterRail}
-        <div className={cm.cn('xl:col-span-9 stack-y space-y-6 min-w-0')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'xl' }).columnSpan(9),
+            'stack-y',
+            cm.spaceBetween(6, 'vertical'),
+            cm.minW(0),
+          )}
+        >
           {/* Search + sort row */}
           <section className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }))}>
             <div
@@ -461,11 +587,17 @@ export function BrowseAuctions() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'flex-1 min-w-[220px] rounded-full bg-surface border border-outline-variant focus-within:border-primary',
+                cm.flexFactor(1),
+                cm.minW({ px: 220 }),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 aria-hidden="true"
               >
                 search
@@ -480,14 +612,23 @@ export function BrowseAuctions() {
                   { defaultValue: 'Search lots, sellers, or categories…' },
                 )}
                 className={cm.cn(
-                  'flex-1 bg-transparent border-none focus:outline-none text-sm font-medium text-on-surface placeholder:text-on-surface-variant',
+                  cm.flexFactor(1),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                 )}
               />
             </div>
             <label
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'text-sm font-bold text-on-surface-variant',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('browseAuctions.sortLabel', {}, { defaultValue: 'Sort by' })}
@@ -497,7 +638,15 @@ export function BrowseAuctions() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full bg-surface border border-outline-variant text-sm font-semibold text-on-surface focus:outline-none focus:border-primary',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
               >
                 {SORT_OPTIONS.map((s) => (
@@ -515,7 +664,7 @@ export function BrowseAuctions() {
               const active = c.key === category
               const label = (
                 <>
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     {c.icon}
                   </span>
                   {t(`browseAuctions.category.${c.key}`, {}, { defaultValue: c.defaultLabel })}
@@ -530,7 +679,14 @@ export function BrowseAuctions() {
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'rounded-full text-sm font-semibold border text-white border-transparent shadow-sm shadow-primary/30',
+                      cm.cornerRadius('full'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.borderWidth(),
+                      cm.textColor('white'),
+                      cm.borderColor('transparent'),
+                      cm.shadow('sm'),
+                      cm.shadowColor('primary', 30),
                     )}
                     style={{
                       background:
@@ -550,8 +706,15 @@ export function BrowseAuctions() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'rounded-full text-sm font-semibold border transition-colors',
-                    'border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-on-surface-variant',
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.when({ on: 'hover' }).borderColor('on-surface-variant'),
                   )}
                 >
                   {label}
@@ -565,18 +728,21 @@ export function BrowseAuctions() {
               {t('browseAuctions.loading', {}, { defaultValue: 'Loading live auctions…' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : filtered.length === 0 ? (
             <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.stack(2))}>
               <span
                 className={cm.cn(
-                  'material-symbols-outlined text-5xl text-on-surface-variant mx-auto',
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mx', 'auto'),
                 )}
                 aria-hidden="true"
               >
                 search_off
               </span>
-              <p className={cm.cn('font-bold')}>
+              <p className={cm.cn(cm.fontWeight('bold'))}>
                 {category === 'all' && !search.trim() && !filtersActive
                   ? t(
                       'browseAuctions.emptyAll',
@@ -597,7 +763,12 @@ export function BrowseAuctions() {
                     setSearch('')
                     clearFilters()
                   }}
-                  className={cm.cn('text-sm font-semibold text-primary hover:underline')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {t('browseAuctions.reset', {}, { defaultValue: 'Reset filters' })}
                 </button>
@@ -605,7 +776,12 @@ export function BrowseAuctions() {
             </div>
           ) : (
             <section
-              className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+              )}
             >
               {filtered.map((it) => (
                 <AuctionCard

@@ -166,7 +166,9 @@ function TicketDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-surface text-on-surface selection:bg-primary-fixed',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed'),
         )}
       >
         <div
@@ -174,7 +176,10 @@ function TicketDetail() {
             cm.w(8),
             cm.h(8),
             cm.roundedFull,
-            'animate-spin border-4 border-primary border-t-transparent',
+            cm.animation('spin'),
+            cm.borderWidth(4),
+            cm.borderColor('primary'),
+            cm.borderColor('transparent', 'top'),
           )}
         />
       </div>
@@ -187,7 +192,9 @@ function TicketDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-surface text-on-surface selection:bg-primary-fixed',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed'),
         )}
       >
         {/* Shared load-failure banner — the retry button owns its pending
@@ -205,12 +212,23 @@ function TicketDetail() {
 
   return (
     <AppShell topBar={<TicketDetailTopNavBar />}>
-      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.w('full'), cm.stack(10), 'p-4 md:p-8')}>
+      <div
+        className={cm.cn(
+          cm.maxW('7xl'),
+          cm.mxAuto,
+          cm.w('full'),
+          cm.stack(10),
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
         {replyError && (
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
             role="status"
           >
@@ -220,8 +238,23 @@ function TicketDetail() {
         <TicketBreadcrumbHeader ticket={ticket} />
         {/* Two-column desktop layout stacks below lg so the 65/35 split
                 never crams side-by-side on a phone. */}
-        <div className={cm.cn(cm.flex({ align: 'start' }), 'gap-4 lg:gap-10 flex-col lg:flex-row')}>
-          <div className={cm.cn(cm.stack(10), 'w-full lg:w-[65%] min-w-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'start' }),
+            cm.gap(4),
+            cm.when({ from: 'lg' }).gap(10),
+            cm.flexDirection('col'),
+            cm.when({ from: 'lg' }).flexDirection('row'),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.stack(10),
+              cm.w('full'),
+              cm.when({ from: 'lg' }).w({ percent: 65 }),
+              cm.minW(0),
+            )}
+          >
             <TicketInfoBar
               ticket={ticket}
               statusUpdating={statusUpdating}
@@ -237,7 +270,14 @@ function TicketDetail() {
               onSubmit={handleReply}
             />
           </div>
-          <div className={cm.cn(cm.stack(10), 'w-full lg:w-[35%] min-w-0')}>
+          <div
+            className={cm.cn(
+              cm.stack(10),
+              cm.w('full'),
+              cm.when({ from: 'lg' }).w({ percent: 35 }),
+              cm.minW(0),
+            )}
+          >
             <TicketDetailsCard ticket={ticket} />
             <TicketCustomerInfoCard ticket={ticket} />
             <TicketRelatedArticles articles={ticket.related_articles ?? []} />

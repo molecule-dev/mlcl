@@ -20,7 +20,13 @@ export function LandingNav() {
     <nav
       data-mol-id="landing-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/85 backdrop-blur-md border-b border-outline-variant',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 85),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
       )}
     >
       <div
@@ -29,7 +35,9 @@ export function LandingNav() {
           cm.sp('px', 6),
           cm.sp('py', 4),
           cm.flex({ align: 'center', justify: 'between' }),
-          'flex-wrap gap-x-4 gap-y-2',
+          cm.flexWrap('wrap'),
+          cm.columnGap(4),
+          cm.rowGap(2),
           cm.mxAuto,
         )}
       >
@@ -38,12 +46,14 @@ export function LandingNav() {
           data-mol-id="nav-brand"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'min-w-0 whitespace-nowrap shrink-0',
+            cm.minW(0),
+            cm.whiteSpace('nowrap'),
+            cm.flexShrink(0),
           )}
         >
           <BrandWordmark as="span" size="md" />
         </Link>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0))}>
           {isAuthenticated ? (
             <Link
               to="/dashboard"
@@ -53,8 +63,14 @@ export function LandingNav() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'whitespace-nowrap shrink-0',
-                'bg-primary text-on-primary rounded-full shadow-md hover:shadow-lg transition-shadow',
+                cm.whiteSpace('nowrap'),
+                cm.flexShrink(0),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('shadow'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -67,8 +83,9 @@ export function LandingNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'whitespace-nowrap',
-                  'text-on-surface-variant hover:text-on-surface',
+                  cm.whiteSpace('nowrap'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -81,8 +98,14 @@ export function LandingNav() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'whitespace-nowrap shrink-0',
-                  'bg-primary text-on-primary rounded-full shadow-md hover:shadow-lg transition-shadow',
+                  cm.whiteSpace('nowrap'),
+                  cm.flexShrink(0),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('shadow'),
                 )}
               >
                 {t('landing.getStarted', {}, { defaultValue: 'Start tracking tonight' })}

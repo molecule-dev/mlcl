@@ -98,10 +98,17 @@ export function FeedbackLayout() {
         cm.textSize('sm'),
         // Rows are their own tap surface — pad them so the links clear the
         // ~44px minimum target on every breakpoint.
-        'min-h-[44px] rounded-md whitespace-nowrap transition-colors',
+        cm.minH({ px: 44 }),
+        cm.cornerRadius('md'),
+        cm.whiteSpace('nowrap'),
+        cm.transition('colors'),
         isActive(item)
-          ? 'text-primary'
-          : 'text-on-surface-variant hover:text-primary transition-colors',
+          ? cm.textColor('primary')
+          : cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            ),
       )}
     >
       {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}
@@ -121,7 +128,7 @@ export function FeedbackLayout() {
     <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
       <img src="/logo.svg" alt="" className={cm.cn(cm.w(8), cm.h(8))} aria-hidden="true" />
       <span
-        className={cm.cn(cm.fontWeight('bold'), 'text-xl tracking-tight')}
+        className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.letterSpacing('tight'))}
         style={{ color: 'var(--color-primary)' }}
       >
         SignalLoop
@@ -143,10 +150,14 @@ export function FeedbackLayout() {
             cm.textSize('sm'),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-active'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('layout.submit', {}, { defaultValue: 'Submit feedback' })}
@@ -158,7 +169,9 @@ export function FeedbackLayout() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -171,7 +184,11 @@ export function FeedbackLayout() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
             {t('layout.signUp', {}, { defaultValue: 'Sign up' })}
@@ -204,7 +221,7 @@ export function FeedbackLayout() {
         {navItems}
       </ResponsiveAppShell.Drawer>
       <ResponsiveAppShell.Content className={cm.cn(cm.sp('px', 6), cm.sp('py', 8))}>
-        <div className="mx-auto max-w-[1040px]">
+        <div className={cm.cn(cm.sp('mx', 'auto'), cm.maxW({ px: 1040 }))}>
           <Outlet />
         </div>
         <Footer />

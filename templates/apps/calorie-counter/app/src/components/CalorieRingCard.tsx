@@ -35,20 +35,32 @@ export function CalorieRingCard({
   const circumference = 2 * Math.PI * 40
   const offset = circumference * (1 - ratio)
   const strokeColor =
-    ratio >= 1 ? 'text-over-goal' : ratio >= 0.85 ? 'text-near-goal' : 'text-primary'
+    ratio >= 1
+      ? cm.textColor('over-goal')
+      : ratio >= 0.85
+        ? cm.textColor('near-goal')
+        : cm.textColor('primary')
 
   return (
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-surface rounded-2xl shadow-sm relative min-h-[320px]',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.position('relative'),
+        cm.minH({ px: 320 }),
       )}
     >
-      <div className={cm.cn('relative')} style={{ width: size, height: size }}>
-        <svg className={cm.cn('w-full h-full -rotate-90')} viewBox="0 0 100 100" aria-hidden="true">
+      <div className={cm.cn(cm.position('relative'))} style={{ width: size, height: size }}>
+        <svg
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
           <circle
-            className={cm.cn('text-primary-container stroke-current')}
+            className={cm.cn(cm.textColor('primary-container'), cm.strokeColor('current'))}
             cx="50"
             cy="50"
             fill="transparent"
@@ -56,7 +68,13 @@ export function CalorieRingCard({
             strokeWidth="8"
           />
           <circle
-            className={`${strokeColor} stroke-current transition-[stroke-dashoffset] duration-700 ease-out`}
+            className={[
+              strokeColor,
+              cm.strokeColor('current'),
+              cm.transition('stroke-dashoffset'),
+              cm.duration(700),
+              cm.ease('out'),
+            ].join(' ')}
             cx="50"
             cy="50"
             fill="transparent"
@@ -70,7 +88,9 @@ export function CalorieRingCard({
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'absolute inset-0 text-center',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.textAlign('center'),
           )}
         >
           {title ? (
@@ -78,14 +98,23 @@ export function CalorieRingCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'uppercase tracking-widest text-on-surface-variant font-bold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
               )}
             >
               {title}
             </span>
           ) : null}
           <span
-            className={cm.cn('text-5xl font-extrabold text-on-surface tabular-nums leading-none')}
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
+            )}
           >
             {remaining.toLocaleString()}
           </span>
@@ -93,12 +122,19 @@ export function CalorieRingCard({
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 2),
-              'font-medium text-on-surface-variant',
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {subtitle}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant/70 mt-1')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant', 70),
+              cm.sp('mt', 1),
+            )}
+          >
             {t(
               'nosh.today.ofDailyGoal',
               { goal: goal.toLocaleString() },

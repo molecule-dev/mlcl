@@ -177,7 +177,7 @@ function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.surface, cm.textPrimary, 'font-sans antialiased')}>
+      <div className={cm.cn(cm.surface, cm.textPrimary, cm.fontFamily('sans'), cm.antialiased)}>
         <AnnouncementBar />
         <ProductDetailNavBar />
         <main className={cm.cn(cm.maxW('[1280px]'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8))}>
@@ -189,7 +189,7 @@ function ProductDetailPage() {
               minHeight: '60vh',
             }}
           >
-            <span className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
               {t('productDetail.loading', {}, { defaultValue: 'Loading product...' })}
             </span>
           </div>
@@ -199,7 +199,7 @@ function ProductDetailPage() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, cm.textPrimary, 'font-sans antialiased')}>
+    <div className={cm.cn(cm.surface, cm.textPrimary, cm.fontFamily('sans'), cm.antialiased)}>
       {/* Announcement Bar */}
       <AnnouncementBar />
       {/* TopNavBar (Shared Component) */}
@@ -220,7 +220,9 @@ function ProductDetailPage() {
               ...(product?.name ? [{ label: String(product.name) }] : []),
             ]}
           />
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 12 }), 'lg:grid-cols-2')}>
+          <div
+            className={cm.cn(cm.grid({ cols: 1, gap: 12 }), cm.when({ from: 'lg' }).gridColumns(2))}
+          >
             <ProductImageGallery
               images={product?.images}
               selectedImage={selectedImage}
@@ -241,7 +243,7 @@ function ProductDetailPage() {
           </div>
           {addError && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-error')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
               role="alert"
               data-mol-id="product-add-error"
             >
@@ -249,7 +251,9 @@ function ProductDetailPage() {
             </p>
           )}
           <ProductTabNav activeTab={activeTab} onTabChange={setActiveTab} />
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 12 }), 'lg:grid-cols-3')}>
+          <div
+            className={cm.cn(cm.grid({ cols: 1, gap: 12 }), cm.when({ from: 'lg' }).gridColumns(3))}
+          >
             {activeTab === 'description' && (
               <ProductDescriptionPanel description={product?.description} name={product?.name} />
             )}

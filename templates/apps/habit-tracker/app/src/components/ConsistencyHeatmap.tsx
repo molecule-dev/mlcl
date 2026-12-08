@@ -35,13 +35,23 @@ export function ConsistencyHeatmap({ cells, weeks = 26, title, caption }: Consis
   const height = 7 * (CELL + GAP) - GAP
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
         <div>
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {title ?? t('consistencyHeatmap.title', {}, { defaultValue: 'Consistency' })}
@@ -51,7 +61,7 @@ export function ConsistencyHeatmap({ cells, weeks = 26, title, caption }: Consis
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {caption ??
@@ -62,7 +72,7 @@ export function ConsistencyHeatmap({ cells, weeks = 26, title, caption }: Consis
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.fontWeight('semibold'))}>
@@ -71,7 +81,7 @@ export function ConsistencyHeatmap({ cells, weeks = 26, title, caption }: Consis
           {[0, 1, 2, 3, 4].map((i) => (
             <span
               key={i}
-              className={cm.cn('rounded-sm')}
+              className={cm.cn(cm.cornerRadius('sm'))}
               style={{
                 width: `${CELL}px`,
                 height: `${CELL}px`,
@@ -84,7 +94,7 @@ export function ConsistencyHeatmap({ cells, weeks = 26, title, caption }: Consis
           </span>
         </div>
       </div>
-      <div className="overflow-x-auto">
+      <div className={cm.overflow('auto', 'x')}>
         <svg
           width={width}
           height={height}

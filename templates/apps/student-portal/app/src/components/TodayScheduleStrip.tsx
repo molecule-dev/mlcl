@@ -40,9 +40,24 @@ const SUBJECT_ACCENT: Record<ScheduleEntry['subject'], string> = {
 }
 
 const STATUS_PILL: Record<NonNullable<ScheduleEntry['status']>, string> = {
-  'in-progress': 'bg-secondary/15 text-secondary',
-  upcoming: 'bg-primary/10 text-primary',
-  completed: 'bg-on-surface/10 text-on-surface-variant',
+  get 'in-progress'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get upcoming() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('on-surface', 10),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 function deriveStatus(start: string, end: string): NonNullable<ScheduleEntry['status']> {
@@ -97,14 +112,31 @@ export function TodayScheduleStrip({ entries, title }: TodayScheduleStripProps) 
   return (
     <section
       data-mol-id="today-schedule-strip"
-      className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-[--color-schedule-card]')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.cornerRadius('2xl'),
+        cm.bgColor({ var: '--color-schedule-card' }),
+      )}
     >
       <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {title ?? t('todayScheduleStrip.title', {}, { defaultValue: "Today's schedule" })}
         </h2>
         <span
-          className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest text-primary')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
         >
           {t(
             'todayScheduleStrip.eyebrow',
@@ -119,7 +151,7 @@ export function TodayScheduleStrip({ entries, title }: TodayScheduleStripProps) 
             cm.sp('py', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -130,7 +162,7 @@ export function TodayScheduleStrip({ entries, title }: TodayScheduleStripProps) 
             cm.sp('py', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('todayScheduleStrip.empty', {}, { defaultValue: 'No classes today.' })}
@@ -146,24 +178,39 @@ export function TodayScheduleStrip({ entries, title }: TodayScheduleStripProps) 
                 cm.sp('pr', 4),
                 cm.sp('py', 3),
                 cm.accentCard({ tone: 'custom' }),
-                'rounded-xl bg-surface shadow-sm hover:shadow-md transition-shadow',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('shadow'),
               )}
               style={{ ['--mol-accent' as string]: SUBJECT_ACCENT[entry.subject] }}
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-[4.5rem]')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW({ rem: 4.5 }))}>
                   <span className={cm.accentCardLabel({ tone: 'custom' })}>{entry.period}</span>
                   <span
-                    className={cm.cn(cm.textSize('sm'), 'font-bold tabular-nums text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {entry.startTime}
                   </span>
                 </div>
                 <div>
-                  <p className={cm.cn(cm.textSize('base'), 'font-semibold text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {entry.className}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'todayScheduleStrip.teacherRoom',
                       { teacher: entry.teacher, room: entry.room },
@@ -179,7 +226,10 @@ export function TodayScheduleStrip({ entries, title }: TodayScheduleStripProps) 
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.roundedFull,
-                      'text-[10px] font-black uppercase tracking-widest',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       STATUS_PILL[entry.status],
                     )}
                   >
@@ -200,7 +250,9 @@ export function TodayScheduleStrip({ entries, title }: TodayScheduleStripProps) 
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'font-medium text-on-surface-variant tabular-nums',
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {entry.endTime}

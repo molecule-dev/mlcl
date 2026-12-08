@@ -133,16 +133,31 @@ export function Settings() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn('font-bold uppercase tracking-widest text-xs text-primary')}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize('xs'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.eyebrow', {}, { defaultValue: 'Practice preferences' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <p
           aria-live="polite"
           data-testid="settings-status"
-          className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
         >
           {savingState === 'saving' && t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
           {savingState === 'saved' && t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
@@ -156,14 +171,20 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.targetLanguageHeading', {}, { defaultValue: 'Target language' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.targetLanguageBody',
               { appName: APP_NAME },
@@ -175,7 +196,11 @@ export function Settings() {
           </p>
         </div>
         <div
-          className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-2 sm:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'sm' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'sm' }).gridColumns(3),
+          )}
           data-testid="settings-target-langs"
         >
           {TARGET_LANGUAGES.map((lang) => (
@@ -188,13 +213,22 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'rounded-xl border-2 transition-all',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.transition('all'),
                 targetLang === lang.code
-                  ? 'border-primary bg-primary-container/30 text-primary'
-                  : 'border-outline-variant/40 hover:border-primary',
+                  ? cm.cn(
+                      cm.borderColor('primary'),
+                      cm.bgColor('primary-container', 30),
+                      cm.textColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
+                    ),
               )}
             >
-              <span className={cm.cn('text-2xl')} aria-hidden="true">
+              <span className={cm.cn(cm.textSize('2xl'))} aria-hidden="true">
                 {lang.flag}
               </span>
               <span className={cm.cn(cm.fontWeight('semibold'))}>
@@ -210,14 +244,20 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.language.title', {}, { defaultValue: 'Interface language' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.language.description',
               {},
@@ -228,12 +268,16 @@ export function Settings() {
         <LanguagePicker />
       </section>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -248,14 +292,20 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.goalHeading', {}, { defaultValue: 'Daily goal' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.goalBody',
               {},
@@ -267,7 +317,11 @@ export function Settings() {
           </p>
         </div>
         <div
-          className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-2 sm:grid-cols-4')}
+          className={cm.cn(
+            cm.grid({ gap: 'sm' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'sm' }).gridColumns(4),
+          )}
           data-testid="settings-goals"
         >
           {DAILY_GOALS.map((g) => (
@@ -280,24 +334,35 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ direction: 'col', align: 'start', gap: 'xs' }),
-                'rounded-xl border-2 transition-all text-left',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.transition('all'),
+                cm.textAlign('left'),
                 dailyGoal === g.value
-                  ? 'border-primary bg-primary-container/30'
-                  : 'border-outline-variant/40 hover:border-primary',
+                  ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 30))
+                  : cm.cn(
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
+                    ),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`settings.goalTier.${g.label}`, {}, { defaultValue: g.label })}
               </span>
-              <span className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums')}>
+              <span
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {g.value} XP
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.goalMinutes',
                   { min: g.minutes },
@@ -314,14 +379,20 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.notifyBody',
               {},
@@ -338,7 +409,13 @@ export function Settings() {
             <p className={cm.cn(cm.fontWeight('semibold'))}>
               {t('settings.notifyDaily', {}, { defaultValue: 'Daily practice reminder' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'settings.notifyDailyHint',
                 { time: reminderTime },
@@ -373,7 +450,11 @@ export function Settings() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'rounded-lg bg-surface-container-low border border-outline-variant/40 disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           />
         </div>

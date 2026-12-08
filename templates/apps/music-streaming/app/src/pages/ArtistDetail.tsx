@@ -107,31 +107,47 @@ export function ArtistDetail() {
       audio_url: tr.audio_url ?? null,
     }))
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!artist)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('artistDetail.notFound', {}, { defaultValue: 'Artist not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.sp('p', 8), 'rounded-lg')}
+        className={cm.cn(cm.sp('p', 8), cm.cornerRadius('lg'))}
         style={{
           background: `var(--color-cover-${artist.cover_index ?? 1})`,
           color: 'white',
           minHeight: '280px',
         }}
       >
-        <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-wider')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+          )}
+        >
           {t('artistDetail.label', {}, { defaultValue: 'Artist' })}
         </p>
         <h1 className={cm.cn(cm.textSize('6xl'), cm.fontWeight('bold'), cm.sp('mt', 2))}>
@@ -159,7 +175,10 @@ export function ArtistDetail() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -178,7 +197,8 @@ export function ArtistDetail() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-full border-2',
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
               cm.textSize('sm'),
             )}
             style={{ borderColor: 'white', color: 'white' }}
@@ -190,11 +210,11 @@ export function ArtistDetail() {
         </div>
       </header>
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('artistDetail.popularHeading', {}, { defaultValue: 'Popular' })}
         </h2>
-        <ul className={cm.cn('space-y-1')}>
+        <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
           {topTracks.map((trk, i) => (
             <li
               key={trk.id}
@@ -202,7 +222,8 @@ export function ArtistDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.flex({ align: 'center', gap: 'md' }),
-                'rounded hover:bg-surface-container',
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               <button
@@ -217,22 +238,31 @@ export function ArtistDetail() {
                 )}
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
-                  'w-6 text-right shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.w(6),
+                  cm.textAlign('right'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {i + 1}
               </button>
               <div
-                className={cm.cn(cm.h(10), cm.w(10), 'rounded shrink-0')}
+                className={cm.cn(cm.h(10), cm.w(10), cm.cornerRadius('default'), cm.flexShrink(0))}
                 style={{ background: `var(--color-cover-${trk.cover_index})` }}
                 aria-hidden="true"
               />
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
                   {trk.title}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTruncate,
+                  )}
+                >
                   {t(
                     'artistDetail.playCount',
                     { count: (trk.play_count / 1_000_000).toFixed(1) },
@@ -243,8 +273,9 @@ export function ArtistDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {Math.floor(trk.duration_seconds / 60)}:
@@ -255,7 +286,7 @@ export function ArtistDetail() {
         </ul>
       </section>
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('artistDetail.discographyHeading', {}, { defaultValue: 'Discography' })}
         </h2>
@@ -267,18 +298,20 @@ export function ArtistDetail() {
                 className={cm.cn(
                   cm.card(),
                   cm.sp('p', 4),
-                  'block hover:bg-surface-container space-y-2',
+                  cm.display('block'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.spaceBetween(2, 'vertical'),
                 )}
               >
                 <div
-                  className={cm.cn('aspect-square rounded')}
+                  className={cm.cn(cm.aspectRatio('square'), cm.cornerRadius('default'))}
                   style={{ background: `var(--color-cover-${a.cover_index})` }}
                   aria-hidden="true"
                 />
-                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
                   {a.title}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'artistDetail.albumMeta',
                     { year: a.year },
@@ -291,20 +324,21 @@ export function ArtistDetail() {
         </ul>
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant',
-            'uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('nav.about', {}, { defaultValue: 'About' })}
         </h2>
         <p className={cm.cn(cm.textSize('sm'))}>{artist.bio}</p>
         {artist.genres && artist.genres.length > 0 && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'artistDetail.genres',
               { genres: artist.genres.join(', ') },

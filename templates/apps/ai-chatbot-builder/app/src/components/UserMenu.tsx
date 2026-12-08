@@ -33,13 +33,15 @@ function UserMenuPanel() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'block rounded-md hover:bg-surface-container',
+    cm.display('block'),
+    cm.cornerRadius('md'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
   )
 
   if (!user) {
     return (
       <nav
-        className={cm.cn(cm.sp('p', 5), 'w-72 space-y-1')}
+        className={cm.cn(cm.sp('p', 5), cm.w(72), cm.spaceBetween(1, 'vertical'))}
         aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
       >
         <Link to="/login" onClick={onClose} className={navItemClass}>
@@ -53,19 +55,31 @@ function UserMenuPanel() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('p', 5), 'w-72 space-y-4')}>
-      <header className={cm.cn(cm.sp('pb', 4), 'border-b border-outline-variant/30')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+    <div className={cm.cn(cm.sp('p', 5), cm.w(72), cm.spaceBetween(4, 'vertical'))}>
+      <header
+        className={cm.cn(
+          cm.sp('pb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
+        )}
+      >
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
           {user.name || user.email || t('userMenu.guestName', {}, { defaultValue: 'Account' })}
         </p>
         {user.name && user.email ? (
-          <p className={cm.cn(cm.textSize('xs'), 'truncate text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTruncate,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {user.email}
           </p>
         ) : null}
       </header>
       <nav
-        className={'space-y-1'}
+        className={cm.spaceBetween(1, 'vertical')}
         aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
       >
         <Link to="/settings" onClick={onClose} className={navItemClass}>

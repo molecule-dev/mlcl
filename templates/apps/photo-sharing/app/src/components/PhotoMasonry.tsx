@@ -36,9 +36,15 @@ const COVER_GRADIENTS = [
 ]
 
 const ASPECT_CLASSES: Record<string, string> = {
-  tall: 'row-span-2 aspect-[3/4]',
-  wide: 'col-span-2 aspect-[16/10]',
-  square: 'aspect-square',
+  get tall() {
+    return getClassMap().cn(getClassMap().rowSpan(2), getClassMap().aspectRatio([3, 4]))
+  },
+  get wide() {
+    return getClassMap().cn(getClassMap().columnSpan(2), getClassMap().aspectRatio([16, 10]))
+  },
+  get square() {
+    return getClassMap().aspectRatio('square')
+  },
 }
 
 function fmtCount(n: number): string {
@@ -80,7 +86,13 @@ export function PhotoMasonry({
     return (
       <p
         data-testid="photo-masonry-empty"
-        className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm italic')}
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+          cm.italic,
+        )}
       >
         {emptyMessage ??
           t('photoMasonry.empty', {}, { defaultValue: 'No photographs in this view yet.' })}
@@ -91,7 +103,14 @@ export function PhotoMasonry({
   return (
     <ul
       data-testid="photo-masonry"
-      className={'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 auto-rows-[180px]'}
+      className={cm.cn(
+        cm.display('grid'),
+        cm.gridColumns(2),
+        cm.when({ from: 'md' }).gridColumns(3),
+        cm.when({ from: 'lg' }).gridColumns(4),
+        cm.gap(3),
+        cm.gridAutoTracks({ px: 180 }),
+      )}
     >
       {photos.map((photo, idx) => {
         const real = isRealPhoto(photo)
@@ -112,8 +131,17 @@ export function PhotoMasonry({
         const tile = (
           <div
             className={cm.cn(
-              'relative w-full h-full overflow-hidden rounded-md group transition-shadow duration-300',
-              isActive ? 'ring-2 ring-primary ring-offset-2 shadow-lg' : 'hover:shadow-lg',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.h('full'),
+              cm.overflow('hidden'),
+              cm.cornerRadius('md'),
+              'group',
+              cm.transition('shadow'),
+              cm.duration(300),
+              isActive
+                ? cm.cn(cm.ring(2), cm.ringColor('primary'), cm.ringOffset(2), cm.shadow('lg'))
+                : cm.when({ on: 'hover' }).shadow('lg'),
             )}
             style={{ background: gradient }}
           >
@@ -125,45 +153,98 @@ export function PhotoMasonry({
                   t('photoMasonry.photoAlt', { handle }, { defaultValue: 'Photo by {{handle}}' })
                 }
                 loading="lazy"
-                className={'absolute inset-0 w-full h-full object-cover'}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.w('full'),
+                  cm.h('full'),
+                  cm.objectFit('cover'),
+                )}
                 data-testid={`photo-masonry-img-${photo.id}`}
               />
             ) : (
               <div
-                className={'absolute inset-0 flex items-center justify-center pointer-events-none'}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.pointerEvents('none'),
+                )}
                 aria-hidden="true"
               >
                 <span
-                  className={
-                    'material-symbols-outlined text-[64px] text-white/30 group-hover:scale-105 transition-transform duration-300'
-                  }
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 64 }),
+                    cm.textColor('white', 30),
+                    cm.when({ group: 'hover' }).scale(105),
+                    cm.transition('transform'),
+                    cm.duration(300),
+                  )}
                 >
                   image
                 </span>
               </div>
             )}
             <div
-              className={
-                'absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0, 'x'),
+                cm.offset('bottom', 0),
+                cm.h('2/3'),
+                cm.gradientDirection('t'),
+                cm.gradientFrom('black', 70),
+                cm.gradientVia('black', 20),
+                cm.gradientTo('transparent'),
+                cm.opacity(100),
+                cm.when({ from: 'md' }).opacity(0),
+                cm.when({ from: 'md', group: 'hover' }).opacity(100),
+                cm.transition('opacity'),
+                cm.duration(300),
+              )}
             />
             <div
-              className={
-                'absolute inset-x-0 bottom-0 p-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0, 'x'),
+                cm.offset('bottom', 0),
+                cm.sp('p', 3),
+                cm.opacity(100),
+                cm.when({ from: 'md' }).opacity(0),
+                cm.when({ from: 'md', group: 'hover' }).opacity(100),
+                cm.transition('opacity'),
+                cm.duration(300),
+              )}
             >
               <p
-                className={'text-sm font-bold text-white line-clamp-1'}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.lineClamp(1),
+                )}
                 style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               >
                 {title || t('status.untitled', {}, { defaultValue: 'Untitled' })}
               </p>
               <div
-                className={'flex items-center gap-3 text-[11px] text-white/85 tabular-nums mt-0.5'}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('white', 85),
+                  cm.tabularNumbers,
+                  cm.sp('mt', 0.5),
+                )}
               >
-                <span className={'inline-flex items-center gap-1'}>
+                <span
+                  className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1))}
+                >
                   <span
-                    className="material-symbols-outlined text-[14px]"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                     aria-hidden="true"
                   >
@@ -172,7 +253,7 @@ export function PhotoMasonry({
                   {fmtCount(favCount)}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="truncate">@{handle}</span>
+                <span className={cm.textTruncate}>@{handle}</span>
               </div>
             </div>
           </div>
@@ -181,7 +262,7 @@ export function PhotoMasonry({
         return (
           <li
             key={photo.id}
-            className={cm.cn(aspectClass, 'min-h-0')}
+            className={cm.cn(aspectClass, cm.minH(0))}
             data-testid={`photo-masonry-item-${photo.id}`}
           >
             {onSelect ? (
@@ -193,7 +274,12 @@ export function PhotoMasonry({
                   { title: title || t('status.untitled', {}, { defaultValue: 'Untitled' }) },
                   { defaultValue: 'Open {{title}}' },
                 )}
-                className={'block w-full h-full text-left'}
+                className={cm.cn(
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.h('full'),
+                  cm.textAlign('left'),
+                )}
               >
                 {tile}
               </button>
@@ -205,7 +291,7 @@ export function PhotoMasonry({
                   { title: title || t('status.untitled', {}, { defaultValue: 'Untitled' }) },
                   { defaultValue: 'Open {{title}}' },
                 )}
-                className={'block w-full h-full'}
+                className={cm.cn(cm.display('block'), cm.w('full'), cm.h('full'))}
               >
                 {tile}
               </Link>

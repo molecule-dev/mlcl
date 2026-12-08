@@ -125,16 +125,29 @@ export function EntryComposer() {
         DEFAULT_PROMPTS[0].defaultText)
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {new Date().toLocaleDateString(undefined, {
@@ -144,7 +157,13 @@ export function EntryComposer() {
             })}
           </p>
           <h1
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 2),
+            )}
           >
             {t('entryComposer.heading', {}, { defaultValue: 'Today’s reflection' })}
           </h1>
@@ -158,27 +177,40 @@ export function EntryComposer() {
             cm.textPrimary,
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('entryComposer.cancel', {}, { defaultValue: 'Back to journal' })}
         </Link>
       </header>
 
-      <form onSubmit={handleSave} className={cm.cn('space-y-6')}>
+      <form onSubmit={handleSave} className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('entryComposer.moodLabel', {}, { defaultValue: 'How are you feeling?' })}
           </h3>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'flex-wrap justify-start gap-2')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center' }),
+              cm.flexWrap('wrap'),
+              cm.justifyContent('start'),
+              cm.gap(2),
+            )}
+          >
             {MOOD_OPTIONS.map((opt) => {
               const selected = mood === opt.key
               return (
@@ -191,15 +223,19 @@ export function EntryComposer() {
                     cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
                     cm.sp('py', 3),
                     cm.sp('px', 4),
-                    'rounded-2xl transition-all',
+                    cm.cornerRadius('2xl'),
+                    cm.transition('all'),
                     selected
-                      ? 'shadow-md scale-105 text-white'
-                      : 'bg-surface-container hover:bg-surface-container-high',
+                      ? cm.cn(cm.shadow('md'), cm.scale(105), cm.textColor('white'))
+                      : cm.cn(
+                          cm.bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        ),
                   )}
                   style={selected ? { backgroundColor: opt.color } : undefined}
                 >
                   <span
-                    className="material-symbols-outlined text-3xl"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
                     aria-hidden="true"
                     style={selected ? { color: 'white' } : { color: opt.color }}
                   >
@@ -207,8 +243,11 @@ export function EntryComposer() {
                   </span>
                   <span
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-widest',
-                      selected ? 'text-white' : 'text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      selected ? cm.textColor('white') : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`entryComposer.mood.${opt.key}`, {}, { defaultValue: opt.label })}
@@ -222,14 +261,20 @@ export function EntryComposer() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h3
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('entryComposer.promptLabel', {}, { defaultValue: 'A gentle prompt' })}
@@ -241,7 +286,7 @@ export function EntryComposer() {
               {t('entryComposer.promptsLibrary', {}, { defaultValue: 'See all prompts →' })}
             </Link>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
             {DEFAULT_PROMPTS.map((p) => (
               <button
                 key={p.key}
@@ -251,10 +296,18 @@ export function EntryComposer() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.fontWeight('bold'),
-                  'rounded-full text-[11px] uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   activePrompt === p.slug
-                    ? 'text-white shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                    ? cm.cn(cm.textColor('white'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      ),
                 )}
                 style={
                   activePrompt === p.slug
@@ -270,7 +323,11 @@ export function EntryComposer() {
             ))}
           </div>
           <div
-            className={cm.cn(cm.sp('p', 5), cm.accentCard({ tone: 'primary' }), 'rounded-2xl')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.accentCard({ tone: 'primary' }),
+              cm.cornerRadius('2xl'),
+            )}
             style={{
               background:
                 'linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(167, 139, 250, 0.05))',
@@ -280,7 +337,8 @@ export function EntryComposer() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'italic text-on-surface',
+                cm.italic,
+                cm.textColor('on-surface'),
               )}
             >
               “{t(`entryComposer.prompt.${activePrompt}.text`, {}, { defaultValue: promptText })}”
@@ -291,7 +349,10 @@ export function EntryComposer() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <input
@@ -305,7 +366,13 @@ export function EntryComposer() {
             )}
             className={cm.cn(
               cm.fontWeight('extrabold'),
-              'w-full text-2xl bg-transparent text-on-surface placeholder:text-on-surface-variant border-0 focus:outline-none',
+              cm.w('full'),
+              cm.textSize('2xl'),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.borderWidth(0),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           <textarea
@@ -319,7 +386,16 @@ export function EntryComposer() {
             rows={12}
             className={cm.cn(
               cm.sp('p', 4),
-              'w-full text-base bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors leading-relaxed',
+              cm.w('full'),
+              cm.textSize('base'),
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(2),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.transition('colors'),
+              cm.lineHeight('relaxed'),
             )}
             style={{ fontFamily: '"Lora", Georgia, serif' }}
           />
@@ -327,14 +403,20 @@ export function EntryComposer() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn(cm.fontWeight('bold'), 'uppercase tracking-widest')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
+            >
               {t('common.countWords', { count: wordCount }, { defaultValue: '{{count}} words' })}
             </span>
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 lock
               </span>
               {t('common.endToEndEncrypted', {}, { defaultValue: 'End-to-end encrypted' })}
@@ -345,18 +427,24 @@ export function EntryComposer() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.tags', {}, { defaultValue: 'Tags' })}
           </h3>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
             {tags.map((tag) => (
               <span
                 key={tag}
@@ -364,7 +452,9 @@ export function EntryComposer() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
                   cm.fontWeight('medium'),
-                  'rounded-full text-[11px] py-0.5',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.sp('py', 0.5),
                 )}
                 style={{
                   backgroundColor: 'rgba(167, 139, 250, 0.18)',
@@ -381,7 +471,7 @@ export function EntryComposer() {
                     { defaultValue: 'Remove {{tag}}' },
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')}>close</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>close</span>
                 </button>
               </span>
             ))}
@@ -403,7 +493,15 @@ export function EntryComposer() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'flex-1 min-w-[180px] bg-surface-container rounded-full text-sm border-0 focus:outline-none focus:ring-2 focus:ring-primary',
+                cm.flexFactor(1),
+                cm.minW({ px: 180 }),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.borderWidth(0),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </div>
@@ -414,7 +512,9 @@ export function EntryComposer() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -424,7 +524,7 @@ export function EntryComposer() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
         >
           <Link
@@ -434,7 +534,12 @@ export function EntryComposer() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full border-2 border-outline-variant hover:border-primary text-on-surface-variant transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -447,7 +552,16 @@ export function EntryComposer() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'inline-flex items-center gap-2 rounded-full text-white shadow-md hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
             style={{
               background:

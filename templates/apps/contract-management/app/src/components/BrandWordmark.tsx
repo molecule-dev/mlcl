@@ -43,8 +43,9 @@ export function BrandWordmark({
       className={cm.cn(
         cm.textSize(textSize),
         cm.fontWeight('bold'),
-        'tracking-tighter leading-none',
-        invert ? 'text-white' : 'text-primary',
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        invert ? cm.textColor('white') : cm.textColor('primary'),
       )}
       style={{ fontFamily: 'var(--font-headline)' }}
     >
@@ -56,7 +57,13 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'min-w-0 whitespace-nowrap shrink-0 leading-none')}
+      className={cm.cn(
+        cm.displayInlineBlock,
+        cm.minW(0),
+        cm.whiteSpace('nowrap'),
+        cm.flexShrink(0),
+        cm.lineHeight('none'),
+      )}
     >
       {mark}
     </Link>

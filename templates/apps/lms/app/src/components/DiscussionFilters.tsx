@@ -21,7 +21,13 @@ export default function DiscussionFilters({
     { key: 'off-topic', label: t('discussionFilters.offTopic', {}, { defaultValue: 'Off-topic' }) },
   ]
   return (
-    <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'overflow-x-auto scrollbar-hide')}>
+    <div
+      className={cm.cn(
+        cm.flex({ align: 'center', gap: 2 }),
+        cm.overflow('auto', 'x'),
+        'scrollbar-hide',
+      )}
+    >
       {filters.map((f) => (
         <button
           key={f.key}
@@ -32,10 +38,20 @@ export default function DiscussionFilters({
             cm.roundedFull,
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'whitespace-nowrap transition-colors',
+            cm.whiteSpace('nowrap'),
+            cm.transition('colors'),
             activeFilter === f.key
-              ? 'bg-primary text-on-primary shadow-md shadow-primary/10'
-              : 'bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant',
+              ? cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 10),
+                )
+              : cm.cn(
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                ),
           )}
         >
           {f.label}

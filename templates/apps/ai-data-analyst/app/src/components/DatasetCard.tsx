@@ -26,12 +26,53 @@ export interface DatasetCardData {
 }
 
 const FORMAT_TONE: Record<DatasetFormat, { chip: string; glyph: string }> = {
-  csv: { chip: 'bg-success/10 text-success border-success/30', glyph: 'text-success' },
-  xlsx: { chip: 'bg-primary/10 text-primary border-primary/30', glyph: 'text-primary' },
-  json: { chip: 'bg-secondary/10 text-secondary border-secondary/30', glyph: 'text-secondary' },
+  csv: {
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 10),
+        getClassMap().textColor('success'),
+        getClassMap().borderColor('success', undefined, 30),
+      )
+    },
+    get glyph() {
+      return getClassMap().textColor('success')
+    },
+  },
+  xlsx: {
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 10),
+        getClassMap().textColor('primary'),
+        getClassMap().borderColor('primary', undefined, 30),
+      )
+    },
+    get glyph() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  json: {
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary', 10),
+        getClassMap().textColor('secondary'),
+        getClassMap().borderColor('secondary', undefined, 30),
+      )
+    },
+    get glyph() {
+      return getClassMap().textColor('secondary')
+    },
+  },
   parquet: {
-    chip: 'bg-tertiary-container/15 text-tertiary-container border-tertiary-container/30',
-    glyph: 'text-tertiary-container',
+    get chip() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container', 15),
+        getClassMap().textColor('tertiary-container'),
+        getClassMap().borderColor('tertiary-container', undefined, 30),
+      )
+    },
+    get glyph() {
+      return getClassMap().textColor('tertiary-container')
+    },
   },
 }
 
@@ -66,7 +107,17 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 4 }),
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/50 shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40 transition-all duration-200 group',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 50),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.transition('all'),
+        cm.duration(200),
+        'group',
       )}
     >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -76,7 +127,12 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.roundedFull,
-            'text-[10px] uppercase tracking-widest font-black border font-mono',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('black'),
+            cm.borderWidth(),
+            cm.fontFamily('mono'),
             tone.chip,
           )}
         >
@@ -90,7 +146,11 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
         </span>
         <span
           className={cm.cn(
-            'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -106,7 +166,12 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight leading-snug text-on-surface group-hover:text-primary transition-colors',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('snug'),
+            cm.textColor('on-surface'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {dataset.name}
@@ -114,7 +179,9 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'text-on-surface-variant leading-relaxed line-clamp-2',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.lineClamp(2),
           )}
         >
           {dataset.description}
@@ -122,12 +189,21 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
       </div>
 
       <dl
-        className={cm.cn(cm.grid({ cols: 3, gap: 3 }), 'border-y border-outline-variant/40 py-3')}
+        className={cm.cn(
+          cm.grid({ cols: 3, gap: 3 }),
+          cm.borderWidth(undefined, 'y'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.sp('py', 3),
+        )}
       >
         <div>
           <dt
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('datasetCard.rows', {}, { defaultValue: 'Rows' })}
@@ -136,7 +212,10 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline tabular-nums text-on-surface tracking-tight',
+              cm.fontFamily('headline'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {dataset.rows.toLocaleString()}
@@ -145,7 +224,11 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
         <div>
           <dt
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('datasetCard.cols', {}, { defaultValue: 'Cols' })}
@@ -154,7 +237,10 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline tabular-nums text-on-surface tracking-tight',
+              cm.fontFamily('headline'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {dataset.cols}
@@ -163,7 +249,11 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
         <div>
           <dt
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.size', {}, { defaultValue: 'Size' })}
@@ -172,7 +262,10 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline tabular-nums text-on-surface tracking-tight',
+              cm.fontFamily('headline'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {fmtBytes(dataset.size_bytes)}
@@ -180,7 +273,7 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
         </div>
       </dl>
 
-      <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 2 }), 'min-h-[28px]')}>
+      <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 2 }), cm.minH({ px: 28 }))}>
         {dataset.column_preview.slice(0, 4).map((c) => (
           <span
             key={c}
@@ -189,7 +282,9 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
               cm.sp('py', 1),
               cm.roundedFull,
               cm.textSize('xs'),
-              'bg-surface-container font-mono text-on-surface-variant',
+              cm.bgColor('surface-container'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {c}
@@ -197,7 +292,12 @@ export function DatasetCard({ dataset }: DatasetCardProps) {
         ))}
         {dataset.column_preview.length > 4 ? (
           <span
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant self-center font-mono')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.alignSelf('center'),
+              cm.fontFamily('mono'),
+            )}
           >
             +{dataset.column_preview.length - 4}
           </span>

@@ -46,14 +46,14 @@ export function Profile() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
 
   if (error) {
-    return <div className={cm.cn(cm.sp('p', 8), 'text-error')}>{error}</div>
+    return <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>{error}</div>
   }
 
   const p: ProfileData = profile ?? {}
@@ -66,17 +66,35 @@ export function Profile() {
       <header>
         <p
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-widest text-emerald-400 font-mono mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('emerald-400'),
+            cm.fontFamily('mono'),
+            cm.sp('mb', 2),
           )}
         >
           {t('profile.eyebrow', {}, { defaultValue: 'PROFILE' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('profile.heading', {}, { defaultValue: 'Developer profile' })}
         </h1>
       </header>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <div className={cm.flex({ align: 'center', gap: 'lg' })}>
           <div
             className={cm.cn(
@@ -84,16 +102,28 @@ export function Profile() {
               cm.h(20),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-emerald-500 text-white text-3xl font-extrabold',
+              cm.bgColor('emerald-500'),
+              cm.textColor('white'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
             )}
             aria-hidden="true"
           >
             {initial}
           </div>
           <div>
-            <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold')}>{displayName}</h2>
+            <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'))}>{displayName}</h2>
             {p.handle ? (
-              <p className={cm.cn('text-sm text-emerald-400 font-mono mt-1')}>@{p.handle}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('emerald-400'),
+                  cm.fontFamily('mono'),
+                  cm.sp('mt', 1),
+                )}
+              >
+                @{p.handle}
+              </p>
             ) : null}
           </div>
         </div>
@@ -102,13 +132,17 @@ export function Profile() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 6),
-              'text-on-surface-variant leading-relaxed max-w-2xl',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.maxW('2xl'),
             )}
           >
             {p.bio}
           </p>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 6), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 6), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'profile.bioEmpty',
               {},
@@ -119,15 +153,27 @@ export function Profile() {
       </section>
 
       <section className={cm.cn(cm.grid({ cols: 2, gap: 'lg' }))}>
-        <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+          )}
+        >
           <h3
             className={cm.cn(
-              'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant font-mono mb-4',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
+              cm.sp('mb', 4),
             )}
           >
             {t('profile.linksHeading', {}, { defaultValue: 'EXTERNAL_LINKS' })}
           </h3>
-          <div className={cm.cn('space-y-3')}>
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {p.github ? (
               <Field
                 label={t('oauth.github', {}, { defaultValue: 'GitHub' })}
@@ -150,25 +196,51 @@ export function Profile() {
               <Field label={t('profile.joined', {}, { defaultValue: 'Joined' })} value={p.joined} />
             ) : null}
             {!p.github && !p.twitter && !p.time_zone && !p.joined ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('profile.linksEmpty', {}, { defaultValue: 'No external links set.' })}
               </p>
             ) : null}
           </div>
         </div>
 
-        <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+          )}
+        >
           <h3
             className={cm.cn(
-              'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant font-mono mb-4',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
+              cm.sp('mb', 4),
             )}
           >
             {t('profile.usageHeading', {}, { defaultValue: 'API_USAGE_30D' })}
           </h3>
-          <p className={cm.cn(cm.textSize('4xl'), 'font-extrabold tabular-nums text-emerald-400')}>
+          <p
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.textColor('emerald-400'),
+            )}
+          >
             {(p.api_calls_30d ?? 0).toLocaleString()}
           </p>
-          <p className={cm.cn('text-xs text-on-surface-variant mt-2 font-mono')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 2),
+              cm.fontFamily('mono'),
+            )}
+          >
             {t('profile.usageMeta', {}, { defaultValue: 'requests · last 30 days' })}
           </p>
         </div>
@@ -183,12 +255,17 @@ function Field({ label, value }: { label: string; value: string }) {
     <div>
       <p
         className={cm.cn(
-          'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant font-mono',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('mono'),
         )}
       >
         {label}
       </p>
-      <p className={cm.cn('text-sm font-mono mt-0.5')}>{value}</p>
+      <p className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'), cm.sp('mt', 0.5))}>{value}</p>
     </div>
   )
 }

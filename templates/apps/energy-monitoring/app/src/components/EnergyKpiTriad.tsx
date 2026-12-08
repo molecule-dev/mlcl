@@ -38,12 +38,16 @@ export function EnergyKpiTriad({ kpis }: EnergyKpiTriadProps) {
 
   const colsClass =
     featured.length >= 4
-      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      ? cm.cn(
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )
       : featured.length === 3
-        ? 'grid-cols-1 md:grid-cols-3'
+        ? cm.cn(cm.gridColumns(1), cm.when({ from: 'md' }).gridColumns(3))
         : featured.length === 2
-          ? 'grid-cols-1 md:grid-cols-2'
-          : 'grid-cols-1'
+          ? cm.cn(cm.gridColumns(1), cm.when({ from: 'md' }).gridColumns(2))
+          : cm.gridColumns(1)
 
   return (
     <section className={cm.cn(cm.grid({ gap: 'lg' }), colsClass)}>
@@ -52,7 +56,12 @@ export function EnergyKpiTriad({ kpis }: EnergyKpiTriadProps) {
           key={kpi.key}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+            cm.transition('all'),
+            'group',
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 6))}>
@@ -60,7 +69,11 @@ export function EnergyKpiTriad({ kpis }: EnergyKpiTriadProps) {
               className={cm.cn(
                 cm.sp('p', 3),
                 kpi.tint,
-                'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -74,15 +87,22 @@ export function EnergyKpiTriad({ kpis }: EnergyKpiTriadProps) {
                   cm.sp('px', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-[10px] py-0.5 uppercase tracking-widest tabular-nums',
+                  cm.textSize({ px: 10 }),
+                  cm.sp('py', 0.5),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.tabularNumbers,
                   kpi.delta.tone === 'good'
-                    ? 'bg-success-container text-on-success-container'
+                    ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
                     : kpi.delta.tone === 'bad'
-                      ? 'bg-error-container text-on-error-container'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                 )}
               >
-                <span className="material-symbols-outlined text-[10px]" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 10 }))}
+                  aria-hidden="true"
+                >
                   {kpi.delta.direction === 'up' ? 'trending_up' : 'trending_down'}
                 </span>
                 {t(
@@ -98,12 +118,19 @@ export function EnergyKpiTriad({ kpis }: EnergyKpiTriadProps) {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('mb', 1),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(`energyKpiTriad.label.${kpi.key}`, {}, { defaultValue: kpi.label })}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), 'font-mono font-extrabold tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+            )}
+          >
             {kpi.value}
           </p>
         </div>

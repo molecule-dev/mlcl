@@ -75,7 +75,13 @@ export function EncryptedDocumentCard({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl bg-surface-container-lowest hover:bg-surface-container-low shadow-sm hover:shadow-md transition-all cursor-pointer',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.cursor('pointer'),
       )}
       onClick={onOpen}
       onKeyDown={(e) => {
@@ -93,7 +99,7 @@ export function EncryptedDocumentCard({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(10),
           cm.h(10),
-          'rounded-lg',
+          cm.cornerRadius('lg'),
         )}
         style={{
           backgroundColor: 'color-mix(in srgb, ' + iconColor + ' 18%, white)',
@@ -104,9 +110,13 @@ export function EncryptedDocumentCard({
         <span className="material-symbols-outlined">{icon}</span>
       </div>
 
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>{title}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
+          {title}
+        </p>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {providerName
             ? t(
                 'encryptedDocumentCard.metaWithProvider',
@@ -126,20 +136,30 @@ export function EncryptedDocumentCard({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('bold'),
-            'px-2 py-1 text-[10px] uppercase tracking-widest rounded-full',
+            cm.sp('px', 2),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
           )}
           style={{
             backgroundColor: 'var(--color-clinical-confidential-bg)',
             color: 'var(--color-clinical-confidential)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-xs')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))} aria-hidden="true">
             lock
           </span>
           {t('encryptedDocumentCard.encrypted', {}, { defaultValue: 'Encrypted' })}
         </span>
         <span
-          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-wider')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+          )}
         >
           {categoryLabel}
         </span>

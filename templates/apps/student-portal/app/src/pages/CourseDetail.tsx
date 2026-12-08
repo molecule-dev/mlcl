@@ -104,25 +104,47 @@ export function CourseDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/grades" className={cm.cn('hover:text-primary font-semibold')}>
+        <Link
+          to="/grades"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.fontWeight('semibold'),
+          )}
+        >
           {t('courseDetail.backLink', {}, { defaultValue: 'Grades' })}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className={cm.cn('text-on-surface font-bold')}>{course}</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('bold'))}>{course}</span>
       </div>
 
       <header
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between', gap: 'md' }),
           cm.sp('p', 8),
-          'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary relative overflow-hidden md:flex-row md:items-end',
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
         )}
       >
-        <div className={cm.cn('relative z-10')}>
-          <p className={cm.cn('font-bold text-xs uppercase tracking-widest opacity-80')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
+            )}
+          >
             {courseSchedule
               ? t(
                   'courseDetail.eyebrow',
@@ -131,28 +153,57 @@ export function CourseDetail() {
                 )
               : t('courseDetail.eyebrowFallback', {}, { defaultValue: 'Course overview' })}
           </p>
-          <h1 className={cm.cn('mt-2 text-4xl md:text-5xl font-extrabold tracking-tighter')}>
+          <h1
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
             {course}
           </h1>
         </div>
         <div
-          className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), 'relative z-10')}
+          className={cm.cn(
+            cm.flex({ direction: 'col', align: 'end', gap: 'xs' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
         >
-          <span className={cm.cn('text-[10px] font-black uppercase tracking-widest opacity-80')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
+            )}
+          >
             {t('courseDetail.currentGrade', {}, { defaultValue: 'Current grade' })}
           </span>
           {courseGrades.length > 0 ? (
             <GradeBadge letter={gradeLetter} percentage={Math.round(avg)} />
           ) : (
-            <span className={cm.cn('text-base opacity-80')}>—</span>
+            <span className={cm.cn(cm.textSize('base'), cm.opacity(80))}>—</span>
           )}
           {courseSchedule?.teacher && (
-            <p className={cm.cn('text-xs opacity-80 mt-2')}>{courseSchedule.teacher}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.opacity(80), cm.sp('mt', 2))}>
+              {courseSchedule.teacher}
+            </p>
           )}
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
       </header>
@@ -161,19 +212,29 @@ export function CourseDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'col-span-12 lg:col-span-7 rounded-2xl bg-surface-container-lowest shadow-sm',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('courseDetail.upcoming', {}, { defaultValue: 'Upcoming work' })}
           </h2>
           <div className={cm.sp('mt', 3)}>
             {loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : upcoming.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('courseDetail.noUpcoming', {}, { defaultValue: 'No upcoming assignments.' })}
               </p>
             ) : (
@@ -192,16 +253,23 @@ export function CourseDetail() {
               ))
             )}
           </div>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.sp('mt', 6), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.sp('mt', 6),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('courseDetail.recent', {}, { defaultValue: 'Recently graded' })}
           </h2>
           <div className={cm.sp('mt', 3)}>
             {loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : recent.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('courseDetail.noRecent', {}, { defaultValue: 'Nothing graded recently.' })}
               </p>
             ) : (
@@ -231,12 +299,27 @@ export function CourseDetail() {
         </section>
 
         <aside
-          className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'col-span-12 lg:col-span-5')}
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'lg' }),
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+          )}
         >
           <div
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
-            <h3 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('courseDetail.gradesTitle', {}, { defaultValue: 'Recent grades' })}
             </h3>
             <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('mt', 3))}>
@@ -246,19 +329,32 @@ export function CourseDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('py', 3),
-                    'border-b border-outline-variant/30 last:border-b-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
                   <div>
-                    <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {g.course_name}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {new Date(g.graded_at).toLocaleDateString()}
                     </p>
                   </div>
                   <span
-                    className={cm.cn(cm.textSize('sm'), 'font-bold tabular-nums text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {g.letter_grade ?? letterFor(Number(g.score))} (
                     {Math.round(Number(g.score ?? 0))}%)
@@ -266,7 +362,7 @@ export function CourseDetail() {
                 </li>
               ))}
               {courseGrades.length === 0 && (
-                <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('courseDetail.noGrades', {}, { defaultValue: 'No grades posted yet.' })}
                 </li>
               )}
@@ -274,9 +370,20 @@ export function CourseDetail() {
           </div>
           {courseSchedule?.teacher && (
             <div
-              className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+              )}
             >
-              <h3 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('courseDetail.teacherTitle', {}, { defaultValue: 'Teacher' })}
               </h3>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 3))}>
@@ -286,7 +393,10 @@ export function CourseDetail() {
                     cm.h(12),
                     cm.roundedFull,
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'bg-primary text-on-primary font-bold text-lg',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('lg'),
                   )}
                 >
                   {courseSchedule.teacher
@@ -297,10 +407,16 @@ export function CourseDetail() {
                     .slice(0, 2)}
                 </span>
                 <div>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {courseSchedule.teacher}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {courseSchedule.room}
                   </p>
                 </div>
@@ -313,10 +429,18 @@ export function CourseDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary font-bold hover:bg-primary/20 transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 20),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   forum
                 </span>
                 {t('courseDetail.messageTeacher', {}, { defaultValue: 'Message teacher' })}

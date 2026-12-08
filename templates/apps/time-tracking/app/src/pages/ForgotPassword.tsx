@@ -35,7 +35,11 @@ export function ForgotPassword() {
         cm.minH('screen'),
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 6),
-        'bg-gradient-to-br from-blue-50 via-slate-50 to-emerald-50 antialiased',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('blue-50'),
+        cm.gradientVia('slate-50'),
+        cm.gradientTo('emerald-50'),
+        cm.antialiased,
       )}
     >
       <main className={cm.cn(cm.w('full'), cm.maxW('md'), cm.stack(8))}>
@@ -43,7 +47,15 @@ export function ForgotPassword() {
           <BrandWordmark as="span" size="lg" />
         </Link>
 
-        <div className={cm.cn(cm.sp('p', 8), 'bg-surface rounded-2xl shadow-xl shadow-blue-500/5')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('blue-500', 5),
+          )}
+        >
           {isSent ? (
             <div className={cm.cn(cm.stack(4), cm.textCenter)}>
               <div
@@ -52,15 +64,24 @@ export function ForgotPassword() {
                   cm.w(16),
                   cm.h(16),
                   cm.roundedFull,
-                  'mx-auto bg-success-light text-success',
+                  cm.sp('mx', 'auto'),
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-3xl')}>mark_email_read</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>mark_email_read</span>
               </div>
-              <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-foreground')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('foreground'),
+                )}
+              >
                 {t('common.checkYourInbox', {}, { defaultValue: 'Check your inbox' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'forgotPassword.sentBody',
                   { email },
@@ -72,7 +93,9 @@ export function ForgotPassword() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-blue-600 hover:underline mt-2',
+                  cm.textColor('blue-600'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.sp('mt', 2),
                 )}
               >
                 {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -81,10 +104,17 @@ export function ForgotPassword() {
           ) : (
             <>
               <div className={cm.stack(2)}>
-                <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-foreground')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('foreground'),
+                  )}
+                >
                   {t('auth.resetPassword.title', {}, { defaultValue: 'Reset your password' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                   {t(
                     'forgotPassword.subheading',
                     {},
@@ -110,7 +140,11 @@ export function ForgotPassword() {
                     className={cm.cn(
                       cm.sp('p', 3),
                       cm.textSize('xs'),
-                      'rounded-lg bg-rose-50 text-error border border-rose-200',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('rose-50'),
+                      cm.textColor('error'),
+                      cm.borderWidth(),
+                      cm.borderColor('rose-200'),
                     )}
                   >
                     {requestError.message}
@@ -123,7 +157,15 @@ export function ForgotPassword() {
                     cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-lg hover:shadow-xl disabled:opacity-50 transition-all',
+                    cm.cornerRadius('xl'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('blue-600'),
+                    cm.gradientTo('emerald-500'),
+                    cm.textColor('white'),
+                    cm.shadow('lg'),
+                    cm.when({ on: 'hover' }).shadow('xl'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.transition('all'),
                   )}
                 >
                   {isPending
@@ -139,13 +181,18 @@ export function ForgotPassword() {
                 className={cm.cn(
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary mt-6',
+                  cm.textColor('foreground-secondary'),
+                  cm.sp('mt', 6),
                 )}
               >
                 {t('forgotPassword.remember', {}, { defaultValue: 'Remember your password?' })}{' '}
                 <Link
                   to="/login"
-                  className={cm.cn(cm.fontWeight('bold'), 'text-blue-600 hover:underline')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textColor('blue-600'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
                 </Link>

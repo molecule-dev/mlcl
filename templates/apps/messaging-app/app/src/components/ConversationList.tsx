@@ -30,9 +30,15 @@ interface ConversationListProps {
 }
 
 const PRESENCE_DOT: Record<Conversation['presence'], string> = {
-  online: 'bg-emerald-500',
-  away: 'bg-amber-500',
-  offline: 'bg-slate-400',
+  get online() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get away() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get offline() {
+    return getClassMap().bgColor('slate-400')
+  },
 }
 
 function fmtTime(iso: string, yesterdayLabel: string): string {
@@ -58,7 +64,14 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
 
   if (conversations.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t(
           'conversationList.empty',
           {},
@@ -69,7 +82,7 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
   }
 
   return (
-    <ul className={'space-y-1'}>
+    <ul className={cm.spaceBetween(1, 'vertical')}>
       {conversations.map((c) => {
         const active = activeId === c.id
         const ephemeral = c.disappearing_seconds > 0
@@ -81,20 +94,33 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl transition-colors group',
-                active ? 'bg-primary/10 ring-1 ring-primary/20' : 'hover:bg-surface-container-low',
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                'group',
+                active
+                  ? cm.cn(cm.bgColor('primary', 10), cm.ring(1), cm.ringColor('primary', 20))
+                  : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
-              <div className="relative shrink-0">
+              <div className={cm.cn(cm.position('relative'), cm.flexShrink(0))}>
                 <div
-                  className={
-                    'w-12 h-12 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm'
-                  }
+                  className={cm.cn(
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('white'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.shadow('sm'),
+                  )}
                   style={{ backgroundColor: AVATAR_BG[c.avatar_index % AVATAR_BG.length] }}
                   aria-hidden="true"
                 >
                   {c.type === 'group' ? (
-                    <span className={'material-symbols-outlined text-lg'}>group</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>group</span>
                   ) : (
                     c.initials || c.name.charAt(0).toUpperCase()
                   )}
@@ -102,7 +128,14 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
                 {c.type === 'direct' && (
                   <span
                     className={cm.cn(
-                      'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface-container-lowest',
+                      cm.position('absolute'),
+                      cm.offset('bottom', -0.5),
+                      cm.offset('right', -0.5),
+                      cm.w(3.5),
+                      cm.h(3.5),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.borderColor('surface-container-lowest'),
                       PRESENCE_DOT[c.presence],
                     )}
                     aria-hidden="true"
@@ -110,19 +143,27 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
                 )}
               </div>
 
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                <div className={'flex items-baseline gap-2'}>
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('baseline'), cm.gap(2))}>
                   <p
                     className={cm.cn(
-                      'text-sm truncate',
-                      active ? 'font-extrabold text-primary' : 'font-bold text-on-surface',
+                      cm.textSize('sm'),
+                      cm.textTruncate,
+                      active
+                        ? cm.cn(cm.fontWeight('extrabold'), cm.textColor('primary'))
+                        : cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface')),
                     )}
                   >
                     {c.name}
                   </p>
                   {c.encrypted && (
                     <span
-                      className="material-symbols-outlined text-success text-[14px] shrink-0"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('success'),
+                        cm.textSize({ px: 14 }),
+                        cm.flexShrink(0),
+                      )}
                       aria-label={t(
                         'common.endToEndEncrypted',
                         {},
@@ -134,7 +175,12 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
                   )}
                   {c.safety_number_verified && (
                     <span
-                      className="material-symbols-outlined text-success text-[14px] shrink-0"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('success'),
+                        cm.textSize({ px: 14 }),
+                        cm.flexShrink(0),
+                      )}
                       aria-label={t(
                         'conversationList.verifiedAria',
                         {},
@@ -146,7 +192,12 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
                   )}
                   {ephemeral && (
                     <span
-                      className="material-symbols-outlined text-warning text-[14px] shrink-0"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('warning'),
+                        cm.textSize({ px: 14 }),
+                        cm.flexShrink(0),
+                      )}
                       aria-label={t(
                         'conversationList.ephemeralAria',
                         {},
@@ -158,17 +209,37 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
                   )}
                   {c.muted && (
                     <span
-                      className="material-symbols-outlined text-on-surface-variant text-[14px] shrink-0"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize({ px: 14 }),
+                        cm.flexShrink(0),
+                      )}
                       aria-label={t('conversationList.mutedAria', {}, { defaultValue: 'Muted' })}
                     >
                       notifications_off
                     </span>
                   )}
-                  <span className="ml-auto text-[10px] text-on-surface-variant shrink-0 tabular-nums">
+                  <span
+                    className={cm.cn(
+                      cm.sp('ml', 'auto'),
+                      cm.textSize({ px: 10 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.flexShrink(0),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmtTime(c.last_message_at, yesterdayLabel)}
                   </span>
                 </div>
-                <p className={'text-xs text-on-surface-variant truncate mt-0.5'}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTruncate,
+                    cm.sp('mt', 0.5),
+                  )}
+                >
                   {c.last_message_self
                     ? t('conversationList.youPrefix', {}, { defaultValue: 'You: ' })
                     : ''}
@@ -178,9 +249,19 @@ export function ConversationList({ conversations, activeId }: ConversationListPr
 
               {c.unread_count > 0 && (
                 <span
-                  className={
-                    'px-2 py-0.5 rounded-full bg-primary text-white text-[11px] font-extrabold tabular-nums shrink-0 min-w-[24px] text-center'
-                  }
+                  className={cm.cn(
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.flexShrink(0),
+                    cm.minW({ px: 24 }),
+                    cm.textAlign('center'),
+                  )}
                   aria-label={t(
                     'common.countUnread',
                     { count: c.unread_count },

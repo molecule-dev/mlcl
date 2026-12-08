@@ -169,7 +169,9 @@ export function TripPlanner() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('tripPlanner.eyebrow', {}, { defaultValue: 'New itinerary' })}
@@ -179,7 +181,8 @@ export function TripPlanner() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -190,7 +193,8 @@ export function TripPlanner() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -208,11 +212,12 @@ export function TripPlanner() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('tripPlanner.backToTrips', {}, { defaultValue: 'Back to all trips' })}
@@ -220,10 +225,20 @@ export function TripPlanner() {
         </Link>
       </header>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
         <form
           onSubmit={handleSubmit}
-          className={cm.cn('lg:col-span-7', cm.flex({ direction: 'col', gap: 'md' }))}
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.flex({ direction: 'col', gap: 'md' }),
+          )}
         >
           {error ? (
             <div
@@ -231,7 +246,11 @@ export function TripPlanner() {
               data-testid="trip-planner-error"
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-error/10 text-error border border-error/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
               )}
             >
               {error}
@@ -241,22 +260,40 @@ export function TripPlanner() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.accentCard({ tone: 'primary' }),
-              'bg-surface rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('tripPlanner.section1.title', {}, { defaultValue: 'Where & when' })}
             </h2>
-            <div className={cm.cn(cm.sp('mt', 4), 'grid grid-cols-1 md:grid-cols-2 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('tripPlanner.fields.destinationLabel', {}, { defaultValue: 'Destination' })}
@@ -276,7 +313,15 @@ export function TripPlanner() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
@@ -285,7 +330,9 @@ export function TripPlanner() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('tripPlanner.fields.countryLabel', {}, { defaultValue: 'Country / region' })}
@@ -304,7 +351,15 @@ export function TripPlanner() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
@@ -313,7 +368,9 @@ export function TripPlanner() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.startDate', {}, { defaultValue: 'Start date' })}
@@ -330,7 +387,15 @@ export function TripPlanner() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
@@ -339,7 +404,9 @@ export function TripPlanner() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('tripPlanner.fields.endLabel', {}, { defaultValue: 'End date' })}
@@ -356,7 +423,15 @@ export function TripPlanner() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
@@ -367,23 +442,41 @@ export function TripPlanner() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.accentCard({ tone: 'custom' }),
-              'bg-surface rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
             style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('tripPlanner.section2.title', {}, { defaultValue: 'Travelers & budget' })}
             </h2>
-            <div className={cm.cn(cm.sp('mt', 4), 'grid grid-cols-1 md:grid-cols-2 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('tripPlanner.fields.travelersLabel', {}, { defaultValue: 'Travelers' })}
@@ -399,7 +492,16 @@ export function TripPlanner() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors tabular-nums',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('colors'),
+                    cm.tabularNumbers,
                   )}
                 />
               </label>
@@ -408,7 +510,9 @@ export function TripPlanner() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -425,7 +529,7 @@ export function TripPlanner() {
                   data-testid="trip-planner-budget"
                   value={form.budget}
                   onChange={(e) => update('budget', Number(e.target.value))}
-                  className={cm.cn(cm.w('full'), 'accent-primary')}
+                  className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
                 />
               </label>
             </div>
@@ -434,16 +538,30 @@ export function TripPlanner() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-low rounded-2xl border border-dashed border-outline-variant',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t('tripPlanner.section3.title', {}, { defaultValue: 'Day plan starter' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'tripPlanner.section3.body',
                 {},
@@ -453,7 +571,7 @@ export function TripPlanner() {
                 },
               )}
             </p>
-            <ol className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
+            <ol className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}>
               {[1, 2, 3].map((d) => (
                 <li
                   key={d}
@@ -461,18 +579,28 @@ export function TripPlanner() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('p', 4),
                     cm.accentCard({ tone: 'custom' }),
-                    'rounded-xl bg-surface',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
                   )}
                   style={{ ['--mol-accent' as string]: 'var(--color-cyan-700)' }}
                 >
                   <span
                     className={cm.cn(
-                      'w-8 h-8 rounded-full bg-primary/10 text-primary tabular-nums flex items-center justify-center font-extrabold',
+                      cm.w(8),
+                      cm.h(8),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.tabularNumbers,
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.fontWeight('extrabold'),
                     )}
                   >
                     {d}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       `tripPlanner.section3.day${d}`,
                       { day: d },
@@ -493,7 +621,13 @@ export function TripPlanner() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline-variant text-on-surface hover:border-primary hover:text-primary transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -507,25 +641,39 @@ export function TripPlanner() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               {submitting
                 ? t('tripPlanner.submitting', {}, { defaultValue: 'Creating\u2026' })
                 : t('tripPlanner.submit', {}, { defaultValue: 'Create trip' })}
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </button>
           </div>
         </form>
 
-        <aside className={cm.cn('lg:col-span-5', cm.flex({ direction: 'col', gap: 'md' }))}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.flex({ direction: 'col', gap: 'md' }),
+          )}
+        >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('tripPlanner.preview.eyebrow', {}, { defaultValue: 'Live preview' })}
@@ -534,26 +682,33 @@ export function TripPlanner() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('tripPlanner.checklist.heading', {}, { defaultValue: 'Quick checklist' })}
             </h3>
-            <ul className={cm.cn(cm.sp('mt', 3), 'space-y-2')}>
+            <ul className={cm.cn(cm.sp('mt', 3), cm.spaceBetween(2, 'vertical'))}>
               {checklist.map((step) => (
                 <li key={step.key} className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'material-symbols-outlined text-base',
-                      step.done ? 'text-primary' : 'text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      step.done ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                     )}
                     style={step.done ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   >
@@ -562,7 +717,7 @@ export function TripPlanner() {
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
-                      step.done ? 'text-on-surface' : 'text-on-surface-variant',
+                      step.done ? cm.textColor('on-surface') : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`tripPlanner.checklist.${step.key}`, {}, { defaultValue: step.label })}

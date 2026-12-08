@@ -23,7 +23,8 @@ export function AuthBrandHeader({ subtitle }: { subtitle?: string } = {}) {
         className={cm.cn(
           cm.textSize('4xl'),
           cm.fontWeight('bold'),
-          'tracking-tight text-on-surface',
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {name === 'Refract' ? (
@@ -36,7 +37,7 @@ export function AuthBrandHeader({ subtitle }: { subtitle?: string } = {}) {
           name
         )}
       </h1>
-      <AuthBrandHeaderTagline className="font-mono">
+      <AuthBrandHeaderTagline className={cm.fontFamily('mono')}>
         {subtitle || t('authBrandHeader.tagline', {}, { defaultValue: APP_TAGLINE })}
       </AuthBrandHeaderTagline>
     </BrandHeader>

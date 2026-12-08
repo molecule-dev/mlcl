@@ -43,31 +43,63 @@ export function StylePresetCard({
       disabled={pending}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group relative overflow-hidden rounded-2xl border bg-surface-container-lowest text-left shadow-sm hover:shadow-lg hover:shadow-primary/10 transition-all disabled:opacity-60',
-        active ? 'border-primary ring-2 ring-primary/30' : 'border-outline-variant/15',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.bgColor('surface-container-lowest'),
+        cm.textAlign('left'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).shadowColor('primary', 10),
+        cm.transition('all'),
+        cm.when({ on: 'disabled' }).opacity(60),
+        active
+          ? cm.cn(cm.borderColor('primary'), cm.ring(2), cm.ringColor('primary', 30))
+          : cm.borderColor('outline-variant', undefined, 15),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'relative h-32 text-white',
+          cm.position('relative'),
+          cm.h(32),
+          cm.textColor('white'),
           preset.gradient,
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-5xl drop-shadow-lg')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.dropShadow('lg'))}
           style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
         >
           {preset.icon}
         </span>
-        <div className={cm.cn('absolute inset-0 bg-gradient-to-t from-black/30 to-transparent')} />
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 30),
+            cm.gradientTo('transparent'),
+          )}
+        />
         {active && (
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'absolute top-3 right-3 px-2 py-0.5 rounded-full bg-surface text-primary uppercase tracking-widest',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('status.active', {}, { defaultValue: 'Active' })}
@@ -79,15 +111,22 @@ export function StylePresetCard({
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('lg'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {preset.label}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {preset.description}
         </p>
-        <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap pt-2')}>
+        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'), cm.sp('pt', 2))}>
           {preset.tags.map((tag) => (
             <span
               key={tag}
@@ -95,7 +134,11 @@ export function StylePresetCard({
                 cm.sp('px', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'rounded-full bg-primary-container/30 text-primary uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container', 30),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {tag}

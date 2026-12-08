@@ -76,7 +76,9 @@ function AccountDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-background text-on-background selection:bg-primary-fixed-dim',
+          cm.bgColor('background'),
+          cm.textColor('on-background'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
         )}
       >
         <div
@@ -84,7 +86,10 @@ function AccountDetail() {
             cm.w(12),
             cm.h(12),
             cm.roundedFull,
-            'border-4 border-primary border-t-transparent animate-spin',
+            cm.borderWidth(4),
+            cm.borderColor('primary'),
+            cm.borderColor('transparent', 'top'),
+            cm.animation('spin'),
           )}
         />
       </div>
@@ -97,11 +102,15 @@ function AccountDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.minH('screen'),
-          'bg-background text-on-background selection:bg-primary-fixed-dim',
+          cm.bgColor('background'),
+          cm.textColor('on-background'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.stack(4))}>
-          <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {error ?? t('accountDetail.notFound', {}, { defaultValue: 'Account not found' })}
           </p>
           <Link
@@ -110,7 +119,9 @@ function AccountDetail() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary rounded-xl',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
             )}
           >
             {t('accountDetail.backToAccounts', {}, { defaultValue: 'Back to Accounts' })}
@@ -122,10 +133,16 @@ function AccountDetail() {
 
   return (
     <FinanceShell>
-      <div className={cm.cn('bg-background text-on-background selection:bg-primary-fixed-dim')}>
+      <div
+        className={cm.cn(
+          cm.bgColor('background'),
+          cm.textColor('on-background'),
+          cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
+        )}
+      >
         <AccountDetailTopNavBar account={account} />
         <div
-          className={cm.cn(cm.sp('px', 12), cm.sp('py', 8), 'max-w-7xl', cm.mxAuto, cm.stack(8))}
+          className={cm.cn(cm.sp('px', 12), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
         >
           <div className={cm.grid({ cols: 12, gap: 'xl' })}>
             <AccountHeaderCard account={account} />

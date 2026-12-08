@@ -22,11 +22,36 @@ const CATEGORIES = ['all', 'health', 'mind', 'creativity', 'social', 'learning']
 type CategoryFilter = (typeof CATEGORIES)[number]
 
 const CATEGORY_COLOR: Record<Exclude<CategoryFilter, 'all'>, string> = {
-  health: 'bg-success-container text-on-success-container',
-  mind: 'bg-primary-container text-on-primary-container',
-  creativity: 'bg-tertiary-container text-on-tertiary-container',
-  social: 'bg-secondary-container text-on-secondary-container',
-  learning: 'bg-warning-container text-on-warning-container',
+  get health() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get mind() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get creativity() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get social() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get learning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
 }
 
 export function Habits() {
@@ -65,13 +90,23 @@ export function Habits() {
   }, [habits, filter])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('habits.heading', {}, { defaultValue: 'Habits' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'habits.subheading',
               { count: habits.length },
@@ -87,7 +122,9 @@ export function Habits() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
           aria-label={t('habits.addAria', {}, { defaultValue: 'Create new habit' })}
         >
@@ -97,7 +134,7 @@ export function Habits() {
 
       <nav
         aria-label={t('habits.filterLabel', {}, { defaultValue: 'Filter habits by category' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {CATEGORIES.map((c) => {
           const active = filter === c
@@ -111,10 +148,15 @@ export function Habits() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -129,13 +171,20 @@ export function Habits() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('habits.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('habits.empty', {}, { defaultValue: 'No habits in this category.' })}
         </p>
       ) : (
@@ -147,7 +196,9 @@ export function Habits() {
                 className={cm.cn(
                   cm.card(),
                   cm.sp('p', 5),
-                  'block hover:bg-surface-container space-y-3',
+                  cm.display('block'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.spaceBetween(3, 'vertical'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -159,7 +210,7 @@ export function Habits() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded',
+                      cm.cornerRadius('default'),
                       CATEGORY_COLOR[h.category],
                     )}
                   >
@@ -171,7 +222,11 @@ export function Habits() {
                     {h.name}
                   </h3>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('habits.cadence', { cadence: h.cadence }, { defaultValue: '{{cadence}}' })}
                   </p>
@@ -183,10 +238,16 @@ export function Habits() {
                   >
                     {h.current_streak}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('habits.streakDays', {}, { defaultValue: 'day streak' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'ml-auto')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('ml', 'auto'),
+                    )}
+                  >
                     {t(
                       'habits.longest',
                       { count: h.longest_streak },

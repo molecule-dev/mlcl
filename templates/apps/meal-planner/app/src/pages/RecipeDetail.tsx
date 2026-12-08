@@ -83,16 +83,19 @@ export function RecipeDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-          'bg-surface rounded-2xl shadow-sm text-center',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.textAlign('center'),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-5xl text-primary')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
         >
           menu_book
         </span>
-        <h2 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h2 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
           {t('simmer.recipe.notFound', {}, { defaultValue: 'Recipe not found' })}
         </h2>
         <button
@@ -103,7 +106,11 @@ export function RecipeDetail() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
           )}
         >
           {t('simmer.recipe.backToBox', {}, { defaultValue: 'Back to the recipe box' })}
@@ -114,7 +121,7 @@ export function RecipeDetail() {
 
   if (!recipe) {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {error ?? t('simmer.recipe.loading', {}, { defaultValue: 'Loading recipe…' })}
       </p>
     )
@@ -146,7 +153,7 @@ export function RecipeDetail() {
         title={recipe.title}
         eyebrow={
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               schedule
             </span>
             {t(
@@ -173,10 +180,16 @@ export function RecipeDetail() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-full border border-outline text-on-surface hover:border-primary hover:text-primary transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   edit
                 </span>
                 {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -191,10 +204,15 @@ export function RecipeDetail() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors shadow-sm',
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('accent', 90),
+                cm.transition('colors'),
+                cm.shadow('sm'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 calendar_add_on
               </span>
               {t('simmer.recipe.addToWeek', {}, { defaultValue: 'Add to week' })}
@@ -217,7 +235,9 @@ export function RecipeDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -225,23 +245,45 @@ export function RecipeDetail() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6 items-start')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
         {/* Ingredients + scaler */}
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm lg:sticky lg:top-6',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
             cm.accentCard({ tone: 'primary' }),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-            <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('simmer.recipe.ingredients', {}, { defaultValue: 'Ingredients' })}
             </h2>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full border border-outline px-1 py-1',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.sp('px', 1),
+                cm.sp('py', 1),
               )}
             >
               <button
@@ -251,10 +293,16 @@ export function RecipeDetail() {
                 onClick={() => setScaler((s) => Math.max(1, s - 1))}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-8 h-8 rounded-full text-on-surface-variant hover:bg-primary-container/50 hover:text-primary transition-colors',
+                  cm.w(8),
+                  cm.h(8),
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   remove
                 </span>
               </button>
@@ -262,7 +310,10 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-on-surface px-1 min-w-[4.5rem] text-center',
+                  cm.textColor('on-surface'),
+                  cm.sp('px', 1),
+                  cm.minW({ rem: 4.5 }),
+                  cm.textAlign('center'),
                 )}
                 data-mol-id="scaler-servings"
               >
@@ -279,17 +330,28 @@ export function RecipeDetail() {
                 onClick={() => setScaler((s) => Math.min(50, s + 1))}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'w-8 h-8 rounded-full text-on-surface-variant hover:bg-primary-container/50 hover:text-primary transition-colors',
+                  cm.w(8),
+                  cm.h(8),
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   add
                 </span>
               </button>
             </div>
           </div>
           <ul
-            className={cm.cn(cm.flex({ direction: 'col' }), 'list-none divide-y divide-outline/20')}
+            className={cm.cn(
+              cm.flex({ direction: 'col' }),
+              cm.listStyle('none'),
+              cm.divider('y'),
+              cm.dividerColor('outline', 20),
+            )}
           >
             {(recipe.ingredients ?? []).map((ing) => {
               const scaled = (num(ing.quantity) * scaler) / baseServings
@@ -305,7 +367,12 @@ export function RecipeDetail() {
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
-                      have ? 'line-through text-on-surface-variant' : 'text-on-surface',
+                      have
+                        ? cm.cn(
+                            cm.textDecoration('line-through'),
+                            cm.textColor('on-surface-variant'),
+                          )
+                        : cm.textColor('on-surface'),
                     )}
                   >
                     {ing.item_name}
@@ -316,7 +383,10 @@ export function RecipeDetail() {
                           cm.sp('px', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-full bg-have-it-light text-have-it no-underline',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('have-it-light'),
+                          cm.textColor('have-it'),
+                          cm.textDecoration('none'),
                         )}
                         title={t(
                           'simmer.recipe.inPantry',
@@ -332,7 +402,8 @@ export function RecipeDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant tabular-nums',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {formatQuantityWithUnit(scaled, ing.unit)}
@@ -341,7 +412,9 @@ export function RecipeDetail() {
               )
             })}
           </ul>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'simmer.recipe.scaler.hint',
               {},
@@ -351,19 +424,26 @@ export function RecipeDetail() {
         </section>
 
         {/* Hero + description + steps */}
-        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'lg:col-span-2')}>
+        <section
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'lg' }),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.flex({ direction: 'col', gap: 'md' }),
-              'bg-surface rounded-2xl shadow-sm',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }))}>
-              <span className={cm.cn('text-6xl')} aria-hidden="true">
+              <span className={cm.cn(cm.textSize('6xl'))} aria-hidden="true">
                 {recipe.image_emoji}
               </span>
-              <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+              <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
                 {(recipe.tags ?? []).map((tag) => (
                   <span
                     key={tag}
@@ -372,7 +452,9 @@ export function RecipeDetail() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'rounded-full bg-primary-container text-on-primary-container',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                   >
                     #{tag}
@@ -380,14 +462,14 @@ export function RecipeDetail() {
                 ))}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
               {recipe.description}
             </p>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'lg' }),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span>
@@ -398,7 +480,7 @@ export function RecipeDetail() {
                 )}
               </span>
               {!owned ? (
-                <span className={cm.cn(cm.textSize('xs'), 'italic')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.italic)}>
                   {t(
                     'simmer.recipe.catalogNote',
                     {},
@@ -409,19 +491,26 @@ export function RecipeDetail() {
             </div>
           </div>
 
-          <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
+          >
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('simmer.recipe.steps', {}, { defaultValue: 'Steps' })}
             </h2>
             {(recipe.steps ?? []).length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'simmer.recipe.noSteps',
                   {},
@@ -429,11 +518,21 @@ export function RecipeDetail() {
                 )}
               </p>
             ) : (
-              <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'list-decimal pl-6')}>
+              <ol
+                className={cm.cn(
+                  cm.flex({ direction: 'col', gap: 'md' }),
+                  cm.listStyle('decimal'),
+                  cm.sp('pl', 6),
+                )}
+              >
                 {(recipe.steps ?? []).map((step) => (
                   <li
                     key={step.id}
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {step.text}
                   </li>
@@ -446,7 +545,10 @@ export function RecipeDetail() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-low rounded-2xl border border-outline/30',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 30),
             )}
           >
             <h3
@@ -454,7 +556,7 @@ export function RecipeDetail() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'text-primary',
+                cm.textColor('primary'),
                 cm.sp('mb', 4),
               )}
             >
@@ -467,12 +569,22 @@ export function RecipeDetail() {
                 { defaultValue: 'Kitchen Notes & Carryover Prep' },
               )}
             </h3>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ direction: 'col', gap: 'xs' }),
-                  'bg-surface rounded-xl border border-outline/30',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 30),
                 )}
               >
                 <p
@@ -480,15 +592,21 @@ export function RecipeDetail() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-secondary',
+                    cm.textColor('secondary'),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                     recycling
                   </span>
                   {t('simmer.recipe.notes.batch', {}, { defaultValue: 'Batch cooking strategy' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant flex-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.flexFactor(1),
+                  )}
+                >
                   {t(
                     'simmer.recipe.notes.batchBody',
                     {},
@@ -503,10 +621,10 @@ export function RecipeDetail() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary',
+                    cm.textColor('primary'),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                     calendar_add_on
                   </span>
                   {t(
@@ -520,7 +638,10 @@ export function RecipeDetail() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ direction: 'col', gap: 'xs' }),
-                  'bg-surface rounded-xl border border-outline/30',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 30),
                 )}
               >
                 <p
@@ -528,15 +649,21 @@ export function RecipeDetail() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-tertiary',
+                    cm.textColor('tertiary'),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                     kitchen
                   </span>
                   {t('simmer.recipe.notes.pantry', {}, { defaultValue: 'Pantry check' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant flex-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.flexFactor(1),
+                  )}
+                >
                   {t(
                     'simmer.recipe.notes.pantryBody',
                     {},
@@ -551,10 +678,10 @@ export function RecipeDetail() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                     shopping_basket
                   </span>
                   {t(
@@ -571,14 +698,23 @@ export function RecipeDetail() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl shadow-sm border border-error/30 flex items-center justify-between gap-4 flex-wrap',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(4),
+                cm.flexWrap('wrap'),
               )}
             >
               <div>
-                <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                   {t('simmer.recipe.delete.title', {}, { defaultValue: 'Delete this recipe' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'simmer.recipe.delete.body',
                     {},
@@ -600,7 +736,11 @@ export function RecipeDetail() {
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'rounded-lg bg-error text-on-error hover:bg-error/90 transition-colors',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('error'),
+                      cm.textColor('on-error'),
+                      cm.when({ on: 'hover' }).bgColor('error', 90),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -614,7 +754,9 @@ export function RecipeDetail() {
                       cm.sp('py', 2),
                       cm.fontWeight('medium'),
                       cm.textSize('sm'),
-                      'text-on-surface-variant hover:text-on-surface transition-colors',
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -630,7 +772,12 @@ export function RecipeDetail() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-lg bg-error-container text-on-error-container hover:bg-error hover:text-on-error transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.when({ on: 'hover' }).bgColor('error'),
+                    cm.when({ on: 'hover' }).textColor('on-error'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('common.delete', {}, { defaultValue: 'Delete' })}

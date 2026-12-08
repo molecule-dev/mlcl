@@ -99,7 +99,13 @@ export function UserProfile() {
         <p className={cm.textMuted} role="alert">
           {error ?? t('userProfile.notFound', {}, { defaultValue: 'User not found.' })}
         </p>
-        <Link to="/c" className={cm.cn('text-primary hover:underline')}>
+        <Link
+          to="/c"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('userProfile.backToCategories', {}, { defaultValue: '← Back to categories' })}
         </Link>
       </div>
@@ -169,7 +175,15 @@ export function UserProfile() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.flex({ direction: 'col', gap: 'lg' }),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary-dark to-[var(--color-hero-gradient-end)] text-white shadow-[0_24px_60px_-20px_var(--color-shadow-hero)]',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-dark'),
+          cm.gradientTo({ var: '--color-hero-gradient-end' }),
+          cm.textColor('white'),
+          cm.shadow({ x: 0, y: 24, blur: 60, spread: -20, color: { var: '--color-shadow-hero' } }),
         )}
       >
         <div
@@ -178,7 +192,11 @@ export function UserProfile() {
             cm.roundedFull,
             cm.w(64),
             cm.h(64),
-            'absolute -right-24 -top-24 bg-secondary/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -24),
+            cm.bgColor('secondary', 30),
+            cm.blur('3xl'),
           )}
         />
         <div
@@ -187,10 +205,21 @@ export function UserProfile() {
             cm.roundedFull,
             cm.w(64),
             cm.h(64),
-            'absolute -left-24 -bottom-24 bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -24),
+            cm.offset('bottom', -24),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'flex-wrap relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'lg' }),
+            cm.flexWrap('wrap'),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <div
             className={cm.cn(
               cm.w(20),
@@ -198,7 +227,12 @@ export function UserProfile() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'bg-surface/15 backdrop-blur-md text-white text-3xl border border-surface/20',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textColor('white'),
+              cm.textSize('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
             )}
             aria-hidden
           >
@@ -211,7 +245,12 @@ export function UserProfile() {
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'self-start text-[10px] uppercase tracking-[0.3em] bg-surface/20 backdrop-blur-md',
+                cm.alignSelf('start'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.3 }),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               {t(
@@ -221,13 +260,19 @@ export function UserProfile() {
               )}
             </span>
             <h1
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
             >
               {p.display_name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-white/80')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80))}>
               <span className={cm.fontWeight('semibold')}>@{p.username}</span>
-              <span className={cm.cn('mx-2 text-white/50')}>·</span>
+              <span className={cm.cn(cm.sp('mx', 2), cm.textColor('white', 50))}>·</span>
               {t(
                 'userProfile.joined',
                 { date: formatJoined(p.joined_at) },
@@ -235,7 +280,7 @@ export function UserProfile() {
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             <ReputationBadge score={p.reputation} showScore />
             {!isOwnProfile && (
               <button
@@ -247,13 +292,26 @@ export function UserProfile() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'inline-flex items-center gap-2 text-xs uppercase tracking-widest transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   following
-                    ? 'bg-surface text-primary'
-                    : 'bg-surface/15 backdrop-blur-md hover:bg-surface/25 text-white border border-surface/30',
+                    ? cm.cn(cm.bgColor('surface'), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.bgColor('surface', 15),
+                        cm.backdropBlur('md'),
+                        cm.when({ on: 'hover' }).bgColor('surface', 25),
+                        cm.textColor('white'),
+                        cm.borderWidth(),
+                        cm.borderColor('surface', undefined, 30),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                   {following ? 'check' : 'person_add'}
                 </span>
                 {following
@@ -268,31 +326,57 @@ export function UserProfile() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.maxW('xl'),
-              'text-white/85 leading-relaxed relative z-10',
+              cm.textColor('white', 85),
+              cm.lineHeight('relaxed'),
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             {p.bio}
           </p>
         )}
-        <div className={cm.cn('flex flex-wrap gap-3 relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.gap(3),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           {stats.map((s) => (
             <div
               key={s.labelKey}
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20 min-w-[120px]',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 20),
+                cm.minW({ px: 120 }),
               )}
             >
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-[0.25em] text-white/75',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('white', 75),
                 )}
               >
                 {t(s.labelKey, {}, { defaultValue: s.defaultLabel })}
               </p>
-              <p className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {s.value}
               </p>
             </div>
@@ -306,12 +390,14 @@ export function UserProfile() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('userProfile.badges', {}, { defaultValue: 'Badges' })}
           </h2>
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
             {p.badges.map((badge) => (
               <span
                 key={badge.id}
@@ -320,7 +406,13 @@ export function UserProfile() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'inline-flex items-center gap-2 text-xs uppercase tracking-widest border',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
                 )}
                 style={{
                   background: `${badge.color ?? 'var(--color-author)'}15`,
@@ -328,7 +420,7 @@ export function UserProfile() {
                   borderColor: `${badge.color ?? 'var(--color-author)'}40`,
                 }}
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
                   {badge.icon ?? 'verified'}
                 </span>
                 {badge.label}
@@ -339,12 +431,19 @@ export function UserProfile() {
       )}
 
       <section className={cm.stack(4)}>
-        <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-2')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'end', justify: 'between' }),
+            cm.flexWrap('wrap'),
+            cm.gap(2),
+          )}
+        >
           <h2
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('userProfile.recentThreads', {}, { defaultValue: 'Recent threads' })}
@@ -354,7 +453,8 @@ export function UserProfile() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('userProfile.browseAll', {}, { defaultValue: 'Browse all' })}
@@ -367,7 +467,11 @@ export function UserProfile() {
         ) : (
           <div
             className={cm.cn(
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 overflow-hidden',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.overflow('hidden'),
             )}
           >
             {p.recent_threads.map((thread) => (

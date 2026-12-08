@@ -128,7 +128,14 @@ export function NightHistoryRow({
       aria-label={t('nightHistoryRow.aria', { date, id }, { defaultValue: 'Night of {{date}}' })}
       className={cm.cn(
         cm.sp('p', 5),
-        'block bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group',
+        cm.display('block'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        'group',
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: palette.border }}
@@ -137,19 +144,22 @@ export function NightHistoryRow({
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mb', 3),
-          'flex-wrap gap-3',
+          cm.flexWrap('wrap'),
+          cm.gap(3),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
           <span
-            className={cm.cn('rounded-full')}
+            className={cm.cn(cm.cornerRadius('full'))}
             aria-hidden="true"
             style={{ width: 10, height: 10, backgroundColor: palette.dot }}
           />
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               cm.accentCardLabel({ tone: 'custom' }),
             )}
           >
@@ -159,7 +169,8 @@ export function NightHistoryRow({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant whitespace-nowrap',
+              cm.textColor('on-surface-variant'),
+              cm.whiteSpace('nowrap'),
             )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
@@ -170,7 +181,12 @@ export function NightHistoryRow({
           className={cm.cn(
             cm.sp('px', 3),
             cm.fontWeight('bold'),
-            'text-[10px] py-1 rounded-full uppercase tracking-widest whitespace-nowrap',
+            cm.textSize({ px: 10 }),
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.whiteSpace('nowrap'),
           )}
           style={{ backgroundColor: palette.pill, color: palette.pillText }}
         >
@@ -179,11 +195,19 @@ export function NightHistoryRow({
       </div>
 
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }), 'min-w-[140px]')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }), cm.minW({ px: 140 }))}>
           <span
-            className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {hours}
@@ -192,7 +216,7 @@ export function NightHistoryRow({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nightHistoryRow.hourSuffix', {}, { defaultValue: 'hr' })}
@@ -201,7 +225,7 @@ export function NightHistoryRow({
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-on-surface',
+              cm.textColor('on-surface'),
               cm.sp('ml', 1),
             )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
@@ -212,16 +236,22 @@ export function NightHistoryRow({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nightHistoryRow.minSuffix', {}, { defaultValue: 'min' })}
           </span>
         </div>
 
-        <div className={cm.cn(cm.flex1, 'min-w-[200px] max-w-[480px]')}>
+        <div className={cm.cn(cm.flex1, cm.minW({ px: 200 }), cm.maxW({ px: 480 }))}>
           <div
-            className={cm.cn('flex h-2.5 w-full overflow-hidden rounded-full')}
+            className={cm.cn(
+              cm.display('flex'),
+              cm.h(2.5),
+              cm.w('full'),
+              cm.overflow('hidden'),
+              cm.cornerRadius('full'),
+            )}
             style={{ backgroundColor: 'var(--color-surface-container)' }}
           >
             <div style={{ width: `${widths.deep}%`, backgroundColor: STAGE_COLORS.deep }} />
@@ -234,12 +264,13 @@ export function NightHistoryRow({
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mt', 2),
               cm.textSize('xs'),
-              'flex-wrap text-on-surface-variant',
+              cm.flexWrap('wrap'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <span
-                className={cm.cn('rounded-sm')}
+                className={cm.cn(cm.cornerRadius('sm'))}
                 style={{ width: 8, height: 8, backgroundColor: STAGE_COLORS.deep }}
               />
               {t(
@@ -250,7 +281,7 @@ export function NightHistoryRow({
             </span>
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <span
-                className={cm.cn('rounded-sm')}
+                className={cm.cn(cm.cornerRadius('sm'))}
                 style={{ width: 8, height: 8, backgroundColor: STAGE_COLORS.rem }}
               />
               {t(
@@ -267,7 +298,10 @@ export function NightHistoryRow({
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
             cm.h(14),
             cm.w(14),
-            'shrink-0 rounded-full bg-primary text-on-primary',
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
           aria-label={t(
             'nightHistoryRow.scoreAria',
@@ -289,7 +323,9 @@ export function NightHistoryRow({
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 3),
-            'text-on-surface-variant italic line-clamp-1',
+            cm.textColor('on-surface-variant'),
+            cm.italic,
+            cm.lineClamp(1),
           )}
         >
           “{notes}”

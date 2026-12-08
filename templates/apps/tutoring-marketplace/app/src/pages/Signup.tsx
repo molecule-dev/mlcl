@@ -67,7 +67,10 @@ export function Signup() {
           to="/login"
           className={cm.cn(
             cm.fontWeight('semibold'),
-            'text-primary hover:underline decoration-2 underline-offset-4',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(4),
           )}
         >
           {t('signup.backToLogin', {}, { defaultValue: 'Already have an account? Sign in →' })}
@@ -80,7 +83,9 @@ export function Signup() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('signup.role', {}, { defaultValue: 'I’m joining as' })}
@@ -88,7 +93,9 @@ export function Signup() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'rounded-full bg-surface-container-low p-1',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.sp('p', 1),
             )}
           >
             {(['student', 'tutor'] as const).map((r) => (
@@ -100,10 +107,20 @@ export function Signup() {
                   cm.flex1,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full px-4 py-2 transition-all',
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.transition('all'),
                   role === r
-                    ? 'bg-surface-container-lowest shadow-sm text-on-surface'
-                    : 'text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.shadow('sm'),
+                        cm.textColor('on-surface'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {t(`signup.role.${r}`, {}, { defaultValue: r === 'student' ? 'Learner' : 'Tutor' })}
@@ -121,18 +138,31 @@ export function Signup() {
             className={cm.cn(
               cm.w('full'),
               cm.textSize('sm'),
-              'px-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
             placeholder="Sara Ahmed"
           />
         </Field>
 
         <Field label={t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}>
-          <span className={cm.cn('relative block')}>
+          <span className={cm.cn(cm.position('relative'), cm.display('block'))}>
             <span
               aria-hidden="true"
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               mail
@@ -146,7 +176,16 @@ export function Signup() {
               className={cm.cn(
                 cm.w('full'),
                 cm.textSize('sm'),
-                'pl-11 pr-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                cm.sp('pl', 11),
+                cm.sp('pr', 4),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
               )}
               placeholder={`you@${APP_NAME.toLowerCase()}.app`}
             />
@@ -154,11 +193,16 @@ export function Signup() {
         </Field>
 
         <Field label={t('auth.login.password', {}, { defaultValue: 'Password' })}>
-          <span className={cm.cn('relative block')}>
+          <span className={cm.cn(cm.position('relative'), cm.display('block'))}>
             <span
               aria-hidden="true"
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               lock
@@ -173,7 +217,16 @@ export function Signup() {
               className={cm.cn(
                 cm.w('full'),
                 cm.textSize('sm'),
-                'pl-11 pr-12 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                cm.sp('pl', 11),
+                cm.sp('pr', 12),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
               )}
               placeholder="At least 8 characters"
             />
@@ -181,7 +234,14 @@ export function Signup() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               className={cm.cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors p-1',
+                cm.position('absolute'),
+                cm.offset('right', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.sp('p', 1),
               )}
               aria-label={
                 showPassword
@@ -202,7 +262,9 @@ export function Signup() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -216,7 +278,13 @@ export function Signup() {
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-            'rounded-xl py-3.5 text-on-primary shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.sp('py', 3.5),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -231,7 +299,7 @@ export function Signup() {
                 { defaultValue: 'Create my {{role}} account' },
               )}
           {!isSigningUp && (
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               arrow_forward
             </span>
           )}
@@ -251,7 +319,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

@@ -173,11 +173,18 @@ export function Today() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{dateLabel}</p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{dateLabel}</p>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t('status.today', {}, { defaultValue: 'Today' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'today.subheading',
             { completed, total: todayTasks.length },
@@ -197,7 +204,13 @@ export function Today() {
       {projectsForTriad.length > 0 && (
         <section className={cm.stack(4)}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('nav.projects', {}, { defaultValue: 'Projects' })}
             </h2>
           </div>
@@ -205,10 +218,18 @@ export function Today() {
         </section>
       )}
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn('lg:col-span-2 space-y-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(4, 'vertical'))}
+        >
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn('text-xl font-bold')}>
+            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('today.tasksHeading', {}, { defaultValue: 'Today + overdue' })}
             </h2>
           </div>
@@ -217,11 +238,18 @@ export function Today() {
             onSubmit={onQuickAdd}
             className={cm.cn(
               cm.flex({ gap: 'sm', align: 'center' }),
-              'rounded-full bg-surface-container-low border border-outline-variant/40 px-4 py-2.5 focus-within:ring-2 focus-within:ring-primary/30',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('px', 4),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-primary text-base')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
               aria-hidden="true"
             >
               add_task
@@ -237,7 +265,13 @@ export function Today() {
               )}
               aria-label={t('today.quickAddLabel', {}, { defaultValue: 'Add a task for today' })}
               data-mol-id="today-quick-add"
-              className={cm.cn('flex-1 bg-transparent border-0 outline-none text-sm')}
+              className={cm.cn(
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.outline('none'),
+                cm.textSize('sm'),
+              )}
               disabled={submitting}
             />
             <button
@@ -248,7 +282,12 @@ export function Today() {
                 // min-h keeps the submit a 36px tap target inside the pill.
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'rounded-full bg-primary text-on-primary min-h-9 disabled:opacity-40 disabled:cursor-not-allowed',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.minH(9),
+                cm.when({ on: 'disabled' }).opacity(40),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               {submitting
@@ -258,9 +297,11 @@ export function Today() {
           </form>
 
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : (
@@ -277,7 +318,7 @@ export function Today() {
         </div>
 
         <aside>
-          <h2 className={cm.cn('text-xl font-bold mb-4')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('today.focusHeading', {}, { defaultValue: 'Focus' })}
           </h2>
           <FocusTimerCard currentTaskTitle={focusTask?.title} />

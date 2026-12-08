@@ -121,13 +121,17 @@ export function LabResultDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('labDetail.back', {}, { defaultValue: 'All lab results' })}
         </Link>
-        <p className={cm.cn(cm.sp('py', 8), 'text-error font-bold')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textColor('error'), cm.fontWeight('bold'))}>
           {error ?? t('labDetail.notFound', {}, { defaultValue: 'Lab result not found.' })}
         </p>
       </div>
@@ -155,19 +159,32 @@ export function LabResultDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('labDetail.back', {}, { defaultValue: 'All lab results' })}
         </Link>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {lab.panel_name ??
             lab.category ??
             t('labDetail.eyebrowFallback', {}, { defaultValue: 'Lab' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           data-mol-id="lab-name"
         >
           {lab.test_name}
@@ -179,7 +196,9 @@ export function LabResultDetail() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.accentCard({ tone: 'custom' }),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 6),
           )}
           style={{ ['--mol-accent' as string]: heroFlag.color }}
@@ -194,7 +213,8 @@ export function LabResultDetail() {
               className={cm.cn(
                 cm.textSize('5xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
               style={{ fontFamily: 'var(--mol-font-mono)', color: heroFlag.color }}
               data-mol-id="lab-value"
@@ -206,7 +226,7 @@ export function LabResultDetail() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {heroUnit}
@@ -214,7 +234,14 @@ export function LabResultDetail() {
             )}
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-white',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white'),
               )}
               style={{ backgroundColor: heroFlag.color }}
               data-mol-id="lab-flag"
@@ -223,7 +250,7 @@ export function LabResultDetail() {
             </span>
           </div>
           {lab.reference_range && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'labDetail.refRange',
                 { range: lab.reference_range },
@@ -238,7 +265,9 @@ export function LabResultDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 6),
           )}
         >
@@ -246,14 +275,16 @@ export function LabResultDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 4),
             )}
           >
             {t('labDetail.components', {}, { defaultValue: 'Component results' })}
           </h2>
           <ul
-            className={cm.cn('divide-y divide-outline-variant/20')}
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}
             data-mol-id="lab-component-list"
           >
             {componentValues.map((v, idx) => {
@@ -280,7 +311,7 @@ export function LabResultDetail() {
                       {v.test_name}
                     </p>
                     {refStr && (
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'labDetail.refShort',
                           { range: `${refStr} ${v.unit ?? ''}`.trim() },
@@ -291,7 +322,7 @@ export function LabResultDetail() {
                   </div>
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
-                      className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tabular-nums')}
+                      className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.tabularNumbers)}
                       style={{ fontFamily: 'var(--mol-font-mono)', color: f.color }}
                     >
                       {v.value}
@@ -299,7 +330,13 @@ export function LabResultDetail() {
                     </span>
                     <span
                       className={cm.cn(
-                        'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest',
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ backgroundColor: f.color, color: 'white' }}
                     >
@@ -313,21 +350,34 @@ export function LabResultDetail() {
         </section>
       )}
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('labDetail.collection', {}, { defaultValue: 'Collection' })}
           </h2>
-          <dl className={cm.cn('space-y-3')}>
+          <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {(
               [
                 ['collected', 'Collected', fmtDate(lab.collected_date)],
@@ -341,7 +391,10 @@ export function LabResultDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wider font-bold',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t(`labDetail.field.${key}`, {}, { defaultValue: label })}
@@ -354,19 +407,32 @@ export function LabResultDetail() {
 
         {lab.notes && (
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
               {t('labDetail.notes', {}, { defaultValue: 'Provider interpretation' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.lineHeight('relaxed'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {lab.notes}
             </p>
           </section>

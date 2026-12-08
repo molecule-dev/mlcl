@@ -7,14 +7,23 @@ function PostDetailTopNavBar() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <nav className={cm.cn(cm.w('full'), 'fixed top-0 z-50 bg-background/80 backdrop-blur-md')}>
+    <nav
+      className={cm.cn(
+        cm.w('full'),
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('background', 80),
+        cm.backdropBlur('md'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 8),
           cm.sp('py', 4),
           cm.mxAuto,
-          'max-w-7xl',
+          cm.maxW('7xl'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xl' }))}>
@@ -22,18 +31,32 @@ function PostDetailTopNavBar() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-serif text-[var(--color-status-published)] dark:text-[var(--color-status-published)] tracking-tight',
+              cm.fontFamily('serif'),
+              cm.textColor({ var: '--color-status-published' }),
+              cm.when({ dark: true }).textColor({ var: '--color-status-published' }),
+              cm.letterSpacing('tight'),
             )}
             to="/"
           >
             {t('postDetailTopNavBar.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </SafeLink>
-          <div className={cm.cn(cm.flex({ gap: 'lg' }), 'hidden md:flex')}>
+          <div
+            className={cm.cn(
+              cm.flex({ gap: 'lg' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+            )}
+          >
             <SafeLink
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-primary transition-colors duration-200 uppercase tracking-widest',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(200),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               to="/about"
             >
@@ -43,7 +66,12 @@ function PostDetailTopNavBar() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-primary transition-colors duration-200 uppercase tracking-widest',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(200),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               to="/pricing"
             >
@@ -53,7 +81,12 @@ function PostDetailTopNavBar() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-primary transition-colors duration-200 uppercase tracking-widest',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(200),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               to="/signup?intent=write"
             >
@@ -66,7 +99,12 @@ function PostDetailTopNavBar() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'hidden md:block text-foreground-secondary hover:text-primary transition-colors duration-200',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.duration(200),
             )}
             to="/login"
           >
@@ -79,7 +117,14 @@ function PostDetailTopNavBar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary uppercase tracking-widest hover:bg-primary-container transition-all active:scale-95 duration-200',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.duration(200),
             )}
             to="/signup"
           >

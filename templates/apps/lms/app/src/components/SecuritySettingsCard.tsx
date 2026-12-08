@@ -35,7 +35,11 @@ function SecuritySettingsCard({
         cm.card(),
         cm.sp('p', 6),
         cm.sp('mt', 8),
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <div className={cm.maxW('xl')}>
@@ -45,7 +49,7 @@ function SecuritySettingsCard({
             cm.fontWeight('bold'),
             cm.sp('mb', 6),
             cm.flex({ align: 'center', gap: 2 }),
-            'font-headline',
+            cm.fontFamily('headline'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined', cm.textPrimary)} data-icon="lock">
@@ -61,7 +65,8 @@ function SecuritySettingsCard({
                 cm.sp('ml', 1),
                 cm.textMuted,
                 cm.textSize('xs'),
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -77,7 +82,14 @@ function SecuritySettingsCard({
                 cm.input(),
                 cm.w('full'),
                 cm.sp('p', 4),
-                'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 text-on-surface font-body outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.textColor('on-surface'),
+                cm.fontFamily('body'),
+                cm.outline('none'),
               )}
               placeholder={t(
                 'securitySettingsCard.currentPasswordPlaceholder',
@@ -97,7 +109,8 @@ function SecuritySettingsCard({
                   cm.sp('ml', 1),
                   cm.textMuted,
                   cm.textSize('xs'),
-                  'uppercase tracking-wider',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -113,7 +126,14 @@ function SecuritySettingsCard({
                   cm.input(),
                   cm.w('full'),
                   cm.sp('p', 4),
-                  'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 text-on-surface font-body outline-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('body'),
+                  cm.outline('none'),
                 )}
                 type="password"
                 value={newPassword}
@@ -127,7 +147,8 @@ function SecuritySettingsCard({
                   cm.sp('ml', 1),
                   cm.textMuted,
                   cm.textSize('xs'),
-                  'uppercase tracking-wider',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -143,7 +164,14 @@ function SecuritySettingsCard({
                   cm.input(),
                   cm.w('full'),
                   cm.sp('p', 4),
-                  'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 text-on-surface font-body outline-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('body'),
+                  cm.outline('none'),
                 )}
                 type="password"
                 value={confirmPassword}
@@ -152,12 +180,12 @@ function SecuritySettingsCard({
             </div>
           </div>
           {passwordError && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))} role="alert">
               {passwordError}
             </p>
           )}
           {passwordSuccess && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-success')} role="status">
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('success'))} role="status">
               {t(
                 'securitySettingsCard.successMessage',
                 {},
@@ -172,7 +200,13 @@ function SecuritySettingsCard({
               cm.sp('py', 3),
               cm.sp('px', 8),
               cm.textSize('sm'),
-              'primary-gradient text-on-primary rounded-xl hover:shadow-lg hover:brightness-110 transition-all font-headline',
+              'primary-gradient',
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'hover' }).brightness(110),
+              cm.transition('all'),
+              cm.fontFamily('headline'),
             )}
             type="submit"
             disabled={passwordLoading}

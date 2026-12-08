@@ -41,34 +41,76 @@ const STATUS_THEME: Record<
   { dot: string; label: string; pillBg: string; pillText: string }
 > = {
   confirmed: {
-    dot: 'bg-primary',
+    get dot() {
+      return getClassMap().bgColor('primary')
+    },
     label: 'Confirmed',
-    pillBg: 'bg-cyan-100 dark:bg-cyan-900/40',
-    pillText: 'text-cyan-800 dark:text-cyan-200',
+    get pillBg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('cyan-100'),
+        getClassMap().when({ dark: true }).bgColor('cyan-900', 40),
+      )
+    },
+    get pillText() {
+      return getClassMap().cn(
+        getClassMap().textColor('cyan-800'),
+        getClassMap().when({ dark: true }).textColor('cyan-200'),
+      )
+    },
   },
   tentative: {
-    dot: 'bg-amber-500',
+    get dot() {
+      return getClassMap().bgColor('amber-500')
+    },
     label: 'Tentative',
-    pillBg: 'bg-warning-light',
-    pillText: 'text-warning',
+    get pillBg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get pillText() {
+      return getClassMap().textColor('warning')
+    },
   },
   in_progress: {
-    dot: 'bg-emerald-500',
+    get dot() {
+      return getClassMap().bgColor('emerald-500')
+    },
     label: 'In progress',
-    pillBg: 'bg-success-light',
-    pillText: 'text-success',
+    get pillBg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get pillText() {
+      return getClassMap().textColor('success')
+    },
   },
   completed: {
-    dot: 'bg-slate-400',
+    get dot() {
+      return getClassMap().bgColor('slate-400')
+    },
     label: 'Completed',
-    pillBg: 'bg-surface-secondary',
-    pillText: 'text-foreground',
+    get pillBg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get pillText() {
+      return getClassMap().textColor('foreground')
+    },
   },
   cancelled: {
-    dot: 'bg-rose-500',
+    get dot() {
+      return getClassMap().bgColor('rose-500')
+    },
     label: 'Cancelled',
-    pillBg: 'bg-rose-100 dark:bg-rose-900/40',
-    pillText: 'text-rose-800 dark:text-rose-200',
+    get pillBg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('rose-100'),
+        getClassMap().when({ dark: true }).bgColor('rose-900', 40),
+      )
+    },
+    get pillText() {
+      return getClassMap().cn(
+        getClassMap().textColor('rose-800'),
+        getClassMap().when({ dark: true }).textColor('rose-200'),
+      )
+    },
   },
 }
 
@@ -103,10 +145,25 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
     <Link
       to={`/trips/${trip.id}`}
       className={cm.cn(
-        'group block bg-surface rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all overflow-hidden',
+        'group',
+        cm.display('block'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative aspect-[16/9] bg-surface-variant overflow-hidden')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([16, 9]),
+          cm.bgColor('surface-variant'),
+          cm.overflow('hidden'),
+        )}
+      >
         {trip.cover_url ? (
           <img
             src={trip.cover_url}
@@ -118,13 +175,21 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-500 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(500),
+              cm.when({ group: 'hover' }).scale(105),
             )}
           />
         ) : null}
         <div
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-t from-black/45 via-black/0 to-black/0',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 45),
+            cm.gradientVia('black', 0),
+            cm.gradientTo('black', 0),
           )}
           aria-hidden="true"
         />
@@ -134,18 +199,46 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-3 left-3 uppercase tracking-widest rounded bg-surface/95 text-on-surface backdrop-blur-md',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('default'),
+            cm.bgColor('surface', 95),
+            cm.textColor('on-surface'),
+            cm.backdropBlur('md'),
           )}
         >
           {fmtRange(trip.start_iso, trip.end_iso)}
         </span>
-        <div className={cm.cn('absolute bottom-3 right-3', cm.flex({ align: 'center' }))}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('bottom', 3),
+            cm.offset('right', 3),
+            cm.flex({ align: 'center' }),
+          )}
+        >
           {trip.collaborators.slice(0, 4).map((c, i) => (
             <span
               key={c.id}
               className={cm.cn(
-                'w-7 h-7 rounded-full ring-2 ring-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-center bg-primary-container text-on-primary-container',
-                i > 0 ? '-ml-2' : '',
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.ring(2),
+                cm.ringColor('white'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
+                i > 0 ? cm.sp('ml', -2) : '',
               )}
               title={c.name}
               aria-label={c.name}
@@ -154,7 +247,12 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
                 <img
                   src={c.avatar_url}
                   alt=""
-                  className={cm.cn(cm.w('full'), cm.h('full'), cm.roundedFull, 'object-cover')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.roundedFull,
+                    cm.objectFit('cover'),
+                  )}
                 />
               ) : (
                 initials(c.name)
@@ -164,7 +262,20 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
           {trip.collaborators.length > 4 ? (
             <span
               className={cm.cn(
-                '-ml-2 w-7 h-7 rounded-full ring-2 ring-white text-[10px] font-bold tracking-wider flex items-center justify-center bg-surface-container text-on-surface',
+                cm.sp('ml', -2),
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.ring(2),
+                cm.ringColor('white'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('wider'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
               )}
             >
               +{trip.collaborators.length - 4}
@@ -180,12 +291,16 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-          <span className={cm.cn('w-2 h-2 rounded-full', theme.dot)} aria-hidden="true" />
+          <span
+            className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'), theme.dot)}
+            aria-hidden="true"
+          />
           <h3
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -196,7 +311,11 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
               cm.sp('px', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'py-0.5 uppercase tracking-widest rounded-full ml-auto',
+              cm.sp('py', 0.5),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.sp('ml', 'auto'),
               theme.pillBg,
               theme.pillText,
             )}
@@ -204,17 +323,20 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
             {t(`tripCoverCard.status.${trip.status}`, {}, { defaultValue: theme.label })}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{trip.country}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          {trip.country}
+        </p>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
             cm.textSize('xs'),
-            'text-on-surface-variant tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
           )}
         >
           {trip.stop_count > 0 ? (
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 place
               </span>
               {t(
@@ -226,7 +348,7 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
           ) : null}
           {trip.collaborators.length > 0 ? (
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 group
               </span>
               {t(
@@ -238,7 +360,7 @@ export function TripCoverCard({ trip }: { trip: TripSummary }) {
           ) : null}
           {showBudget ? (
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 payments
               </span>
               {fmtMoney(trip.budget_used_cents ?? 0)} / {fmtMoney(trip.budget_total_cents)}

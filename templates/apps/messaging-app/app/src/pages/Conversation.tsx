@@ -249,33 +249,42 @@ export function Conversation() {
         : null
     : null
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!convo)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('conversation.notFound', {}, { defaultValue: 'Conversation not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn('flex flex-col')} style={{ height: '100vh', maxHeight: '100vh' }}>
+    <div
+      className={cm.cn(cm.display('flex'), cm.flexDirection('col'))}
+      style={{ height: '100vh', maxHeight: '100vh' }}
+    >
       <header
         className={cm.cn(
           cm.sp('px', 6),
           cm.sp('py', 3),
-          'border-b border-outline-variant bg-surface',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
           cm.flex({ align: 'center', gap: 'md' }),
         )}
       >
         <Link
           to="/inbox"
-          className={cm.cn('text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
           aria-label={t('conversation.backAria', {}, { defaultValue: 'Back to inbox' })}
         >
           <span className="material-symbols-outlined" aria-hidden="true">
@@ -287,7 +296,8 @@ export function Conversation() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.h(10),
             cm.w(10),
-            'rounded-full text-white',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
             cm.fontWeight('semibold'),
           )}
           style={{ backgroundColor: AVATAR_BG[convo.avatar_index % AVATAR_BG.length] }}
@@ -300,14 +310,14 @@ export function Conversation() {
             convo.initials
           )}
         </div>
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
           <div className={cm.flex({ align: 'baseline', gap: 'xs' })}>
-            <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}>
+            <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), cm.textTruncate)}>
               {convo.name}
             </p>
             {convo.encrypted && (
               <span
-                className={'material-symbols-outlined text-base'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 style={{ opacity: 0.5 }}
                 aria-label={t(
                   'common.endToEndEncrypted',
@@ -320,7 +330,7 @@ export function Conversation() {
             )}
             {convo.safety_number_verified && (
               <span
-                className={'material-symbols-outlined text-base text-success'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('success'))}
                 aria-label={t(
                   'conversation.verifiedAria',
                   {},
@@ -331,7 +341,7 @@ export function Conversation() {
               </span>
             )}
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {convo.type === 'group'
               ? t(
                   'conversation.memberCount',
@@ -352,7 +362,10 @@ export function Conversation() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full hover:bg-surface-container disabled:opacity-50 shrink-0',
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.flexShrink(0),
           )}
           aria-label={
             convo.is_archived
@@ -371,7 +384,9 @@ export function Conversation() {
               cm.h(10),
               cm.w(10),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-full hover:bg-surface-container shrink-0',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.flexShrink(0),
             )}
             aria-label={t('conversation.detailsAria', {}, { defaultValue: 'View details' })}
           >
@@ -389,14 +404,25 @@ export function Conversation() {
             cm.sp('px', 6),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'text-error border-b border-outline-variant bg-surface',
+            cm.textColor('error'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface'),
           )}
         >
           {actionError}
         </p>
       )}
 
-      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.flex1, 'overflow-y-auto space-y-3')}>
+      <div
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 6),
+          cm.flex1,
+          cm.overflow('auto', 'y'),
+          cm.spaceBetween(3, 'vertical'),
+        )}
+      >
         {messages.map((m) => (
           <MessageRow key={m.id} message={m} />
         ))}
@@ -405,7 +431,7 @@ export function Conversation() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.textCenter,
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('py', 2),
           )}
         >
@@ -425,7 +451,9 @@ export function Conversation() {
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'border-t border-outline-variant bg-surface',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
           cm.flex({ align: 'center', gap: 'sm' }),
         )}
       >
@@ -439,7 +467,10 @@ export function Conversation() {
             cm.sp('px', 4),
             cm.sp('py', 2.5),
             cm.flex1,
-            'border border-outline-variant rounded-full min-w-0',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('full'),
+            cm.minW(0),
           )}
           disabled={sending}
         />
@@ -450,7 +481,11 @@ export function Conversation() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full bg-primary text-on-primary disabled:opacity-50 shrink-0',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.flexShrink(0),
           )}
           aria-label={t('conversation.sendAria', {}, { defaultValue: 'Send message' })}
         >
@@ -471,7 +506,7 @@ function MessageRow({ message: m }: { message: Message }) {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 1),
             cm.fontWeight('medium'),
           )}
@@ -480,7 +515,12 @@ function MessageRow({ message: m }: { message: Message }) {
         </p>
       )}
       <div
-        className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'rounded-2xl max-w-[min(480px,100%)]')}
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.sp('py', 2),
+          cm.cornerRadius('2xl'),
+          cm.maxW('[min(480px,100%)]'),
+        )}
         style={
           m.self
             ? {
@@ -493,7 +533,7 @@ function MessageRow({ message: m }: { message: Message }) {
               }
         }
       >
-        <p className={cm.cn(cm.textSize('sm'), 'whitespace-pre-wrap')}>{m.body}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.whiteSpace('pre-wrap'))}>{m.body}</p>
       </div>
       {m.reactions.length > 0 && (
         <div
@@ -507,7 +547,8 @@ function MessageRow({ message: m }: { message: Message }) {
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full bg-surface-container',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container'),
               )}
               style={{ border: '1px solid var(--mol-color-border)' }}
             >
@@ -517,7 +558,7 @@ function MessageRow({ message: m }: { message: Message }) {
         </div>
       )}
       <p
-        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
         style={{ marginTop: '4px' }}
       >
         {new Date(m.sent_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}

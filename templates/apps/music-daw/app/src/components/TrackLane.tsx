@@ -54,34 +54,66 @@ export function TrackLane({ tracks, totalBeats = 32, selectedId }: TrackLaneProp
   return (
     <div
       className={cm.cn(
-        'overflow-hidden rounded-2xl bg-surface-container-lowest border border-outline-variant',
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
       )}
     >
       <div
         className={cm.cn(
-          'flex items-center gap-2 px-4 py-3 border-b border-outline-variant text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <span className={cm.cn('w-44 shrink-0')}>
+        <span className={cm.cn(cm.w(44), cm.flexShrink(0))}>
           {t('trackLane.colTrack', {}, { defaultValue: 'Track' })}
         </span>
-        <span className={cm.cn('flex-1 min-w-0 font-mono tabular-nums')}>
+        <span
+          className={cm.cn(cm.flexFactor(1), cm.minW(0), cm.fontFamily('mono'), cm.tabularNumbers)}
+        >
           {Array.from({ length: Math.min(totalBeats / 4, 16) }, (_, i) => (
-            <span key={i} className={cm.cn('inline-block w-[6.25%] text-[10px]')}>
+            <span
+              key={i}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.w({ percent: 6.25 }),
+                cm.textSize({ px: 10 }),
+              )}
+            >
               {i * 4 + 1}
             </span>
           ))}
         </span>
       </div>
 
-      <ul className={cm.cn('divide-y divide-outline-variant/50')}>
+      <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
         {tracks.map((track, i) => {
           const isSelected = selectedId === track.id
-          const rowBg = i % 2 === 0 ? 'bg-surface-container-lowest' : 'bg-surface-container/30'
+          const rowBg =
+            i % 2 === 0
+              ? cm.bgColor('surface-container-lowest')
+              : cm.bgColor('surface-container', 30)
           return (
             <li
               key={track.id}
-              className={cm.cn('flex items-center', rowBg, track.muted ? 'opacity-50' : '')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                rowBg,
+                track.muted ? cm.opacity(50) : '',
+              )}
               style={{
                 borderLeft: isSelected ? `3px solid ${track.lane_color}` : undefined,
                 minHeight: '72px',
@@ -89,23 +121,39 @@ export function TrackLane({ tracks, totalBeats = 32, selectedId }: TrackLaneProp
             >
               <div
                 className={cm.cn(
-                  'w-44 shrink-0 flex items-center gap-2 px-3 py-3 border-r border-outline-variant',
+                  cm.w(44),
+                  cm.flexShrink(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.borderWidth(undefined, 'right'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <span
-                  className={cm.cn('w-2 h-10 rounded-sm shrink-0')}
+                  className={cm.cn(cm.w(2), cm.h(10), cm.cornerRadius('sm'), cm.flexShrink(0))}
                   style={{ backgroundColor: track.lane_color }}
                   aria-hidden="true"
                 />
-                <div className={cm.cn('flex-1 min-w-0')}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <p
                     className={cm.cn(
-                      'flex items-center gap-1 text-[13px] font-semibold text-on-surface truncate',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.textSize({ px: 13 }),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-base text-on-surface-variant',
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('on-surface-variant'),
                       )}
                       aria-hidden="true"
                     >
@@ -113,7 +161,14 @@ export function TrackLane({ tracks, totalBeats = 32, selectedId }: TrackLaneProp
                     </span>
                     {track.name}
                   </p>
-                  <div className={cm.cn(cm.sp('mt', 1), 'flex items-center gap-1')}>
+                  <div
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                    )}
+                  >
                     <PillButton
                       on={!!track.muted}
                       color="var(--mol-color-text-secondary)"
@@ -125,12 +180,23 @@ export function TrackLane({ tracks, totalBeats = 32, selectedId }: TrackLaneProp
                 </div>
               </div>
 
-              <div className={cm.cn('relative flex-1 min-w-0 h-[72px]')}>
-                <div className={cm.cn('absolute inset-0 flex')}>
+              <div
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.flexFactor(1),
+                  cm.minW(0),
+                  cm.h({ px: 72 }),
+                )}
+              >
+                <div className={cm.cn(cm.position('absolute'), cm.inset(0), cm.display('flex'))}>
                   {Array.from({ length: totalBeats / 4 }, (_, beat) => (
                     <span
                       key={beat}
-                      className={cm.cn('border-r border-outline-variant/30 flex-1')}
+                      className={cm.cn(
+                        cm.borderWidth(undefined, 'right'),
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.flexFactor(1),
+                      )}
                       aria-hidden="true"
                     />
                   ))}
@@ -142,7 +208,19 @@ export function TrackLane({ tracks, totalBeats = 32, selectedId }: TrackLaneProp
                     <div
                       key={clip.id}
                       className={cm.cn(
-                        'absolute top-2 bottom-2 rounded-md border px-2 py-1 text-[10px] font-semibold tracking-tight overflow-hidden flex items-end',
+                        cm.position('absolute'),
+                        cm.offset('top', 2),
+                        cm.offset('bottom', 2),
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('semibold'),
+                        cm.letterSpacing('tight'),
+                        cm.overflow('hidden'),
+                        cm.display('flex'),
+                        cm.alignItems('end'),
                       )}
                       style={{
                         left: `${left}%`,
@@ -153,17 +231,27 @@ export function TrackLane({ tracks, totalBeats = 32, selectedId }: TrackLaneProp
                       }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[14px] mr-1 opacity-70')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 14 }),
+                          cm.sp('mr', 1),
+                          cm.opacity(70),
+                        )}
                         aria-hidden="true"
                       >
                         {TYPE_ICON[track.type]}
                       </span>
-                      <span className={cm.cn('truncate')}>{clip.label ?? track.name}</span>
+                      <span className={cm.cn(cm.textTruncate)}>{clip.label ?? track.name}</span>
                     </div>
                   )
                 })}
                 <span
-                  className={cm.cn('absolute top-0 bottom-0 w-px')}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.offset('top', 0),
+                    cm.offset('bottom', 0),
+                    cm.w('px'),
+                  )}
                   style={{
                     left: '18%',
                     backgroundColor: 'var(--daw-playhead)',
@@ -185,7 +273,15 @@ function PillButton({ on, color, label }: { on: boolean; color: string; label: s
   return (
     <span
       className={cm.cn(
-        'inline-flex items-center justify-center w-5 h-5 rounded-sm text-[9px] font-black tracking-tighter',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.w(5),
+        cm.h(5),
+        cm.cornerRadius('sm'),
+        cm.textSize({ px: 9 }),
+        cm.fontWeight('black'),
+        cm.letterSpacing('tighter'),
       )}
       style={{
         backgroundColor: on ? color : 'transparent',

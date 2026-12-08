@@ -97,7 +97,13 @@ export function TemplateDetail() {
         title={t('templateDetail.loading', {}, { defaultValue: 'Loading template…' })}
         breadcrumb="// templates"
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-[var(--video-text-muted-alt)] font-mono')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor({ var: '--video-text-muted-alt' }),
+            cm.fontFamily('mono'),
+          )}
+        >
           {t('templateDetail.loading', {}, { defaultValue: 'Loading template…' })}
         </p>
       </RushesLayout>
@@ -113,14 +119,23 @@ export function TemplateDetail() {
           <p
             role="alert"
             data-mol-id="template-error"
-            className={cm.cn(cm.textSize('sm'), 'text-[var(--video-error-text)] font-mono')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--video-error-text' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error ?? t('templateDetail.notFound', {}, { defaultValue: 'Template not found.' })}
           </p>
           <Link
             to="/templates"
             className={cm.cn(
-              'font-mono text-[11px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--video-link' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
             )}
           >
             ← {t('templateDetail.back', {}, { defaultValue: 'Back to templates' })}
@@ -144,33 +159,71 @@ export function TemplateDetail() {
       )}
     >
       <div data-mol-id="template-detail" className={cm.cn(cm.stack(6))}>
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 320 }]),
+            cm.gap(6),
+          )}
+        >
           <section className={cm.cn(cm.stack(4))}>
             <div
               className={cm.cn(
-                'relative aspect-video rounded-2xl border border-[var(--video-border-subtle)] overflow-hidden flex items-center justify-center',
+                cm.position('relative'),
+                cm.aspectRatio('video'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-border-subtle' }),
+                cm.overflow('hidden'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               style={{ background: SWATCH }}
             >
               <div
                 className={cm.cn(
-                  'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:24px_24px] opacity-50',
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.appStyle('editor-dot-grid-24'),
+                  cm.opacity(50),
                 )}
               />
               <div
                 className={cm.cn(
-                  'relative z-10 flex flex-col items-center text-center text-white/90 gap-3 px-6',
+                  cm.position('relative'),
+                  cm.zIndex(10),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.textAlign('center'),
+                  cm.textColor('white', 90),
+                  cm.gap(3),
+                  cm.sp('px', 6),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[64px]')}>auto_awesome</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 64 }))}>
+                  auto_awesome
+                </span>
                 <p
                   data-mol-id="template-name"
-                  className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'tracking-tight')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('lg'),
+                    cm.letterSpacing('tight'),
+                  )}
                 >
                   {tpl.name}
                 </p>
                 <p
-                  className={cm.cn('font-mono text-[10px] uppercase tracking-widest text-white/70')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 70),
+                  )}
                 >
                   {aspect} · {snap.fps ?? 30}fps
                 </p>
@@ -190,12 +243,19 @@ export function TemplateDetail() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.stack(3),
-                'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                cm.cornerRadius('xl'),
+                cm.bgColor({ var: '--video-panel-bg' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-border-subtle' }),
               )}
             >
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-link' }),
                 )}
               >
                 {tpl.category ?? 'general'}
@@ -204,13 +264,19 @@ export function TemplateDetail() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-[var(--video-text-primary)]',
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--video-text-primary' }),
                 )}
               >
                 {tpl.name}
               </h2>
               {tpl.description && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-[var(--video-text-muted-alt)]')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor({ var: '--video-text-muted-alt' }),
+                  )}
+                >
                   {tpl.description}
                 </p>
               )}
@@ -244,10 +310,17 @@ export function TemplateDetail() {
                 cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--video-cta-from' }),
+                cm.gradientTo({ var: '--video-cta-to' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>auto_awesome</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>auto_awesome</span>
               <span>
                 {applying
                   ? t('templateDetail.applying', {}, { defaultValue: 'Creating project…' })
@@ -261,7 +334,12 @@ export function TemplateDetail() {
                 cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-[var(--video-border-subtle)] hover:border-[var(--video-cta-from)]/40 text-[var(--video-text-primary)] transition-colors',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-border-subtle' }),
+                cm.when({ on: 'hover' }).borderColor({ var: '--video-cta-from' }, undefined, 40),
+                cm.textColor({ var: '--video-text-primary' }),
+                cm.transition('colors'),
               )}
             >
               ← {t('common.browseTemplates', {}, { defaultValue: 'Browse templates' })}
@@ -274,14 +352,17 @@ export function TemplateDetail() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(4),
-              'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+              cm.cornerRadius('xl'),
+              cm.bgColor({ var: '--video-panel-bg' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--video-border-subtle' }),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-[var(--video-text-primary)]',
+                cm.textColor({ var: '--video-text-primary' }),
               )}
             >
               {t(
@@ -291,7 +372,13 @@ export function TemplateDetail() {
               )}
             </h3>
             <ol
-              className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3')}
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+                cm.gap(3),
+              )}
               data-mol-id="template-tracks"
             >
               {tracks.map((trk, idx) => (
@@ -300,12 +387,19 @@ export function TemplateDetail() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.stack(2),
-                    'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)]',
+                    cm.cornerRadius('md'),
+                    cm.bgColor({ var: '--video-input-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--video-border-subtle' }),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)]',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor({ var: '--video-link' }),
                     )}
                   >
                     {t(
@@ -318,12 +412,17 @@ export function TemplateDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-[var(--video-text-primary)]',
+                      cm.textColor({ var: '--video-text-primary' }),
                     )}
                   >
                     {trk.name ?? `Track ${idx + 1}`}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--video-text-muted-alt' }),
+                    )}
+                  >
                     {trk.type ?? 'video'}
                   </p>
                 </li>
@@ -344,10 +443,19 @@ function Row({ label, value }: RowProps) {
   const cm = getClassMap()
   return (
     <li className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-      <span className={cm.cn('font-mono uppercase tracking-widest text-[var(--video-text-dim)]')}>
+      <span
+        className={cm.cn(
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor({ var: '--video-text-dim' }),
+        )}
+      >
         {label}
       </span>
-      <span className={cm.cn('font-mono text-[var(--video-text-primary)]')}>{value}</span>
+      <span className={cm.cn(cm.fontFamily('mono'), cm.textColor({ var: '--video-text-primary' }))}>
+        {value}
+      </span>
     </li>
   )
 }

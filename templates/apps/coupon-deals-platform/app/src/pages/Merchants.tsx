@@ -57,7 +57,7 @@ export function Merchants() {
   }, [merchants, query])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('merchants.heading', {}, { defaultValue: 'Merchants' })}
@@ -74,23 +74,33 @@ export function Merchants() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('merchants.empty', {}, { defaultValue: 'No merchants match.' })}
         </p>
       ) : (
-        <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+        <ul
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {filtered.map((m) => (
             <li key={m.id}>
               <Link
@@ -98,15 +108,21 @@ export function Merchants() {
                 className={cm.cn(
                   cm.card(),
                   cm.sp('p', 5),
-                  'block hover:shadow-md transition-shadow space-y-3',
+                  cm.display('block'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
+                  cm.spaceBetween(3, 'vertical'),
                 )}
               >
                 <header className={cm.flex({ align: 'center', gap: 'md' })}>
                   <span
                     className={cm.cn(
-                      'h-12 w-12',
+                      cm.h(12),
+                      cm.w(12),
                       cm.roundedFull,
-                      'bg-primary-container grid place-items-center',
+                      cm.bgColor('primary-container'),
+                      cm.display('grid'),
+                      cm.placeItems('center'),
                       cm.fontWeight('bold'),
                       cm.textPrimary,
                       cm.textSize('lg'),
@@ -114,13 +130,17 @@ export function Merchants() {
                   >
                     {m.initial}
                   </span>
-                  <div className={cm.cn('min-w-0')}>
+                  <div className={cm.cn(cm.minW(0))}>
                     <h2
-                      className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
                     >
                       {m.name}
                     </h2>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {m.category} · {m.city}
                     </p>
                   </div>
@@ -129,7 +149,7 @@ export function Merchants() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span>★ {m.rating.toFixed(1)}</span>

@@ -138,13 +138,20 @@ export function ReportsList() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reportsList.eyebrow', {}, { defaultValue: 'All reports' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 1),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {t('reportsList.title', {}, { defaultValue: 'Report library' })}
           </h1>
@@ -157,14 +164,20 @@ export function ReportsList() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full text-white inline-flex items-center gap-2 transition-colors shadow-sm',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
           style={{
             background:
               'linear-gradient(135deg, var(--color-primary-hover), var(--color-gradient-end))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('reportsList.newReport', {}, { defaultValue: 'New report' })}
@@ -177,7 +190,9 @@ export function ReportsList() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -192,7 +207,9 @@ export function ReportsList() {
         className={cm.cn(
           cm.flex({ wrap: 'wrap', gap: 'xs' }),
           cm.sp('p', 1),
-          'rounded-full bg-surface-container-low w-fit',
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-low'),
+          cm.w('fit'),
         )}
       >
         {STATUS_FILTERS.map((s) => {
@@ -205,11 +222,16 @@ export function ReportsList() {
                 onClick={() => setFilter(s.key)}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'py-2.5',
+                  cm.sp('py', 2.5),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full uppercase tracking-widest transition-colors',
-                  active ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  active
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                    : cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`reportsList.filter.${s.key}`, {}, { defaultValue: s.label })}
@@ -219,11 +241,23 @@ export function ReportsList() {
         })}
       </ul>
 
-      <section className={cm.cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'xl' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         {reports === null ? (
           <div
             className={cm.cn(
-              'col-span-full rounded-2xl bg-surface border border-outline-variant/40',
+              cm.columnSpan('full'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <ListSkeleton rows={4} />
@@ -249,7 +283,14 @@ export function ReportsList() {
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.sp('p', 5),
                   cm.accentCard({ tone: 'custom' }),
-                  'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
                 )}
                 // The status accent bar and eyebrow (DESIGN.md → "Accent bars").
                 style={{ ['--mol-accent' as string]: accent }}
@@ -259,7 +300,7 @@ export function ReportsList() {
                   <ApprovalBadge status={report.status} />
                 </div>
                 <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{report.title}</h2>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {report.submitter_name} · {report.date_range}
                 </p>
                 <div
@@ -272,7 +313,9 @@ export function ReportsList() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -281,11 +324,18 @@ export function ReportsList() {
                       { defaultValue: '{{count}} expenses' },
                     )}
                   </span>
-                  <span className={cm.cn('text-xl font-extrabold tabular-nums tracking-tight')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.letterSpacing('tight'),
+                    )}
+                  >
                     {formatUsd(report.total_amount_cents)}
                   </span>
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'reportsList.submittedOn',
                     { date: formatDate(report.submitted_at) },
@@ -302,7 +352,8 @@ export function ReportsList() {
               cm.sp('p', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'col-span-full text-on-surface-variant',
+              cm.columnSpan('full'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reportsList.empty', {}, { defaultValue: 'No reports match the selected filter.' })}

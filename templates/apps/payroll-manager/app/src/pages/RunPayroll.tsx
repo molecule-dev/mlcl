@@ -177,15 +177,25 @@ export function RunPayroll() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {eyebrow}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('runPayroll.heading', {}, { defaultValue: 'Run payroll' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'runPayroll.subheading',
               { count: includedRows.length, flagged: rows.length - includedRows.length },
@@ -195,9 +205,18 @@ export function RunPayroll() {
         </div>
       </header>
 
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error font-bold')}>{error}</p> : null}
+      {error ? (
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('bold'))}>
+          {error}
+        </p>
+      ) : null}
 
-      <ol className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'list-none')}>
+      <ol
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
+          cm.listStyle('none'),
+        )}
+      >
         {STEPS.map((s, i) => {
           const active = step === i
           const done = step > i
@@ -212,15 +231,18 @@ export function RunPayroll() {
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
                   done
-                    ? 'bg-secondary text-white'
+                    ? cm.cn(cm.bgColor('secondary'), cm.textColor('white'))
                     : active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-low text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                 )}
                 aria-current={active ? 'step' : undefined}
               >
                 {done ? (
-                  <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     check
                   </span>
                 ) : (
@@ -231,7 +253,7 @@ export function RunPayroll() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  active ? 'text-on-surface' : 'text-on-surface-variant',
+                  active ? cm.textColor('on-surface') : cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(`runPayroll.step.${s.key}`, {}, { defaultValue: s.defaultLabel })}
@@ -240,8 +262,8 @@ export function RunPayroll() {
                 <span
                   className={cm.cn(
                     cm.w(10),
-                    'h-[2px]',
-                    done ? 'bg-secondary' : 'bg-surface-container',
+                    cm.h({ px: 2 }),
+                    done ? cm.bgColor('secondary') : cm.bgColor('surface-container'),
                   )}
                 />
               ) : null}
@@ -250,18 +272,28 @@ export function RunPayroll() {
         })}
       </ol>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-8 rounded-2xl bg-surface-container-lowest shadow-sm space-y-4',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('runPayroll.entries', {}, { defaultValue: 'Pay-run entries' })}
             </h2>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('runPayroll.cycleHint', {}, { defaultValue: 'Biweekly · 80 hrs default' })}
             </span>
           </div>
@@ -270,30 +302,36 @@ export function RunPayroll() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.grid({ cols: 12 }),
-              'items-center text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.alignItems('center'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               // Phone: hours hide (always 80) and the money columns pair
               // up, so the desktop captions misdescribe the layout.
-              'hidden sm:grid',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('grid'),
             )}
           >
-            <span className="col-span-5">
+            <span className={cm.columnSpan(5)}>
               {t('runPayroll.col.employee', {}, { defaultValue: 'Employee' })}
             </span>
-            <span className="col-span-2 text-right">
+            <span className={cm.cn(cm.columnSpan(2), cm.textAlign('right'))}>
               {t('runPayroll.col.hours', {}, { defaultValue: 'Hours' })}
             </span>
-            <span className="col-span-2 text-right">
+            <span className={cm.cn(cm.columnSpan(2), cm.textAlign('right'))}>
               {t('runPayroll.col.gross', {}, { defaultValue: 'Gross' })}
             </span>
-            <span className="col-span-2 text-right">
+            <span className={cm.cn(cm.columnSpan(2), cm.textAlign('right'))}>
               {t('runPayroll.col.net', {}, { defaultValue: 'Net' })}
             </span>
-            <span className="col-span-1 text-right">
+            <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))}>
               {t('nav.status', {}, { defaultValue: 'Status' })}
             </span>
           </div>
           {rows.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('runPayroll.empty', {}, { defaultValue: 'Add employees first to run payroll.' })}
             </p>
           ) : (
@@ -307,13 +345,18 @@ export function RunPayroll() {
                       cm.sp('px', 4),
                       cm.sp('py', 4),
                       cm.grid({ cols: 12 }),
-                      'items-center bg-surface-container-low rounded-xl shadow-sm',
+                      cm.alignItems('center'),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                      cm.shadow('sm'),
                     )}
                   >
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
-                        'col-span-12 sm:col-span-5 min-w-0',
+                        cm.columnSpan(12),
+                        cm.when({ from: 'sm' }).columnSpan(5),
+                        cm.minW(0),
                       )}
                     >
                       <span
@@ -324,23 +367,26 @@ export function RunPayroll() {
                           cm.flex({ align: 'center', justify: 'center' }),
                           cm.fontWeight('bold'),
                           cm.textSize('sm'),
-                          'text-white bg-gradient-to-br from-primary to-secondary',
+                          cm.textColor('white'),
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('secondary'),
                         )}
                       >
                         {r.initials}
                       </span>
-                      <div className={cm.cn(`min-w-0`)}>
+                      <div className={cm.cn(cm.minW(0))}>
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {r.name}
                         </p>
                         {r.onLeave ? (
-                          <p className={cm.cn(cm.textSize('xs'), 'text-warning')}>
+                          <p className={cm.cn(cm.textSize('xs'), cm.textColor('warning'))}>
                             {t(
                               'runPayroll.flagOnLeave',
                               {},
@@ -353,7 +399,11 @@ export function RunPayroll() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'hidden sm:inline col-span-2 text-right tabular-nums',
+                        cm.display('hidden'),
+                        cm.when({ from: 'sm' }).display('inline'),
+                        cm.columnSpan(2),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {r.status === 'flagged' ? '\u2014' : r.hours.toFixed(0)}
@@ -361,7 +411,11 @@ export function RunPayroll() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'col-span-5 sm:col-span-2 text-right tabular-nums font-semibold',
+                        cm.columnSpan(5),
+                        cm.when({ from: 'sm' }).columnSpan(2),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.fontWeight('semibold'),
                       )}
                     >
                       {r.status === 'flagged' ? '\u2014' : fmtMoney(r.gross)}
@@ -369,19 +423,32 @@ export function RunPayroll() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'col-span-4 sm:col-span-2 text-right tabular-nums font-bold text-primary',
+                        cm.columnSpan(4),
+                        cm.when({ from: 'sm' }).columnSpan(2),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
                       )}
                     >
                       {r.status === 'flagged' ? '\u2014' : fmtMoney(r.net)}
                     </span>
-                    <span className="col-span-3 sm:col-span-1 text-right">
+                    <span
+                      className={cm.cn(
+                        cm.columnSpan(3),
+                        cm.when({ from: 'sm' }).columnSpan(1),
+                        cm.textAlign('right'),
+                      )}
+                    >
                       <span
                         className={cm.cn(
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.fontWeight('bold'),
                           cm.roundedFull,
-                          'text-[10px] uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ backgroundColor: chip.bg, color: chip.fg }}
                       >
@@ -399,7 +466,15 @@ export function RunPayroll() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'lg' }),
-            'lg:col-span-4 rounded-2xl bg-gradient-to-br from-primary-container/30 to-surface-container-lowest shadow-sm h-fit lg:sticky lg:top-6',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 30),
+            cm.gradientTo('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.h('fit'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
           )}
         >
           <div>
@@ -407,7 +482,9 @@ export function RunPayroll() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('runPayroll.summary', {}, { defaultValue: 'Cycle summary' })}
@@ -416,12 +493,14 @@ export function RunPayroll() {
               className={cm.cn(
                 cm.textSize('4xl'),
                 cm.sp('mt', 1),
-                'font-extrabold tabular-nums tracking-tighter',
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tighter'),
               )}
             >
               {fmtMoney(grossTotal)}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('runPayroll.grossLabel', {}, { defaultValue: 'Total gross' })}
             </p>
           </div>
@@ -461,10 +540,18 @@ export function RunPayroll() {
               cm.textSize('base'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-              'text-white bg-gradient-to-r from-primary to-secondary hover:shadow-lg hover:shadow-primary/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.textColor('white'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 30),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
-            <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               verified
             </span>
             {busy
@@ -478,7 +565,9 @@ export function RunPayroll() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.textCenter,
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('runPayroll.cancel', {}, { defaultValue: 'Save draft and exit' })}
@@ -506,21 +595,23 @@ function SummaryLine({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('py', 2),
-        'border-b border-outline-variant/40 last:border-b-0',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ last: true }).borderWidth(0, 'bottom'),
       )}
     >
       <div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{label}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{label}</p>
         {hint ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{hint}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{hint}</p>
         ) : null}
       </div>
       <span
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'tabular-nums',
-          highlight ? 'text-primary' : 'text-on-surface',
+          cm.tabularNumbers,
+          highlight ? cm.textColor('primary') : cm.textColor('on-surface'),
         )}
       >
         {value}

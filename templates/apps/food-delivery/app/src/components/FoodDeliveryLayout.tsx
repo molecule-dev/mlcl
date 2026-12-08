@@ -45,14 +45,20 @@ function FoodDeliveryNav() {
               cm.sp('mx', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'whitespace-nowrap rounded-full transition-colors',
+              cm.whiteSpace('nowrap'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               isActive
-                ? cm.cn('bg-primary-container', cm.textPrimary)
-                : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+                ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
+                : cm.cn(
+                    cm.textMuted,
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )
           }
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {item.icon}
           </span>
           <span>
@@ -86,7 +92,7 @@ export function FoodDeliveryLayout() {
   // simultaneously: the Sidebar is unmounted below 768px and the mobileOnly
   // TopBar returns null above it).
   const brand = (
-    <Link to="/restaurants" className={cm.cn('shrink-0')}>
+    <Link to="/restaurants" className={cm.cn(cm.flexShrink(0))}>
       <BrandWordmark as="span" />
     </Link>
   )
@@ -112,7 +118,9 @@ export function FoodDeliveryLayout() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.w('full'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             <ThemeToggle />

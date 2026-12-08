@@ -53,12 +53,20 @@ export function Campaigns() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('campaigns.heading', {}, { defaultValue: 'Campaigns' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'campaigns.subheading',
             {},
@@ -71,13 +79,20 @@ export function Campaigns() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('campaigns.empty', {}, { defaultValue: 'No campaigns yet.' })}
         </p>
       ) : (
@@ -88,13 +103,16 @@ export function Campaigns() {
                 ? Math.min(100, Math.round((c.raised_cents / c.goal_cents) * 100))
                 : 0
             return (
-              <li key={c.id} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+              <li
+                key={c.id}
+                className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+              >
                 <div className={cm.flex({ align: 'start', justify: 'between' })}>
                   <div>
                     <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                       {c.name}
                     </h2>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {c.starts_on ?? '—'} →{' '}
                       {c.ends_on ?? t('campaigns.ongoing', {}, { defaultValue: 'ongoing' })}
                     </p>
@@ -104,19 +122,26 @@ export function Campaigns() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-full whitespace-nowrap',
+                      cm.cornerRadius('full'),
+                      cm.whiteSpace('nowrap'),
                       c.status === 'active'
-                        ? 'bg-success-container text-on-success-container'
+                        ? cm.cn(
+                            cm.bgColor('success-container'),
+                            cm.textColor('on-success-container'),
+                          )
                         : c.status === 'completed'
-                          ? 'bg-info-container text-on-info-container'
-                          : 'bg-surface-container text-on-surface-variant',
+                          ? cm.cn(cm.bgColor('info-container'), cm.textColor('on-info-container'))
+                          : cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                            ),
                     )}
                   >
                     {t(`campaign.status.${c.status}`, {}, { defaultValue: c.status })}
                   </span>
                 </div>
                 {c.description ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {c.description}
                   </p>
                 ) : null}
@@ -125,7 +150,7 @@ export function Campaigns() {
                     <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                       {formatMoney(c.raised_cents)}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'campaigns.ofGoal',
                         { goal: formatMoney(c.goal_cents) },
@@ -135,17 +160,29 @@ export function Campaigns() {
                     </span>
                   </div>
                   <div
-                    className={cm.cn(cm.sp('mt', 1), 'h-3 rounded-full bg-surface-container')}
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.h(3),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                    )}
                     role="progressbar"
                     aria-valuenow={pct}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-label={c.name}
                   >
-                    <div className={'h-3 rounded-full bg-primary'} style={{ width: `${pct}%` }} />
+                    <div
+                      className={cm.cn(cm.h(3), cm.cornerRadius('full'), cm.bgColor('primary'))}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'campaigns.giftCount',
@@ -158,7 +195,10 @@ export function Campaigns() {
                   to={`/gifts?campaign_id=${c.id}`}
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'text-primary hover:underline inline-block py-1',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.display('inline-block'),
+                    cm.sp('py', 1),
                   )}
                 >
                   {t('campaigns.viewGifts', {}, { defaultValue: 'View gifts →' })}
@@ -179,7 +219,7 @@ export function Campaigns() {
                 { defaultValue: 'Top Stewardship Cohorts by Campaign' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'campaigns.cohortsSubtitle',
                 {},
@@ -197,24 +237,30 @@ export function Campaigns() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'w-7 h-7 rounded-full bg-surface-container text-primary shrink-0',
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     {i + 1}
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <Link
                       to={`/gifts?campaign_id=${c.id}`}
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'block truncate',
+                        cm.display('block'),
+                        cm.textTruncate,
                       )}
                     >
                       {c.name}
                     </Link>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'campaigns.cohortDonors',
                         { count: c.gift_count },
@@ -234,7 +280,7 @@ export function Campaigns() {
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('campaigns.recentHeading', {}, { defaultValue: 'Recent Campaign Contributions' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'campaigns.recentSubtitle',
                 {},
@@ -245,7 +291,7 @@ export function Campaigns() {
               )}
             </p>
             {recentContributions.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'campaigns.recentEmpty',
                   {},
@@ -262,13 +308,14 @@ export function Campaigns() {
                     key={g.id}
                     className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}
                   >
-                    <span className="min-w-0">
+                    <span className={cm.minW(0)}>
                       <Link
                         to={`/gifts/${g.id}`}
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'block truncate',
+                          cm.display('block'),
+                          cm.textTruncate,
                         )}
                       >
                         {g.donor_name}
@@ -276,7 +323,9 @@ export function Campaigns() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant truncate block',
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                          cm.display('block'),
                         )}
                       >
                         {g.gift_date} · {g.campaign_name}

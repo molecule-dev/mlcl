@@ -212,19 +212,38 @@ export function Settings() {
   return (
     <div
       data-mol-id="settings-page"
-      className={cm.cn('px-4 sm:px-8', cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
     >
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             { app: APP_NAME },
@@ -240,14 +259,18 @@ export function Settings() {
         data-mol-id="settings-account-section"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.sp('mb', 5))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.account', {}, { defaultValue: 'Account' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.account.subheading',
               {},
@@ -258,14 +281,21 @@ export function Settings() {
           </p>
         </header>
         <form
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
           onSubmit={handleAccountSave}
         >
           <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-bold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -280,7 +310,12 @@ export function Settings() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container-low border border-outline-variant focus:outline-none focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </label>
@@ -288,7 +323,10 @@ export function Settings() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-bold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -303,23 +341,37 @@ export function Settings() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container-low border border-outline-variant focus:outline-none focus:border-primary',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </label>
-          <div className={cm.cn('sm:col-span-2 flex items-center justify-between gap-3 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'sm' }).columnSpan(2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.gap(3),
+              cm.flexWrap('wrap'),
+            )}
+          >
             {accountError ? (
               <p
                 data-mol-id="settings-account-error"
                 role="alert"
-                className={cm.cn(cm.textSize('sm'), 'text-error')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
               >
                 {accountError}
               </p>
             ) : accountSaved ? (
               <p
                 data-mol-id="settings-account-saved"
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               >
                 {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
               </p>
@@ -335,7 +387,12 @@ export function Settings() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {accountSaving
@@ -350,14 +407,18 @@ export function Settings() {
         data-mol-id="settings-language-section"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.sp('mb', 5))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.chooseTheLanguage',
               {},
@@ -368,12 +429,16 @@ export function Settings() {
         <LanguagePicker />
       </section>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -387,14 +452,18 @@ export function Settings() {
         data-mol-id="settings-api-section"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.sp('mb', 5))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.api.heading', {}, { defaultValue: 'API keys' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.api.subheading',
               {},
@@ -421,7 +490,14 @@ export function Settings() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'flex-1 min-w-[180px] rounded-lg bg-surface-container-low border border-outline-variant focus:outline-none focus:border-primary',
+              cm.flexFactor(1),
+              cm.minW({ px: 180 }),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
           <button
@@ -434,7 +510,12 @@ export function Settings() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary uppercase tracking-widest disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{ fontSize: 10 }}
           >
@@ -448,7 +529,7 @@ export function Settings() {
           <p
             data-mol-id="settings-api-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), cm.textColor('error'))}
           >
             {tokenError}
           </p>
@@ -460,13 +541,23 @@ export function Settings() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.sp('mb', 4),
-              'rounded-md bg-tertiary/10 border border-tertiary/30 font-mono text-xs break-all',
+              cm.cornerRadius('md'),
+              cm.bgColor('tertiary', 10),
+              cm.borderWidth(),
+              cm.borderColor('tertiary', undefined, 30),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.wordBreak('all'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-bold mb-1',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
+                cm.sp('mb', 1),
               )}
             >
               {t(
@@ -481,17 +572,36 @@ export function Settings() {
 
         <div
           className={cm.cn(
-            'rounded-lg bg-surface-container-low border border-outline-variant/40 divide-y divide-outline-variant/30 font-mono text-sm',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 30),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
         >
           {tokensLoading ? (
-            <div className={cm.cn(cm.sp('p', 4), cm.textCenter, 'text-on-surface-variant text-sm')}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
+            >
               {t('settings.api.loading', {}, { defaultValue: 'Loading keys…' })}
             </div>
           ) : tokens.length === 0 ? (
             <div
               data-mol-id="settings-api-empty"
-              className={cm.cn(cm.sp('p', 4), cm.textCenter, 'text-on-surface-variant text-sm')}
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
             >
               {t(
                 'settings.api.empty',
@@ -514,16 +624,21 @@ export function Settings() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'uppercase tracking-widest text-on-surface-variant font-bold',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.fontWeight('bold'),
                     )}
                     style={{ fontSize: 10 }}
                   >
                     {key.label}
                   </p>
-                  <p className={cm.cn('text-on-surface tabular-nums')}>{key.prefix}…</p>
+                  <p className={cm.cn(cm.textColor('on-surface'), cm.tabularNumbers)}>
+                    {key.prefix}…
+                  </p>
                 </div>
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'settings.api.createdOn',
                       { date: new Date(key.created_at).toLocaleDateString() },
@@ -545,7 +660,12 @@ export function Settings() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-md text-error hover:bg-error/10 font-bold uppercase tracking-widest',
+                      cm.cornerRadius('md'),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error', 10),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{ fontSize: 10 }}
                   >
@@ -564,14 +684,18 @@ export function Settings() {
         data-mol-id="settings-integrations-section"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.sp('mb', 5))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('settings.integrations.heading', {}, { defaultValue: 'Filing integrations' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.integrations.subheading',
               {},
@@ -582,7 +706,13 @@ export function Settings() {
             )}
           </p>
         </header>
-        <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+        <ul
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {integrations.map((i) => (
             <li
               key={i.id}
@@ -590,14 +720,21 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
-                'rounded-lg bg-surface-container-low border border-outline-variant/30',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-10 h-10 rounded-lg bg-primary/10 text-primary',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                   aria-hidden="true"
                 >
@@ -606,8 +743,8 @@ export function Settings() {
                   </span>
                 </span>
                 <div>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold')}>{i.name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>{i.name}</p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {i.description}
                   </p>
                 </div>
@@ -622,10 +759,23 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full uppercase tracking-widest transition-colors disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                   i.connected
-                    ? 'bg-primary/10 text-primary hover:bg-primary/20'
-                    : 'border border-outline-variant text-on-surface hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 20),
+                      )
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
                 style={{ fontSize: 10 }}
               >

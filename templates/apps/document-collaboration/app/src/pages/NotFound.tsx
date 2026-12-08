@@ -15,28 +15,57 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'relative overflow-hidden bg-surface text-on-surface',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -32),
+          cm.offset('top', -40),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -left-32 bottom-0 h-[24rem] w-[24rem] rounded-full bg-secondary/10 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -32),
+          cm.offset('bottom', 0),
+          cm.h({ rem: 24 }),
+          cm.w({ rem: 24 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 10),
+          cm.blur('3xl'),
         )}
       />
 
-      <div className={cm.cn('relative z-10 mx-auto max-w-xl text-center')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mx', 'auto'),
+          cm.maxW('xl'),
+          cm.textAlign('center'),
+        )}
+      >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: 'Off the page' })}
@@ -45,7 +74,11 @@ export function NotFound() {
           className={cm.cn(
             cm.sp('mt', 4),
             cm.fontWeight('extrabold'),
-            'bg-gradient-to-br from-primary to-secondary bg-clip-text text-transparent',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.bgClip('text'),
+            cm.textColor('transparent'),
           )}
           style={{ fontSize: '7rem', lineHeight: 1, letterSpacing: '-0.04em' }}
         >
@@ -56,13 +89,19 @@ export function NotFound() {
             cm.sp('mt', 4),
             cm.textSize('3xl'),
             cm.fontWeight('extrabold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('notFound.heading', {}, { defaultValue: 'This manuscript does not exist.' })}
         </h1>
         <p
-          className={cm.cn(cm.sp('mt', 4), cm.textSize('lg'), 'italic text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.textSize('lg'),
+            cm.italic,
+            cm.textColor('on-surface-variant'),
+          )}
           style={{ fontFamily: 'Charter, Georgia, serif' }}
         >
           {t(
@@ -87,7 +126,14 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
           >
             {t('notFound.dashboard', {}, { defaultValue: 'Back to manuscripts' })}
@@ -99,7 +145,11 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('notFound.landing', {}, { defaultValue: 'Open landing page' })}

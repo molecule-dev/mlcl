@@ -56,7 +56,9 @@ function MobileTopBarActions() {
   const iconButton = cm.cn(
     cm.sp('p', 2),
     cm.roundedFull,
-    'text-foreground-secondary hover:bg-surface-secondary transition-colors',
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+    cm.transition('colors'),
   )
 
   return (
@@ -66,7 +68,12 @@ function MobileTopBarActions() {
         type="button"
         className={cm.cn(
           iconButton,
-          'relative min-h-[40px] min-w-[40px] flex items-center justify-center',
+          cm.position('relative'),
+          cm.minH({ px: 40 }),
+          cm.minW({ px: 40 }),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
         )}
         data-mol-id="btn-notifications-mobile"
         aria-label={t('mobileNav.notifications', {}, { defaultValue: 'Notifications menu' })}
@@ -78,13 +85,25 @@ function MobileTopBarActions() {
             cm.w(2),
             cm.h(2),
             cm.roundedFull,
-            'absolute top-2 right-2 bg-error border-2 border-surface',
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('right', 2),
+            cm.bgColor('error'),
+            cm.borderWidth(2),
+            cm.borderColor('surface'),
           )}
         ></span>
       </button>
       <button
         type="button"
-        className={cm.cn(iconButton, 'min-h-[40px] min-w-[40px] flex items-center justify-center')}
+        className={cm.cn(
+          iconButton,
+          cm.minH({ px: 40 }),
+          cm.minW({ px: 40 }),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+        )}
         data-mol-id="btn-theme-toggle-mobile"
         aria-label={t('mobileNav.toggleTheme', {}, { defaultValue: 'Toggle color theme' })}
         onClick={() => setTheme(theme?.mode === 'dark' ? 'light' : 'dark')}
@@ -99,10 +118,11 @@ function MobileTopBarActions() {
 
 /** The mobile bar's brand (kept from the old `MobileNav` header). */
 function MobileBrand() {
+  const cm = getClassMap()
   return (
     <Link
       to="/dashboard"
-      className="min-w-0 truncate shrink-0"
+      className={cm.cn(cm.minW(0), cm.textTruncate, cm.flexShrink(0))}
       data-mol-id="mobile-nav-brand"
       aria-label={APP_NAME}
     >
@@ -118,8 +138,9 @@ function DrawerBrand() {
 
 /** The default desktop sidebar's brand line. */
 function SidebarBrand() {
+  const cm = getClassMap()
   return (
-    <div className="mb-10">
+    <div className={cm.sp('mb', 10)}>
       <BrandWordmark as="span" size="lg" />
     </div>
   )
@@ -188,17 +209,18 @@ function AssignmentsProfileCard() {
         cm.sp('px', 4),
         cm.sp('py', 4),
         cm.sp('mb', 8),
-        'bg-surface-secondary rounded-xl',
+        cm.bgColor('surface-secondary'),
+        cm.cornerRadius('xl'),
       )}
     >
-      <div className={cm.cn('relative')}>
+      <div className={cm.cn(cm.position('relative'))}>
         <img
           alt={t(
             'assignmentsSideNavBar.userAvatarAlt',
             { name: userName },
             { defaultValue: '{{name}}' },
           )}
-          className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'object-cover')}
+          className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, cm.objectFit('cover'))}
           src={`https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(avatarSeed)}`}
         />
       </div>
@@ -206,7 +228,10 @@ function AssignmentsProfileCard() {
         <span
           className={cm.cn(
             cm.fontWeight('medium'),
-            'font-sans antialiased text-foreground tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.textColor('foreground'),
+            cm.letterSpacing('tight'),
           )}
           data-mol-id="sidebar-user-name"
         >
@@ -215,7 +240,10 @@ function AssignmentsProfileCard() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-wider text-foreground-secondary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('foreground-secondary'),
           )}
         >
           {t(
@@ -246,14 +274,26 @@ function AssignmentsNav() {
     cm.flex({ align: 'center', gap: 3 }),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'text-foreground-secondary hover:text-foreground hover:bg-border/50 transition-colors duration-200',
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).textColor('foreground'),
+    cm.when({ on: 'hover' }).bgColor('border', 50),
+    cm.transition('colors'),
+    cm.duration(200),
   )
   const navActive = cm.cn(
     cm.flex({ align: 'center', gap: 3 }),
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.fontWeight('semibold'),
-    'text-violet-700 dark:text-violet-400 bg-surface dark:bg-violet-900/20 rounded-lg shadow-sm scale-95 transition-all duration-150',
+    cm.textColor('violet-700'),
+    cm.when({ dark: true }).textColor('violet-400'),
+    cm.bgColor('surface'),
+    cm.when({ dark: true }).bgColor('violet-900', 20),
+    cm.cornerRadius('lg'),
+    cm.shadow('sm'),
+    cm.scale(95),
+    cm.transition('all'),
+    cm.duration(150),
   )
 
   return (
@@ -343,7 +383,11 @@ function AssignmentsNav() {
         </span>
       </Link>
       <Link
-        className={cm.cn(active.gradebook ? navActive : navInactive, 'rounded-lg group')}
+        className={cm.cn(
+          active.gradebook ? navActive : navInactive,
+          cm.cornerRadius('lg'),
+          'group',
+        )}
         to="/gradebook"
         aria-current={active.gradebook ? 'page' : undefined}
       >
@@ -358,7 +402,9 @@ function AssignmentsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.gradebook ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('assignmentsSideNavBar.navGradebook', {}, { defaultValue: 'Gradebook' })}
@@ -368,14 +414,28 @@ function AssignmentsNav() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('px', 4),
-          'py-2.5 text-foreground-secondary hover:text-foreground hover:bg-border/50 transition-colors duration-200 rounded-lg group',
+          cm.sp('py', 2.5),
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('foreground'),
+          cm.when({ on: 'hover' }).bgColor('border', 50),
+          cm.transition('colors'),
+          cm.duration(200),
+          cm.cornerRadius('lg'),
+          'group',
         )}
         to="/notifications"
       >
         <span className={cm.cn('material-symbols-outlined')} data-icon="notifications">
           notifications
         </span>
-        <span className={cm.cn(cm.fontWeight('medium'), 'font-sans antialiased tracking-tight')}>
+        <span
+          className={cm.cn(
+            cm.fontWeight('medium'),
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </span>
       </Link>
@@ -383,7 +443,9 @@ function AssignmentsNav() {
         className={cm.cn(
           active.settings ? navActive : navInactive,
           cm.sp('mt', 10),
-          'py-2.5 rounded-lg group',
+          cm.sp('py', 2.5),
+          cm.cornerRadius('lg'),
+          'group',
         )}
         to="/settings"
         aria-current={active.settings ? 'page' : undefined}
@@ -398,7 +460,9 @@ function AssignmentsNav() {
         <span
           className={cm.cn(
             active.settings ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -418,7 +482,9 @@ function AssignmentsSidebarBrand() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'tracking-tighter text-violet-700 dark:text-violet-400',
+          cm.letterSpacing('tighter'),
+          cm.textColor('violet-700'),
+          cm.when({ dark: true }).textColor('violet-400'),
         )}
       >
         {t(
@@ -490,14 +556,24 @@ function DiscussionsNav() {
     cm.flex({ align: 'center', gap: 3 }),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'text-foreground-secondary hover:text-foreground hover:bg-border/50 transition-colors duration-200',
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).textColor('foreground'),
+    cm.when({ on: 'hover' }).bgColor('border', 50),
+    cm.transition('colors'),
+    cm.duration(200),
   )
   const navActive = cm.cn(
     cm.flex({ align: 'center', gap: 3 }),
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.fontWeight('semibold'),
-    'text-violet-700 dark:text-violet-400 bg-surface rounded-lg shadow-sm scale-95 duration-150',
+    cm.textColor('violet-700'),
+    cm.when({ dark: true }).textColor('violet-400'),
+    cm.bgColor('surface'),
+    cm.cornerRadius('lg'),
+    cm.shadow('sm'),
+    cm.scale(95),
+    cm.duration(150),
   )
 
   return (
@@ -518,7 +594,9 @@ function DiscussionsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.dashboard ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
@@ -540,7 +618,9 @@ function DiscussionsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.myCourses ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('discussionsSideNavBar.myCourses', {}, { defaultValue: 'My Courses' })}
@@ -562,7 +642,9 @@ function DiscussionsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.assignments ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.assignments', {}, { defaultValue: 'Assignments' })}
@@ -584,7 +666,9 @@ function DiscussionsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.discussions ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('discussionsSideNavBar.discussions', {}, { defaultValue: 'Discussions' })}
@@ -606,7 +690,9 @@ function DiscussionsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.gradebook ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('discussionsSideNavBar.gradebook', {}, { defaultValue: 'Gradebook' })}
@@ -628,7 +714,9 @@ function DiscussionsNav() {
           className={cm.cn(
             cm.textSize('sm'),
             active.settings ? undefined : cm.fontWeight('medium'),
-            'font-sans antialiased tracking-tight',
+            cm.fontFamily('sans'),
+            cm.antialiased,
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -648,7 +736,8 @@ function DiscussionsSidebarBrand() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'text-violet-700 dark:text-violet-400',
+          cm.textColor('violet-700'),
+          cm.when({ dark: true }).textColor('violet-400'),
         )}
       >
         {t('discussionsSideNavBar.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -668,7 +757,13 @@ function NewThreadButton({ onNewThread }: { onNewThread: () => void }) {
         cm.sp('py', 3),
         cm.fontWeight('semibold'),
         cm.w('full'),
-        'bg-primary hover:bg-primary-container text-on-primary rounded-xl shadow-lg shadow-primary/20 transition-all',
+        cm.bgColor('primary'),
+        cm.when({ on: 'hover' }).bgColor('primary-container'),
+        cm.textColor('on-primary'),
+        cm.cornerRadius('xl'),
+        cm.shadow('lg'),
+        cm.shadowColor('primary', 20),
+        cm.transition('all'),
       )}
       data-mol-id="btn-new-thread"
       onClick={onNewThread}
@@ -695,12 +790,14 @@ function DrawerNewThreadAction({ onNewThread }: { onNewThread: () => void }) {
         cm.w('full'),
         cm.fontWeight('semibold'),
         cm.textSize('sm'),
-        'rounded-lg scholar-gradient text-on-primary',
+        cm.cornerRadius('lg'),
+        'scholar-gradient',
+        cm.textColor('on-primary'),
       )}
       data-mol-id="btn-mobile-drawer-action"
       onClick={onNewThread}
     >
-      <span className={cm.cn('material-symbols-outlined text-[1.2rem]')} aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ rem: 1.2 }))} aria-hidden="true">
         edit
       </span>
       {t('discussionsSideNavBar.newThread', {}, { defaultValue: 'New Thread' })}

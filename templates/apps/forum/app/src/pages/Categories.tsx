@@ -125,15 +125,25 @@ export function Categories() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('categories.eyebrow', {}, { defaultValue: 'Communities' })}
         </span>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('categories.title', {}, { defaultValue: 'Find your room' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'categories.subtitle',
             { appName: APP_NAME },
@@ -145,7 +155,7 @@ export function Categories() {
         </p>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((filter) => {
           const isActive = filter.id === active
           return (
@@ -158,10 +168,16 @@ export function Categories() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-on-primary'
-                  : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                    ),
               )}
             >
               {t(filter.labelKey, {}, { defaultValue: filter.defaultLabel })}
@@ -171,20 +187,25 @@ export function Categories() {
       </div>
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('categories.loading', {}, { defaultValue: 'Loading communities…' })}
         </p>
       )}
-      {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+      {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
       {!loading && !error && visible.length === 0 && (
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
             cm.sp('p', 8),
-            'rounded-lg border border-dashed border-outline-variant/60 text-on-surface-variant text-center',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
         >
-          <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
             {active === 'subscribed'
               ? t(
                   'categories.emptySubscribed',
@@ -205,7 +226,15 @@ export function Categories() {
         </div>
       )}
       {!loading && !error && (
-        <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {visible.map((c) => (
             <CategoryCard key={c.slug} category={toCardData(c)} />
           ))}

@@ -56,17 +56,17 @@ export function Insights() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !data ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('insights.empty', {}, { defaultValue: 'Not enough data yet.' })}
         </p>
       ) : (
-        <div className={'space-y-6'}>
+        <div className={cm.spaceBetween(6, 'vertical')}>
           <div className={cm.grid({ cols: 4, gap: 'md' })}>
             <Kpi
               icon="rocket_launch"
@@ -88,13 +88,21 @@ export function Insights() {
           </div>
 
           <section
-            className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-md border border-outline-variant')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.bgColor('surface'),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
@@ -104,15 +112,25 @@ export function Insights() {
                 { defaultValue: 'Pipeline success rate (last 14 days)' },
               )}
             </h2>
-            <div className={'flex items-end gap-1 h-32'}>
+            <div className={cm.cn(cm.display('flex'), cm.alignItems('end'), cm.gap(1), cm.h(32))}>
               {data.success_rate_series.map((d) => (
                 <div
                   key={d.date}
-                  className={'flex-1 flex flex-col items-center justify-end'}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('end'),
+                  )}
                   title={`${d.date}: ${d.pct.toFixed(1)}%`}
                 >
                   <span
-                    className={'w-full bg-primary rounded-t-sm'}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.bgColor('primary'),
+                      cm.cornerRadius('sm', 'top'),
+                    )}
                     style={{ height: `${d.pct}%` }}
                     aria-hidden="true"
                   />
@@ -122,19 +140,27 @@ export function Insights() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-md border border-outline-variant')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.bgColor('surface'),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
               {t('insights.slowestStepsHeading', {}, { defaultValue: 'Slowest pipeline steps' })}
             </h2>
-            <ul className={'space-y-2 text-sm'}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
               {data.slowest_steps.map((s, i) => (
                 <li
                   key={s.name}
@@ -145,13 +171,24 @@ export function Insights() {
                 >
                   <span className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant w-6')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
+                        cm.w(6),
+                      )}
                     >
                       #{i + 1}
                     </span>
-                    <span className="font-mono">{s.name}</span>
+                    <span className={cm.fontFamily('mono')}>{s.name}</span>
                   </span>
-                  <span className={cm.cn('font-mono text-xs text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'insights.meanP95',
                       { mean: fmtDur(s.mean_seconds), p95: fmtDur(s.p95_seconds) },
@@ -171,24 +208,50 @@ export function Insights() {
 function Kpi({ label, value, icon }: { label: string; value: string; icon?: string }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-md border border-outline-variant')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 1))}>
         {icon ? (
           <span
             className={cm.cn(
-              'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
-              'bg-surface-secondary text-primary',
+              cm.display('inline-flex'),
+              cm.h(7),
+              cm.w(7),
+              cm.flexShrink(0),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('md'),
+              cm.bgColor('surface-secondary'),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
-            <span className={'material-symbols-outlined text-base leading-none'}>{icon}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.lineHeight('none'))}>
+              {icon}
+            </span>
           </span>
         ) : null}
-        <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {label}
         </p>
       </div>
-      <p className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'font-mono')}>{value}</p>
+      <p className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.fontFamily('mono'))}>
+        {value}
+      </p>
     </div>
   )
 }

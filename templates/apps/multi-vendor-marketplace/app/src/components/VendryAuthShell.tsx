@@ -38,14 +38,28 @@ export function VendryAuthShell({
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background relative overflow-hidden grid lg:grid-cols-[1.05fr_1fr]',
+        cm.bgColor('background'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.display('grid'),
+        cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.05 }, { fr: 1 }]),
       )}
     >
       {/* LEFT — brand panel (hidden on mobile) */}
       <aside
         className={cm.cn(
           cm.sp('p', 12),
-          'hidden lg:flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-primary via-primary-container to-info text-on-primary',
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+          cm.flexDirection('col'),
+          cm.justifyContent('between'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-container'),
+          cm.gradientTo('info'),
+          cm.textColor('on-primary'),
         )}
       >
         <Link
@@ -54,13 +68,14 @@ export function VendryAuthShell({
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.fontWeight('bold'),
             cm.textSize('xl'),
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           <BrandWordmark as="span" size="md" />
         </Link>
 
-        <div className="relative z-10 max-w-md">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('md'))}>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
@@ -69,7 +84,12 @@ export function VendryAuthShell({
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'inline-flex items-center uppercase tracking-widest bg-surface/15 backdrop-blur-md',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
             {t('vendryAuthShell.eyebrow', {}, { defaultValue: 'Marketplace · 2026' })}
@@ -77,12 +97,23 @@ export function VendryAuthShell({
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-4xl md:text-5xl tracking-tight leading-[1.05] font-extrabold',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+              cm.fontWeight('extrabold'),
             )}
           >
             {APP_TAGLINE}
           </h2>
-          <p className={cm.cn(cm.sp('mt', 6), cm.textSize('lg'), 'opacity-85 leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.textSize('lg'),
+              cm.opacity(85),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'vendryAuthShell.pitch',
               {},
@@ -99,19 +130,30 @@ export function VendryAuthShell({
               cm.flex({ align: 'center', gap: 'md' }),
               cm.sp('p', 4),
               cm.sp('mt', 8),
-              'rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
             )}
           >
             <img
               src="https://picsum.photos/seed/vendry-auth-vendor/72/72"
               alt=""
-              className={'h-12 w-12 rounded-xl object-cover ring-2 ring-white/40'}
+              className={cm.cn(
+                cm.h(12),
+                cm.w(12),
+                cm.cornerRadius('xl'),
+                cm.objectFit('cover'),
+                cm.ring(2),
+                cm.ringColor('white', 40),
+              )}
             />
-            <div className={'min-w-0 flex-1'}>
-              <p className={cm.cn(cm.fontWeight('bold'), 'text-base')}>
+            <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'))}>
                 {t('vendryAuthShell.sampleVendorName', {}, { defaultValue: 'Mira & Co. Ceramics' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'opacity-70')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.opacity(70))}>
                 {t(
                   'vendryAuthShell.sampleVendorMeta',
                   {},
@@ -126,7 +168,9 @@ export function VendryAuthShell({
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-surface/20',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 20),
               )}
             >
               {t('vendryAuthShell.sampleVendorTag', {}, { defaultValue: 'Featured' })}
@@ -134,7 +178,14 @@ export function VendryAuthShell({
           </div>
         </div>
 
-        <p className={cm.cn(cm.textSize('xs'), 'relative z-10 opacity-70')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.opacity(70),
+          )}
+        >
           {t(
             'vendryAuthShell.footerNote',
             { appName: APP_NAME },
@@ -144,15 +195,29 @@ export function VendryAuthShell({
 
         {/* Decorative blurred orbs */}
         <div
-          className={
-            'absolute -right-32 -top-24 w-[28rem] h-[28rem] rounded-full bg-surface/15 blur-3xl'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -32),
+            cm.offset('top', -24),
+            cm.w({ rem: 28 }),
+            cm.h({ rem: 28 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
+          )}
           aria-hidden
         />
         <div
-          className={
-            'absolute -left-24 bottom-[-12rem] w-[26rem] h-[26rem] rounded-full bg-info/40 blur-3xl'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('left', -24),
+            cm.offset('bottom', { rem: -12 }),
+            cm.w({ rem: 26 }),
+            cm.h({ rem: 26 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('info', 40),
+            cm.blur('3xl'),
+          )}
           aria-hidden
         />
       </aside>
@@ -172,7 +237,8 @@ export function VendryAuthShell({
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'lg:hidden text-primary',
+              cm.hiddenFrom('lg'),
+              cm.textColor('primary'),
             )}
           >
             <BrandWordmark as="span" size="sm" />
@@ -181,25 +247,41 @@ export function VendryAuthShell({
             <h1
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-3xl md:text-4xl tracking-tight font-extrabold text-on-surface',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.letterSpacing('tight'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
               )}
             >
               {heading}
             </h1>
             {subheading && (
-              <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>{subheading}</p>
+              <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
+                {subheading}
+              </p>
             )}
           </header>
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-3xl border border-outline-variant bg-surface shadow-sm',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
             )}
           >
             {children}
           </div>
           {bottomPrompt && (
-            <div className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-on-surface-variant')}>
+            <div
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {bottomPrompt}
             </div>
           )}

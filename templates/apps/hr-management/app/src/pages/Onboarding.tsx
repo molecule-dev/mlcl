@@ -35,9 +35,15 @@ const STATUS_ICON: Record<OnboardingTask['status'], string> = {
 }
 
 const STATUS_COLOR: Record<OnboardingTask['status'], string> = {
-  done: 'text-success',
-  in_progress: 'text-warning',
-  todo: 'text-on-surface-variant/60',
+  get done() {
+    return getClassMap().textColor('success')
+  },
+  get in_progress() {
+    return getClassMap().textColor('warning')
+  },
+  get todo() {
+    return getClassMap().textColor('on-surface-variant', 60)
+  },
 }
 
 export function Onboarding() {
@@ -76,19 +82,35 @@ export function Onboarding() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(6))}>
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t('onboarding.eyebrow', {}, { defaultValue: 'New hires' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('onboarding.heading', {}, { defaultValue: 'Onboarding journeys' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'onboarding.subheading',
             {},
@@ -98,21 +120,35 @@ export function Onboarding() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
         <LoadErrorBanner message={error} onRetry={load} />
       ) : (
-        <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-          <ul className={cm.cn('lg:col-span-5 stack gap-3 flex flex-col')}>
+        <div
+          className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+        >
+          <ul
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(5),
+              'stack',
+              cm.gap(3),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+            )}
+          >
             {journeys.length === 0 ? (
               <li
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 text-on-surface-variant',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -131,39 +167,67 @@ export function Onboarding() {
                       onClick={() => setActiveId(j.id)}
                       className={cm.cn(
                         cm.sp('p', 5),
-                        'w-full text-left rounded-2xl border transition-all',
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.cornerRadius('2xl'),
+                        cm.borderWidth(),
+                        cm.transition('all'),
                         active
-                          ? 'bg-primary/5 border-primary shadow-sm'
-                          : 'bg-surface-container-lowest border-outline-variant/20 hover:-translate-y-0.5 hover:shadow-md',
+                          ? cm.cn(
+                              cm.bgColor('primary', 5),
+                              cm.borderColor('primary'),
+                              cm.shadow('sm'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container-lowest'),
+                              cm.borderColor('outline-variant', undefined, 20),
+                              cm.when({ on: 'hover' }).translateY(-0.5),
+                              cm.when({ on: 'hover' }).shadow('md'),
+                            ),
                       )}
                     >
                       <div className={cm.flex({ align: 'center', gap: 'md' })}>
                         <span
                           className={cm.cn(
-                            'grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary-dark text-lg font-extrabold tracking-tight',
+                            cm.display('grid'),
+                            cm.h(12),
+                            cm.w(12),
+                            cm.placeItems('center'),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary', 10),
+                            cm.textColor('primary-dark'),
+                            cm.textSize('lg'),
+                            cm.fontWeight('extrabold'),
+                            cm.letterSpacing('tight'),
                           )}
                         >
                           {j.employee_initial}
                         </span>
-                        <div className={cm.cn('min-w-0 flex-1')}>
+                        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                           <p
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('bold'),
-                              'text-on-surface',
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {j.employee_name}
                           </p>
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {j.role} · {j.department}
                           </p>
                         </div>
                         <span
                           className={cm.cn(
                             cm.textSize('lg'),
-                            'font-extrabold tabular-nums tracking-tight',
-                            j.progress_pct === 100 ? 'text-success' : 'text-primary-dark',
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
+                            cm.letterSpacing('tight'),
+                            j.progress_pct === 100
+                              ? cm.textColor('success')
+                              : cm.textColor('primary-dark'),
                           )}
                         >
                           {j.progress_pct}%
@@ -172,11 +236,19 @@ export function Onboarding() {
                       <div className={cm.cn(cm.sp('mt', 4))}>
                         <div
                           className={cm.cn(
-                            'h-2 overflow-hidden rounded-full bg-surface-container-low',
+                            cm.h(2),
+                            cm.overflow('hidden'),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container-low'),
                           )}
                         >
                           <div
-                            className={cm.cn('h-full rounded-full bg-primary transition-all')}
+                            className={cm.cn(
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary'),
+                              cm.transition('all'),
+                            )}
                             style={{ width: `${j.progress_pct}%` }}
                           />
                         </div>
@@ -184,7 +256,11 @@ export function Onboarding() {
                       <p
                         className={cm.cn(
                           cm.sp('mt', 3),
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -209,7 +285,12 @@ export function Onboarding() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'lg:col-span-7 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.when({ from: 'lg' }).columnSpan(7),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             {active ? (
@@ -225,7 +306,11 @@ export function Onboarding() {
                   <div>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('onboarding.detailEyebrow', {}, { defaultValue: 'Checklist' })}
@@ -234,19 +319,23 @@ export function Onboarding() {
                       className={cm.cn(
                         cm.sp('mt', 1),
                         cm.textSize('xl'),
-                        'font-extrabold tracking-tight text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {active.employee_name}
                     </h2>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'onboarding.checklistProgress',
                         { done: active.checklist_done, total: active.checklist_total },
                         { defaultValue: '{{done}} / {{total}} done' },
                       )}{' '}
                       · {t('onboarding.nextLabel', {}, { defaultValue: 'next:' })}{' '}
-                      <span className={cm.cn('font-semibold text-on-surface')}>
+                      <span
+                        className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                      >
                         {active.next_item}
                       </span>
                     </p>
@@ -256,11 +345,20 @@ export function Onboarding() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'inline-flex items-center gap-2 rounded-full bg-success/10 text-success text-[10px] font-black uppercase tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('success', 10),
+                        cm.textColor('success'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[14px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                         aria-hidden="true"
                       >
                         celebration
@@ -275,7 +373,7 @@ export function Onboarding() {
                       cm.sp('mt', 6),
                       cm.textCenter,
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -292,31 +390,42 @@ export function Onboarding() {
                         className={cm.cn(
                           cm.sp('p', 3),
                           cm.flex({ align: 'center', gap: 'md' }),
-                          'rounded-xl bg-surface-container-low border border-outline-variant/20',
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface-container-low'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 20),
                         )}
                       >
                         <span
                           className={cm.cn(
-                            'material-symbols-outlined text-[22px]',
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 22 }),
                             STATUS_COLOR[task.status],
                           )}
                           aria-hidden="true"
                         >
                           {STATUS_ICON[task.status]}
                         </span>
-                        <div className={cm.cn('min-w-0 flex-1')}>
+                        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                           <p
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'font-semibold text-on-surface',
-                              task.status === 'done' ? 'line-through opacity-60' : '',
+                              cm.fontWeight('semibold'),
+                              cm.textColor('on-surface'),
+                              task.status === 'done'
+                                ? cm.cn(cm.textDecoration('line-through'), cm.opacity(60))
+                                : '',
                             )}
                           >
                             {task.label}
                           </p>
                           <p
                             className={cm.cn(
-                              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {task.category}
@@ -328,7 +437,13 @@ export function Onboarding() {
                 )}
               </>
             ) : (
-              <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textCenter,
+                  cm.sp('py', 12),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'onboarding.pickJourney',
                   {},

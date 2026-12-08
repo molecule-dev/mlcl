@@ -106,19 +106,35 @@ export function Watchlist() {
   })
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')} data-test="watchlist-page">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
+      data-test="watchlist-page"
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' }),
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('watchlist.eyebrow', {}, { defaultValue: 'Your watch' })}
           </p>
           <h1
             className={cm.cn(
-              'mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.sp('mt', 1),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('watchlist.heading', {}, { defaultValue: 'Watchlist' })}
@@ -128,7 +144,8 @@ export function Watchlist() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 2),
-              'text-on-surface-variant max-w-3xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('3xl'),
             )}
           >
             {t(
@@ -149,11 +166,19 @@ export function Watchlist() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-on-primary uppercase tracking-wider hover:opacity-95 transition-all shadow-md shadow-primary/20',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('all'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           {t('watchlist.addCta', {}, { defaultValue: 'Find products to watch' })}
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -173,13 +198,20 @@ export function Watchlist() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-wider transition-colors',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.transition('colors'),
               tab === tabDef.key
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  ),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               {tabDef.glyph}
             </span>
             {t(`watchlist.tab.${tabDef.key}`, {}, { defaultValue: tabDef.label })}
@@ -200,12 +232,20 @@ export function Watchlist() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/40')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
           >
             visibility_off
           </span>
@@ -224,13 +264,16 @@ export function Watchlist() {
           data-test="watchlist-grid"
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(4),
           )}
         >
           {filtered.map(({ watchId, product }) => (
             <li
               key={watchId}
-              className={cm.cn('relative')}
+              className={cm.cn(cm.position('relative'))}
               data-test={`watchlist-item-${product.id}`}
             >
               <ProductPriceCard product={product} />
@@ -241,14 +284,33 @@ export function Watchlist() {
                 onConfirm={() => handleRemove(watchId, product.id)}
                 disabled={removingId === watchId}
                 className={cm.cn(
-                  'absolute top-3 right-3 rounded-full bg-surface-container/80 backdrop-blur-md text-on-surface hover:bg-error/20 hover:text-error transition-colors disabled:opacity-50',
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('right', 3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container', 80),
+                  cm.backdropBlur('md'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('error', 20),
+                  cm.when({ on: 'hover' }).textColor('error'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.sp('px', 3),
-                  'h-9 text-xs font-bold uppercase tracking-wider',
+                  cm.h(9),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
-                armedClassName="bg-error text-on-primary w-max px-3"
+                armedClassName={cm.cn(
+                  cm.bgColor('error'),
+                  cm.textColor('on-primary'),
+                  cm.w('max'),
+                  cm.sp('px', 3),
+                )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-xl')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                   close
                 </span>
               </ConfirmButton>

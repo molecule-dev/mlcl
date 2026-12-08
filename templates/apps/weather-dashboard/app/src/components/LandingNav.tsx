@@ -20,7 +20,13 @@ export function LandingNav() {
     <nav
       data-mol-id="landing-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -32,7 +38,7 @@ export function LandingNav() {
           cm.mxAuto,
         )}
       >
-        <Link to="/" data-mol-id="landing-nav-home" className={cm.cn('group shrink-0')}>
+        <Link to="/" data-mol-id="landing-nav-home" className={cm.cn('group', cm.flexShrink(0))}>
           {/* as="span": the slot already provides its own Link — a nested
               BrandWordmark link would render <a> inside <a>. */}
           <BrandWordmark as="span" size="md" />
@@ -46,7 +52,11 @@ export function LandingNav() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -59,7 +69,8 @@ export function LandingNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -71,7 +82,11 @@ export function LandingNav() {
                   cm.sp('px', 5),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.transition('colors'),
                 )}
               >
                 {t('landing.getStarted', {}, { defaultValue: 'Track the weather' })}

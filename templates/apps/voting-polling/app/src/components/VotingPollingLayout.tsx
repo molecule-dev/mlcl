@@ -1,5 +1,6 @@
 import { useTranslation } from '@molecule/app-react'
 import { SidebarLayout } from '@molecule/app-sidebar-layout-react'
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
 import { useIsMobile } from '../lib/use-is-mobile.js'
@@ -9,6 +10,7 @@ import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
 
 export function VotingPollingLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const isMobile = useIsMobile()
 
@@ -29,12 +31,26 @@ export function VotingPollingLayout() {
       // Both slots styled — without the wrappers the sidebar footer renders
       // the controls as bare browser controls on the bordered row.
       userMenu={
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       }
       themeToggle={
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          )}
+        >
           <ThemeToggle />
         </div>
       }

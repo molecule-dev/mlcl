@@ -109,7 +109,7 @@ export function SampleDetail() {
   if (loading) {
     return (
       <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8))}>
-        <p className={cm.cn('text-sm', cm.textMuted)}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('sampleDetail.loading', {}, { defaultValue: 'Loading sample…' })}
         </p>
       </div>
@@ -119,15 +119,28 @@ export function SampleDetail() {
   if (error || !detail) {
     return (
       <div
-        className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'space-y-4')}
+        className={cm.cn(
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('py', 8),
+          cm.spaceBetween(4, 'vertical'),
+        )}
       >
         <Link
           to="/samples"
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -135,7 +148,12 @@ export function SampleDetail() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {error ?? t('sampleDetail.notFound', {}, { defaultValue: 'Sample not found.' })}
@@ -151,15 +169,31 @@ export function SampleDetail() {
   const sliceIndices = peaks.map((_, i) => (i % 12 === 0 ? i : -1)).filter((i) => i >= 0)
 
   return (
-    <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'space-y-8')}>
-      <header className={cm.cn('flex items-center gap-2')}>
+    <div
+      className={cm.cn(
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
         <Link
           to="/samples"
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant hover:text-on-surface flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -167,7 +201,13 @@ export function SampleDetail() {
       </header>
 
       <section
-        className={cm.cn('relative overflow-hidden rounded-[2rem] text-white shadow-2xl')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+        )}
         style={{
           background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 50%, #ec4899 100%)',
           minHeight: '280px',
@@ -175,34 +215,78 @@ export function SampleDetail() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10 p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end min-h-[280px]',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(6),
+            cm.alignItems('end'),
+            cm.minH({ px: 280 }),
           )}
         >
-          <div className={cm.cn('lg:col-span-8')}>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-white/70')}>
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {detail.pack}
             </p>
             <h1
               className={cm.cn(
-                'text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05] mt-2',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+                cm.sp('mt', 2),
               )}
             >
               {detail.name}
             </h1>
             <div
               className={cm.cn(
-                'mt-4 flex items-center gap-3 flex-wrap text-[13px] font-mono tabular-nums text-white/85',
+                cm.sp('mt', 4),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.flexWrap('wrap'),
+                cm.textSize({ px: 13 }),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.textColor('white', 85),
               )}
             >
               <span
                 className={cm.cn(
-                  'px-3 py-1 rounded-full bg-surface/20 backdrop-blur-md font-black uppercase tracking-widest',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {detail.category}
@@ -215,7 +299,14 @@ export function SampleDetail() {
               {detail.is_loop && (
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded-full bg-surface/20 text-[10px] font-black uppercase tracking-widest',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('sampleTable.loopBadge', {}, { defaultValue: 'Loop' })}
@@ -223,17 +314,33 @@ export function SampleDetail() {
               )}
             </div>
           </div>
-          <div className={cm.cn('lg:col-span-4 flex justify-end')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.display('flex'),
+              cm.justifyContent('end'),
+            )}
+          >
             <button
               onClick={handlePreview}
               type="button"
               className={cm.cn(
-                'w-20 h-20 rounded-full bg-surface text-on-surface flex items-center justify-center shadow-2xl hover:scale-105 transition-transform',
+                cm.w(20),
+                cm.h(20),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.shadow('2xl'),
+                cm.when({ on: 'hover' }).scale(105),
+                cm.transition('transform'),
               )}
               aria-label={t('sampleDetail.previewAria', {}, { defaultValue: 'Preview sample' })}
               aria-pressed={previewing}
             >
-              <span className={cm.cn('material-symbols-outlined text-[44px]')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 44 }))}>
                 {previewing ? 'pause' : 'play_arrow'}
               </span>
             </button>
@@ -243,30 +350,67 @@ export function SampleDetail() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant p-6 space-y-4',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.sp('p', 6),
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
-        <div className={cm.cn('flex items-center justify-between')}>
-          <h2 className={cm.cn('text-sm font-extrabold tracking-tight')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('sampleDetail.waveformHeading', {}, { defaultValue: 'Waveform' })}
           </h2>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             48 kHz · 24 bit
           </p>
         </div>
         <div
-          className={cm.cn('relative h-32 rounded-xl flex items-center px-3 overflow-hidden')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.h(32),
+            cm.cornerRadius('xl'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.sp('px', 3),
+            cm.overflow('hidden'),
+          )}
           style={{ background: 'rgba(139,92,246,0.06)' }}
         >
-          <div className={cm.cn('flex-1 h-full flex items-center justify-between')}>
+          <div
+            className={cm.cn(
+              cm.flexFactor(1),
+              cm.h('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+            )}
+          >
             {peaks.map((amp, i) => (
               <span
                 key={i}
-                className={cm.cn('rounded-full')}
+                className={cm.cn(cm.cornerRadius('full'))}
                 style={{
                   width: '3px',
                   height: `${amp * 100}%`,
@@ -280,16 +424,34 @@ export function SampleDetail() {
             ))}
           </div>
         </div>
-        <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <button
             onClick={handleToggleLoop}
             disabled={busy === 'loop'}
             type="button"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-surface-container hover:bg-surface-container-high transition-colors disabled:opacity-60',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               all_inclusive
             </span>
             {detail.is_loop
@@ -300,23 +462,40 @@ export function SampleDetail() {
             href={detail.url}
             download
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-surface-container hover:bg-surface-container-high transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               download
             </span>
             {t('common.download', {}, { defaultValue: 'Download' })}
           </a>
         </div>
         {statusMsg && (
-          <p role="status" className={cm.cn('text-xs text-on-surface-variant')}>
+          <p role="status" className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {statusMsg}
           </p>
         )}
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <KpiCard
           label={t('sampleDetail.kpi.bpm', {}, { defaultValue: 'BPM' })}
           value={detail.bpm > 0 ? detail.bpm.toString() : '—'}
@@ -337,18 +516,44 @@ export function SampleDetail() {
       {detail.tags && detail.tags.length > 0 && (
         <section
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant p-6',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.sp('p', 6),
           )}
         >
-          <h2 className={cm.cn('text-sm font-extrabold tracking-tight mb-3')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mb', 3),
+            )}
+          >
             {t('form.tags', {}, { defaultValue: 'Tags' })}
           </h2>
-          <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+            )}
+          >
             {detail.tags.map((tag) => (
               <span
                 key={tag}
                 className={cm.cn(
-                  'px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-primary-container text-on-primary-container',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
                 )}
               >
                 #{tag}
@@ -366,13 +571,25 @@ function KpiCard({ label, value, accent }: { label: string; value: string; accen
   return (
     <div
       className={cm.cn(
-        'rounded-2xl bg-surface-container-lowest p-5 hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.sp('p', 5),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
       <p className={cm.accentCardLabel({ tone: 'custom' })}>{label}</p>
-      <p className={cm.cn('text-3xl font-extrabold tabular-nums mt-1')} style={{ color: accent }}>
+      <p
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.sp('mt', 1),
+        )}
+        style={{ color: accent }}
+      >
         {value}
       </p>
     </div>

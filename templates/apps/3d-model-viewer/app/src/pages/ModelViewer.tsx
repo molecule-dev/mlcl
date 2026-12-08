@@ -70,13 +70,19 @@ function ModelViewer() {
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.w('screen'),
           cm.h('screen'),
-          'bg-surface-container-low text-on-surface font-body overflow-hidden antialiased',
+          cm.bgColor('surface-container-low'),
+          cm.textColor('on-surface'),
+          cm.fontFamily('body'),
+          cm.overflow('hidden'),
+          cm.antialiased,
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('4xl'),
-            'material-symbols-outlined text-primary animate-spin',
+            cm.iconGlyphFont,
+            cm.textColor('primary'),
+            cm.animation('spin'),
           )}
         >
           progress_activity
@@ -93,10 +99,14 @@ function ModelViewer() {
           cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 4 }),
           cm.w('screen'),
           cm.h('screen'),
-          'bg-surface-container-low text-on-surface font-body overflow-hidden antialiased',
+          cm.bgColor('surface-container-low'),
+          cm.textColor('on-surface'),
+          cm.fontFamily('body'),
+          cm.overflow('hidden'),
+          cm.antialiased,
         )}
       >
-        <p className="text-on-surface-variant">{error}</p>
+        <p className={cm.textColor('on-surface-variant')}>{error}</p>
       </div>
     )
   }
@@ -107,13 +117,27 @@ function ModelViewer() {
         cm.flex({ direction: 'col' }),
         cm.w('screen'),
         cm.h('screen'),
-        'bg-surface-container-low text-on-surface font-body overflow-hidden antialiased selection:bg-primary-container selection:text-on-primary-container',
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.overflow('hidden'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor('primary-container'),
+        cm.when({ part: 'selection' }).textColor('on-primary-container'),
       )}
     >
       {/* TopNavBar (Shared Component Override) */}
       <ModelViewerNavBar modelName={model?.name} />
       {/* Main Viewport Canvas */}
-      <main className={cm.cn(cm.flex1, cm.w('full'), cm.h('full'), 'relative pt-[48px]')}>
+      <main
+        className={cm.cn(
+          cm.flex1,
+          cm.w('full'),
+          cm.h('full'),
+          cm.position('relative'),
+          cm.sp('pt', { px: 48 }),
+        )}
+      >
         {/* 3D Environment Background Placeholder */}
         <ModelViewerBackground />
         {/* Annotation Pins */}

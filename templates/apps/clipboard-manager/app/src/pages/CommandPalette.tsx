@@ -58,7 +58,9 @@ export function CommandPalette() {
   const [query, setQuery] = useState('git')
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(cm.sp('p', 8), cm.maxW('5xl'), cm.mxAuto, cm.spaceBetween(10, 'vertical'))}
+    >
       <PageHeader
         eyebrow={t('commandPalette.eyebrow', {}, { defaultValue: 'Keyboard-first' })}
         heading={t('commandPalette.heading', {}, { defaultValue: 'Command palette' })}
@@ -76,7 +78,10 @@ export function CommandPalette() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'lg' }),
           cm.sp('py', 8),
-          'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div
@@ -84,13 +89,16 @@ export function CommandPalette() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           <KbdBadge>⌘</KbdBadge>
           <span>+</span>
           <KbdBadge>K</KbdBadge>
-          <span className={cm.cn('ml-2')}>
+          <span className={cm.cn(cm.sp('ml', 2))}>
             {t('commandPalette.tryItHint', {}, { defaultValue: 'try it on a real keyboard' })}
           </span>
         </div>
@@ -119,7 +127,15 @@ export function CommandPalette() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-md border border-outline-variant bg-surface-container-lowest font-mono focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.fontFamily('mono'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
@@ -131,7 +147,8 @@ export function CommandPalette() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -142,22 +159,29 @@ export function CommandPalette() {
         </h2>
         <div
           className={cm.cn(
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40 overflow-hidden',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
-          <table className={cm.cn('w-full')}>
-            <tbody className="divide-y divide-outline-variant/40">
+          <table className={cm.cn(cm.w('full'))}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {ACTIONS.map((action) => (
                 <tr
                   key={action.key}
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
                   <td
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(
@@ -166,11 +190,13 @@ export function CommandPalette() {
                       { defaultValue: action.defaultLabel },
                     )}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'text-right')}>
+                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.textAlign('right'))}>
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'end', gap: 'xs' }),
-                        'inline-flex font-mono text-xs',
+                        cm.display('inline-flex'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
                       )}
                     >
                       <KbdBadge>{action.shortcut}</KbdBadge>

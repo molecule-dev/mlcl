@@ -77,7 +77,13 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
     const compactBody = (
       <div
         className={cm.cn(
-          'group flex flex-col gap-2.5 rounded-xl px-4 py-3.5',
+          'group',
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(2.5),
+          cm.cornerRadius('xl'),
+          cm.sp('px', 4),
+          cm.sp('py', 3.5),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{
@@ -90,7 +96,7 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
           {isStale ? (
             <span
-              className={cm.cn('h-2 w-2 rounded-full shrink-0')}
+              className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.flexShrink(0))}
               style={{
                 backgroundColor: 'var(--color-stale-flag)',
                 boxShadow: '0 0 8px rgba(249, 115, 22, 0.6)',
@@ -100,20 +106,32 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
           ) : null}
           <p
             className={cm.cn(
-              'font-mono text-[13px] font-bold text-on-surface truncate flex-1 min-w-0',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 13 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+              cm.flexFactor(1),
+              cm.minW(0),
             )}
           >
             {flag.key}
           </p>
-          <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono shrink-0')}>
+          <span
+            className={cm.cn(
+              cm.accentCardLabel({ tone: 'custom' }),
+              cm.fontFamily('mono'),
+              cm.flexShrink(0),
+            )}
+          >
             {flag.flag_type}
           </span>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
             {flag.environments.map((env) => (
               <EnvironmentBadge key={env} tone={env} compact />
             ))}
           </div>
-          <div data-flag-toggle className={cm.cn('shrink-0')}>
+          <div data-flag-toggle className={cm.cn(cm.flexShrink(0))}>
             <FlagToggle
               state={flag.state}
               onClick={onToggle ? () => onToggle(flag) : undefined}
@@ -127,24 +145,53 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
           </div>
         </div>
         <div>
-          <p className={cm.cn('text-sm font-semibold text-on-surface truncate')}>{flag.name}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+            )}
+          >
+            {flag.name}
+          </p>
           {flag.description ? (
-            <p className={cm.cn('mt-0.5 text-xs text-on-surface-variant truncate')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 0.5),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.textTruncate,
+              )}
+            >
               {flag.description}
             </p>
           ) : null}
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-          <div className={cm.cn('flex-1 min-w-0')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             <RolloutBar percent={flag.rollout_percentage} showLabel={false} />
           </div>
           <p
-            className={cm.cn('font-mono text-xs font-bold text-on-surface shrink-0')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.flexShrink(0),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {flag.rollout_percentage}%
           </p>
-          <span className={cm.cn('font-mono text-[11px] text-on-surface-variant shrink-0')}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
+              cm.flexShrink(0),
+            )}
+          >
             {flag.updated_at ? fmtRelative(flag.updated_at) : '—'}
           </span>
         </div>
@@ -168,9 +215,24 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
   const body = (
     <div
       className={cm.cn(
-        'group flex flex-col gap-3 rounded-xl px-5 py-4 transition-all md:flex-row md:items-center md:gap-4',
+        'group',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.gap(3),
+        cm.cornerRadius('xl'),
+        cm.sp('px', 5),
+        cm.sp('py', 4),
+        cm.transition('all'),
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('center'),
+        cm.when({ from: 'md' }).gap(4),
         cm.accentCard({ tone: 'custom' }),
-        linked && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+        linked &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'rgba(30, 34, 53, 0.6)',
@@ -180,11 +242,11 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
       data-mol-id={`flag-row-${flag.key}`}
     >
       {/* Identity */}
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
           {isStale ? (
             <span
-              className={cm.cn('h-2 w-2 rounded-full shrink-0')}
+              className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.flexShrink(0))}
               style={{
                 backgroundColor: 'var(--color-stale-flag)',
                 boxShadow: '0 0 8px rgba(249, 115, 22, 0.6)',
@@ -192,33 +254,74 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
               aria-label={t('flagRow.staleAria', {}, { defaultValue: 'Stale flag' })}
             />
           ) : null}
-          <p className={cm.cn('font-mono text-[14px] font-bold text-on-surface truncate')}>
+          <p
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 14 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+            )}
+          >
             {flag.key}
           </p>
-          <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>
+          <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('mono'))}>
             {flag.flag_type}
           </span>
         </div>
-        <p className={cm.cn('mt-1 text-sm font-semibold text-on-surface truncate')}>{flag.name}</p>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+            cm.textTruncate,
+          )}
+        >
+          {flag.name}
+        </p>
         {flag.description ? (
-          <p className={cm.cn('mt-0.5 text-xs text-on-surface-variant truncate')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 0.5),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             {flag.description}
           </p>
         ) : null}
       </div>
 
       {/* Environment badges */}
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }), 'shrink-0')}>
+      <div
+        className={cm.cn(cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }), cm.flexShrink(0))}
+      >
         {flag.environments.map((env) => (
           <EnvironmentBadge key={env} tone={env} compact />
         ))}
       </div>
 
       {/* Rollout */}
-      <div className={cm.cn('hidden md:block w-32 shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.w(32),
+          cm.flexShrink(0),
+        )}
+      >
         <RolloutBar percent={flag.rollout_percentage} showLabel={false} />
         <p
-          className={cm.cn('mt-1.5 text-right font-mono text-xs font-bold text-on-surface')}
+          className={cm.cn(
+            cm.sp('mt', 1.5),
+            cm.textAlign('right'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface'),
+          )}
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {flag.rollout_percentage}%
@@ -226,15 +329,34 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
       </div>
 
       {/* Updated */}
-      <div className={cm.cn('hidden xl:flex shrink-0 flex-col items-end w-28')}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'xl' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(28),
+        )}
+      >
         <span
           className={cm.cn(
-            'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('flagRow.updated', {}, { defaultValue: 'Updated' })}
         </span>
-        <span className={cm.cn('font-mono text-xs text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {flag.updated_at ? fmtRelative(flag.updated_at) : '—'}
         </span>
       </div>
@@ -244,7 +366,7 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
           onClick guard (below) checks for [data-flag-toggle] ancestry and
           calls preventDefault, so onToggle fires exactly once and the row
           does not navigate. */}
-      <div data-flag-toggle className={cm.cn('shrink-0')}>
+      <div data-flag-toggle className={cm.cn(cm.flexShrink(0))}>
         <FlagToggle
           state={flag.state}
           onClick={onToggle ? () => onToggle(flag) : undefined}
@@ -256,7 +378,13 @@ export function FlagRow({ flag, linked = true, compact = false, onToggle }: Flag
       {linked ? (
         <span
           className={cm.cn(
-            'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base shrink-0',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.when({ group: 'hover' }).translateX(0.5),
+            cm.transition('all'),
+            cm.textSize('base'),
+            cm.flexShrink(0),
           )}
           aria-hidden="true"
         >

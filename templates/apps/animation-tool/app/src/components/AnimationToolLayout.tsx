@@ -90,7 +90,13 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
       <div className={cm.cn(cm.sp('px', 6), cm.sp('mb', 8))}>
         <VivaceWordmark size="md" to="/" />
         <p
-          className={cm.cn('mt-1 font-mono text-[10px] uppercase tracking-widest')}
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--anim-text-muted)' }}
         >
           {t('animationToolLayout.tagline', {}, { defaultValue: 'Motion Engine' })}
@@ -108,14 +114,16 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
           cm.sp('mb', 6),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-lg hover:opacity-90 transition-opacity',
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.transition('opacity'),
         )}
         style={{
           background: 'linear-gradient(135deg, var(--anim-primary) 0%, var(--anim-secondary) 100%)',
           color: 'var(--color-on-primary)',
         }}
       >
-        <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
         <span>{t('animationToolLayout.newProject', {}, { defaultValue: 'New Project' })}</span>
       </SafeLink>
 
@@ -134,7 +142,8 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md transition-colors',
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
               )}
               style={
                 active
@@ -146,7 +155,7 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
                   : { color: 'var(--anim-text-secondary)' }
               }
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>{item.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{item.icon}</span>
               <span className={cm.fontWeight('medium')}>
                 {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}
               </span>
@@ -157,7 +166,11 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
 
       <div className={cm.cn(cm.sp('px', 6), cm.sp('mt', 4))}>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('pt', 4), 'border-t')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 3 }),
+            cm.sp('pt', 4),
+            cm.borderWidth(undefined, 'top'),
+          )}
           style={{ borderColor: 'var(--anim-border)' }}
         >
           <div
@@ -165,7 +178,11 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
               cm.w(8),
               cm.h(8),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-full text-white font-bold text-sm shrink-0',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.flexShrink(0),
             )}
             style={{
               background:
@@ -174,16 +191,21 @@ function SidebarContents({ scope, planName, onNavigate }: SidebarContentsProps) 
           >
             {user?.email?.[0]?.toUpperCase() ?? 'V'}
           </div>
-          <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+          <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'truncate')}
+              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textTruncate)}
               style={{ color: 'var(--anim-text)' }}
             >
               {user?.email ?? t('animationToolLayout.guest', {}, { defaultValue: 'Animator' })}
             </span>
             <span
               data-mol-id={`${scope}-plan-label`}
-              className={cm.cn('text-[10px] font-mono uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--anim-text-muted)' }}
             >
               {planName ?? t('animationToolLayout.planLoading', {}, { defaultValue: '— plan' })}
@@ -265,7 +287,7 @@ export function AnimationToolLayout({
 
   return (
     <div
-      className={cm.cn(cm.flex({ direction: 'row' }), cm.minH('screen'), 'font-body')}
+      className={cm.cn(cm.flex({ direction: 'row' }), cm.minH('screen'), cm.fontFamily('body'))}
       style={{ backgroundColor: 'var(--anim-background)', color: 'var(--anim-text)' }}
     >
       {/* Desktop sidebar — collapses out below md; the drawer takes over. */}
@@ -273,7 +295,10 @@ export function AnimationToolLayout({
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.sp('py', 6),
-          'w-[260px] shrink-0 hidden md:flex',
+          cm.w({ px: 260 }),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
         )}
         style={{
           backgroundColor: 'var(--anim-sidebar-bg)',
@@ -285,19 +310,36 @@ export function AnimationToolLayout({
 
       {/* Mobile drawer + backdrop — below md only. */}
       {drawerOpen ? (
-        <div className={cm.cn('fixed inset-0 z-50 md:hidden')} role="dialog" aria-modal="true">
+        <div
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50), cm.hiddenFrom('md'))}
+          role="dialog"
+          aria-modal="true"
+        >
           <button
             type="button"
             data-mol-id="anim-drawer-backdrop"
             aria-label={t('common.close', {}, { defaultValue: 'Close menu' })}
             onClick={() => setDrawerOpen(false)}
-            className={cm.cn('absolute inset-0 w-full h-full bg-black/60 cursor-default')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.w('full'),
+              cm.h('full'),
+              cm.bgColor('black', 60),
+              cm.cursor('default'),
+            )}
           />
           <aside
             className={cm.cn(
               cm.flex({ direction: 'col' }),
               cm.sp('py', 6),
-              'absolute left-0 top-0 bottom-0 w-[280px] max-w-[85vw] overflow-y-auto',
+              cm.position('absolute'),
+              cm.offset('left', 0),
+              cm.offset('top', 0),
+              cm.offset('bottom', 0),
+              cm.w({ px: 280 }),
+              cm.maxW({ vw: 85 }),
+              cm.overflow('auto', 'y'),
             )}
             style={{
               backgroundColor: 'var(--anim-sidebar-bg)',
@@ -313,19 +355,24 @@ export function AnimationToolLayout({
         </div>
       ) : null}
 
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
         <header
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 3),
-            'md:px-6 h-14 sticky top-0 z-40 backdrop-blur-md',
+            cm.when({ from: 'md' }).sp('px', 6),
+            cm.h(14),
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(40),
+            cm.backdropBlur('md'),
           )}
           style={{
             borderBottom: '1px solid var(--anim-border)',
             backgroundColor: 'color-mix(in srgb, var(--anim-surface) 80%, transparent)',
           }}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), 'min-w-0')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.minW(0))}>
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -334,20 +381,26 @@ export function AnimationToolLayout({
                 cm.w(9),
                 cm.h(9),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'md:hidden rounded-md border transition-colors shrink-0',
+                cm.hiddenFrom('md'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.transition('colors'),
+                cm.flexShrink(0),
               )}
               style={{ color: 'var(--anim-text-secondary)', borderColor: 'var(--anim-border)' }}
               aria-label={t('common.openMenu', {}, { defaultValue: 'Open menu' })}
               aria-expanded={drawerOpen}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>menu</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>menu</span>
             </button>
             {title && (
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'font-headline tracking-tight truncate',
+                  cm.fontFamily('headline'),
+                  cm.letterSpacing('tight'),
+                  cm.textTruncate,
                 )}
                 style={{ color: 'var(--anim-text)' }}
               >
@@ -357,7 +410,13 @@ export function AnimationToolLayout({
             {breadcrumb && (
               <span
                 className={cm.cn(
-                  'font-mono text-[11px] uppercase tracking-widest truncate hidden sm:inline',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textTruncate,
+                  cm.display('hidden'),
+                  cm.when({ from: 'sm' }).display('inline'),
                 )}
                 style={{ color: 'var(--anim-text-muted)' }}
               >
@@ -365,7 +424,13 @@ export function AnimationToolLayout({
               </span>
             )}
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'relative shrink-0')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 2 }),
+              cm.position('relative'),
+              cm.flexShrink(0),
+            )}
+          >
             {toolbar}
             <button
               onClick={() => navigate('/projects')}
@@ -376,7 +441,12 @@ export function AnimationToolLayout({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'font-mono uppercase tracking-widest border rounded-full transition-colors',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
               )}
               style={{
                 color: 'var(--anim-text-muted)',
@@ -384,14 +454,18 @@ export function AnimationToolLayout({
               }}
               aria-label={t('common.search', {}, { defaultValue: 'Search' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')}>search</span>
-              <span className="hidden md:inline">⌘K</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>search</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline'))}
+              >
+                ⌘K
+              </span>
             </button>
             <UserMenu />
           </div>
         </header>
 
-        <main className={cm.cn(cm.flex1, 'overflow-y-auto', fullBleed ? '' : cm.sp('p', 6))}>
+        <main className={cm.cn(cm.flex1, cm.overflow('auto', 'y'), fullBleed ? '' : cm.sp('p', 6))}>
           {children}
         </main>
       </div>

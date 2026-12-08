@@ -31,7 +31,7 @@ export function CitationChip({ index, title, reference, excerpt, onClick }: Cita
   const [open, setOpen] = useState(false)
 
   return (
-    <span className={cm.cn('relative inline-block')}>
+    <span className={cm.cn(cm.position('relative'), cm.display('inline-block'))}>
       <button
         type="button"
         onClick={onClick}
@@ -46,7 +46,12 @@ export function CitationChip({ index, title, reference, excerpt, onClick }: Cita
         )}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'inline-flex align-baseline tabular-nums rounded-full font-bold transition-colors',
+          cm.display('inline-flex'),
+          cm.verticalAlign('baseline'),
+          cm.tabularNumbers,
+          cm.cornerRadius('full'),
+          cm.fontWeight('bold'),
+          cm.transition('colors'),
         )}
         style={{
           background: 'var(--color-primary-light)',
@@ -67,14 +72,29 @@ export function CitationChip({ index, title, reference, excerpt, onClick }: Cita
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ direction: 'col', gap: 'xs' }),
-            'absolute z-30 w-72 rounded-xl bg-surface-container-lowest shadow-2xl shadow-primary/20 border border-outline-variant/40 left-0 top-6 text-left pointer-events-none',
+            cm.position('absolute'),
+            cm.zIndex(30),
+            cm.w(72),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 20),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.offset('left', 0),
+            cm.offset('top', 6),
+            cm.textAlign('left'),
+            cm.pointerEvents('none'),
           )}
         >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-primary',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -87,18 +107,33 @@ export function CitationChip({ index, title, reference, excerpt, onClick }: Cita
             </span>
             {t('citationChip.label', { index }, { defaultValue: `Source ${index}` })}
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface line-clamp-1')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.lineClamp(1),
+            )}
+          >
             {title}
           </span>
           {reference ? (
-            <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {reference}
             </span>
           ) : null}
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant leading-relaxed line-clamp-3',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.lineClamp(3),
             )}
           >
             {excerpt}

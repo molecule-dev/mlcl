@@ -9,12 +9,20 @@ function SignUpPrompt() {
   const { t } = useTranslation()
   return (
     <p
-      className={cm.cn(cm.sp('mt', 8), cm.textCenter, cm.textSize('sm'), 'text-on-surface-variant')}
+      className={cm.cn(
+        cm.sp('mt', 8),
+        cm.textCenter,
+        cm.textSize('sm'),
+        cm.textColor('on-surface-variant'),
+      )}
     >
       {t('signUpPrompt.newToApp', { appName: APP_NAME }, { defaultValue: 'New to {{appName}}?' })}{' '}
       <Link
         className={cm.cn(
-          'font-semibold text-primary hover:text-primary-container transition-colors',
+          cm.fontWeight('semibold'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textColor('primary-container'),
+          cm.transition('colors'),
         )}
         to="/signup"
       >

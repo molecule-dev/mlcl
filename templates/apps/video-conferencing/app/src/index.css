@@ -33,3 +33,9 @@
   --color-participant-tile: #1e293b;
   --color-on-accent: #ffffff;
 }
+
+@utility footer-first-link-gap {
+  & > a:first-child {
+    margin-right: calc(var(--spacing) * 4);
+  }
+}

@@ -28,7 +28,7 @@ export function CampaignHeroBanner({
 }: CampaignHeroBannerProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const heightClass = size === 'landing' ? 'min-h-[480px]' : 'min-h-[280px]'
+  const heightClass = size === 'landing' ? cm.minH({ px: 480 }) : cm.minH({ px: 280 })
 
   return (
     // A `<section>`, not `<header>` — the shell top bar is the page's only
@@ -37,7 +37,11 @@ export function CampaignHeroBanner({
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('px', 6),
-        'relative w-full overflow-hidden text-center text-white',
+        cm.position('relative'),
+        cm.w('full'),
+        cm.overflow('hidden'),
+        cm.textAlign('center'),
+        cm.textColor('white'),
         heightClass,
       )}
       style={{
@@ -50,7 +54,11 @@ export function CampaignHeroBanner({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-primary/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('primary', 30),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -59,19 +67,25 @@ export function CampaignHeroBanner({
           cm.w(64),
           cm.h(64),
           cm.roundedFull,
-          'absolute -left-16 top-1/4 bg-accent/20 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('top', '1/4'),
+          cm.bgColor('accent', 20),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn(cm.mxAuto, 'relative z-10 max-w-3xl')}>
+      <div className={cm.cn(cm.mxAuto, cm.position('relative'), cm.zIndex(10), cm.maxW('3xl'))}>
         {eyebrow && (
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {eyebrow}
@@ -81,7 +95,12 @@ export function CampaignHeroBanner({
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter leading-[0.95]',
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight({ ratio: 0.95 }),
           )}
         >
           {heading}
@@ -94,7 +113,7 @@ export function CampaignHeroBanner({
               cm.sp('mt', 6),
               cm.maxW('2xl'),
               cm.mxAuto,
-              'text-white/80',
+              cm.textColor('white', 80),
             )}
           >
             {subheading}
@@ -105,7 +124,8 @@ export function CampaignHeroBanner({
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
               cm.sp('mt', 10),
-              'flex-col sm:flex-row',
+              cm.flexDirection('col'),
+              cm.when({ from: 'sm' }).flexDirection('row'),
             )}
           >
             {primaryCta && (
@@ -116,7 +136,13 @@ export function CampaignHeroBanner({
                   cm.sp('py', 4),
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
-                  'rounded-lg bg-primary text-white shadow-lg hover:shadow-xl active:scale-95 transition-all',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.shadow('lg'),
+                  cm.when({ on: 'hover' }).shadow('xl'),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
                 )}
                 data-mol-id="hero-cta-primary"
               >
@@ -131,7 +157,15 @@ export function CampaignHeroBanner({
                   cm.sp('py', 4),
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
-                  'rounded-lg bg-surface/10 text-white border border-surface/20 backdrop-blur hover:bg-surface/20 active:scale-95 transition-all',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface', 10),
+                  cm.textColor('white'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 20),
+                  cm.backdropBlur(),
+                  cm.when({ on: 'hover' }).bgColor('surface', 20),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
                 )}
                 data-mol-id="hero-cta-secondary"
               >
@@ -141,7 +175,7 @@ export function CampaignHeroBanner({
           </div>
         )}
         {!primaryCta && !secondaryCta && (
-          <p className={cm.cn(cm.sp('mt', 6), cm.textSize('xs'), 'sr-only')}>
+          <p className={cm.cn(cm.sp('mt', 6), cm.textSize('xs'), cm.srOnly)}>
             {t('campaignHero.placeholder', {}, { defaultValue: 'Crowdfunding hero' })}
           </p>
         )}

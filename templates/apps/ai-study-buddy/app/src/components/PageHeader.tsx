@@ -25,7 +25,14 @@ export function PageHeader({ eyebrow, title, subtitle, actions, dense = false }:
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         cm.sp('px', 8),
         cm.sp('py', 6),
-        'sticky top-14 z-30 border-b border-outline-variant/10 bg-background/85 backdrop-blur-md lg:top-0',
+        cm.position('sticky'),
+        cm.offset('top', 14),
+        cm.zIndex(30),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.bgColor('background', 85),
+        cm.backdropBlur('md'),
+        cm.when({ from: 'lg' }).offset('top', 0),
       )}
     >
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -34,7 +41,9 @@ export function PageHeader({ eyebrow, title, subtitle, actions, dense = false }:
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {eyebrow}
@@ -44,13 +53,21 @@ export function PageHeader({ eyebrow, title, subtitle, actions, dense = false }:
           className={cm.cn(
             dense ? cm.textSize('xl') : cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {title}
         </h1>
         {subtitle ? (
-          <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              'serif-text',
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {subtitle}
           </p>
         ) : null}

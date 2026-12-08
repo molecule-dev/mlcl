@@ -86,14 +86,16 @@ export function Drafts() {
   })
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('drafts.eyebrow', {}, { defaultValue: 'Your unfinished work' })}
@@ -103,12 +105,14 @@ export function Drafts() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('drafts.heading', {}, { defaultValue: 'Drafts' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'drafts.subtitle',
               {},
@@ -134,10 +138,15 @@ export function Drafts() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
             >
               {t(
@@ -165,30 +174,55 @@ export function Drafts() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-lg bg-error/10 text-error',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
           )}
         >
           {loadError}
         </p>
       ) : drafts === null ? (
-        <div className={cm.cn('space-y-3')} aria-busy="true" aria-live="polite">
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))} aria-busy="true" aria-live="polite">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
               className={cm.cn(
                 cm.sp('p', 4),
-                'animate-pulse rounded-xl bg-surface-container ring-1 ring-outline-variant',
+                cm.animation('pulse'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.ring(1),
+                cm.ringColor('outline-variant'),
               )}
             >
-              <div className="h-4 w-1/3 rounded bg-surface-container-high" />
               <div
-                className={cm.cn(cm.sp('mt', 2), 'h-3 w-2/3 rounded bg-surface-container-high')}
+                className={cm.cn(
+                  cm.h(4),
+                  cm.w('1/3'),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container-high'),
+                )}
+              />
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 2),
+                  cm.h(3),
+                  cm.w('2/3'),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container-high'),
+                )}
               />
             </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'drafts.empty',
             {},
@@ -196,7 +230,7 @@ export function Drafts() {
           )}
         </p>
       ) : (
-        <div className={cm.cn('space-y-3')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {filtered.map((d) => (
             <CairnArticleRow
               key={d.id}

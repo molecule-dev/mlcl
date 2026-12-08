@@ -47,7 +47,7 @@ function TrendingSection() {
   }, [http, t])
 
   return (
-    <section className={cm.cn(cm.sp('py', 16), cm.sp('px', 6), cm.mxAuto, 'max-w-7xl')}>
+    <section className={cm.cn(cm.sp('py', 16), cm.sp('px', 6), cm.mxAuto, cm.maxW('7xl'))}>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 10))}>
         <div
           className={cm.cn(
@@ -55,7 +55,8 @@ function TrendingSection() {
             cm.h(6),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'border border-outline-variant',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
           <span
@@ -69,7 +70,10 @@ function TrendingSection() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'font-label uppercase tracking-[0.2em] text-on-surface',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -81,13 +85,13 @@ function TrendingSection() {
       </div>
 
       {posts === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('trending.loading', {}, { defaultValue: 'Loading trending posts…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
       ) : posts.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'trending.empty',
             {},
@@ -95,7 +99,13 @@ function TrendingSection() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {posts.map((post, i) => (
             <Link
               to={`/post/${post.id}`}
@@ -112,7 +122,10 @@ function TrendingSection() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'font-headline text-outline group-hover:text-on-surface-variant transition-colors',
+                  cm.fontFamily('headline'),
+                  cm.textColor('outline'),
+                  cm.when({ group: 'hover' }).textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 {String(i + 1).padStart(2, '0')}
@@ -121,7 +134,7 @@ function TrendingSection() {
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                   {post.authorAvatarUrl ? (
                     <img
-                      className={cm.cn(cm.w(5), cm.h(5), cm.roundedFull, 'object-cover')}
+                      className={cm.cn(cm.w(5), cm.h(5), cm.roundedFull, cm.objectFit('cover'))}
                       alt={post.authorName ?? ''}
                       src={post.authorAvatarUrl}
                     />
@@ -131,13 +144,17 @@ function TrendingSection() {
                         cm.w(5),
                         cm.h(5),
                         cm.roundedFull,
-                        'bg-surface-container-low',
+                        cm.bgColor('surface-container-low'),
                       )}
                     />
                   )}
                   {post.authorName ? (
                     <span
-                      className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {post.authorName}
                     </span>
@@ -147,7 +164,10 @@ function TrendingSection() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('base'),
-                    'font-headline leading-tight group-hover:text-primary transition-colors',
+                    cm.fontFamily('headline'),
+                    cm.lineHeight('tight'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {post.title}
@@ -157,7 +177,7 @@ function TrendingSection() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.fontWeight('medium'),
                     cm.textSize('xs'),
-                    'text-on-surface-variant/70',
+                    cm.textColor('on-surface-variant', 70),
                   )}
                 >
                   {post.publishedAt ? (
@@ -171,7 +191,12 @@ function TrendingSection() {
                   ) : null}
                   {post.publishedAt && post.readMinutes ? (
                     <span
-                      className={cm.cn(cm.w(1), cm.h(1), cm.roundedFull, 'bg-outline-variant')}
+                      className={cm.cn(
+                        cm.w(1),
+                        cm.h(1),
+                        cm.roundedFull,
+                        cm.bgColor('outline-variant'),
+                      )}
                     />
                   ) : null}
                   {post.readMinutes ? (

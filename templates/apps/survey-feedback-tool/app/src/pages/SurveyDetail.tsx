@@ -61,10 +61,17 @@ function TabLink({ to, active, icon, label }: TabLinkProps) {
         cm.sp('py', 2),
         cm.fontWeight('semibold'),
         cm.textSize('sm'),
-        'rounded-full transition-colors',
+        cm.cornerRadius('full'),
+        cm.transition('colors'),
         active
-          ? 'bg-primary text-white shadow-sm'
-          : 'bg-surface text-on-surface-variant hover:text-primary border border-[color:var(--color-border)]',
+          ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+          : cm.cn(
+              cm.bgColor('surface'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+            ),
       )}
     >
       <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
@@ -176,7 +183,7 @@ export function SurveyDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('surveyDetail.loading', {}, { defaultValue: 'Loading survey…' })}
       </div>
     )
@@ -184,7 +191,7 @@ export function SurveyDetail() {
 
   if (!survey) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {error ?? t('surveyDetail.notFound', {}, { defaultValue: 'Survey not found.' })}
       </div>
     )
@@ -208,7 +215,10 @@ export function SurveyDetail() {
             cm.flex({ align: 'center', gap: 1 }),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'text-primary hover:underline uppercase tracking-widest',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
@@ -217,7 +227,10 @@ export function SurveyDetail() {
           {t('surveyDetail.back', {}, { defaultValue: 'All surveys' })}
         </Link>
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
@@ -226,7 +239,10 @@ export function SurveyDetail() {
                 data-testid="survey-id-label"
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('surveyDetail.surveyId', { id: surveyId }, { defaultValue: 'ID {{id}}' })}
@@ -234,17 +250,28 @@ export function SurveyDetail() {
             </div>
             <h1
               data-testid="survey-title"
-              className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {survey.title}
             </h1>
             {survey.description && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.maxW('2xl'),
+                )}
+              >
                 {survey.description}
               </p>
             )}
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
             <Link
               to={`/surveys/${surveyId}/build`}
               className={cm.cn(
@@ -253,7 +280,12 @@ export function SurveyDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-md bg-primary text-white shadow-md hover:opacity-90 transition-opacity',
+                cm.cornerRadius('md'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               <span
@@ -277,7 +309,13 @@ export function SurveyDetail() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-md border border-[color:var(--color-border)] text-on-surface hover:bg-surface-secondary transition-colors disabled:opacity-60',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 <span
@@ -304,7 +342,13 @@ export function SurveyDetail() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-md border border-[color:var(--color-border)] text-on-surface hover:bg-surface-secondary transition-colors disabled:opacity-60',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 <span
@@ -322,7 +366,10 @@ export function SurveyDetail() {
           </div>
         </div>
         {error && (
-          <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+          <p
+            role="alert"
+            className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+          >
             {error}
           </p>
         )}
@@ -330,7 +377,7 @@ export function SurveyDetail() {
 
       <nav
         aria-label={t('surveyDetail.tabsAria', {}, { defaultValue: 'Survey sections' })}
-        className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}
       >
         <TabLink
           to={`/surveys/${surveyId}`}
@@ -366,7 +413,9 @@ export function SurveyDetail() {
         avgCompletion={`${completionPct}%`}
       />
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
+      >
         <KpiStatCard
           label={t('surveyDetail.kpiResponses', {}, { defaultValue: 'Total responses' })}
           value={responses.toLocaleString()}
@@ -403,25 +452,38 @@ export function SurveyDetail() {
 
       <div
         className={cm.cn(
-          'grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start',
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.gap(8),
+          cm.when({ from: 'lg' }).gridTemplate([{ min: 0, max: { fr: 1 } }, { px: 300 }]),
+          cm.when({ from: 'lg' }).alignItems('start'),
         )}
       >
         <section
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 3 }),
             cm.sp('p', 6),
-            'rounded-xl bg-surface border border-[color:var(--color-border)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 2 }))}>
-            <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('surveyDetail.shareTitle', {}, { defaultValue: 'Share link' })}
             </h2>
             <StatusPill variant={shareUrl ? 'active' : 'draft'} />
           </div>
           {shareUrl ? (
             <>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'surveyDetail.shareBody',
                   {},
@@ -435,11 +497,15 @@ export function SurveyDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.sp('px', 4),
-                  'h-12 rounded-md border border-[color:var(--color-border)] bg-surface-secondary',
+                  cm.h(12),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-on-surface-variant"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                   style={{ fontSize: 18 }}
                   aria-hidden="true"
                 >
@@ -451,7 +517,9 @@ export function SurveyDetail() {
                     cm.flex1,
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
-                    'text-on-surface truncate font-mono',
+                    cm.textColor('on-surface'),
+                    cm.textTruncate,
+                    cm.fontFamily('mono'),
                   )}
                 >
                   {shareUrl}
@@ -465,7 +533,11 @@ export function SurveyDetail() {
                     cm.sp('py', 1),
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 20),
+                    cm.transition('colors'),
                   )}
                 >
                   {copyState === 'copied'
@@ -482,14 +554,16 @@ export function SurveyDetail() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-primary hover:underline self-start',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.alignSelf('start'),
                 )}
               >
                 {t('surveyDetail.openPublic', {}, { defaultValue: 'Open public survey →' })}
               </Link>
             </>
           ) : (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'surveyDetail.shareBodyUnpublished',
                 {},
@@ -506,7 +580,12 @@ export function SurveyDetail() {
           aria-labelledby="survey-health-heading"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface-secondary border border-[color:var(--color-border)] lg:sticky lg:top-6',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-secondary'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
           )}
         >
           <h2
@@ -516,13 +595,20 @@ export function SurveyDetail() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.fontWeight('semibold'),
               cm.textSize('lg'),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             <span
               aria-hidden="true"
               className={cm.cn(
-                'inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary',
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.w(8),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
               <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -533,7 +619,7 @@ export function SurveyDetail() {
           </h2>
           {responses === 0 ? (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               data-testid="survey-health-empty"
             >
               {t(
@@ -545,10 +631,15 @@ export function SurveyDetail() {
               )}
             </p>
           ) : (
-            <div className={cm.cn(cm.stack(6), 'mt-6')}>
+            <div className={cm.cn(cm.stack(6), cm.sp('mt', 6))}>
               <div>
-                <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-2')}>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ align: 'center', justify: 'between' }),
+                    cm.sp('mb', 2),
+                  )}
+                >
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('surveyDetail.health.dropOff', {}, { defaultValue: 'Drop-off rate' })}
                   </span>
                   <span
@@ -556,7 +647,7 @@ export function SurveyDetail() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      dropOffHealthy ? 'text-success' : 'text-warning',
+                      dropOffHealthy ? cm.textColor('success') : cm.textColor('warning'),
                     )}
                   >
                     {t(
@@ -566,16 +657,31 @@ export function SurveyDetail() {
                     )}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-dim">
+                <div
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w('full'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-dim'),
+                  )}
+                >
                   <div
                     className={cm.cn(
-                      'h-full rounded-full',
-                      dropOffHealthy ? 'bg-success' : 'bg-warning',
+                      cm.h('full'),
+                      cm.cornerRadius('full'),
+                      dropOffHealthy ? cm.bgColor('success') : cm.bgColor('warning'),
                     )}
                     style={{ width: `${Math.min(100, dropOffPct)}%` }}
                   />
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'mt-2')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 2),
+                  )}
+                >
                   {t(
                     'surveyDetail.health.dropOffNote',
                     {},
@@ -584,13 +690,22 @@ export function SurveyDetail() {
                 </p>
               </div>
               <div>
-                <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-2')}>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ align: 'center', justify: 'between' }),
+                    cm.sp('mb', 2),
+                  )}
+                >
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('surveyDetail.health.completion', {}, { defaultValue: 'Completion rate' })}
                   </span>
                   <span
                     data-testid="survey-health-completion"
-                    className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t(
                       'surveyDetail.health.percent',
@@ -599,9 +714,17 @@ export function SurveyDetail() {
                     )}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-dim">
+                <div
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w('full'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-dim'),
+                  )}
+                >
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.bgColor('primary'))}
                     style={{ width: `${Math.min(100, Math.max(0, completionPct))}%` }}
                   />
                 </div>

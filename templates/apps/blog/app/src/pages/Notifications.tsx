@@ -79,7 +79,7 @@ export function Notifications() {
     <AppShell
       title={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
       contentMolId="page-notifications"
-      contentClassName={cm.cn('max-w-3xl', cm.sp('px', 6), cm.sp('py', 8))}
+      contentClassName={cm.cn(cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 8))}
     >
       <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -101,7 +101,10 @@ export function Notifications() {
               key={n.id}
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg border border-outline-variant/15 bg-surface-container-low',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.bgColor('surface-container-low'),
               )}
               data-notification-kind={n.kind}
             >

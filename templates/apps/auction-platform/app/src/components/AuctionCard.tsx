@@ -69,21 +69,43 @@ export function AuctionCard({
     <Link
       to={`/auctions/${id}`}
       className={cm.cn(
-        'group relative overflow-hidden bg-surface rounded-xl border border-outline-variant/40',
-        'shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
     >
-      <div className={cm.cn('relative aspect-[4/3] bg-surface-container overflow-hidden')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([4, 3]),
+          cm.bgColor('surface-container'),
+          cm.overflow('hidden'),
+        )}
+      >
         {placeholder ? (
           <div
-            className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'w-full h-full')}
+            className={cm.cn(
+              cm.flex({ align: 'center', justify: 'center' }),
+              cm.w('full'),
+              cm.h('full'),
+            )}
             aria-hidden="true"
             style={{
               background:
                 'linear-gradient(135deg, var(--color-bid-panel), var(--mol-color-background-secondary))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-6xl text-primary/60')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('6xl'), cm.textColor('primary', 60))}
+            >
               image
             </span>
           </div>
@@ -92,7 +114,14 @@ export function AuctionCard({
             src={imageUrl}
             alt={imageAlt}
             className={cm.cn(
-              'absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.w('full'),
+              cm.h('full'),
+              cm.objectFit('cover'),
+              cm.when({ group: 'hover' }).scale(105),
+              cm.transition('transform'),
+              cm.duration(500),
             )}
           />
         )}
@@ -101,11 +130,22 @@ export function AuctionCard({
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'absolute top-2 left-2 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest text-white shadow-sm',
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('left', 2),
+            cm.sp('px', 2),
+            cm.sp('py', 1),
+            cm.cornerRadius('md'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white'),
+            cm.shadow('sm'),
           )}
           style={{ backgroundColor: 'var(--color-accent)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
             groups
           </span>
           {t('auctionCard.bidCount', { count: bidCount }, { defaultValue: '{{count}} bids' })}
@@ -114,7 +154,20 @@ export function AuctionCard({
         {ribbon ? (
           <div
             className={cm.cn(
-              'absolute top-3 right-[-32px] w-32 text-center transform rotate-45 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-md',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', { px: -32 }),
+              cm.w(32),
+              cm.textAlign('center'),
+              '',
+              cm.rotate(45),
+              cm.sp('py', 1),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{ backgroundColor: ribbon.bg }}
           >
@@ -125,7 +178,15 @@ export function AuctionCard({
         {/* Timer overlay along the bottom of the image */}
         <div
           className={cm.cn(
-            'absolute inset-x-0 bottom-0 px-3 py-2 bg-foreground/85 backdrop-blur-sm border-t border-surface/10',
+            cm.position('absolute'),
+            cm.inset(0, 'x'),
+            cm.offset('bottom', 0),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.bgColor('foreground', 85),
+            cm.backdropBlur('sm'),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('surface', undefined, 10),
           )}
         >
           <CountdownTimer endsAtIso={endsAtIso} size="sm" variant="overlay" showLabel />
@@ -136,7 +197,10 @@ export function AuctionCard({
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'uppercase tracking-widest font-bold text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {category}
@@ -144,7 +208,10 @@ export function AuctionCard({
         <h3
           className={cm.cn(
             cm.textSize('base'),
-            'font-bold leading-snug line-clamp-2 text-on-surface',
+            cm.fontWeight('bold'),
+            cm.lineHeight('snug'),
+            cm.lineClamp(2),
+            cm.textColor('on-surface'),
           )}
         >
           {title}
@@ -154,12 +221,23 @@ export function AuctionCard({
           <div className={cm.flex({ direction: 'col', align: 'end' })}>
             <span
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auctionCard.currentBid', {}, { defaultValue: 'Current bid' })}
             </span>
-            <span className={cm.cn('text-lg font-extrabold text-primary tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('primary'),
+                cm.tabularNumbers,
+              )}
+            >
               {fmt(currentBidCents)}
             </span>
           </div>

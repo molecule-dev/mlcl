@@ -143,15 +143,25 @@ function ReportsBody() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary-dark',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('status.last30Days', {}, { defaultValue: 'Last 30 days' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'reports.subheading',
             {},
@@ -162,7 +172,13 @@ function ReportsBody() {
           )}
         </p>
       </header>
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 4 }),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <KpiStatCard
           label={t('reports.kpi.volume', {}, { defaultValue: 'Conversations' })}
           value={totalConversations.toLocaleString()}
@@ -217,7 +233,11 @@ function ReportsBody() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-error-container)] text-[color:var(--color-on-error-container)]',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.bgColor({ var: '--color-error-container' }),
+            cm.textColor({ var: '--color-on-error-container' }),
           )}
         >
           {error}
@@ -228,11 +248,20 @@ function ReportsBody() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 4 }),
           cm.sp('p', 6),
-          'bg-surface rounded-xl border border-[color:var(--color-border)]',
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('reports.volumeChartTitle', {}, { defaultValue: 'Daily conversation volume' })}
           </h2>
           <StatusPill variant="online" label={t('status.live', {}, { defaultValue: 'Live' })} />
@@ -265,22 +294,43 @@ function ReportsBody() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 4 }),
           cm.sp('p', 6),
-          'bg-surface rounded-xl border border-[color:var(--color-border)]',
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('reports.teamTitle', {}, { defaultValue: 'Team performance' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('reports.teamHint', {}, { defaultValue: 'Sorted by resolved conversations' })}
           </span>
         </header>
         <div
-          className={cm.cn('overflow-x-auto rounded-lg border border-[color:var(--color-border)]')}
+          className={cm.cn(
+            cm.overflow('auto', 'x'),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+          )}
         >
-          <table className={cm.cn('w-full min-w-[480px] text-left text-sm')}>
-            <thead className="bg-surface-secondary">
+          <table
+            className={cm.cn(
+              cm.w('full'),
+              cm.minW({ px: 480 }),
+              cm.textAlign('left'),
+              cm.textSize('sm'),
+            )}
+          >
+            <thead className={cm.bgColor('surface-secondary')}>
               <tr>
                 {[
                   t('reports.team.col.agent', {}, { defaultValue: 'Agent' }),
@@ -295,7 +345,10 @@ function ReportsBody() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {label}
@@ -303,7 +356,12 @@ function ReportsBody() {
                 ))}
               </tr>
             </thead>
-            <tbody className={'divide-y divide-[color:var(--color-border-secondary)]'}>
+            <tbody
+              className={cm.cn(
+                cm.divider('y'),
+                cm.dividerColor({ var: '--color-border-secondary' }),
+              )}
+            >
               {loading ? (
                 <tr>
                   <td
@@ -312,7 +370,8 @@ function ReportsBody() {
                       cm.sp('px', 4),
                       cm.sp('py', 6),
                       cm.textSize('sm'),
-                      'text-center text-on-surface-variant',
+                      cm.textAlign('center'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -326,7 +385,8 @@ function ReportsBody() {
                       cm.sp('px', 4),
                       cm.sp('py', 8),
                       cm.textSize('sm'),
-                      'text-center text-on-surface-variant',
+                      cm.textAlign('center'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('reports.team.empty', {}, { defaultValue: 'No agents yet.' })}
@@ -334,7 +394,13 @@ function ReportsBody() {
                 </tr>
               ) : (
                 teamRows.map((agent) => (
-                  <tr key={agent.id} className={'hover:bg-surface-secondary transition-colors'}>
+                  <tr
+                    key={agent.id}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
                         <div
@@ -345,12 +411,15 @@ function ReportsBody() {
                             cm.roundedFull,
                             cm.fontWeight('bold'),
                             cm.textSize('xs'),
-                            'bg-primary/15 text-primary-dark',
+                            cm.bgColor('primary', 15),
+                            cm.textColor('primary-dark'),
                           )}
                         >
                           {agent.initials}
                         </div>
-                        <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                        <span
+                          className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                        >
                           {agent.name}
                         </span>
                       </div>
@@ -360,7 +429,8 @@ function ReportsBody() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
-                        'tabular-nums text-on-surface',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {agent.resolved}
@@ -370,7 +440,8 @@ function ReportsBody() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.fontWeight('semibold'),
-                        'tabular-nums text-on-surface',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {agent.open}
@@ -391,7 +462,10 @@ function ReportsBody() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 6),
-          'rounded-xl border border-primary/20 bg-primary/10',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary', undefined, 20),
+          cm.bgColor('primary', 10),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
@@ -401,13 +475,22 @@ function ReportsBody() {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'bg-primary/15 text-primary-dark',
+              cm.bgColor('primary', 15),
+              cm.textColor('primary-dark'),
             )}
             aria-hidden="true"
           >
-            <span className={'material-symbols-outlined text-base leading-none'}>lightbulb</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.lineHeight('none'))}>
+              lightbulb
+            </span>
           </span>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('reports.trendSummaryTitle', {}, { defaultValue: 'Trend summary' })}
           </h2>
         </div>
@@ -415,7 +498,11 @@ function ReportsBody() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 1 }),
             cm.sp('px', 5),
-            'list-disc list-outside marker:text-primary text-sm text-on-surface-variant',
+            cm.listStyle('disc'),
+            cm.listStyle('outside'),
+            cm.when({ part: 'marker' }).textColor('primary'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <li>

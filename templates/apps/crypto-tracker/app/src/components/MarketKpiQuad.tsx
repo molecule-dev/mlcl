@@ -31,7 +31,11 @@ export function MarketKpiQuad({
   const { t } = useTranslation()
   return (
     <section
-      className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 'md' }),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       data-mol-id="market-kpi-quad"
     >
       <KpiCard
@@ -61,7 +65,13 @@ function KpiCard({ label, value, delta }: { label: string; value: string; delta?
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
         cm.accentCard({ tone: 'primary' }),
       )}
       data-mol-id="kpi-card"
@@ -71,7 +81,10 @@ function KpiCard({ label, value, delta }: { label: string; value: string; delta?
         className={cm.cn(
           cm.textSize('2xl'),
           cm.sp('mt', 2),
-          'font-extrabold tracking-tight tabular-nums text-on-surface',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
         )}
       >
         {value}
@@ -83,7 +96,7 @@ function KpiCard({ label, value, delta }: { label: string; value: string; delta?
             cm.textSize('xs'),
             cm.sp('mt', 1),
             cm.fontWeight('semibold'),
-            'tabular-nums',
+            cm.tabularNumbers,
             deltaClass(delta),
           )}
         >

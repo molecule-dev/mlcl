@@ -121,7 +121,7 @@ export function TableDetail() {
           cm.maxW('5xl'),
           cm.mxAuto,
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -143,11 +143,18 @@ export function TableDetail() {
       >
         <p
           data-testid="tabledetail-error"
-          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}
         >
           {error}
         </p>
-        <Link to="/tables" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/tables"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('tableDetail.backToFloor', {}, { defaultValue: 'Floor plan' })}
         </Link>
       </div>
@@ -164,11 +171,17 @@ export function TableDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             arrow_back
@@ -180,7 +193,12 @@ export function TableDetail() {
         >
           <div>
             <h1
-              className={cm.cn(cm.textSize('5xl'), 'font-extrabold tracking-tighter font-display')}
+              className={cm.cn(
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.fontFamily('display'),
+              )}
             >
               {t(
                 'tableDetail.heading',
@@ -190,7 +208,11 @@ export function TableDetail() {
             </h1>
             <p
               data-testid="tabledetail-status"
-              className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t(
                 'tableDetail.statusLine',
@@ -215,10 +237,16 @@ export function TableDetail() {
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {t(`tableDetail.status.${opt.value}`, {}, { defaultValue: opt.label })}
@@ -240,15 +268,31 @@ export function TableDetail() {
           </div>
         </div>
         {error ? (
-          <p data-testid="tabledetail-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p
+            data-testid="tabledetail-error"
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          >
             {error}
           </p>
         ) : null}
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <section className={cm.cn('lg:col-span-2', cm.stack(6))}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight font-display')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(6))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('tableDetail.activeOrders', {}, { defaultValue: 'Active orders' })}
           </h2>
           {(table.activeOrders ?? []).length === 0 ? (
@@ -257,7 +301,9 @@ export function TableDetail() {
               className={cm.cn(
                 cm.sp('p', 10),
                 cm.textCenter,
-                'bg-surface-container-low rounded-2xl text-on-surface-variant',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -273,7 +319,12 @@ export function TableDetail() {
                 to={`/orders/${o.id}`}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'block bg-surface-container-lowest rounded-2xl shadow-sm hover:bg-surface-container-low transition-colors',
+                  cm.display('block'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                   cm.flex({ align: 'baseline', justify: 'between' }),
                 )}
               >
@@ -282,7 +333,9 @@ export function TableDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-primary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t(
@@ -295,7 +348,7 @@ export function TableDetail() {
                     {t(`tableDetail.orderStatus.${o.status}`, {}, { defaultValue: o.status })}
                   </p>
                 </div>
-                <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+                <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                   {fmt(o.total)}
                 </p>
               </Link>
@@ -307,7 +360,9 @@ export function TableDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.stack(2),
             )}
           >
@@ -315,18 +370,25 @@ export function TableDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('tableDetail.runningTotal', {}, { defaultValue: 'Running total' })}
             </h3>
             <p
               data-testid="tabledetail-total"
-              className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums font-display')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.fontFamily('display'),
+              )}
             >
               {fmt(subtotal)}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('tableDetail.runningHint', {}, { defaultValue: 'Sum of active (unpaid) orders.' })}
             </p>
           </div>
@@ -334,7 +396,9 @@ export function TableDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.stack(2),
             )}
           >
@@ -342,7 +406,9 @@ export function TableDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('tableDetail.section', {}, { defaultValue: 'Section' })}

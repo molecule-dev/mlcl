@@ -82,7 +82,14 @@ function KnowledgeBase() {
     <AppShell topBar={<KnowledgeTopNavBar />} contentMolId="main-canvas">
       {/* Main Content Canvas */}
       <div
-        className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('py', 12), cm.stack(10), 'px-4 md:px-10')}
+        className={cm.cn(
+          cm.maxW('7xl'),
+          cm.mxAuto,
+          cm.sp('py', 12),
+          cm.stack(10),
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 10),
+        )}
         data-mol-id="main-container"
       >
         {/* Hero Search Section */}
@@ -91,7 +98,11 @@ function KnowledgeBase() {
         <section className={cm.stack(6)} data-mol-id="categories-section">
           <KnowledgeCategoriesHeader />
           <div
-            className={cm.cn(cm.grid({ cols: 1, gap: 10 }), 'md:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 10 }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
             data-mol-id="category-grid"
           >
             {/* Getting Started */}
@@ -131,17 +142,28 @@ function KnowledgeBase() {
                     aria-hidden="true"
                     className={cm.cn(
                       cm.h(20),
-                      'rounded-2xl bg-surface-container-low animate-pulse',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.animation('pulse'),
                     )}
                   />
                 ))}
               </>
             ) : error ? (
-              <p role="alert" className={cm.cn(cm.textSize('sm'), cm.sp('p', 4), 'text-error')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.textSize('sm'), cm.sp('p', 4), cm.textColor('error'))}
+              >
                 {error}
               </p>
             ) : filtered.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('p', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('p', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('knowledgeBase.noResults', {}, { defaultValue: 'No articles found.' })}
               </p>
             ) : (

@@ -130,27 +130,65 @@ export function Guests() {
   }
 
   const inputCls = cm.cn(
-    'w-full rounded-xl border border-outline-variant/60 bg-input-background px-3 py-2',
-    'focus:outline-none focus:ring-2 focus:ring-primary/40',
+    cm.w('full'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 60),
+    cm.bgColor('input-background'),
+    cm.sp('px', 3),
+    cm.sp('py', 2),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
   )
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), cm.sp('px', 8), 'max-w-6xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('px', 8),
+        cm.maxW('6xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-guests"
     >
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('text-xs font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-accent)' }}
           >
             {t('guests.eyebrow', {}, { defaultValue: 'Guest list' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('guests.title', {}, { defaultValue: 'Guest list & attendance' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-2 text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'guests.subtitle',
               {},
@@ -166,7 +204,13 @@ export function Guests() {
           onClick={() => setShowForm((v) => !v)}
           data-mol-id="guests-toggle-form"
           className={cm.cn(
-            'px-4 py-2.5 rounded-xl font-bold text-white shadow-md shadow-primary/30',
+            cm.sp('px', 4),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
           style={{ background: 'var(--color-primary)' }}
         >
@@ -180,7 +224,12 @@ export function Guests() {
         <p
           className={cm.cn(
             cm.sp('p', 3),
-            'mt-4 rounded-xl bg-error-light text-error font-bold text-sm',
+            cm.sp('mt', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
           )}
           data-mol-id="guests-error"
           role="alert"
@@ -195,15 +244,26 @@ export function Guests() {
           data-mol-id="guests-add-form"
           className={cm.cn(
             cm.sp('p', 6),
-            'mt-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
-            'grid gap-4 sm:grid-cols-2 lg:grid-cols-3',
+            cm.sp('mt', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            cm.display('grid'),
+            cm.gap(4),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
           )}
         >
           <label className={cm.cn(cm.stack(1))}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guests.form.name', {}, { defaultValue: 'Name' })}
@@ -222,7 +282,10 @@ export function Guests() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guests.form.side', {}, { defaultValue: 'Side' })}
@@ -244,7 +307,10 @@ export function Guests() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guests.form.group', {}, { defaultValue: 'Group (optional)' })}
@@ -262,7 +328,10 @@ export function Guests() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guests.form.email', {}, { defaultValue: 'Email (optional)' })}
@@ -279,7 +348,10 @@ export function Guests() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guests.form.rsvp', {}, { defaultValue: 'RSVP status' })}
@@ -301,7 +373,10 @@ export function Guests() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guests.form.plusOnes', {}, { defaultValue: 'Plus-ones' })}
@@ -316,12 +391,24 @@ export function Guests() {
               className={inputCls}
             />
           </label>
-          <div className={cm.cn('sm:col-span-2 lg:col-span-3')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'sm' }).columnSpan(2),
+              cm.when({ from: 'lg' }).columnSpan(3),
+            )}
+          >
             <button
               type="submit"
               disabled={saving || !form.name.trim()}
               data-mol-id="guests-form-submit"
-              className={cm.cn('px-5 py-2.5 rounded-xl font-bold text-white disabled:opacity-50')}
+              className={cm.cn(
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
+              )}
               style={{ background: 'var(--color-primary)' }}
             >
               {saving
@@ -334,7 +421,7 @@ export function Guests() {
 
       {/* Filters */}
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), 'mt-6')}
+        className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), cm.sp('mt', 6))}
         data-mol-id="guests-filters"
       >
         <input
@@ -344,14 +431,14 @@ export function Guests() {
           placeholder={t('guests.searchPlaceholder', {}, { defaultValue: 'Search by name…' })}
           aria-label={t('guests.searchAria', {}, { defaultValue: 'Search guests by name' })}
           data-mol-id="guests-search"
-          className={cm.cn(inputCls, 'max-w-xs')}
+          className={cm.cn(inputCls, cm.maxW('xs'))}
         />
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as '' | RsvpStatus)}
           aria-label={t('guests.filterStatusAria', {}, { defaultValue: 'Filter by RSVP status' })}
           data-mol-id="guests-filter-status"
-          className={cm.cn(inputCls, 'max-w-[10rem]')}
+          className={cm.cn(inputCls, cm.maxW({ rem: 10 }))}
         >
           <option value="">
             {t('guests.filterAllStatuses', {}, { defaultValue: 'All statuses' })}
@@ -367,7 +454,7 @@ export function Guests() {
           onChange={(e) => setSideFilter(e.target.value as '' | Side)}
           aria-label={t('guests.filterSideAria', {}, { defaultValue: 'Filter by side' })}
           data-mol-id="guests-filter-side"
-          className={cm.cn(inputCls, 'max-w-[10rem]')}
+          className={cm.cn(inputCls, cm.maxW({ rem: 10 }))}
         >
           <option value="">{t('guests.filterAllSides', {}, { defaultValue: 'All sides' })}</option>
           {SIDES.map((side) => (
@@ -377,7 +464,12 @@ export function Guests() {
           ))}
         </select>
         <span
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant ml-auto font-bold')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('ml', 'auto'),
+            cm.fontWeight('bold'),
+          )}
           data-mol-id="guests-count"
         >
           {t(
@@ -391,16 +483,26 @@ export function Guests() {
       {/* Table */}
       <div
         className={cm.cn(
-          'mt-4 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm overflow-x-auto',
+          cm.sp('mt', 4),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('auto', 'x'),
         )}
         data-mol-id="guests-table"
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t('common.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : guests.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'guests.empty',
               {},
@@ -408,11 +510,17 @@ export function Guests() {
             )}
           </p>
         ) : (
-          <table className={cm.cn('w-full text-left', cm.textSize('sm'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-xs font-black uppercase tracking-widest text-on-surface-variant border-b border-outline-variant/40',
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -440,8 +548,8 @@ export function Guests() {
                     th — an abs-positioned sr-only child of a static ancestor
                     escapes every overflow clip up to the viewport and widens
                     the document's horizontal scroll area on mobile. */}
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'relative')}>
-                  <span className="sr-only">
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.position('relative'))}>
+                  <span className={cm.srOnly}>
                     {t('common.actions', {}, { defaultValue: 'Actions' })}
                   </span>
                 </th>
@@ -452,18 +560,40 @@ export function Guests() {
                 <tr
                   key={guest.id}
                   data-mol-id={`guest-row-${guest.id}`}
-                  className={cm.cn('border-b border-outline-variant/20 last:border-0')}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.when({ last: true }).borderWidth(0),
+                  )}
                 >
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                     {guest.name}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(`guests.side.${guest.side}`, {}, { defaultValue: sideLabel(guest.side) })}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {guest.group_name ?? '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {guest.email ?? guest.phone ?? '—'}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -479,7 +609,15 @@ export function Guests() {
                       )}
                       data-mol-id={`guest-status-${guest.id}`}
                       className={cm.cn(
-                        'px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wide border-0 cursor-pointer',
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('full'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wide'),
+                        cm.borderWidth(0),
+                        cm.cursor('pointer'),
                       )}
                       style={{
                         background: RSVP_CHIP_STYLES[guest.rsvp_status].bg,
@@ -493,16 +631,25 @@ export function Guests() {
                       ))}
                     </select>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {guest.meal_choice ?? '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'tabular-nums')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.tabularNumbers)}>
                     {guest.rsvp_status === 'no' ? '—' : guest.plus_ones}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                     <ConfirmButton
                       label={
-                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                          aria-hidden="true"
+                        >
                           delete
                         </span>
                       }

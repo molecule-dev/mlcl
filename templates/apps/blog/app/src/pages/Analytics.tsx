@@ -66,10 +66,20 @@ function Analytics() {
     <AppShell
       title={t('nav.analytics', {}, { defaultValue: 'Analytics' })}
       search
-      contentClassName={cm.cn(cm.stack(10), cm.sp('px', 4), 'md:px-10 pt-8 pb-20')}
+      contentClassName={cm.cn(
+        cm.stack(10),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 10),
+        cm.sp('pt', 8),
+        cm.sp('pb', 20),
+      )}
     >
       <section
-        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-4')}
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
         data-mol-id="analytics-kpis"
       >
         <div data-mol-id="kpi-total-views">
@@ -112,14 +122,21 @@ function Analytics() {
       {loading ? (
         <p
           data-mol-id="analytics-loading"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
         </p>
       ) : null}
       {/* 12 tracks x 40px gaps alone exceed a phone's width — tighten the
             gutter on small screens. */}
-      <div className={cm.cn(cm.grid({ cols: 12 }), 'gap-4 md:gap-10 items-start')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 12 }),
+          cm.gap(4),
+          cm.when({ from: 'md' }).gap(10),
+          cm.alignItems('start'),
+        )}
+      >
         <ViewsOverTimeChart points={views?.points ?? []} totalViews={totalViews} />
         <TrafficSourcesSidebar />
         <TopPostsTable posts={topPosts} loading={loading} />

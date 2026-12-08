@@ -67,7 +67,9 @@ export function Wishlist() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('wishlist.eyebrow', {}, { defaultValue: 'Saved stays' })}
@@ -77,13 +79,14 @@ export function Wishlist() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
           {t('wishlist.heading', {}, { defaultValue: 'Wishlist' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'wishlist.subheading',
             { count: items.length },
@@ -106,10 +109,20 @@ export function Wishlist() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 activeCollection === c
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    ),
               )}
             >
               {c}
@@ -119,13 +132,26 @@ export function Wishlist() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className={cm.cn('aspect-[4/3] rounded-2xl bg-surface-container animate-pulse')}
+              className={cm.cn(
+                cm.aspectRatio([4, 3]),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
             />
           ))}
         </div>
@@ -138,7 +164,11 @@ export function Wishlist() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
@@ -147,7 +177,9 @@ export function Wishlist() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('wishlist.empty', {}, { defaultValue: 'No saved stays yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {t(
               'wishlist.emptyHint',
               {},
@@ -163,14 +195,27 @@ export function Wishlist() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-container transition-colors',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.browseStays', {}, { defaultValue: 'Browse stays' })}
           </Link>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {visible.map((item) => (
             <RoostListingCard
               key={item.id}

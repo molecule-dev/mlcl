@@ -138,12 +138,12 @@ export function SignetLayout() {
       >
         <Link
           to="/dashboard"
-          className={cm.cn('inline-block', cm.sp('mb', 2))}
+          className={cm.cn(cm.display('inline-block'), cm.sp('mb', 2))}
           aria-label={APP_NAME}
         >
           <BrandWordmark as="span" size="md" />
         </Link>
-        <nav className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1')}>
+        <nav className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1))}>
           {navItems.map((item) => {
             const isActive =
               location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
@@ -183,11 +183,16 @@ export function SignetLayout() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
           cm.sp('px', 4),
-          'h-14 shrink-0 border-b border-outline-variant/50 bg-surface/95 backdrop-blur',
+          cm.h(14),
+          cm.flexShrink(0),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
         )}
         style={{ position: 'sticky', top: 0, zIndex: 30 }}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
           <button
             type="button"
             data-mol-id="btn-menu-toggle"
@@ -197,16 +202,19 @@ export function SignetLayout() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('p', 2),
-              'rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('lg'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
               {drawerOpen ? 'close' : 'menu'}
             </span>
           </button>
           <Link
             to="/dashboard"
-            className={cm.cn(cm.sp('py', 2), 'min-w-0 truncate')}
+            className={cm.cn(cm.sp('py', 2), cm.minW(0), cm.textTruncate)}
             aria-label={APP_NAME}
           >
             <BrandWordmark as="span" size="sm" />
@@ -217,11 +225,15 @@ export function SignetLayout() {
         <UserMenu
           secondaryLine=""
           style={{ width: 'auto', maxWidth: '9rem' }}
-          className="shrink-0 bg-transparent hover:bg-surface-container-low"
+          className={cm.cn(
+            cm.flexShrink(0),
+            cm.bgColor('transparent'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+          )}
         />
       </header>
 
-      <main className={cm.cn(cm.pageShellContent, 'min-w-0 flex-1')}>
+      <main className={cm.cn(cm.pageShellContent, cm.minW(0), cm.flexFactor(1))}>
         <Outlet />
       </main>
     </div>

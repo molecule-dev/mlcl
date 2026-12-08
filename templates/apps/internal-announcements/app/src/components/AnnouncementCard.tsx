@@ -72,14 +72,22 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'group bg-surface rounded-lg border border-outline-variant/40 shadow-sm hover:shadow-md hover:border-primary/20 transition-all',
+        'group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 20),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
-      <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         {a.unread && (
           <span
-            className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'shrink-0')}
+            className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, cm.flexShrink(0))}
             style={{ backgroundColor: 'var(--mol-color-primary, var(--color-priority-normal))' }}
             role="img"
             aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
@@ -93,7 +101,9 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
             cm.roundedFull,
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'shrink-0 ring-2 ring-surface',
+            cm.flexShrink(0),
+            cm.ring(2),
+            cm.ringColor('surface'),
           )}
           style={{
             backgroundColor:
@@ -106,16 +116,20 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
             <img
               src={a.author.avatar}
               alt=""
-              className={cm.cn(cm.w('full'), cm.h('full'), cm.roundedFull, 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.roundedFull, cm.objectFit('cover'))}
             />
           ) : (
             authorInitials(a.author.name)
           )}
         </span>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
             <span
-              className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+              )}
             >
               {a.author.name}
             </span>
@@ -123,7 +137,12 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'rounded-full px-1.5 py-0 text-[9px] uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 1.5),
+                  cm.sp('py', 0),
+                  cm.textSize({ px: 9 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{
                   backgroundColor:
@@ -135,12 +154,12 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
               </span>
             )}
             {a.author.role && (
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {a.author.role}
               </span>
             )}
           </div>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {a.publishedAt}
           </span>
         </div>
@@ -150,31 +169,41 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'min-h-[28px] rounded-full px-2.5 py-1 text-[11px] hover:opacity-80 transition-opacity',
+            cm.minH({ px: 28 }),
+            cm.cornerRadius('full'),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.textSize({ px: 11 }),
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('opacity'),
           )}
           style={{
             backgroundColor: `${channelColor}1f`,
             color: channelColor,
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             tag
           </span>
           {a.channel.name}
         </Link>
-        <div className={cm.cn('ml-auto')}>
+        <div className={cm.cn(cm.sp('ml', 'auto'))}>
           <PriorityPill priority={a.priority} />
         </div>
       </header>
 
       <Link
         to={`/announcement/${a.id}`}
-        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}
+        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}
       >
         <h3
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-lg leading-tight text-on-surface group-hover:text-primary transition-colors',
+            cm.textSize('lg'),
+            cm.lineHeight('tight'),
+            cm.textColor('on-surface'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {a.title}
@@ -182,7 +211,9 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'leading-relaxed text-on-surface-variant line-clamp-3',
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(3),
           )}
         >
           {a.body}
@@ -199,11 +230,14 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
           cm.textSize('xs'),
           cm.fontWeight('medium'),
           cm.sp('pt', 3),
-          'flex-wrap border-t border-outline-variant/30 text-on-surface-variant',
+          cm.flexWrap('wrap'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-          <span className={cm.cn('material-symbols-outlined text-sm')}>how_to_reg</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>how_to_reg</span>
           {t(
             'announcementCard.ackCount',
             { acknowledged: a.acknowledged, total: a.ackTotal },
@@ -211,7 +245,7 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
           )}
         </span>
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-          <span className={cm.cn('material-symbols-outlined text-sm')}>chat_bubble</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>chat_bubble</span>
           {t(
             'announcementCard.commentCount',
             { count: a.commentCount },
@@ -220,7 +254,7 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
         </span>
         {typeof a.viewCount === 'number' && (
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-            <span className={cm.cn('material-symbols-outlined text-sm')}>visibility</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>visibility</span>
             {t('common.countViews', { count: a.viewCount }, { defaultValue: '{{count}} views' })}
           </span>
         )}
@@ -229,13 +263,17 @@ export function AnnouncementCard({ announcement: a }: AnnouncementCardProps) {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'ml-auto min-h-[28px] items-center text-primary hover:underline',
+            cm.sp('ml', 'auto'),
+            cm.minH({ px: 28 }),
+            cm.alignItems('center'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {a.hasAcknowledged
             ? t('announcementCard.viewAck', {}, { defaultValue: 'Acknowledged · open' })
             : t('announcementCard.openAndAck', {}, { defaultValue: 'Open & acknowledge' })}
-          <span className={cm.cn('material-symbols-outlined text-sm')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>arrow_forward</span>
         </Link>
       </footer>
     </article>

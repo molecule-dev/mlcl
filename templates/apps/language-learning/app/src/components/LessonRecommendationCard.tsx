@@ -19,17 +19,54 @@ export interface LessonRecommendation {
 }
 
 const TONE_CHIP: Record<NonNullable<LessonRecommendation['tone']>, string> = {
-  primary: 'bg-primary-container/40 text-primary',
-  secondary: 'bg-secondary-container/40 text-secondary',
-  tertiary: 'bg-tertiary-container/40 text-tertiary',
-  info: 'bg-info-container/40 text-info',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 40),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get secondary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container', 40),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container', 40),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container', 40),
+      getClassMap().textColor('info'),
+    )
+  },
 }
 
 const TONE_BAR: Record<NonNullable<LessonRecommendation['tone']>, string> = {
-  primary: 'from-primary to-primary-light',
-  secondary: 'from-secondary to-secondary-light',
-  tertiary: 'from-tertiary to-tertiary-container',
-  info: 'from-info to-primary',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('primary'),
+      getClassMap().gradientTo('primary-light'),
+    )
+  },
+  get secondary() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('secondary'),
+      getClassMap().gradientTo('secondary-light'),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().gradientFrom('tertiary'),
+      getClassMap().gradientTo('tertiary-container'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(getClassMap().gradientFrom('info'), getClassMap().gradientTo('primary'))
+  },
 }
 
 /**
@@ -52,7 +89,16 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
       className={cm.cn(
         cm.sp('p', 6),
         cm.cursorPointer,
-        'block bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group border border-outline-variant/20',
+        cm.display('block'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).translateY(-1),
+        cm.transition('all'),
+        'group',
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 5))}>
@@ -62,11 +108,15 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
               cm.w(12),
               cm.h(12),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-2xl bg-surface-container shadow-sm group-hover:scale-110 transition-transform',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container'),
+              cm.shadow('sm'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
               TONE_CHIP[tone],
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
               {lesson.icon}
             </span>
           </div>
@@ -74,10 +124,13 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className={cm.cn('text-base mr-1')} aria-hidden="true">
+              <span className={cm.cn(cm.textSize('base'), cm.sp('mr', 1))} aria-hidden="true">
                 {lesson.flag}
               </span>
               {lesson.language}
@@ -87,7 +140,7 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.textPrimary,
-                'mt-0.5',
+                cm.sp('mt', 0.5),
               )}
             >
               {t('lessonCard.level', { level: lesson.level }, { defaultValue: 'Level {{level}}' })}
@@ -96,7 +149,11 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
         </div>
         <span
           className={cm.cn(
-            'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-1 transition-all',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.when({ group: 'hover' }).translateX(1),
+            cm.transition('all'),
           )}
           aria-hidden="true"
         >
@@ -105,7 +162,12 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
       </div>
 
       <h3
-        className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 2), 'leading-snug')}
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('bold'),
+          cm.sp('mb', 2),
+          cm.lineHeight('snug'),
+        )}
       >
         {lesson.title}
       </h3>
@@ -115,11 +177,11 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('mb', 4),
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
-          <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             schedule
           </span>
           {t('lessonCard.duration', { min: lesson.durationMin }, { defaultValue: '{{min}} min' })}
@@ -140,8 +202,13 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
           <span
             key={i}
             className={cm.cn(
-              'h-2 flex-1 rounded-full transition-all',
-              filled ? `bg-gradient-to-r ${TONE_BAR[tone]}` : 'bg-surface-container-high',
+              cm.h(2),
+              cm.flexFactor(1),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
+              filled
+                ? [cm.gradientDirection('r'), TONE_BAR[tone]].join(' ')
+                : cm.bgColor('surface-container-high'),
             )}
           />
         ))}
@@ -151,7 +218,9 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             cm.textPrimary,
           )}
         >
@@ -165,7 +234,9 @@ export function LessonRecommendationCard({ lesson }: { lesson: LessonRecommendat
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-on-surface-variant group-hover:text-primary transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('lessonCard.continue', {}, { defaultValue: 'Continue →' })}

@@ -44,14 +44,27 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
       to={`/campaign/${campaign.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(300),
       )}
       data-mol-id={`campaign-card-${campaign.id}`}
     >
       <div
         className={cm.cn(
           cm.w('full'),
-          'relative aspect-video bg-surface-container overflow-hidden',
+          cm.position('relative'),
+          cm.aspectRatio('video'),
+          cm.bgColor('surface-container'),
+          cm.overflow('hidden'),
         )}
       >
         {campaign.cover_image_url ? (
@@ -61,18 +74,30 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover group-hover:scale-105 transition-transform duration-500',
+              cm.objectFit('cover'),
+              cm.when({ group: 'hover' }).scale(105),
+              cm.transition('transform'),
+              cm.duration(500),
             )}
           />
         ) : (
           <div
-            className={cm.cn(cm.w('full'), cm.h('full'), 'flex items-center justify-center')}
+            className={cm.cn(
+              cm.w('full'),
+              cm.h('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
             style={{
               background:
                 'linear-gradient(135deg, var(--color-secondary) 0%, var(--color-primary-light) 100%)',
             }}
           >
-            <span className="material-symbols-outlined text-white/50 text-5xl" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('white', 50), cm.textSize('5xl'))}
+              aria-hidden="true"
+            >
               image
             </span>
           </div>
@@ -84,7 +109,14 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'absolute top-4 left-4 uppercase tracking-widest shadow-md bg-primary text-white',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.shadow('md'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
           )}
         >
           {campaign.category}
@@ -97,7 +129,11 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'text-on-surface line-clamp-2 leading-tight group-hover:text-primary transition-colors',
+            cm.textColor('on-surface'),
+            cm.lineClamp(2),
+            cm.lineHeight('tight'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {campaign.title}
@@ -109,14 +145,15 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
               cm.w(6),
               cm.h(6),
               cm.roundedFull,
-              'overflow-hidden bg-surface-container',
+              cm.overflow('hidden'),
+              cm.bgColor('surface-container'),
             )}
           >
             {campaign.creator_avatar_url ? (
               <img
                 alt={campaign.creator_name}
                 src={campaign.creator_avatar_url}
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
             ) : (
               <div
@@ -137,7 +174,11 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
             )}
           </div>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t(
               'campaignCard.byCreator',
@@ -147,7 +188,7 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
           </span>
         </div>
 
-        <div className={cm.cn(cm.stack(4), 'mt-auto')}>
+        <div className={cm.cn(cm.stack(4), cm.sp('mt', 'auto'))}>
           <CampaignProgressBar
             pledgedCents={campaign.pledged_cents}
             goalCents={campaign.goal_cents}
@@ -158,7 +199,8 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
             className={cm.cn(
               cm.flex({ align: 'baseline', justify: 'between' }),
               cm.sp('pt', 4),
-              'border-t border-outline-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <div>
@@ -166,7 +208,8 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'text-primary tabular-nums',
+                  cm.textColor('primary'),
+                  cm.tabularNumbers,
                 )}
               >
                 {fmtUsd(campaign.pledged_cents)}
@@ -175,7 +218,9 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {fundedAtLeast
@@ -184,7 +229,13 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
               </p>
             </div>
             <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }), cm.textSize('xs'))}>
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {t(
                   'campaignCard.backers',
                   { count: campaign.backer_count },
@@ -193,7 +244,7 @@ export function CampaignCard({ campaign }: CampaignCardProps) {
                   },
                 )}
               </span>
-              <span className="text-on-surface-variant tabular-nums">
+              <span className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}>
                 {campaign.days_left > 0
                   ? t(
                       'campaignCard.daysLeft',

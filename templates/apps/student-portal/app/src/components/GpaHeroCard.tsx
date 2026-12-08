@@ -78,15 +78,25 @@ export function GpaHeroCard(props: GpaHeroCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'font-bold uppercase tracking-widest text-on-primary/80',
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-primary', 80),
           )}
         >
           {t(
@@ -98,11 +108,22 @@ export function GpaHeroCard(props: GpaHeroCardProps) {
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }))}>
           <span
             data-mol-id="gpa-hero-value"
-            className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
           >
             {gpaText}
           </span>
-          <span className={cm.cn(cm.textSize('lg'), 'font-medium text-on-primary/70')}>
+          <span
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-primary', 70),
+            )}
+          >
             {props.gpaScale ?? '/ 4.0'}
           </span>
           <span
@@ -112,7 +133,9 @@ export function GpaHeroCard(props: GpaHeroCardProps) {
               cm.sp('py', 1),
               cm.roundedFull,
               cm.textSize('xs'),
-              'font-bold bg-surface/20 backdrop-blur-md',
+              cm.fontWeight('bold'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span
@@ -128,7 +151,7 @@ export function GpaHeroCard(props: GpaHeroCardProps) {
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-primary/80')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('on-primary', 80))}>
           {t(
             'gpaHeroCard.summary',
             { count: props.classesToday ?? classesToday },
@@ -137,7 +160,15 @@ export function GpaHeroCard(props: GpaHeroCardProps) {
         </p>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -160,12 +191,26 @@ export function GpaHeroCard(props: GpaHeroCardProps) {
 
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
         className={cm.cn(
-          'absolute right-10 top-10 w-20 h-20 rounded-full bg-primary-fixed/30 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-fixed', 30),
+          cm.blur('xl'),
         )}
       />
     </div>

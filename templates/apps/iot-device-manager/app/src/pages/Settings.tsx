@@ -94,10 +94,16 @@ export function Settings() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             {},
@@ -106,9 +112,15 @@ export function Settings() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-[220px_1fr]')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 220 }, { fr: 1 }]),
+        )}
+      >
         <aside>
-          <ul className={cm.cn('space-y-1')}>
+          <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             {SECTIONS.map((s) => {
               const isActive = active === s.key
               return (
@@ -121,14 +133,23 @@ export function Settings() {
                       cm.sp('py', 2),
                       cm.w('full'),
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'rounded-xl text-sm font-bold transition-colors',
+                      cm.cornerRadius('xl'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'text-on-surface-variant hover:bg-surface-container-low',
+                        ? cm.cn(
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                          )
+                        : cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       {s.icon}
@@ -143,7 +164,14 @@ export function Settings() {
           </ul>
         </aside>
 
-        <section className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm p-8')}>
+        <section
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 8),
+          )}
+        >
           {active === 'account' && <AccountPanel />}
           {active === 'environments' && <EnvironmentsPanel />}
           {active === 'apiKeys' && (
@@ -207,8 +235,14 @@ function PanelHeading({ title, body }: { title: string; body: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.sp('mb', 6)}>
-      <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>{title}</h2>
-      <p className={cm.cn('text-sm text-on-surface-variant mt-1')}>{body}</p>
+      <h2
+        className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
+      >
+        {title}
+      </h2>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
+        {body}
+      </p>
     </div>
   )
 }
@@ -280,16 +314,35 @@ function AccountPanel() {
             cm.sp('mb', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg text-sm font-medium border',
+            cm.cornerRadius('lg'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.borderWidth(),
             message.kind === 'success'
-              ? 'bg-success-container text-on-success-container border-success'
-              : 'bg-error-container text-on-error-container border-error',
+              ? cm.cn(
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
+                  cm.borderColor('success'),
+                )
+              : cm.cn(
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.borderColor('error'),
+                ),
           )}
         >
           {message.text}
         </div>
       )}
-      <form onSubmit={onSubmit} className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}>
+      <form
+        onSubmit={onSubmit}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <Field
           label={t('settings.account.nameLabel', {}, { defaultValue: 'Display name' })}
           value={name}
@@ -306,14 +359,26 @@ function AccountPanel() {
             { defaultValue: 'riley@filament.io' },
           )}
         />
-        <div className={cm.cn('md:col-span-2 flex justify-end gap-3')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'md' }).columnSpan(2),
+            cm.display('flex'),
+            cm.justifyContent('end'),
+            cm.gap(3),
+          )}
+        >
           <button
             type="submit"
             disabled={busy || !user}
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-lg bg-primary text-on-primary text-sm font-bold disabled:opacity-60',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {busy
@@ -362,28 +427,73 @@ function EnvironmentsPanel() {
       />
       <div
         className={cm.cn(
-          'rounded-xl border border-outline-variant p-4 space-y-3 bg-surface-container-low',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.sp('p', 4),
+          cm.spaceBetween(3, 'vertical'),
+          cm.bgColor('surface-container-low'),
         )}
       >
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('settings.environments.baseUrl', {}, { defaultValue: 'API base URL' })}
           </p>
-          <p className={cm.cn('text-sm font-mono text-primary mt-1 break-all')}>{apiBase}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontFamily('mono'),
+              cm.textColor('primary'),
+              cm.sp('mt', 1),
+              cm.wordBreak('all'),
+            )}
+          >
+            {apiBase}
+          </p>
         </div>
-        <ul className={cm.cn('space-y-2 pt-2 border-t border-outline-variant')}>
+        <ul
+          className={cm.cn(
+            cm.spaceBetween(2, 'vertical'),
+            cm.sp('pt', 2),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant'),
+          )}
+        >
           {ingestRoutes.map((r) => (
-            <li key={r.path} className={cm.cn('flex items-baseline justify-between gap-4')}>
-              <span className={cm.cn('text-xs font-mono text-on-surface')}>
+            <li
+              key={r.path}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+                cm.gap(4),
+              )}
+            >
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 POST {apiBase}
                 {r.path}
               </span>
               <span
-                className={cm.cn('text-[10px] uppercase tracking-widest text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {r.purpose}
               </span>
@@ -391,7 +501,7 @@ function EnvironmentsPanel() {
           ))}
         </ul>
       </div>
-      <p className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.environments.mqttRoadmap',
           {},
@@ -475,18 +585,23 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-lg bg-primary text-on-primary text-sm font-bold disabled:opacity-50',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('settings.apiKeys.create', {}, { defaultValue: '+ Issue token' })}
         </button>
       </div>
       {loading ? (
-        <p className={cm.cn('text-sm text-on-surface-variant py-4')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('py', 4))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : tokens.length === 0 ? (
-        <p className={cm.cn('text-sm text-on-surface-variant py-4')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('py', 4))}>
           {devices.length === 0
             ? t(
                 'settings.apiKeys.noDevices',
@@ -496,37 +611,67 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
             : t('settings.apiKeys.empty', {}, { defaultValue: 'No tokens issued yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {tokens.map((k) => (
             <li
               key={k.id}
               className={cm.cn(
-                'rounded-xl border border-outline-variant p-4 flex items-start justify-between gap-4',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.sp('p', 4),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.justifyContent('between'),
+                cm.gap(4),
               )}
             >
               <div>
-                <p className={cm.cn('text-sm font-bold')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {k.label || t('settings.apiKeys.unlabeled', {}, { defaultValue: '(unlabeled)' })}
                 </p>
-                <p className={cm.cn('text-[11px] font-mono text-on-surface-variant mt-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {k.device_name ?? k.device_id}
                 </p>
-                <p className={cm.cn('text-[10px] text-on-surface-variant mt-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   id: {k.id.slice(0, 8)}… ·{' '}
                   {k.enabled
                     ? t('settings.apiKeys.enabled', {}, { defaultValue: 'enabled' })
                     : t('settings.apiKeys.revoked', {}, { defaultValue: 'revoked' })}
                 </p>
               </div>
-              <div className={cm.cn('text-right shrink-0')}>
+              <div className={cm.cn(cm.textAlign('right'), cm.flexShrink(0))}>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('settings.apiKeys.createdLabel', {}, { defaultValue: 'created' })}
                 </p>
-                <p className={cm.cn('text-[10px] font-mono mt-0.5')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.sp('mt', 0.5),
+                  )}
+                >
                   {new Date(k.created_at).toLocaleString()}
                 </p>
                 {k.enabled && (
@@ -535,7 +680,12 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                     onClick={() => onRevoke(k.device_id, k.id)}
                     className={cm.cn(
                       cm.sp('mt', 2),
-                      'text-[10px] font-bold uppercase tracking-widest text-error hover:underline',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {t('common.revoke', {}, { defaultValue: 'Revoke' })}
@@ -549,7 +699,15 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
       {showCreate && (
         <div
           className={cm.cn(
-            'fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-sm flex items-center justify-center p-4',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.bgColor('on-surface', 40),
+            cm.backdropBlur('sm'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
           )}
           role="dialog"
           aria-modal="true"
@@ -557,19 +715,23 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
           <form
             onSubmit={handleCreate}
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-2xl w-full max-w-lg',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('2xl'),
+              cm.w('full'),
+              cm.maxW('lg'),
               cm.sp('p', 6),
               cm.stack(4),
             )}
           >
-            <h2 className={cm.cn('text-xl font-bold')}>
+            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {issuedToken
                 ? t('settings.apiKeys.issuedTitle', {}, { defaultValue: 'Token issued' })
                 : t('settings.apiKeys.createTitle', {}, { defaultValue: 'Issue new device token' })}
             </h2>
             {issuedToken ? (
               <>
-                <p className={cm.cn('text-sm text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'settings.apiKeys.issuedBody',
                     {},
@@ -578,7 +740,12 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                 </p>
                 <pre
                   className={cm.cn(
-                    'rounded-lg bg-surface-container p-3 text-xs font-mono break-all',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
+                    cm.sp('p', 3),
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.wordBreak('all'),
                   )}
                 >
                   {issuedToken}
@@ -593,7 +760,11 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'rounded-lg bg-primary text-on-primary text-sm font-bold',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('common.done', {}, { defaultValue: 'Done' })}
@@ -602,11 +773,17 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
               </>
             ) : (
               <>
-                {error && <p className={cm.cn('text-sm text-error')}>{error}</p>}
+                {error && (
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
+                )}
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.apiKeys.deviceLabel', {}, { defaultValue: 'Device' })}
@@ -617,7 +794,11 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-lg border border-outline bg-surface text-sm',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.bgColor('surface'),
+                      cm.textSize('sm'),
                     )}
                   >
                     {devices.map((d) => (
@@ -630,7 +811,11 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.apiKeys.tokenLabel', {}, { defaultValue: 'Label (optional)' })}
@@ -646,7 +831,11 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-lg border border-outline bg-surface text-sm',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.bgColor('surface'),
+                      cm.textSize('sm'),
                     )}
                   />
                 </label>
@@ -657,7 +846,10 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'text-sm font-semibold rounded-lg hover:bg-surface-container-low',
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.cornerRadius('lg'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -668,7 +860,12 @@ function ApiKeysPanel({ tokens, loading, devices, onCreate, onRevoke }: ApiKeysP
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'text-sm font-bold rounded-lg bg-primary text-on-primary disabled:opacity-60',
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {busy
@@ -703,16 +900,27 @@ function WebhooksPanel() {
       />
       <div
         className={cm.cn(
-          'rounded-xl border border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant'),
+          cm.sp('p', 8),
+          cm.textAlign('center'),
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('4xl'),
+            cm.textColor('on-surface-variant'),
+          )}
           aria-hidden="true"
         >
           webhook
         </span>
-        <p className={cm.cn(cm.sp('mt', 2), 'font-medium text-on-surface')}>
+        <p className={cm.cn(cm.sp('mt', 2), cm.fontWeight('medium'), cm.textColor('on-surface'))}>
           {t(
             'settings.webhooks.empty.title',
             {},
@@ -807,17 +1015,34 @@ function TiersPanel() {
         )}
       />
       <div
-        className={cm.cn('relative overflow-hidden rounded-2xl p-6 text-white shadow-xl')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 6),
+          cm.textColor('white'),
+          cm.shadow('xl'),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%)',
         }}
       >
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-widest opacity-80')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.opacity(80),
+          )}
+        >
           {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
         </p>
-        <p className={cm.cn('text-3xl font-extrabold mt-2')}>{planLabel}</p>
-        <p className={cm.cn('text-sm opacity-80 mt-1')}>
+        <p className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), cm.sp('mt', 2))}>
+          {planLabel}
+        </p>
+        <p className={cm.cn(cm.textSize('sm'), cm.opacity(80), cm.sp('mt', 1))}>
           {status?.planExpiresAt
             ? t(
                 'settings.tiers.renews',
@@ -833,7 +1058,15 @@ function TiersPanel() {
             type="button"
             onClick={() => navigate('/pricing')}
             className={cm.cn(
-              'px-4 py-2 rounded-full text-xs font-bold bg-white text-primary hover:opacity-90 transition-opacity',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.bgColor('white'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
             {t('settings.tiers.upgrade', {}, { defaultValue: 'View plans' })}
@@ -841,7 +1074,15 @@ function TiersPanel() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-white/10 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('white', 10),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         />
@@ -865,7 +1106,13 @@ function Field({
   return (
     <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
       <span
-        className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
       </span>
@@ -878,7 +1125,14 @@ function Field({
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'bg-surface-container-low rounded-xl border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary/30',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.textSize('sm'),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
         )}
       />
     </label>

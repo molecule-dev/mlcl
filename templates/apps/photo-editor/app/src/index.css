@@ -59,3 +59,30 @@
   outline: 2px solid var(--photo-panel-text-highlight, #c4b5fd);
   outline-offset: 2px;
 }
+
+@utility photo-dot-grid-16 {
+  background-image: radial-gradient(
+    circle at 2px 2px,
+    rgba(255, 255, 255, 0.16) 1px,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}
+
+@utility photo-dot-grid-14 {
+  background-image: radial-gradient(
+    circle at 2px 2px,
+    rgba(255, 255, 255, 0.18) 1px,
+    transparent 0
+  );
+  background-size: 14px 14px;
+}
+
+@utility photo-dot-grid-18 {
+  background-image: radial-gradient(
+    circle at 2px 2px,
+    rgba(255, 255, 255, 0.18) 1px,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}

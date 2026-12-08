@@ -20,7 +20,12 @@ function SettingsTeamSection() {
       data-mol-id="settings-team"
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-2px_rgba(19,27,46,0.04),0_12px_40px_-8px_rgba(19,27,46,0.08)]',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow([
+          { x: 0, y: 4, blur: 20, spread: -2, color: { rgb: [19, 27, 46], alpha: 0.04 } },
+          { x: 0, y: 12, blur: 40, spread: -8, color: { rgb: [19, 27, 46], alpha: 0.08 } },
+        ]),
       )}
     >
       <h3
@@ -28,24 +33,38 @@ function SettingsTeamSection() {
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 8),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
         )}
       >
         {t('settingsTeamSection.title', {}, { defaultValue: 'Team & Permissions' })}
       </h3>
-      <div className={cm.cn(cm.sp('p', 6), 'bg-primary-fixed rounded-2xl')}>
+      <div className={cm.cn(cm.sp('p', 6), cm.bgColor('primary-fixed'), cm.cornerRadius('2xl'))}>
         <span
           className={cm.cn(
             cm.sp('mb', 2),
-            'text-[10px] font-black text-on-primary-fixed uppercase tracking-widest block',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textColor('on-primary-fixed'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.display('block'),
           )}
         >
           {t('settingsTeamSection.currentRoleLabel', {}, { defaultValue: 'Your Current Role' })}
         </span>
-        <h4 className={cm.cn(cm.textSize('2xl'), 'font-black text-on-primary-fixed leading-tight')}>
+        <h4
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('black'),
+            cm.textColor('on-primary-fixed'),
+            cm.lineHeight('tight'),
+          )}
+        >
           {t('settingsTeamSection.roleName', {}, { defaultValue: 'Administrator' })}
         </h4>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-primary-fixed/80')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-primary-fixed', 80))}
+        >
           {t(
             'settingsTeamSection.roleDescription',
             {},

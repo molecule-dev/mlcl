@@ -218,18 +218,29 @@ export function ActivitiesPage() {
   return (
     <div
       aria-label={t('activities.pageLabel', {}, { defaultValue: 'Activities' })}
-      className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('activities.title', {}, { defaultValue: 'Activities' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             <span data-mol-id="activities-total">{stats.total}</span>{' '}
             {t('activities.totalLabel', {}, { defaultValue: 'logged ·' })}{' '}
             <span data-mol-id="activities-completed">{stats.completed}</span>{' '}
@@ -249,7 +260,10 @@ export function ActivitiesPage() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-lg hover:bg-primary/90',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {draftOpen
@@ -265,7 +279,9 @@ export function ActivitiesPage() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -279,10 +295,14 @@ export function ActivitiesPage() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ direction: 'col' }),
-            'gap-3 rounded-xl border border-outline-variant/20 bg-surface-container-low',
+            cm.gap(3),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-low'),
           )}
         >
-          <div className={cm.cn(cm.flex(), 'gap-3 flex-wrap')}>
+          <div className={cm.cn(cm.flex(), cm.gap(3), cm.flexWrap('wrap'))}>
             <select
               data-mol-id="activities-form-type"
               value={draft.type}
@@ -291,7 +311,10 @@ export function ActivitiesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant/30 bg-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             >
               {ACTIVITY_TYPES.map((tp) => (
@@ -310,7 +333,12 @@ export function ActivitiesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 min-w-[200px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.flexFactor(1),
+                cm.minW({ px: 200 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <input
@@ -322,11 +350,14 @@ export function ActivitiesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant/30 bg-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
           </div>
-          <div className={cm.cn(cm.flex(), 'gap-3 flex-wrap')}>
+          <div className={cm.cn(cm.flex(), cm.gap(3), cm.flexWrap('wrap'))}>
             <select
               data-mol-id="activities-form-contact"
               value={draft.contact_id}
@@ -335,7 +366,11 @@ export function ActivitiesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'min-w-[160px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.minW({ px: 160 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             >
               <option value="">
@@ -355,7 +390,11 @@ export function ActivitiesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'min-w-[160px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.minW({ px: 160 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             >
               <option value="">{t('activities.fieldDeal', {}, { defaultValue: 'No deal' })}</option>
@@ -374,7 +413,12 @@ export function ActivitiesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 min-w-[200px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.flexFactor(1),
+                cm.minW({ px: 200 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <button
@@ -386,7 +430,10 @@ export function ActivitiesPage() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-lg disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -397,7 +444,7 @@ export function ActivitiesPage() {
         </form>
       )}
 
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexWrap('wrap'))}>
         <button
           type="button"
           onClick={() => setTypeFilter('all')}
@@ -406,10 +453,10 @@ export function ActivitiesPage() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-full',
+            cm.cornerRadius('full'),
             typeFilter === 'all'
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-container-low text-on-surface-variant',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
           )}
         >
           {t('status.all', {}, { defaultValue: 'All' })} ({stats.total})
@@ -426,10 +473,10 @@ export function ActivitiesPage() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 typeFilter === tp
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
               )}
             >
               {typeLabel(tp)} ({count})
@@ -442,7 +489,12 @@ export function ActivitiesPage() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('xs'),
-            'gap-2 ml-auto rounded-full bg-surface-container-low text-on-surface-variant cursor-pointer',
+            cm.gap(2),
+            cm.sp('ml', 'auto'),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
+            cm.cursor('pointer'),
           )}
         >
           <input
@@ -456,7 +508,7 @@ export function ActivitiesPage() {
       </div>
 
       {loading ? (
-        <div data-mol-id="activities-loading" className="text-on-surface-variant">
+        <div data-mol-id="activities-loading" className={cm.textColor('on-surface-variant')}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       ) : filtered.length === 0 ? (
@@ -464,7 +516,12 @@ export function ActivitiesPage() {
           data-mol-id="activities-empty"
           className={cm.cn(
             cm.sp('p', 8),
-            'text-center text-on-surface-variant rounded-xl border border-dashed border-outline-variant/30',
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           {activities.length === 0
@@ -480,7 +537,10 @@ export function ActivitiesPage() {
               )}
         </div>
       ) : (
-        <ul data-mol-id="activities-list" className={cm.cn(cm.flex({ direction: 'col' }), 'gap-3')}>
+        <ul
+          data-mol-id="activities-list"
+          className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(3))}
+        >
           {filtered.map((a) => (
             <li
               key={a.id}
@@ -489,7 +549,11 @@ export function ActivitiesPage() {
               className={cm.cn(
                 cm.flex({ align: 'center' }),
                 cm.sp('p', 4),
-                'gap-4 rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+                cm.gap(4),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.bgColor('surface-container-lowest'),
               )}
             >
               <input
@@ -508,17 +572,25 @@ export function ActivitiesPage() {
               >
                 {TYPE_ICONS[a.type as ActivityType] ?? 'event_note'}
               </span>
-              <div className="flex-1 min-w-0">
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                 <div
                   className={cm.cn(
                     cm.fontWeight('semibold'),
-                    a.completed ? 'line-through text-on-surface-variant' : '',
+                    a.completed
+                      ? cm.cn(cm.textDecoration('line-through'), cm.textColor('on-surface-variant'))
+                      : '',
                   )}
                 >
                   {a.subject}
                 </div>
-                <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
-                  <span className="capitalize">{a.type}</span>
+                <div
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTruncate,
+                  )}
+                >
+                  <span className={cm.textTransform('capitalize')}>{a.type}</span>
                   {a.contact_id && contactName.get(a.contact_id)
                     ? ` · ${contactName.get(a.contact_id)}`
                     : ''}
@@ -527,7 +599,11 @@ export function ActivitiesPage() {
                 </div>
               </div>
               <div
-                className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant whitespace-nowrap')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('nowrap'),
+                )}
               >
                 {a.due_date ? formatRelative(a.due_date) : '—'}
               </div>

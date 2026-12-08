@@ -79,7 +79,7 @@ export function Profile() {
   return (
     <div
       data-mol-id="page-profile"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('settings.account', {}, { defaultValue: 'Account' })}
@@ -92,39 +92,72 @@ export function Profile() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {data === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
           </p>
         ) : profile && kpis ? (
           <>
-            <section className={'grid gap-6 lg:grid-cols-[280px_1fr]'}>
+            <section
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(6),
+                cm.when({ from: 'lg' }).gridTemplate([{ px: 280 }, { fr: 1 }]),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'flex flex-col items-center text-center rounded-3xl bg-gradient-to-br from-primary to-primary-container text-white',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.textAlign('center'),
+                  cm.cornerRadius('3xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('white'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-28 w-28 rounded-full bg-surface/20 backdrop-blur-md text-4xl font-extrabold tracking-tight ring-4 ring-white/30',
+                    cm.h(28),
+                    cm.w(28),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
+                    cm.textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.ring(4),
+                    cm.ringColor('white', 30),
                   )}
                 >
                   {profile.initials}
                 </div>
-                <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'mt-4')}>
+                <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
                   {profile.name || profile.email}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-primary-fixed/90')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('primary-fixed', 90),
+                  )}
+                >
                   {profile.email}
                 </p>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'serif-text italic text-primary-fixed/80 mt-1',
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('primary-fixed', 80),
+                    cm.sp('mt', 1),
                   )}
                 >
                   {t(
@@ -136,16 +169,22 @@ export function Profile() {
                 <StreakBadge
                   days={profile.streak_days}
                   active={profile.streak_days > 0}
-                  className={'mt-5'}
+                  className={cm.sp('mt', 5)}
                 />
               </div>
               <div
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 flex flex-col gap-6',
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(6),
                 )}
               >
-                <div className={'grid grid-cols-2 gap-4'}>
+                <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(4))}>
                   <StatCard
                     tone="primary"
                     icon="auto_stories"
@@ -176,13 +215,23 @@ export function Profile() {
 
             <section>
               <h3
-                className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface mb-4')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mb', 4),
+                )}
               >
                 {t('nav.achievements', {}, { defaultValue: 'Achievements' })}
               </h3>
               {achievements.length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'profile.achievements.empty',
@@ -191,21 +240,40 @@ export function Profile() {
                   )}
                 </p>
               ) : (
-                <div className={'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.gap(3),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.when({ from: 'lg' }).gridColumns(3),
+                  )}
+                >
                   {achievements.map((a) => (
                     <div
                       key={a.id}
                       className={cm.cn(
                         cm.sp('p', 5),
                         cm.flex({ align: 'start', gap: 'md' }),
-                        'rounded-2xl border border-outline-variant/15 bg-surface-container-lowest',
-                        !a.unlocked && 'opacity-50',
+                        cm.cornerRadius('2xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 15),
+                        cm.bgColor('surface-container-lowest'),
+                        !a.unlocked && cm.opacity(50),
                       )}
                     >
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'h-12 w-12 shrink-0 rounded-xl bg-gradient-to-br from-primary to-primary-container text-white shadow',
+                          cm.h(12),
+                          cm.w(12),
+                          cm.flexShrink(0),
+                          cm.cornerRadius('xl'),
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('primary-container'),
+                          cm.textColor('white'),
+                          cm.shadow(),
                         )}
                       >
                         <span className="material-symbols-outlined" aria-hidden="true">
@@ -213,7 +281,7 @@ export function Profile() {
                         </span>
                       </div>
                       <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-                        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                           {a.label}
                           {!a.unlocked ? (
                             <span
@@ -221,7 +289,9 @@ export function Profile() {
                                 cm.textSize('xs'),
                                 cm.fontWeight('semibold'),
                                 cm.sp('ml', 2),
-                                'uppercase tracking-wider text-on-surface-variant',
+                                cm.textTransform('uppercase'),
+                                cm.letterSpacing('wider'),
+                                cm.textColor('on-surface-variant'),
                               )}
                             >
                               {t('profile.locked', {}, { defaultValue: 'Locked' })}
@@ -229,7 +299,11 @@ export function Profile() {
                           ) : null}
                         </p>
                         <p
-                          className={cm.cn(cm.textSize('sm'), 'serif-text text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            'serif-text',
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {a.description}
                         </p>

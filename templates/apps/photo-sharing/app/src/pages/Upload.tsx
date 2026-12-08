@@ -200,21 +200,42 @@ export function Upload() {
   const successCount = queue.filter((f) => f.status === 'done').length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-10')}>
-      <header className={'space-y-2'}>
-        <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
+      <header className={cm.spaceBetween(2, 'vertical')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('upload.eyebrow', {}, { defaultValue: 'Upload' })}
         </p>
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight leading-[1.05] md:text-5xl',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.when({ from: 'md' }).textSize('5xl'),
           )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {t('upload.heading', {}, { defaultValue: 'Bring your work in' })}
         </h1>
-        <p className={'text-base text-on-surface-variant max-w-xl'}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+        >
           {t(
             'upload.subheading',
             {},
@@ -227,9 +248,25 @@ export function Upload() {
       </header>
 
       <section className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <div className={'col-span-12 md:col-span-6 space-y-4'}>
-          <label className="block">
-            <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+        <div
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(6),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
+          <label className={cm.display('block')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.display('block'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
+              )}
+            >
               {t('upload.titleLabel', {}, { defaultValue: 'Title (or prefix)' })}
             </span>
             <input
@@ -244,13 +281,32 @@ export function Upload() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md bg-surface focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
+                cm.transition('colors'),
               )}
               data-testid="upload-title"
             />
           </label>
-          <label className="block">
-            <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+          <label className={cm.display('block')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.display('block'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
+              )}
+            >
               {t('upload.tagsLabel', {}, { defaultValue: 'Tags (comma separated)' })}
             </span>
             <input
@@ -265,15 +321,40 @@ export function Upload() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md bg-surface focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
+                cm.transition('colors'),
               )}
               data-testid="upload-tags"
             />
           </label>
         </div>
-        <div className={'col-span-12 md:col-span-6 space-y-4'}>
-          <div className="space-y-2">
-            <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+        <div
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(6),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
+          <div className={cm.spaceBetween(2, 'vertical')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.display('block'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
+              )}
+            >
               {t('upload.visibilityLabel', {}, { defaultValue: 'Visibility' })}
             </span>
             <div
@@ -293,10 +374,21 @@ export function Upload() {
                     data-testid={`upload-visibility-${v}`}
                     className={cm.cn(
                       cm.sp('px', 4),
-                      'py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-colors',
+                      cm.sp('py', 2),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary text-on-primary shadow'
-                        : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow())
+                        : cm.cn(
+                            cm.bgColor('surface-container-lowest'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            cm.when({ on: 'hover' }).textColor('on-surface'),
+                          ),
                     )}
                   >
                     {t(`upload.visibility.${v}`, {}, { defaultValue: v })}
@@ -305,8 +397,18 @@ export function Upload() {
               })}
             </div>
           </div>
-          <label className="block">
-            <span className="text-[11px] block font-black uppercase tracking-widest text-on-surface-variant mb-1">
+          <label className={cm.display('block')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.display('block'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
+              )}
+            >
               {t('upload.albumLabel', {}, { defaultValue: 'Add to album (optional)' })}
             </span>
             <select
@@ -317,7 +419,17 @@ export function Upload() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md bg-surface focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors disabled:opacity-50',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <option value="">
@@ -333,7 +445,11 @@ export function Upload() {
             </select>
             {albumId && (
               <p
-                className={'text-[11px] text-on-surface-variant mt-1'}
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
                 data-testid="upload-album-selected"
               >
                 {t(
@@ -348,18 +464,36 @@ export function Upload() {
       </section>
 
       <section
-        className={
-          'relative rounded-[1.75rem] border-2 border-dashed border-primary/40 bg-primary/5 p-12 text-center hover:border-primary hover:bg-primary/10 transition-colors'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.cornerRadius({ rem: 1.75 }),
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('primary', undefined, 40),
+          cm.bgColor('primary', 5),
+          cm.sp('p', 12),
+          cm.textAlign('center'),
+          cm.when({ on: 'hover' }).borderColor('primary'),
+          cm.when({ on: 'hover' }).bgColor('primary', 10),
+          cm.transition('colors'),
+        )}
         aria-label={t('upload.dropzoneLabel', {}, { defaultValue: 'Drop photos to upload' })}
         onDrop={onDrop}
         onDragOver={(e) => e.preventDefault()}
         data-testid="upload-dropzone"
       >
         <div
-          className={
-            'absolute -right-12 -top-12 w-40 h-40 rounded-full bg-primary/20 blur-3xl pointer-events-none'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('top', -12),
+            cm.w(40),
+            cm.h(40),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 20),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
+          )}
           aria-hidden="true"
         />
         <div
@@ -368,19 +502,27 @@ export function Upload() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(20),
             cm.h(20),
-            'rounded-full bg-primary text-on-primary shadow-xl',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('xl'),
           )}
           aria-hidden="true"
         >
-          <span className="material-symbols-outlined text-[48px]">cloud_upload</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 48 }))}>cloud_upload</span>
         </div>
         <h2
-          className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-6')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 6),
+          )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {t('upload.dropzoneHeading', {}, { defaultValue: 'Drop photos here' })}
         </h2>
-        <p className={'text-sm text-on-surface-variant mt-2'}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
           {t('upload.dropzoneHint', {}, { defaultValue: 'or browse to select files' })}
         </p>
         <input
@@ -389,7 +531,7 @@ export function Upload() {
           multiple
           accept={ACCEPT}
           onChange={onFilesPicked}
-          className="sr-only"
+          className={cm.srOnly}
           data-testid="upload-input"
         />
         <button
@@ -397,13 +539,31 @@ export function Upload() {
           onClick={() => inputRef.current?.click()}
           className={cm.cn(
             cm.sp('px', 6),
-            'mt-6 py-3 rounded-full text-sm font-bold bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow',
+            cm.sp('mt', 6),
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.shadow(),
           )}
           data-testid="upload-browse"
         >
           {t('upload.browseCta', {}, { defaultValue: 'Choose files' })}
         </button>
-        <p className={'text-[11px] font-mono text-on-surface-variant mt-6 max-w-md mx-auto'}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontFamily('mono'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mt', 6),
+            cm.maxW('md'),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           {t(
             'upload.formats',
             {},
@@ -414,7 +574,14 @@ export function Upload() {
 
       {globalError && (
         <p
-          className={'rounded-md bg-error/10 text-error text-sm px-4 py-2'}
+          className={cm.cn(
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+          )}
           role="alert"
           data-testid="upload-error"
         >
@@ -423,20 +590,40 @@ export function Upload() {
       )}
 
       {queue.length > 0 && (
-        <section className={'space-y-4'} data-testid="upload-queue">
+        <section className={cm.spaceBetween(4, 'vertical')} data-testid="upload-queue">
           <header className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
             <div>
-              <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('upload.queueEyebrow', {}, { defaultValue: 'In flight' })}
               </p>
               <h2
-                className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight mt-1')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.sp('mt', 1),
+                )}
                 style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               >
                 {t('upload.queueHeading', {}, { defaultValue: 'Upload queue' })}
               </h2>
             </div>
-            <span className={'text-xs font-mono tabular-nums text-on-surface-variant'}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'upload.queueCount',
                 { done: successCount, total: queue.length },
@@ -445,9 +632,14 @@ export function Upload() {
             </span>
           </header>
           <ul
-            className={
-              'bg-surface-container-lowest rounded-2xl shadow-sm divide-y divide-outline-variant/40 overflow-hidden'
-            }
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
+              cm.overflow('hidden'),
+            )}
           >
             {queue.map((file) => (
               <li
@@ -461,33 +653,68 @@ export function Upload() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(10),
                       cm.h(10),
-                      'rounded-lg bg-primary/10 text-primary shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-[22px]">image</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>image</span>
                   </span>
-                  <div className={'flex-1 min-w-0'}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'baseline', justify: 'between', gap: 'sm' }),
                       )}
                     >
-                      <p className={'text-sm font-bold font-mono text-on-surface truncate'}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {file.name}
                       </p>
-                      <p className="text-[11px] font-mono text-on-surface-variant tabular-nums shrink-0">
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                          cm.flexShrink(0),
+                        )}
+                      >
                         {fmtSize(file.size)}
                       </p>
                     </div>
-                    <p className={'text-xs text-on-surface-variant mt-0.5'}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mt', 0.5),
+                      )}
+                    >
                       {file.errorDetail ? `${file.message} — ${file.errorDetail}` : file.message}
                     </p>
-                    <div className={'mt-2 h-1 rounded-full bg-surface-container overflow-hidden'}>
+                    <div
+                      className={cm.cn(
+                        cm.sp('mt', 2),
+                        cm.h(1),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-container'),
+                        cm.overflow('hidden'),
+                      )}
+                    >
                       <div
                         className={cm.cn(
-                          'h-full rounded-full transition-all',
-                          file.status === 'error' ? 'bg-error' : 'bg-primary',
+                          cm.h('full'),
+                          cm.cornerRadius('full'),
+                          cm.transition('all'),
+                          file.status === 'error' ? cm.bgColor('error') : cm.bgColor('primary'),
                         )}
                         style={{ width: `${file.progress}%` }}
                         aria-hidden="true"
@@ -497,12 +724,18 @@ export function Upload() {
                   <span
                     className={cm.cn(
                       cm.sp('px', 3),
-                      'py-1 rounded-full text-[10px] font-black uppercase tracking-widest shrink-0',
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.flexShrink(0),
                       file.status === 'done'
-                        ? 'bg-success/15 text-success-text'
+                        ? cm.cn(cm.bgColor('success', 15), cm.textColor('success-text'))
                         : file.status === 'error'
-                          ? 'bg-error/10 text-error'
-                          : 'bg-primary/15 text-primary',
+                          ? cm.cn(cm.bgColor('error', 10), cm.textColor('error'))
+                          : cm.cn(cm.bgColor('primary', 15), cm.textColor('primary')),
                     )}
                   >
                     {t(`upload.status.${file.status}`, {}, { defaultValue: file.status })}
@@ -520,7 +753,15 @@ export function Upload() {
                   onClick={() => navigate(`/albums/${albumId}`)}
                   className={cm.cn(
                     cm.sp('px', 5),
-                    'py-2.5 rounded-full text-sm font-bold bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow',
+                    cm.sp('py', 2.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('colors'),
+                    cm.shadow(),
                   )}
                   data-testid="upload-go-album"
                 >
@@ -532,7 +773,15 @@ export function Upload() {
                   onClick={() => navigate('/my-photos')}
                   className={cm.cn(
                     cm.sp('px', 5),
-                    'py-2.5 rounded-full text-sm font-bold bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow',
+                    cm.sp('py', 2.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('colors'),
+                    cm.shadow(),
                   )}
                   data-testid="upload-go-myphotos"
                 >
@@ -544,7 +793,15 @@ export function Upload() {
                 onClick={() => setQueue([])}
                 className={cm.cn(
                   cm.sp('px', 5),
-                  'py-2.5 rounded-full text-sm font-bold border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
                 data-testid="upload-reset"
               >

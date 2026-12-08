@@ -48,10 +48,27 @@ const KIND_GLYPH: Record<PriceDropEvent['kind'], string> = {
 }
 
 const KIND_TONE: Record<PriceDropEvent['kind'], string> = {
-  drop: 'bg-secondary/15 text-secondary',
-  rise: 'bg-error/15 text-error',
-  restock: 'bg-primary/15 text-primary',
-  alert: 'bg-tertiary/15 text-tertiary',
+  get drop() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get rise() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get restock() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get alert() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary', 15),
+      getClassMap().textColor('tertiary'),
+    )
+  },
 }
 
 export function PriceDropFeed({
@@ -68,8 +85,12 @@ export function PriceDropFeed({
     <section
       data-mol-id="price-drop-feed"
       className={cm.cn(
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
-        'overflow-hidden',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
       {(eyebrow || heading || viewAllTo) && (
@@ -78,13 +99,20 @@ export function PriceDropFeed({
             cm.sp('px', 6),
             cm.sp('py', 5),
             cm.flex({ align: 'baseline', justify: 'between' }),
-            'border-b border-outline-variant/40',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div>
             {eyebrow && (
               <p
-                className={cm.cn('text-[10px] font-black uppercase tracking-widest text-secondary')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('secondary'),
+                )}
               >
                 {eyebrow}
               </p>
@@ -95,7 +123,8 @@ export function PriceDropFeed({
                   cm.sp('mt', 1),
                   cm.textSize('xl'),
                   cm.fontWeight('extrabold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
@@ -109,11 +138,12 @@ export function PriceDropFeed({
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAll', {}, { defaultValue: 'View all' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -121,11 +151,17 @@ export function PriceDropFeed({
         </header>
       )}
       {events.length === 0 ? (
-        <div className={cm.cn(cm.sp('p', 8), 'text-center text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {emptyLabel ?? t('priceDropFeed.empty', {}, { defaultValue: 'No activity yet.' })}
         </div>
       ) : (
-        <ul className={cm.cn('divide-y divide-outline-variant/30')}>
+        <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
           {events.map((e) => {
             const delta = e.old_price_cents - e.new_price_cents
             const pct = e.old_price_cents > 0 ? Math.round((delta / e.old_price_cents) * 100) : 0
@@ -137,27 +173,32 @@ export function PriceDropFeed({
                     cm.sp('px', 6),
                     cm.sp('py', 4),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'transition-colors hover:bg-surface-container-low',
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-10 w-10 shrink-0 rounded-full',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.flexShrink(0),
+                      cm.cornerRadius('full'),
                       KIND_TONE[e.kind],
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-xl')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                       {KIND_GLYPH[e.kind]}
                     </span>
                   </span>
-                  <div className={cm.cn('flex-1 min-w-0')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'truncate text-on-surface',
+                        cm.textTruncate,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {e.product_name}
@@ -166,21 +207,28 @@ export function PriceDropFeed({
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.flex({ align: 'center', gap: 'xs' }),
-                        'mt-0.5 text-on-surface-variant',
+                        cm.sp('mt', 0.5),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
-                      <span className={cm.cn('font-medium')}>{e.retailer}</span>
+                      <span className={cm.cn(cm.fontWeight('medium'))}>{e.retailer}</span>
                       <span aria-hidden="true">•</span>
                       <span>{fmtRelative(e.ts)}</span>
                     </p>
                   </div>
-                  <div className={cm.cn('flex flex-col items-end')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.alignItems('end'),
+                    )}
+                  >
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('extrabold'),
-                        'tabular-nums',
-                        e.kind === 'rise' ? 'text-error' : 'text-on-surface',
+                        cm.tabularNumbers,
+                        e.kind === 'rise' ? cm.textColor('error') : cm.textColor('on-surface'),
                       )}
                     >
                       {fmtUsd(e.new_price_cents)}
@@ -190,12 +238,15 @@ export function PriceDropFeed({
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.flex({ align: 'center', gap: 'xs' }),
-                          'mt-0.5 font-bold uppercase tracking-wider',
-                          e.kind === 'rise' ? 'text-error' : 'text-secondary',
+                          cm.sp('mt', 0.5),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
+                          e.kind === 'rise' ? cm.textColor('error') : cm.textColor('secondary'),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-sm')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                           aria-hidden="true"
                         >
                           {e.kind === 'rise' ? 'trending_up' : 'trending_down'}

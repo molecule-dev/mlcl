@@ -150,11 +150,11 @@ export function Overview() {
       : Array.from({ length: 24 }, (_, i) => ({ hour: `${i}:00`, watts: 0 }))
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('overview.loading', {}, { defaultValue: 'Tuning in to your home…' })}
       </p>
     )
@@ -167,15 +167,17 @@ export function Overview() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('overview.eyebrow', {}, { defaultValue: 'Home' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'overview.subheading',
             {},
@@ -185,7 +187,12 @@ export function Overview() {
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <HomeHeroCard
           devicesOn={Number(deviceStats.on || 0)}
@@ -204,7 +211,9 @@ export function Overview() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('overview.roomsHeading', {}, { defaultValue: 'Featured rooms' })}
           </h2>
           <Link
@@ -212,7 +221,11 @@ export function Overview() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline inline-flex items-center min-h-[36px]',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 36 }),
             )}
           >
             {t('overview.viewAllRooms', {}, { defaultValue: 'Every room →' })}
@@ -226,7 +239,9 @@ export function Overview() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('overview.noRooms', {}, { defaultValue: 'No rooms yet — add one from /rooms.' })}
@@ -236,7 +251,9 @@ export function Overview() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('overview.devicesHeading', {}, { defaultValue: 'Devices on right now' })}
           </h2>
           <Link
@@ -244,7 +261,11 @@ export function Overview() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline inline-flex items-center min-h-[36px]',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 36 }),
             )}
           >
             {t('overview.viewActivity', {}, { defaultValue: 'Recent activity →' })}
@@ -255,7 +276,9 @@ export function Overview() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

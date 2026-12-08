@@ -55,26 +55,40 @@ export function InboxHeroCard({ sent, changePct, history }: InboxHeroCardProps) 
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{
         background:
           'linear-gradient(135deg, var(--color-primary) 0%, color-mix(in srgb, var(--color-primary) 70%, #a78bfa) 60%, color-mix(in srgb, var(--color-primary) 85%, #000) 100%)',
       }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           {t('inboxHeroCard.title', {}, { defaultValue: 'Sent This Week' })}
         </h2>
         <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {sent}
           </span>
           <span
@@ -85,10 +99,11 @@ export function InboxHeroCard({ sent, changePct, history }: InboxHeroCardProps) 
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {positive ? 'trending_up' : 'trending_down'}
             </span>
             {t(
@@ -98,7 +113,14 @@ export function InboxHeroCard({ sent, changePct, history }: InboxHeroCardProps) 
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-white/70 max-w-md')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 3),
+            cm.textColor('white', 70),
+            cm.maxW('md'),
+          )}
+        >
           {t(
             'inboxHeroCard.subtitle',
             { app: APP_NAME },
@@ -114,7 +136,8 @@ export function InboxHeroCard({ sent, changePct, history }: InboxHeroCardProps) 
           cm.sp('mt', 10),
           cm.w('full'),
           cm.flex({ direction: 'col' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <h3
@@ -122,7 +145,9 @@ export function InboxHeroCard({ sent, changePct, history }: InboxHeroCardProps) 
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           {t('inboxHeroCard.trendHeading', {}, { defaultValue: 'Engagement Trend' })}
@@ -155,12 +180,24 @@ export function InboxHeroCard({ sent, changePct, history }: InboxHeroCardProps) 
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn(cm.w(20), cm.h(20), cm.roundedFull, 'absolute right-10 top-10 blur-xl')}
+        className={cm.cn(
+          cm.w(20),
+          cm.h(20),
+          cm.roundedFull,
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.blur('xl'),
+        )}
         style={{ background: 'color-mix(in srgb, var(--color-secondary) 35%, transparent)' }}
         aria-hidden="true"
       />

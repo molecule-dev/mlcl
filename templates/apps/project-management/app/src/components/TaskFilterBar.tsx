@@ -45,23 +45,45 @@ export default function TaskFilterBar({
       className={cm.cn(
         cm.sp('py', 6),
         cm.sp('px', 5),
-        'md:px-8',
+        cm.when({ from: 'md' }).sp('px', 8),
         cm.flex({ justify: 'between', gap: 'lg' }),
         // Row from md up, but allow wrapping so the search + filter cluster
         // never forces a horizontal overflow inside the shell content area.
         // Sticks BELOW the shell's mobile top bar (h-14); top-0 from md up,
         // where the mobileOnly top bar does not render.
-        'sticky top-14 md:top-0 z-30 bg-surface/80 backdrop-blur-xl flex-col md:flex-row md:items-center md:flex-wrap gap-y-3 border-b border-transparent',
+        cm.position('sticky'),
+        cm.offset('top', 14),
+        cm.when({ from: 'md' }).offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.flexDirection('col'),
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('center'),
+        cm.when({ from: 'md' }).flexWrap('wrap'),
+        cm.rowGap(3),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('transparent'),
       )}
     >
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.flex1, 'min-w-0 max-w-4xl')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'lg' }),
+          cm.flex1,
+          cm.minW(0),
+          cm.maxW('4xl'),
+        )}
       >
-        <div className={cm.cn(cm.flex1, 'relative')}>
+        <div className={cm.cn(cm.flex1, cm.position('relative'))}>
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
             data-icon="search"
           >
@@ -73,7 +95,14 @@ export default function TaskFilterBar({
               cm.sp('py', 3),
               cm.sp('pl', 12),
               cm.sp('pr', 4),
-              'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 focus:bg-surface-container-lowest transition-all text-on-surface',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
+              cm.textColor('on-surface'),
             )}
             placeholder={t(
               'taskFilterBar.searchPlaceholder',
@@ -86,14 +115,24 @@ export default function TaskFilterBar({
           />
         </div>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'hidden md:flex')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+          )}
           ref={filterRef}
         >
           <button
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'py-2.5 bg-surface-container-low rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all',
+              cm.sp('py', 2.5),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('all'),
             )}
             data-mol-id="filter-priority"
             onClick={() => setOpenFilter(openFilter === 'priority' ? null : 'priority')}
@@ -113,7 +152,13 @@ export default function TaskFilterBar({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'py-2.5 bg-surface-container-low rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all',
+              cm.sp('py', 2.5),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('all'),
             )}
             data-mol-id="filter-project"
             onClick={() => setOpenFilter(openFilter === 'project' ? null : 'project')}
@@ -133,7 +178,13 @@ export default function TaskFilterBar({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'py-2.5 bg-surface-container-low rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all',
+              cm.sp('py', 2.5),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('all'),
             )}
             data-mol-id="filter-date"
             onClick={() => setOpenFilter(openFilter === 'date' ? null : 'date')}
@@ -159,7 +210,13 @@ export default function TaskFilterBar({
             cm.sp('py', 3),
             cm.roundedFull,
             cm.fontWeight('bold'),
-            'bg-primary hover:bg-primary-container text-on-primary transition-all active:scale-95 shadow-md shadow-primary/20',
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.textColor('on-primary'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
           data-mol-id="add-task-btn"
           onClick={() => navigate(projectId ? `/projects/${projectId}/board` : '/')}

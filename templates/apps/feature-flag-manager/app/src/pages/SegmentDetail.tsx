@@ -269,7 +269,7 @@ export function SegmentDetail() {
   if (!segment) {
     return (
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
-        <p className={cm.cn('text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+        <p className={cm.cn(cm.textSize('sm'))} style={{ color: 'var(--color-error-chip-text)' }}>
           {error === 'not_found'
             ? t(
                 'segmentDetail.notFound',
@@ -284,7 +284,7 @@ export function SegmentDetail() {
         </p>
         <Link
           to="/segments"
-          className={cm.cn('font-mono text-xs')}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-text-link)' }}
         >
           ← {t('segmentDetail.backToSegments', {}, { defaultValue: 'Back to segments' })}
@@ -310,15 +310,23 @@ export function SegmentDetail() {
           <Link
             to="/segments"
             className={cm.cn(
-              'font-mono text-xs text-on-surface-variant hover:opacity-80 transition-opacity',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
             )}
           >
             {t('segmentDetail.crumb.segments', {}, { defaultValue: 'Segments' })}
           </Link>
-          <span className={cm.cn('text-on-surface-variant')} aria-hidden="true">
+          <span className={cm.cn(cm.textColor('on-surface-variant'))} aria-hidden="true">
             /
           </span>
-          <span className={cm.cn('font-mono text-xs text-on-surface')}>{segment.key}</span>
+          <span
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textColor('on-surface'))}
+          >
+            {segment.key}
+          </span>
         </nav>
         <div
           className={cm.cn(
@@ -326,17 +334,38 @@ export function SegmentDetail() {
             cm.sp('mt', 2),
           )}
         >
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <p
-              className={cm.cn('font-mono text-2xl font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {segment.key}
             </p>
-            <h1 className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface mt-1')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 1),
+              )}
+            >
               {segment.name}
             </h1>
             <textarea
-              className={cm.cn('mt-2 w-full max-w-2xl rounded-md p-2 text-sm')}
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.w('full'),
+                cm.maxW('2xl'),
+                cm.cornerRadius('md'),
+                cm.sp('p', 2),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-code-block)',
                 border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -358,7 +387,16 @@ export function SegmentDetail() {
                 onClick={() => void onSaveDescription()}
                 disabled={savingSegment}
                 className={cm.cn(
-                  'mt-2 inline-flex items-center rounded-md px-3 py-1 font-mono text-xs font-bold disabled:opacity-50',
+                  cm.sp('mt', 2),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 style={{
                   backgroundColor: 'var(--color-primary)',
@@ -373,7 +411,10 @@ export function SegmentDetail() {
             ) : null}
           </div>
           <div
-            className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'sm' }), 'shrink-0')}
+            className={cm.cn(
+              cm.flex({ direction: 'col', align: 'end', gap: 'sm' }),
+              cm.flexShrink(0),
+            )}
           >
             {/* Two-step destructive action: arm → confirm label → commit.
                 Escape disarms, 6s auto-disarm, aria-live announces the arm. */}
@@ -396,14 +437,22 @@ export function SegmentDetail() {
 
       {/* Tabs */}
       <div
-        className={cm.cn('rounded-xl')}
+        className={cm.cn(cm.cornerRadius('xl'))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid rgba(30, 41, 59, 0.7)',
         }}
       >
         <div
-          className={cm.cn('flex items-center gap-1 px-4 py-2 border-b overflow-x-auto')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.overflow('auto', 'x'),
+          )}
           style={{ borderColor: 'rgba(30, 41, 59, 0.7)' }}
         >
           {TABS.map((label) => {
@@ -414,7 +463,15 @@ export function SegmentDetail() {
                 type="button"
                 onClick={() => setTab(label)}
                 className={cm.cn(
-                  'rounded-md px-3 py-1.5 font-mono text-xs uppercase tracking-widest transition-colors whitespace-nowrap',
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                  cm.whiteSpace('nowrap'),
                 )}
                 style={
                   active
@@ -433,11 +490,13 @@ export function SegmentDetail() {
           })}
         </div>
 
-        <div className={cm.cn('p-5')}>
+        <div className={cm.cn(cm.sp('p', 5))}>
           {tab === 'rules' ? (
             <div>
-              <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-4')}>
-                <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <div
+                className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
+              >
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'segmentDetail.rules.intro',
                     { count: rules.length },
@@ -450,7 +509,15 @@ export function SegmentDetail() {
                   type="button"
                   onClick={() => setShowAddRule((v) => !v)}
                   className={cm.cn(
-                    'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-bold',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-accent-chip-bg)',
@@ -459,7 +526,7 @@ export function SegmentDetail() {
                   data-mol-id="segment-detail-toggle-add-rule"
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     aria-hidden="true"
                   >
                     add
@@ -473,7 +540,12 @@ export function SegmentDetail() {
               {showAddRule ? (
                 <div
                   className={cm.cn(
-                    'p-4 mb-4 grid gap-3 sm:grid-cols-[1fr_1fr_2fr_auto] rounded-md',
+                    cm.sp('p', 4),
+                    cm.sp('mb', 4),
+                    cm.display('grid'),
+                    cm.gap(3),
+                    cm.when({ from: 'sm' }).gridTemplate([{ fr: 1 }, { fr: 1 }, { fr: 2 }, 'auto']),
+                    cm.cornerRadius('md'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-surface-secondary)',
@@ -485,7 +557,13 @@ export function SegmentDetail() {
                     value={ruleAttr}
                     onChange={(e) => setRuleAttr(e.target.value)}
                     placeholder={t('rules.attributePh', {}, { defaultValue: 'attribute' })}
-                    className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                    className={cm.cn(
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-code-block)',
                       border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -496,7 +574,13 @@ export function SegmentDetail() {
                   <select
                     value={ruleOp}
                     onChange={(e) => setRuleOp(e.target.value as (typeof OPERATORS)[number])}
-                    className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                    className={cm.cn(
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-code-block)',
                       border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -518,7 +602,13 @@ export function SegmentDetail() {
                       {},
                       { defaultValue: 'value (comma for in)' },
                     )}
-                    className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+                    className={cm.cn(
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-code-block)',
                       border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -531,7 +621,15 @@ export function SegmentDetail() {
                     onClick={() => void onAddRule()}
                     disabled={savingRule}
                     className={cm.cn(
-                      'inline-flex items-center rounded-md px-4 py-2 font-mono text-xs font-bold disabled:opacity-50',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       backgroundColor: 'var(--color-primary)',
@@ -547,7 +645,7 @@ export function SegmentDetail() {
               ) : null}
 
               {rules.length === 0 ? (
-                <p className={cm.cn('text-sm text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'segmentDetail.noRules',
                     {},
@@ -555,11 +653,11 @@ export function SegmentDetail() {
                   )}
                 </p>
               ) : (
-                <ul className={cm.cn('space-y-3')}>
+                <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                   {rules.map((rule, idx) => (
                     <li
                       key={rule.id}
-                      className={cm.cn('rounded-lg p-4')}
+                      className={cm.cn(cm.cornerRadius('lg'), cm.sp('p', 4))}
                       style={{
                         backgroundColor: 'var(--color-surface-secondary)',
                         border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -567,7 +665,13 @@ export function SegmentDetail() {
                     >
                       <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                         <span
-                          className={cm.cn('font-mono text-sm rounded px-2 py-1')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.cornerRadius('default'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 1),
+                          )}
                           style={{
                             backgroundColor: 'var(--color-emerald-chip-bg)',
                             color: 'var(--color-emerald-chip-text)',
@@ -577,19 +681,37 @@ export function SegmentDetail() {
                         </span>
                         <span
                           className={cm.cn(
-                            'font-mono text-xs font-bold text-on-surface-variant uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface-variant'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                         >
                           {rule.operator}
                         </span>
-                        <span className={cm.cn('font-mono text-sm text-on-surface')}>
+                        <span
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           [{rule.values.map((v) => `"${v}"`).join(', ')}]
                         </span>
                         <button
                           type="button"
                           onClick={() => void onRemoveRule(idx)}
                           className={cm.cn(
-                            'ml-auto inline-flex items-center rounded-md p-1 text-on-surface-variant hover:text-on-surface transition-colors',
+                            cm.sp('ml', 'auto'),
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.cornerRadius('md'),
+                            cm.sp('p', 1),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).textColor('on-surface'),
+                            cm.transition('colors'),
                           )}
                           aria-label={t(
                             'segmentDetail.removeRuleAria',
@@ -598,7 +720,7 @@ export function SegmentDetail() {
                           )}
                           data-mol-id={`segment-detail-remove-rule-${idx}`}
                         >
-                          <span className={cm.cn('material-symbols-outlined text-base')}>
+                          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                             delete
                           </span>
                         </button>
@@ -612,7 +734,7 @@ export function SegmentDetail() {
 
           {tab === 'used_in' ? (
             flags.length === 0 ? (
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'segmentDetail.noFlags',
                   {},
@@ -623,11 +745,18 @@ export function SegmentDetail() {
                 )}
               </p>
             ) : (
-              <ul className={cm.cn('space-y-2')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 {flags.map((flag) => (
                   <li
                     key={flag.id}
-                    className={cm.cn('rounded-lg px-4 py-3 flex items-center gap-3')}
+                    className={cm.cn(
+                      cm.cornerRadius('lg'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-surface-secondary)',
                       border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -636,17 +765,36 @@ export function SegmentDetail() {
                     <Link
                       to={`/flags/${flag.key}`}
                       className={cm.cn(
-                        'font-mono text-sm font-bold text-on-surface flex-1 hover:opacity-80 truncate',
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.flexFactor(1),
+                        cm.when({ on: 'hover' }).opacity(80),
+                        cm.textTruncate,
                       )}
                     >
                       {flag.key}
                     </Link>
-                    <span className={cm.cn('font-mono text-[11px] text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {flag.environment ?? 'production'}
                     </span>
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
                       )}
                       style={
                         flag.is_enabled
@@ -672,7 +820,7 @@ export function SegmentDetail() {
 
           {tab === 'audit' ? (
             audit.length === 0 ? (
-              <p className={cm.cn('text-sm text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'segmentDetail.noAudit',
                   {},

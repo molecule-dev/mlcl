@@ -44,12 +44,23 @@ export function Login() {
   return (
     <AuthShell
       footer={
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('login.noAccount', { app: APP_NAME }, { defaultValue: 'New to {{app}}?' })}{' '}
           <Link
             to="/signup"
             className={cm.cn(
-              'font-bold text-primary hover:underline decoration-2 underline-offset-4 ml-1',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.decorationThickness(2),
+              cm.underlineOffset(4),
+              cm.sp('ml', 1),
             )}
           >
             {t('login.signUp', {}, { defaultValue: 'Open your kitchen' })}
@@ -57,7 +68,7 @@ export function Login() {
         </p>
       }
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))} onSubmit={handleSubmit}>
         <FloatingField
           id="email"
           type="email"
@@ -73,20 +84,28 @@ export function Login() {
           onChange={setEmail}
         />
 
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('px', 1))}>
             <label
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
               htmlFor="password"
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </label>
             <Link
-              className={cm.cn('text-xs font-bold text-primary hover:opacity-80 transition-colors')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('colors'),
+              )}
               to="/forgot-password"
             >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -96,14 +115,22 @@ export function Login() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('px', 4),
-              'relative bg-surface-container-low rounded-t-lg py-3.5 input-focus-border border-b-2 border-transparent focus-within:border-primary',
+              cm.position('relative'),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('lg', 'top'),
+              cm.sp('py', 3.5),
+              'input-focus-border',
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
             )}
           >
             <span
               className={cm.cn(
                 cm.sp('mr', 3),
                 cm.textSize('xl'),
-                'material-symbols-outlined text-outline',
+                cm.iconGlyphFont,
+                cm.textColor('outline'),
               )}
             >
               lock
@@ -113,7 +140,11 @@ export function Login() {
                 cm.w('full'),
                 cm.sp('p', 0),
                 cm.fontWeight('medium'),
-                'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline', 60),
               )}
               id="password"
               type={showPassword ? 'text' : 'password'}
@@ -131,7 +162,12 @@ export function Login() {
                   ? t('login.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('login.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn(cm.sp('ml', 2), 'text-outline hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.sp('ml', 2),
+                cm.textColor('outline'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
                 {showPassword ? 'visibility_off' : 'visibility'}
@@ -148,7 +184,9 @@ export function Login() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error.message}
@@ -164,7 +202,15 @@ export function Login() {
             cm.textSize('lg'),
             cm.sp('mt', 2),
             cm.fontWeight('bold'),
-            'text-on-primary bg-gradient-to-br from-primary to-tertiary hover:shadow-lg hover:shadow-primary/20 active:scale-95 transition-all disabled:opacity-60',
+            cm.textColor('on-primary'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 20),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isLoggingIn
@@ -204,13 +250,15 @@ function FloatingField(props: FloatingFieldProps) {
     required = true,
   } = props
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
         htmlFor={id}
       >
@@ -220,14 +268,21 @@ function FloatingField(props: FloatingFieldProps) {
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'relative bg-surface-container-low rounded-t-lg py-3.5 border-b-2 border-transparent focus-within:border-primary',
+          cm.position('relative'),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('lg', 'top'),
+          cm.sp('py', 3.5),
+          cm.borderWidth(2, 'bottom'),
+          cm.borderColor('transparent'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
         )}
       >
         <span
           className={cm.cn(
             cm.sp('mr', 3),
             cm.textSize('xl'),
-            'material-symbols-outlined text-outline',
+            cm.iconGlyphFont,
+            cm.textColor('outline'),
           )}
         >
           {icon}
@@ -237,7 +292,11 @@ function FloatingField(props: FloatingFieldProps) {
             cm.w('full'),
             cm.sp('p', 0),
             cm.fontWeight('medium'),
-            'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('outline', 60),
           )}
           id={id}
           type={type}

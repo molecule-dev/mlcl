@@ -114,18 +114,36 @@ export function Boards() {
     <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col' }), cm.stack(8))}>
       <header className={cm.flex({ justify: 'between', align: 'start', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('primary-dark'),
+            )}
+          >
             {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
-              'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('boards.heading', {}, { defaultValue: 'All boards' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('base'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'boards.subline',
               { count: boards.length },
@@ -138,8 +156,17 @@ export function Boards() {
           onClick={() => setCreateOpen(true)}
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-            'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('opacity'),
           )}
           data-testid="boards-new-board"
         >
@@ -149,7 +176,7 @@ export function Boards() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading && boards.length === 0 ? (
         <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textMuted)}>
           {t('boards.loading', {}, { defaultValue: 'Loading boards\u2026' })}
@@ -164,10 +191,13 @@ export function Boards() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-[0.32em] text-warning',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.32 }),
+                  cm.textColor('warning'),
                 )}
               >
-                <span className="material-symbols-outlined text-[18px]">star</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>star</span>
                 {t('status.starred', {}, { defaultValue: 'Starred' })}
               </h2>
               <BoardGrid boards={starred} />
@@ -177,7 +207,10 @@ export function Boards() {
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-[0.32em] text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.32 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('boards.allHeading', {}, { defaultValue: 'All boards' })}
@@ -215,19 +248,36 @@ export function Boards() {
       <section
         className={cm.cn(
           cm.sp('p', 12),
-          'text-center rounded-2xl border-2 border-dashed border-outline-variant/40 bg-surface-container-lowest/40',
+          cm.textAlign('center'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest', 40),
         )}
       >
-        <span className="material-symbols-outlined text-5xl text-primary/70">view_kanban</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 70))}>
+          view_kanban
+        </span>
         <h2
           className={cm.cn(
             cm.sp('mt', 4),
-            'text-2xl font-extrabold tracking-tight text-on-surface',
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('boards.empty.heading', {}, { defaultValue: 'No boards yet' })}
         </h2>
-        <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant max-w-md mx-auto')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('md'),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           {t(
             'boards.empty.subline',
             {},
@@ -239,8 +289,20 @@ export function Boards() {
           onClick={onCreate}
           className={cm.cn(
             cm.sp('mt', 6),
-            'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-            'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('opacity'),
           )}
           data-testid="boards-empty-create"
         >
@@ -253,7 +315,15 @@ export function Boards() {
 
   function BoardGrid({ boards: list }: { boards: BoardRow[] }) {
     return (
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(5),
+        )}
+      >
         {list.map((board) => (
           <BoardTile key={board.id} board={board} />
         ))}
@@ -267,20 +337,60 @@ export function Boards() {
         to={`/boards/${board.id}`}
         data-testid={`board-tile-${board.id}`}
         className={cm.cn(
-          'group block overflow-hidden rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
-          'shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+          'group',
+          cm.display('block'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).shadow('md'),
+          cm.when({ on: 'hover' }).translateY(-0.5),
+          cm.transition('all'),
         )}
       >
         <div
-          className={cm.cn('relative h-28 overflow-hidden')}
+          className={cm.cn(cm.position('relative'), cm.h(28), cm.overflow('hidden'))}
           style={{ background: board.background_color || '#0079bf' }}
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-black/10 to-black/30" />
-          <div className={cm.cn('absolute inset-0 p-4 flex flex-col justify-end text-white')}>
-            <p className={cm.cn('text-lg font-extrabold tracking-tight leading-tight')}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('black', 10),
+              cm.gradientTo('black', 30),
+            )}
+          />
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.sp('p', 4),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.justifyContent('end'),
+              cm.textColor('white'),
+            )}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+              )}
+            >
               {board.name}
             </p>
-            <p className="text-[11px] text-white/80 font-semibold">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.textColor('white', 80),
+                cm.fontWeight('semibold'),
+              )}
+            >
               {t(
                 'boards.tile.updated',
                 { ago: relative(board.updated_at, t) },
@@ -290,7 +400,14 @@ export function Boards() {
           </div>
           {board.is_starred ? (
             <span
-              className="material-symbols-outlined absolute top-3 right-3 text-[18px] text-amber-300"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('top', 3),
+                cm.offset('right', 3),
+                cm.textSize({ px: 18 }),
+                cm.textColor('amber-300'),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               star
@@ -301,17 +418,26 @@ export function Boards() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant line-clamp-2 min-h-[2.5em]',
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(2),
+              cm.minH({ em: 2.5 }),
             )}
           >
             {board.description ??
               t('boards.tile.noDescription', {}, { defaultValue: 'No description yet.' })}
           </p>
           <span
-            className={cm.cn('inline-flex items-center gap-1 text-[11px] font-bold text-primary')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+            )}
           >
             {t('boards.tile.open', {}, { defaultValue: 'Open board' })}
-            <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>arrow_forward</span>
           </span>
         </div>
       </Link>

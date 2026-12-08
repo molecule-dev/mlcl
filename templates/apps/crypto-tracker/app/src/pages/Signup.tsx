@@ -65,18 +65,22 @@ export function Signup() {
         { defaultValue: 'Track every coin, ward off every miss. Free to start.' },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+      <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }))}>
           <FloatingInput
             type="text"
@@ -131,7 +135,7 @@ export function Signup() {
         />
 
         {passwordsMismatch ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {t(
               'auth.signup.passwordsDoNotMatchPeriod',
               {},
@@ -142,7 +146,13 @@ export function Signup() {
 
         {error ? (
           <p
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-md bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('md'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {error.message}
           </p>

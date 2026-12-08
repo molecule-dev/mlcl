@@ -106,23 +106,30 @@ export function CategoryProgressRow({
           cm.sp('mb', 2),
         )}
       >
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {row.category_name}
           </p>
           {showGroup ? (
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 0), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 0),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {row.group}
             </p>
           ) : null}
         </div>
-        <div className={cm.cn('text-right', cm.flex({ align: 'center', gap: 'sm' }))}>
+        <div className={cm.cn(cm.textAlign('right'), cm.flex({ align: 'center', gap: 'sm' }))}>
           {editing ? (
             <form
               onSubmit={(e) => {
@@ -131,7 +138,9 @@ export function CategoryProgressRow({
               }}
               className={cm.flex({ align: 'center', gap: 'xs' })}
             >
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>$</span>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                $
+              </span>
               <input
                 type="number"
                 step="0.01"
@@ -145,7 +154,12 @@ export function CategoryProgressRow({
                   cm.sp('px', 2),
                   cm.sp('py', 1),
                   cm.textSize('sm'),
-                  'tabular-nums w-24 text-right border border-outline-variant rounded-md',
+                  cm.tabularNumbers,
+                  cm.w(24),
+                  cm.textAlign('right'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
                 data-testid={`assign-input-${row.category_id}`}
                 aria-label={t(
@@ -162,7 +176,10 @@ export function CategoryProgressRow({
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-testid={`assign-save-${row.category_id}`}
               >
@@ -176,7 +193,8 @@ export function CategoryProgressRow({
                 className={cm.cn(
                   cm.sp('px', 1),
                   cm.textSize('xs'),
-                  'text-on-surface-variant hover:underline',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -189,18 +207,26 @@ export function CategoryProgressRow({
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'tabular-nums',
-                    over ? 'text-error' : fully ? 'text-on-surface-variant' : 'text-on-surface',
+                    cm.tabularNumbers,
+                    over
+                      ? cm.textColor('error')
+                      : fully
+                        ? cm.textColor('on-surface-variant')
+                        : cm.textColor('on-surface'),
                   )}
                 >
                   {fmt(row.spent_cents)}{' '}
-                  <span className="text-on-surface-variant/70">/ {fmt(row.assigned_cents)}</span>
+                  <span className={cm.textColor('on-surface-variant', 70)}>
+                    / {fmt(row.assigned_cents)}
+                  </span>
                 </p>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 0),
-                    over ? 'text-error font-bold' : 'text-on-surface-variant',
+                    over
+                      ? cm.cn(cm.textColor('error'), cm.fontWeight('bold'))
+                      : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {over
@@ -226,7 +252,8 @@ export function CategoryProgressRow({
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.textPrimary,
-                    'rounded-md hover:bg-primary/10',
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 10),
                   )}
                   data-testid={`assign-edit-${row.category_id}`}
                   aria-label={t(
@@ -243,18 +270,37 @@ export function CategoryProgressRow({
         </div>
       </div>
       {err ? (
-        <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error', cm.sp('mb', 1))}>
+        <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.sp('mb', 1))}>
           {err}
         </p>
       ) : null}
-      <div className={cm.cn('h-2 rounded-full bg-surface-container overflow-hidden relative')}>
+      <div
+        className={cm.cn(
+          cm.h(2),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container'),
+          cm.overflow('hidden'),
+          cm.position('relative'),
+        )}
+      >
         <div
-          className={cm.cn('h-full rounded-full', over ? 'bg-error/40' : 'bg-primary/30')}
+          className={cm.cn(
+            cm.h('full'),
+            cm.cornerRadius('full'),
+            over ? cm.bgColor('error', 40) : cm.bgColor('primary', 30),
+          )}
           style={{ width: `${percent}%` }}
         />
         {over ? (
           <div
-            className={cm.cn('absolute top-0 left-0 h-full rounded-full bg-error')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 0),
+              cm.offset('left', 0),
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              cm.bgColor('error'),
+            )}
             style={{ width: `${Math.max(8, overflowPct)}%` }}
             aria-hidden="true"
           />

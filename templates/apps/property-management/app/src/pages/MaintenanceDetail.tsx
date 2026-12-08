@@ -68,15 +68,42 @@ function fmtDateTime(iso: string) {
 }
 
 const PRIORITY_TINT: Record<string, string> = {
-  high: 'bg-error-light text-error',
-  medium: 'bg-warning-light text-warning',
-  low: 'bg-surface-secondary text-foreground',
+  get high() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get medium() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground'),
+    )
+  },
 }
 
 const STATUS_TINT: Record<string, string> = {
-  open: 'bg-warning-container text-on-warning-container',
-  in_progress: 'bg-info-container text-on-info-container',
-  completed: 'bg-success-light text-success',
+  get open() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
 }
 
 const ACCENT_VAR: Record<string, string> = {
@@ -194,7 +221,7 @@ export function MaintenanceDetail() {
           cm.mxAuto,
           cm.textCenter,
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -213,7 +240,7 @@ export function MaintenanceDetail() {
         >
           {error ?? t('maintenanceDetail.notFound', {}, { defaultValue: 'Work order not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'maintenanceDetail.notFoundBody',
             {},
@@ -230,7 +257,11 @@ export function MaintenanceDetail() {
             cm.sp('py', 2),
             cm.sp('mt', 4),
             cm.fontWeight('semibold'),
-            'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {t('maintenanceDetail.backToList', {}, { defaultValue: 'Back to maintenance' })}
@@ -245,12 +276,12 @@ export function MaintenanceDetail() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(6))}>
-      <nav className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-        <Link to="/maintenance" className={'hover:text-primary'}>
+      <nav className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+        <Link to="/maintenance" className={cm.when({ on: 'hover' }).textColor('primary')}>
           {t('maintenanceDetail.breadcrumb', {}, { defaultValue: 'Maintenance' })}
         </Link>
         <span className={cm.sp('mx', 2)}>/</span>
-        <span className="text-on-surface" data-testid="maintenance-detail-id">
+        <span className={cm.textColor('on-surface')} data-testid="maintenance-detail-id">
           #{id}
         </span>
       </nav>
@@ -259,7 +290,9 @@ export function MaintenanceDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.accentCard({ tone: 'custom' }),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
         style={{ ['--mol-accent' as string]: accent }}
       >
@@ -270,7 +303,10 @@ export function MaintenanceDetail() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'text-[10px] font-black uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               PRIORITY_TINT[ticket.priority] ?? PRIORITY_TINT.low,
             )}
           >
@@ -282,7 +318,10 @@ export function MaintenanceDetail() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'text-[10px] font-black uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               STATUS_TINT[ticket.status] ?? STATUS_TINT.open,
             )}
           >
@@ -290,12 +329,17 @@ export function MaintenanceDetail() {
           </span>
         </div>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 4), 'font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.sp('mt', 4),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           data-testid="maintenance-title"
         >
           {ticket.title}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {propertyLabel} ·{' '}
           {t('maintenanceDetail.unit', { unit: unitLabel }, { defaultValue: 'Unit {{unit}}' })}
           {tenant?.name ? ` · ${tenant.name}` : ''}
@@ -306,7 +350,8 @@ export function MaintenanceDetail() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 6),
-              'text-on-surface leading-relaxed',
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {ticket.description}
@@ -314,7 +359,13 @@ export function MaintenanceDetail() {
         )}
       </header>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <h2 className={cm.cn(cm.textSize('lg'), cm.sp('mb', 4), cm.fontWeight('bold'))}>
           {t('maintenanceDetail.timelineHeading', {}, { defaultValue: 'Updates' })}
         </h2>
@@ -323,7 +374,8 @@ export function MaintenanceDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('py', 6),
-              'text-on-surface-variant text-center',
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
             data-testid="maintenance-messages-empty"
           >
@@ -334,7 +386,10 @@ export function MaintenanceDetail() {
             )}
           </p>
         ) : (
-          <ol className={cm.cn(cm.stack(4), 'relative')} data-testid="maintenance-messages">
+          <ol
+            className={cm.cn(cm.stack(4), cm.position('relative'))}
+            data-testid="maintenance-messages"
+          >
             {messages.map((m) => (
               <li key={m.id} className={cm.flex({ align: 'start', gap: 'md' })}>
                 <span
@@ -343,21 +398,30 @@ export function MaintenanceDetail() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'shrink-0 bg-primary/10 text-primary',
+                    cm.flexShrink(0),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">comment</span>
                 </span>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface whitespace-pre-wrap')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                      cm.whiteSpace('pre-wrap'),
+                    )}
+                  >
                     {m.body}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.sp('mt', 1),
-                      'text-on-surface-variant tabular-nums',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {fmtDateTime(m.created_at)}
@@ -369,7 +433,13 @@ export function MaintenanceDetail() {
         )}
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <h2 className={cm.cn(cm.textSize('lg'), cm.sp('mb', 4), cm.fontWeight('bold'))}>
           {t('maintenanceDetail.commentsHeading', {}, { defaultValue: 'Add update' })}
         </h2>
@@ -381,7 +451,15 @@ export function MaintenanceDetail() {
             cm.w('full'),
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-surface-container-low border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30 resize-y min-h-[120px]',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.ringColor('primary', 30),
+            cm.resize('y'),
+            cm.minH({ px: 120 }),
           )}
           placeholder={t(
             'maintenanceDetail.commentPlaceholder',
@@ -402,7 +480,12 @@ export function MaintenanceDetail() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'bg-surface text-on-surface border border-outline-variant hover:bg-surface-container disabled:opacity-50',
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {completing
@@ -421,7 +504,10 @@ export function MaintenanceDetail() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {posting

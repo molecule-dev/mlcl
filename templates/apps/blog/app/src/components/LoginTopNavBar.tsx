@@ -12,13 +12,22 @@ function LoginTopNavBar() {
   const isSignInActive = location.pathname === '/login'
   const isSignupActive = location.pathname === '/signup'
   return (
-    <header className={cm.cn(cm.w('full'), 'fixed top-0 z-50 bg-background/80 backdrop-blur-md')}>
+    <header
+      className={cm.cn(
+        cm.w('full'),
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('background', 80),
+        cm.backdropBlur('md'),
+      )}
+    >
       <nav
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'max-w-7xl',
+          cm.maxW('7xl'),
           cm.mxAuto,
         )}
       >
@@ -29,10 +38,24 @@ function LoginTopNavBar() {
           <SafeLink
             aria-current={isSignInActive ? 'page' : undefined}
             className={cm.cn(
-              'font-serif italic tracking-tight font-medium duration-200 ease-in-out',
+              cm.fontFamily('serif'),
+              cm.italic,
+              cm.letterSpacing('tight'),
+              cm.fontWeight('medium'),
+              cm.duration(200),
+              cm.ease('in-out'),
               isSignInActive
-                ? 'text-foreground border-b border-stone-900 scale-95'
-                : 'text-foreground-secondary hover:text-primary transition-colors',
+                ? cm.cn(
+                    cm.textColor('foreground'),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('stone-900'),
+                    cm.scale(95),
+                  )
+                : cm.cn(
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                  ),
             )}
             to="/login"
           >
@@ -41,10 +64,22 @@ function LoginTopNavBar() {
           <SafeLink
             aria-current={isSignupActive ? 'page' : undefined}
             className={cm.cn(
-              'px-6 py-2 rounded-full font-label text-xs uppercase tracking-widest font-semibold transition-all',
+              cm.sp('px', 6),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.fontFamily('label'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
+              cm.transition('all'),
               isSignupActive
-                ? 'bg-primary-container text-on-primary'
-                : 'bg-primary hover:bg-primary-container text-on-primary',
+                ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary-container'),
+                    cm.textColor('on-primary'),
+                  ),
             )}
             to="/signup"
           >

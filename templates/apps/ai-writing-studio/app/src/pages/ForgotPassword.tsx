@@ -60,7 +60,9 @@ export function ForgotPassword() {
             cm.sp('p', 4),
             cm.textCenter,
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
         >
           {t(
@@ -78,7 +80,8 @@ export function ForgotPassword() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 2),
-                'block text-on-surface',
+                cm.display('block'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('auth.emailAddress', {}, { defaultValue: 'Email address' })}
@@ -99,7 +102,18 @@ export function ForgotPassword() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'h-12 rounded-lg bg-surface border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors',
+                cm.h(12),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('colors'),
               )}
             />
           </div>
@@ -112,7 +126,8 @@ export function ForgotPassword() {
                 cm.textSize('sm'),
                 cm.textCenter,
                 cm.roundedFull,
-                'bg-error-container text-on-error-container',
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {error}
@@ -125,7 +140,14 @@ export function ForgotPassword() {
               cm.w('full'),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'h-12 rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors shadow-sm disabled:opacity-60',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {submitting

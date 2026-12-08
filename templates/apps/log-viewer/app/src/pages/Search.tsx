@@ -98,9 +98,16 @@ export function Search() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 6))}>
-      <header className={cm.cn('mb-4')}>
+      <header className={cm.cn(cm.sp('mb', 4))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('search.eyebrow', {}, { defaultValue: '$ signalink search --live' })}
@@ -109,7 +116,8 @@ export function Search() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('common.search', {}, { defaultValue: 'Search' })}
@@ -118,7 +126,14 @@ export function Search() {
 
       {/* Query bar */}
       <div
-        className={cm.cn('rounded-md mb-3 flex items-center gap-3 px-3')}
+        className={cm.cn(
+          cm.cornerRadius('md'),
+          cm.sp('mb', 3),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(3),
+          cm.sp('px', 3),
+        )}
         style={{
           backgroundColor: 'var(--color-input-background)',
           border: '1px solid var(--color-border)',
@@ -126,7 +141,7 @@ export function Search() {
         }}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-base')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
           style={{ color: 'var(--color-text-secondary)' }}
           aria-hidden="true"
         >
@@ -141,12 +156,25 @@ export function Search() {
             {},
             { defaultValue: 'service:checkout severity:>=error message:"timeout"' },
           )}
-          className={cm.cn(cm.flex1, 'bg-transparent border-0 outline-none font-mono text-sm')}
+          className={cm.cn(
+            cm.flex1,
+            cm.bgColor('transparent'),
+            cm.borderWidth(0),
+            cm.outline('none'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+          )}
           style={{ color: 'var(--color-severity-debug-light)' }}
           data-mol-id="search-query"
         />
         <span
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('search.shortcut', {}, { defaultValue: '⌘K' })}
@@ -154,7 +182,15 @@ export function Search() {
       </div>
 
       {/* Severity filter pills */}
-      <div className={cm.cn('flex flex-wrap items-center gap-2 mb-4')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {SEVERITY_FILTERS.map((f) => {
           const active = filter === f.key
           return (
@@ -163,7 +199,18 @@ export function Search() {
               type="button"
               onClick={() => setFilter(f.key)}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active
@@ -182,23 +229,40 @@ export function Search() {
 
       {/* Timeline minimap */}
       <div
-        className={cm.cn('rounded-md mb-4 px-4 py-3')}
+        className={cm.cn(cm.cornerRadius('md'), cm.sp('mb', 4), cm.sp('px', 4), cm.sp('py', 3))}
         style={{
           backgroundColor: 'var(--color-background-secondary)',
           border: '1px solid var(--color-border)',
         }}
       >
-        <div className={cm.cn('flex items-center justify-between mb-2')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.sp('mb', 2),
+          )}
+        >
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('search.timelineLabel', {}, { defaultValue: 'Volume · last 24h' })}
           </p>
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -217,27 +281,42 @@ export function Search() {
           strokeWidth={1.75}
           showLastDot
           ariaLabel={t('search.timelineAria', {}, { defaultValue: '24h volume timeline' })}
-          className={cm.cn('w-full')}
+          className={cm.cn(cm.w('full'))}
         />
       </div>
 
       {/* Stream + detail */}
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <div
-          className={cm.cn('lg:col-span-2 rounded-xl overflow-hidden')}
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('xl'),
+            cm.overflow('hidden'),
+          )}
           style={{
             backgroundColor: 'var(--color-background)',
             border: '1px solid var(--color-border)',
           }}
         >
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('common.searchingEllipsis', {}, { defaultValue: 'Searching…' })}
             </p>
           ) : visible.length === 0 ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
+            >
               {t('search.empty', {}, { defaultValue: 'No log lines match your query.' })}
             </p>
           ) : (
@@ -253,7 +332,7 @@ export function Search() {
         </div>
 
         <aside
-          className={cm.cn('rounded-xl p-5')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
           style={{
             backgroundColor: 'var(--color-surface-container)',
             border: '1px solid var(--color-border)',
@@ -261,37 +340,76 @@ export function Search() {
         >
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 3),
             )}
           >
             {t('search.detailHeading', {}, { defaultValue: 'Selected log' })}
           </p>
           {selected ? (
-            <div className={cm.cn('space-y-3')}>
-              <p className={cm.cn('font-mono text-xs text-on-surface-variant')}>
-                <span className={cm.cn('font-bold')} style={{ color: 'var(--color-accent)' }}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+              <p
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
+                <span
+                  className={cm.cn(cm.fontWeight('bold'))}
+                  style={{ color: 'var(--color-accent)' }}
+                >
                   {selected.service}
                 </span>
-                <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+                <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
                 {selected.timestamp}
               </p>
               <p
                 className={cm.cn(
-                  'font-mono text-sm text-on-surface whitespace-pre-wrap break-words',
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                  cm.whiteSpace('pre-wrap'),
+                  cm.wordBreak('words'),
                 )}
               >
                 {selected.message}
               </p>
               {selected.trace_id ? (
-                <p className={cm.cn('font-mono text-xs text-on-surface-variant')}>
-                  <span className={cm.cn('text-[10px] font-black uppercase tracking-widest mr-2')}>
+                <p
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('mr', 2),
+                    )}
+                  >
                     {t('search.detail.traceId', {}, { defaultValue: 'Trace' })}
                   </span>
                   <span style={{ color: BRAND_COLOR }}>{selected.trace_id}</span>
                 </p>
               ) : null}
               <pre
-                className={cm.cn('font-mono text-xs px-3 py-2 rounded-md overflow-x-auto')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.overflow('auto', 'x'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -305,7 +423,7 @@ export function Search() {
 }`}</pre>
             </div>
           ) : (
-            <p className={cm.cn('text-sm text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'search.detail.empty',
                 {},
@@ -318,7 +436,13 @@ export function Search() {
 
       <p
         className={cm.cn(
-          'mt-4 font-mono text-[11px] uppercase tracking-widest text-center text-on-surface-variant',
+          cm.sp('mt', 4),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 11 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
         )}
         data-mol-id="search-status-bar"
       >

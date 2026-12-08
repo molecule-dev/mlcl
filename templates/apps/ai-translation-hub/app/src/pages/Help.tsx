@@ -15,7 +15,8 @@ export function Help() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
       <Header />
@@ -33,7 +34,9 @@ export function Help() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('help.eyebrow', {}, { defaultValue: 'Help center' })}
@@ -41,7 +44,9 @@ export function Help() {
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mt', 2))}>
             {t('help.title', { app: APP_NAME }, { defaultValue: `How ${APP_NAME} works` })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'help.subtitle',
               {},
@@ -57,13 +62,22 @@ export function Help() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-surface-container bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container'),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('help.start.title', {}, { defaultValue: 'Start translating in 5 minutes' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'help.start.body',
                 { app: APP_NAME },
@@ -78,7 +92,11 @@ export function Help() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mt', 3),
-                'inline-flex items-center gap-1 text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="help-link-new-project"
             >
@@ -89,13 +107,22 @@ export function Help() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-surface-container bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container'),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('help.glossary.title', {}, { defaultValue: 'Lock terminology with a glossary' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'help.glossary.body',
                 {},
@@ -111,7 +138,11 @@ export function Help() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mt', 3),
-                'inline-flex items-center gap-1 text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="help-link-glossary"
             >
@@ -122,13 +153,22 @@ export function Help() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-surface-container bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container'),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('help.team.title', {}, { defaultValue: 'Invite reviewers' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'help.team.body',
                 {},
@@ -144,7 +184,11 @@ export function Help() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mt', 3),
-                'inline-flex items-center gap-1 text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="help-link-team"
             >
@@ -155,13 +199,22 @@ export function Help() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-surface-container bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container'),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('help.billing.title', {}, { defaultValue: 'Billing and word usage' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'help.billing.body',
                 {},
@@ -177,7 +230,11 @@ export function Help() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mt', 3),
-                'inline-flex items-center gap-1 text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="help-link-pricing"
             >
@@ -186,8 +243,15 @@ export function Help() {
           </article>
         </section>
 
-        <footer className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-          <Link to="/" className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}>
+        <footer className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          <Link
+            to="/"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.backToHomeArrow', {}, { defaultValue: '← Back to home' })}
           </Link>
         </footer>

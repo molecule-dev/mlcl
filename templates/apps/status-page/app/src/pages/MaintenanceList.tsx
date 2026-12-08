@@ -167,11 +167,26 @@ export function MaintenanceList() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-maintenance-list">
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'font-mono text-xs font-bold uppercase tracking-widest text-secondary mb-2',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
+              cm.sp('mb', 2),
             )}
           >
             {t(
@@ -180,10 +195,14 @@ export function MaintenanceList() {
               { defaultValue: '$ {{app}} maintenance --next 7d' },
             )}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('maintenanceList.heading', {}, { defaultValue: 'Maintenance windows' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'maintenanceList.subheading',
               {},
@@ -199,14 +218,26 @@ export function MaintenanceList() {
           data-testid="schedule-maintenance-btn"
           onClick={() => setShowAdd((s) => !s)}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-all hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{
             backgroundColor: 'var(--color-status-maintenance)',
             color: 'var(--mol-color-background)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             event_upcoming
           </span>
           {t('maintenanceList.scheduleCta', {}, { defaultValue: 'Schedule window' })}
@@ -217,7 +248,7 @@ export function MaintenanceList() {
         <form
           onSubmit={onCreate}
           data-testid="schedule-maintenance-form"
-          className={cm.cn('rounded-2xl p-6 mb-8')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6), cm.sp('mb', 8))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.65)',
             border: '1px solid var(--color-border-card)',
@@ -225,7 +256,13 @@ export function MaintenanceList() {
         >
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-secondary mb-3',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
+              cm.sp('mb', 3),
             )}
           >
             {t(
@@ -234,7 +271,14 @@ export function MaintenanceList() {
               { defaultValue: 'Schedule maintenance window' },
             )}
           </p>
-          <div className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <input
               required
               value={title}
@@ -245,7 +289,14 @@ export function MaintenanceList() {
                 {},
                 { defaultValue: 'Title (e.g. DB upgrade)' },
               )}
-              className={cm.cn('md:col-span-2 px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -258,7 +309,13 @@ export function MaintenanceList() {
               value={start}
               onChange={(e) => setStart(e.target.value)}
               data-testid="maintenance-start"
-              className={cm.cn('px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -271,7 +328,13 @@ export function MaintenanceList() {
               value={end}
               onChange={(e) => setEnd(e.target.value)}
               data-testid="maintenance-end"
-              className={cm.cn('px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -288,7 +351,14 @@ export function MaintenanceList() {
                 {},
                 { defaultValue: 'What we will be doing (optional)' },
               )}
-              className={cm.cn('md:col-span-2 px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -297,15 +367,21 @@ export function MaintenanceList() {
             />
           </div>
           {components.length > 0 ? (
-            <div className={cm.cn('mt-3')}>
+            <div className={cm.cn(cm.sp('mt', 3))}>
               <p
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 2),
                 )}
               >
                 {t('maintenanceList.affected', {}, { defaultValue: 'Affected components' })}
               </p>
-              <div className={cm.cn('flex flex-wrap gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
                 {components.map((c) => {
                   const checked = selected.has(c.id)
                   return (
@@ -313,7 +389,15 @@ export function MaintenanceList() {
                       key={c.id}
                       data-testid={`maintenance-affected-${c.id}`}
                       className={cm.cn(
-                        'inline-flex items-center gap-2 px-2.5 py-1 rounded-md cursor-pointer font-mono text-[11px]',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('md'),
+                        cm.cursor('pointer'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
                       )}
                       style={{
                         backgroundColor: checked
@@ -327,7 +411,7 @@ export function MaintenanceList() {
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleAffected(c.id)}
-                        className={cm.cn('accent-indigo-500')}
+                        className={cm.cn(cm.accentColor('indigo-500'))}
                       />
                       {c.name}
                     </label>
@@ -340,18 +424,33 @@ export function MaintenanceList() {
             <p
               role="alert"
               data-testid="maintenance-form-error"
-              className={cm.cn('mt-3 font-mono text-[11px]')}
+              className={cm.cn(cm.sp('mt', 3), cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
               style={{ color: 'var(--color-error-text-vivid-on-dark)' }}
             >
               {addError}
             </p>
           ) : null}
-          <div className={cm.cn('mt-4 flex items-center justify-end gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={() => setShowAdd(false)}
               className={cm.cn(
-                'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -366,7 +465,16 @@ export function MaintenanceList() {
               disabled={adding || !title.trim() || !start || !end}
               data-testid="maintenance-submit"
               className={cm.cn(
-                'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 backgroundColor: 'var(--color-status-maintenance)',
@@ -381,7 +489,15 @@ export function MaintenanceList() {
         </form>
       ) : null}
 
-      <section className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-3 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricKpiCard
           eyebrow={t('maintenanceList.kpi.scheduled', {}, { defaultValue: 'Scheduled' })}
           value={String(counts.scheduled)}
@@ -403,21 +519,27 @@ export function MaintenanceList() {
       </section>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : windows.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('maintenanceList.empty', {}, { defaultValue: 'No maintenance windows on file.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {windows.map((w) => (
             <li key={w.id}>
               <Link
                 to={`/maintenance/${w.id}`}
                 className={cm.cn(
-                  'block rounded-xl px-5 py-4 transition-all hover:-translate-y-0.5 hover:shadow-lg',
+                  cm.display('block'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('lg'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{
@@ -434,42 +556,100 @@ export function MaintenanceList() {
                     wrap: 'wrap',
                   })}
                 >
-                  <div className={cm.cn('flex items-center gap-2 min-w-0')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.minW(0),
+                    )}
+                  >
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('maintenanceList.id', { id: w.id }, { defaultValue: 'MN-{{id}}' })}
                     </span>
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] font-extrabold uppercase tracking-widest',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ color: STATUS_COLOR[w.status] }}
                     >
                       {STATUS_LABEL[w.status]}
                     </span>
-                    <span className={cm.cn('font-mono text-[11px] text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {w.duration_minutes ?? durationMinutes(w.scheduled_for, w.scheduled_until)}m
                     </span>
                   </div>
-                  <span className={cm.cn('font-mono text-xs text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {fmtTimestamp(w.scheduled_for)} → {fmtTimestamp(w.scheduled_until)}
                   </span>
                 </div>
-                <h3 className={cm.cn('mt-2 text-lg font-extrabold tracking-tight text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {w.title}
                 </h3>
                 {w.message ? (
-                  <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>{w.message}</p>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
+                    {w.message}
+                  </p>
                 ) : null}
-                <div className={cm.cn('mt-3 flex flex-wrap gap-1.5')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.display('flex'),
+                    cm.flexWrap('wrap'),
+                    cm.gap(1.5),
+                  )}
+                >
                   {w.affected_components.map((c) => (
                     <span
                       key={c}
                       className={cm.cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px]',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
                       )}
                       style={{
                         backgroundColor: 'var(--color-border-card)',
@@ -477,7 +657,7 @@ export function MaintenanceList() {
                       }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[11px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 11 }))}
                         aria-hidden="true"
                       >
                         lan

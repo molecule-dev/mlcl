@@ -184,15 +184,27 @@ export function Checklist() {
     <div data-mol-id="page-checklist" className={cm.flex({ direction: 'col', gap: 'lg' })}>
       <header>
         <p
-          className="text-[11px] font-black uppercase tracking-[0.3em]"
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+          )}
           style={{ color: 'var(--mol-color-secondary)' }}
         >
           {t('checklist.eyebrow', {}, { defaultValue: 'Onboarding · Checklist' })}
         </p>
-        <h1 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-3xl tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('checklist.title', {}, { defaultValue: 'Your first 90 days, one task at a time.' })}
         </h1>
-        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'max-w-2xl')}>
+        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.maxW('2xl'))}>
           {t(
             'checklist.subtitle',
             {},
@@ -250,7 +262,7 @@ export function Checklist() {
         ]}
       />
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => {
           const active = filter === f.id
           return (
@@ -258,7 +270,13 @@ export function Checklist() {
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={cm.cn('text-xs font-black uppercase tracking-[0.18em] transition-colors')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+                cm.transition('colors'),
+              )}
               style={{
                 padding: '8px 16px',
                 borderRadius: '999px',

@@ -36,10 +36,30 @@ const TONE_CLASS: Record<
   NonNullable<WritingStatCardProps['tone']>,
   { accent: string; icon: string }
 > = {
-  primary: { accent: 'var(--color-primary)', icon: 'text-primary' },
-  secondary: { accent: 'var(--color-secondary)', icon: 'text-secondary' },
-  success: { accent: 'var(--color-success)', icon: 'text-success' },
-  info: { accent: 'var(--color-info)', icon: 'text-info' },
+  primary: {
+    accent: 'var(--color-primary)',
+    get icon() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  secondary: {
+    accent: 'var(--color-secondary)',
+    get icon() {
+      return getClassMap().textColor('secondary')
+    },
+  },
+  success: {
+    accent: 'var(--color-success)',
+    get icon() {
+      return getClassMap().textColor('success')
+    },
+  },
+  info: {
+    accent: 'var(--color-info)',
+    get icon() {
+      return getClassMap().textColor('info')
+    },
+  },
 }
 
 export function WritingStatCard({
@@ -60,7 +80,11 @@ export function WritingStatCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface-container-lowest rounded-xl shadow-sm transition-transform hover:-translate-y-0.5',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.transition('transform'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       style={{ ['--mol-accent' as string]: toneClass.accent }}
     >
@@ -72,7 +96,7 @@ export function WritingStatCard({
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base', toneClass.icon)}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), toneClass.icon)}
             aria-hidden="true"
           >
             {icon}
@@ -85,10 +109,11 @@ export function WritingStatCard({
               cm.fontWeight('bold'),
               cm.sp('px', 2),
               cm.roundedFull,
-              'text-[10px] py-0.5',
+              cm.textSize({ px: 10 }),
+              cm.sp('py', 0.5),
               trendPositive
-                ? 'bg-success-container text-on-success-container'
-                : 'bg-error-container text-on-error-container',
+                ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
             )}
           >
             {trend}
@@ -96,7 +121,14 @@ export function WritingStatCard({
         ) : null}
       </div>
       <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
-        <span className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <span
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {value}
         </span>
         {suffix ? <span className={cm.cn(cm.textSize('sm'), cm.textMuted)}>{suffix}</span> : null}

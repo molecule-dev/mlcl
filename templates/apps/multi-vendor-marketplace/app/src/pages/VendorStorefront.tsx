@@ -216,16 +216,41 @@ export function VendorStorefront() {
   const avatar = `https://picsum.photos/seed/vendry-vendor-${seed}-avatar/240/240`
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, 'max-w-[1400px]')}>
+    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.maxW({ px: 1400 }))}>
       {/* Hero banner */}
-      <section className={'relative h-72 md:h-96 overflow-hidden rounded-b-3xl'}>
-        <img src={banner} alt="" className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')} />
+      <section
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h(72),
+          cm.when({ from: 'md' }).h(96),
+          cm.overflow('hidden'),
+          cm.cornerRadius('3xl', 'bottom'),
+        )}
+      >
+        <img
+          src={banner}
+          alt=""
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
+        />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 70),
+            cm.gradientVia('black', 20),
+            cm.gradientTo('transparent'),
+          )}
           aria-hidden
         />
         <div
-          className={cm.cn(cm.flex({ align: 'end' }), cm.sp('p', 8), 'absolute inset-0 text-white')}
+          className={cm.cn(
+            cm.flex({ align: 'end' }),
+            cm.sp('p', 8),
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.textColor('white'),
+          )}
         >
           <p
             className={cm.cn(
@@ -234,7 +259,10 @@ export function VendorStorefront() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             {t('vendorStorefront.eyebrow', {}, { defaultValue: 'Vendor storefront' })}
@@ -248,28 +276,42 @@ export function VendorStorefront() {
           cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }),
           cm.sp('px', 8),
           cm.sp('mt', 0),
-          'relative -mt-16 z-10',
+          cm.position('relative'),
+          cm.sp('mt', -16),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'end', gap: 'md' }))}>
           <img
             src={avatar}
             alt=""
-            className={'h-32 w-32 rounded-3xl object-cover ring-4 ring-surface bg-surface'}
+            className={cm.cn(
+              cm.h(32),
+              cm.w(32),
+              cm.cornerRadius('3xl'),
+              cm.objectFit('cover'),
+              cm.ring(4),
+              cm.ringColor('surface'),
+              cm.bgColor('surface'),
+            )}
           />
           <div className={cm.cn(cm.stack(2), cm.sp('pb', 2))}>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
               <h1
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-3xl md:text-4xl tracking-tight font-extrabold text-on-surface',
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.letterSpacing('tight'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {vendor.name}
               </h1>
               {vendor.verified && (
                 <span
-                  className="material-symbols-outlined text-secondary"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                   style={{ fontSize: '24px', fontVariationSettings: "'FILL' 1" }}
                   aria-label={t(
                     'vendorStorefront.verifiedAria',
@@ -281,12 +323,14 @@ export function VendorStorefront() {
                 </span>
               )}
             </div>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>{vendor.tagline}</p>
+            <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
+              {vendor.tagline}
+            </p>
             <p
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '18px' }} aria-hidden>
@@ -309,11 +353,24 @@ export function VendorStorefront() {
               cm.sp('py', 3),
               cm.roundedFull,
               following
-                ? 'bg-success text-on-surface hover:opacity-90 transition-opacity'
-                : 'bg-info text-on-surface hover:opacity-90 transition-opacity',
+                ? cm.cn(
+                    cm.bgColor('success'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                  )
+                : cm.cn(
+                    cm.bgColor('info'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                  ),
             )}
           >
-            <span className="material-symbols-outlined align-middle me-1" aria-hidden>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.verticalAlign('middle'), cm.sp('me', 1))}
+              aria-hidden
+            >
               favorite
             </span>
             {following
@@ -328,10 +385,17 @@ export function VendorStorefront() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.roundedFull,
-              'border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined align-middle me-1" aria-hidden>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.verticalAlign('middle'), cm.sp('me', 1))}
+              aria-hidden
+            >
               forum
             </span>
             {t('vendorStorefront.messageCta', {}, { defaultValue: 'Message vendor' })}
@@ -345,7 +409,7 @@ export function VendorStorefront() {
           cm.grid({ cols: 2, gap: 'sm' }),
           cm.sp('px', 8),
           cm.sp('py', 6),
-          'md:grid-cols-4',
+          cm.when({ from: 'md' }).gridColumns(4),
         )}
       >
         {[
@@ -367,13 +431,19 @@ export function VendorStorefront() {
             key={stat.label}
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-low border border-outline-variant',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('semibold'),
               )}
             >
               {stat.label}
@@ -381,7 +451,10 @@ export function VendorStorefront() {
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-2xl text-on-surface tabular-nums font-extrabold',
+                cm.textSize('2xl'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+                cm.fontWeight('extrabold'),
               )}
             >
               {stat.value}
@@ -392,14 +465,15 @@ export function VendorStorefront() {
 
       {/* About */}
       <section className={cm.cn(cm.sp('px', 8), cm.stack(2))}>
-        <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('on-surface'))}>
           {t('vendorStorefront.aboutTitle', {}, { defaultValue: 'About the maker' })}
         </h2>
         <p
           className={cm.cn(
             cm.maxW('2xl'),
             cm.textSize('base'),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -419,7 +493,10 @@ export function VendorStorefront() {
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-2xl tracking-tight font-extrabold text-on-surface',
+              cm.textSize('2xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('vendorStorefront.productsTitle', {}, { defaultValue: 'In the shop' })}
@@ -429,13 +506,21 @@ export function VendorStorefront() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-orange-700 dark:text-primary hover:underline',
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('vendorStorefront.viewCatalog', {}, { defaultValue: 'Back to catalog →' })}
           </Link>
         </div>
-        <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), 'md:grid-cols-3 lg:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 2, gap: 'md' }),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {products.map((product) => (
             <VendryProductCard key={product.id} product={product} />
           ))}

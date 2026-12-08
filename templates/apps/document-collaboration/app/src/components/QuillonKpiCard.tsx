@@ -27,12 +27,24 @@ const ACCENT_VAR: Record<NonNullable<QuillonKpiCardProps['tone']>, string> = {
 }
 
 const ACCENT_BAR: Record<NonNullable<QuillonKpiCardProps['tone']>, string> = {
-  primary: 'bg-primary/70',
-  success: 'bg-success/70',
-  warning: 'bg-warning/70',
-  error: 'bg-error/70',
-  info: 'bg-info/70',
-  neutral: 'bg-outline/60',
+  get primary() {
+    return getClassMap().bgColor('primary', 70)
+  },
+  get success() {
+    return getClassMap().bgColor('success', 70)
+  },
+  get warning() {
+    return getClassMap().bgColor('warning', 70)
+  },
+  get error() {
+    return getClassMap().bgColor('error', 70)
+  },
+  get info() {
+    return getClassMap().bgColor('info', 70)
+  },
+  get neutral() {
+    return getClassMap().bgColor('outline', 60)
+  },
 }
 
 export function QuillonKpiCard({
@@ -53,7 +65,14 @@ export function QuillonKpiCard({
         cm.sp('p', 5),
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.accentCard({ tone: 'custom' }),
-        'min-h-[7rem] rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm transition-transform hover:-translate-y-0.5',
+        cm.minH({ rem: 7 }),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.transition('transform'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       style={{ ['--mol-accent' as string]: ACCENT_VAR[tone] }}
     >
@@ -68,21 +87,22 @@ export function QuillonKpiCard({
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('extrabold'),
-            'tabular-nums text-on-surface',
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
           )}
         >
           {value}
         </span>
         {trendBars ? (
           <div
-            className={cm.cn(cm.flex({ align: 'end' }), 'h-8 gap-0.5')}
+            className={cm.cn(cm.flex({ align: 'end' }), cm.h(8), cm.gap(0.5))}
             aria-label={t('quillonKpiCard.trend', {}, { defaultValue: 'Recent trend' })}
             role="img"
           >
             {trendBars.map((v, i) => (
               <span
                 key={i}
-                className={cm.cn('w-1 rounded-t-sm', ACCENT_BAR[tone])}
+                className={cm.cn(cm.w(1), cm.cornerRadius('sm', 'top'), ACCENT_BAR[tone])}
                 style={{ height: `${Math.max(8, (v / max) * 100)}%` }}
               />
             ))}
@@ -90,7 +110,7 @@ export function QuillonKpiCard({
         ) : null}
       </div>
       {hint ? (
-        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {hint}
         </p>
       ) : null}

@@ -27,13 +27,19 @@ export function BrandWordmark({
   size?: 'sm' | 'md' | 'lg'
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id="brand-wordmark"
       className={cm.cn(
         textSize,
-        'font-black tracking-tighter leading-none truncate min-w-0 text-on-surface',
+        cm.fontWeight('black'),
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        cm.textTruncate,
+        cm.minW(0),
+        cm.textColor('on-surface'),
       )}
     >
       {APP_NAME}
@@ -41,7 +47,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" aria-label={APP_NAME} className={cm.cn('shrink-0')}>
+    <Link to="/" aria-label={APP_NAME} className={cm.cn(cm.flexShrink(0))}>
       {mark}
     </Link>
   )

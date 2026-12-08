@@ -45,7 +45,12 @@ export function SuggestionsRail({
     <aside className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), className)}>
       <section
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <header
@@ -61,12 +66,21 @@ export function SuggestionsRail({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('suggestionsRail.eyebrow', {}, { defaultValue: 'For you' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mt-0.5')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 0.5),
+              )}
+            >
               {t('suggestionsRail.heading', {}, { defaultValue: 'Creators to follow' })}
             </h2>
           </div>
@@ -75,13 +89,17 @@ export function SuggestionsRail({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('suggestionsRail.seeAll', {}, { defaultValue: 'See all' })}
           </Link>
         </header>
-        <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+        <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
           {suggestions.map((s) => (
             <li
               key={s.author.id}
@@ -93,30 +111,46 @@ export function SuggestionsRail({
             >
               <Link
                 to={`/profile/${s.author.handle}`}
-                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 group')}
+                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0), 'group')}
               >
                 <span
                   className={cm.cn(
-                    'inline-flex shrink-0 w-10 h-10 rounded-full items-center justify-center text-white font-extrabold text-base shadow-sm',
+                    cm.display('inline-flex'),
+                    cm.flexShrink(0),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('white'),
+                    cm.fontWeight('extrabold'),
+                    cm.textSize('base'),
+                    cm.shadow('sm'),
                   )}
                   style={{ background: vividGradient(s.author.cover_index) }}
                   aria-hidden="true"
                 >
                   {s.author.display_name.charAt(0)}
                 </span>
-                <span className={cm.cn('min-w-0')}>
+                <span className={cm.cn(cm.minW(0))}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface group-hover:text-primary transition-colors',
+                      cm.textColor('on-surface'),
+                      cm.when({ group: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
-                    <span className={cm.cn('truncate')}>@{s.author.handle}</span>
+                    <span className={cm.cn(cm.textTruncate)}>@{s.author.handle}</span>
                     {s.author.is_verified && (
                       <span
-                        className={cm.cn('material-symbols-outlined text-[14px] text-blue-500')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 14 }),
+                          cm.textColor('blue-500'),
+                        )}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                         aria-hidden="true"
                       >
@@ -125,7 +159,12 @@ export function SuggestionsRail({
                     )}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate block')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                      cm.display('block'),
+                    )}
                   >
                     {s.reason}
                   </span>
@@ -141,10 +180,27 @@ export function SuggestionsRail({
                     data-testid={`suggestion-follow-${s.author.handle}`}
                     className={cm.cn(
                       cm.sp('px', 3),
-                      'h-8 rounded-full text-xs font-bold uppercase tracking-widest transition-colors shrink-0',
+                      cm.h(8),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
+                      cm.flexShrink(0),
                       isFollowing
-                        ? 'bg-surface-container border border-outline-variant text-on-surface-variant'
-                        : 'bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+                        ? cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.textColor('on-surface-variant'),
+                          )
+                        : cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.when({ on: 'hover' }).bgColor('primary', 90),
+                            cm.when({ on: 'disabled' }).opacity(50),
+                          ),
                     )}
                   >
                     {isFollowing
@@ -160,7 +216,12 @@ export function SuggestionsRail({
 
       <section
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <header className={cm.cn(cm.sp('px', 5), cm.sp('pt', 5), cm.sp('pb', 3))}>
@@ -168,16 +229,25 @@ export function SuggestionsRail({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('suggestionsRail.trendingEyebrow', {}, { defaultValue: 'Trending' })}
           </p>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mt-0.5')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 0.5),
+            )}
+          >
             {t('suggestionsRail.trendingHeading', {}, { defaultValue: 'Hashtags surging now' })}
           </h2>
         </header>
-        <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+        <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
           {hashtags.map((h) => (
             <li
               key={h.tag}
@@ -187,17 +257,27 @@ export function SuggestionsRail({
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               )}
             >
-              <Link to={`/search?q=%23${h.tag}`} className={cm.cn('min-w-0 group')}>
+              <Link to={`/search?q=%23${h.tag}`} className={cm.cn(cm.minW(0), 'group')}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('extrabold'),
-                    'text-on-surface group-hover:text-primary transition-colors block truncate',
+                    cm.textColor('on-surface'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                    cm.display('block'),
+                    cm.textTruncate,
                   )}
                 >
                   #{h.tag}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {t(
                     'suggestionsRail.postCount',
                     { count: fmtCount(h.post_count) },
@@ -209,10 +289,25 @@ export function SuggestionsRail({
               </Link>
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-primary/10 text-primary tabular-nums',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.tabularNumbers,
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
+                  aria-hidden="true"
+                >
                   trending_up
                 </span>
                 +{h.delta_pct}%

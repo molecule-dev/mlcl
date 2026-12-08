@@ -30,9 +30,21 @@ interface QuorumKpiCardProps {
 }
 
 const TREND_TONE: Record<NonNullable<QuorumKpiTrend['tone']>, string> = {
-  good: 'bg-success/10 text-success',
-  warn: 'bg-warning/15 text-warning',
-  bad: 'bg-error/10 text-error',
+  get good() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get warn() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get bad() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
 }
 
 const TREND_ARROW: Record<QuorumKpiTrend['direction'], string> = {
@@ -84,20 +96,39 @@ export function QuorumKpiCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: palette.border }}
     >
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-        <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-black tracking-widest')}>
+        <p
+          className={cm.cn(
+            cm.accentCardLabel({ tone: 'custom' }),
+            cm.fontWeight('black'),
+            cm.letterSpacing('widest'),
+          )}
+        >
           {label}
         </p>
         {icon ? (
           <span
             aria-hidden="true"
             className={cm.cn(
-              'grid h-9 w-9 place-items-center rounded-full material-symbols-outlined text-[18px]',
+              cm.display('grid'),
+              cm.h(9),
+              cm.w(9),
+              cm.placeItems('center'),
+              cm.cornerRadius('full'),
+              cm.iconGlyphFont,
+              cm.textSize({ px: 18 }),
             )}
             style={{ backgroundColor: palette.iconBg, color: palette.iconFg }}
           >
@@ -108,8 +139,11 @@ export function QuorumKpiCard({
       <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
         <span
           className={cm.cn(
-            'font-extrabold tabular-nums tracking-tight text-on-surface',
-            'text-3xl',
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.textSize('3xl'),
           )}
         >
           {value}
@@ -118,18 +152,28 @@ export function QuorumKpiCard({
           <span
             className={cm.cn(
               cm.sp('px', 2),
-              'py-0.5 inline-flex items-center gap-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+              cm.sp('py', 0.5),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               TREND_TONE[trend.tone ?? 'good'],
             )}
           >
-            <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
               {TREND_ARROW[trend.direction]}
             </span>
             {trend.delta}
           </span>
         ) : null}
       </div>
-      {hint ? <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{hint}</p> : null}
+      {hint ? (
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{hint}</p>
+      ) : null}
     </div>
   )
 }

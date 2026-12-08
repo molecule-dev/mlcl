@@ -92,10 +92,11 @@ export function Dashboard() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -106,10 +107,18 @@ export function Dashboard() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.heading', {}, { defaultValue: 'Fleet command' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -132,7 +141,7 @@ export function Dashboard() {
         <BearingKpiCard
           label={t('dashboard.kpi.fleet', {}, { defaultValue: 'Active fleet' })}
           value={`${stats?.vehicles_total ?? 0}`}
-          accentColor="border-primary"
+          accentColor={cm.borderColor('primary')}
           decoration={<MiniSparkline color="#0891b2" values={dailyMiles} />}
           meta={t(
             'dashboard.kpi.fleetMeta',
@@ -143,23 +152,27 @@ export function Dashboard() {
         <BearingKpiCard
           label={t('dashboard.kpi.miles', {}, { defaultValue: 'Miles today' })}
           value={(stats?.miles_today ?? 0).toLocaleString()}
-          accentColor="border-success"
+          accentColor={cm.borderColor('success')}
           decoration={<MiniSparkline color="#10b981" values={dailyMiles} />}
           meta={t('dashboard.kpi.milesMeta', {}, { defaultValue: 'vs 7d avg' })}
         />
         <BearingKpiCard
           label={t('dashboard.kpi.drivers', {}, { defaultValue: 'Drivers on duty' })}
           value={`${stats?.drivers_active ?? 0}`}
-          accentColor="border-info"
+          accentColor={cm.borderColor('info')}
           meta={t('dashboard.kpi.driversMeta', {}, { defaultValue: 'currently logged' })}
         />
         <BearingKpiCard
           label={t('dashboard.kpi.alerts', {}, { defaultValue: 'Active alerts' })}
           value={`${stats?.active_alerts ?? 0}`}
           accentColor={
-            (stats?.active_alerts ?? 0) > 0 ? 'border-error' : 'border-on-surface-variant'
+            (stats?.active_alerts ?? 0) > 0
+              ? cm.borderColor('error')
+              : cm.borderColor('on-surface-variant')
           }
-          valueTone={(stats?.active_alerts ?? 0) > 0 ? 'text-error' : 'text-on-surface'}
+          valueTone={
+            (stats?.active_alerts ?? 0) > 0 ? cm.textColor('error') : cm.textColor('on-surface')
+          }
           meta={
             (stats?.active_alerts ?? 0) > 0
               ? t('dashboard.kpi.alertsMeta', {}, { defaultValue: 'needs attention' })
@@ -169,23 +182,41 @@ export function Dashboard() {
       </section>
 
       {/* 2/3 + 1/3 row: vehicle feed + alerts highlight */}
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={'lg:col-span-2'}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.when({ from: 'lg' }).columnSpan(2)}>
           <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-            <h2 className={'text-xl font-bold'}>
+            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('dashboard.activeVehiclesHeading', {}, { defaultValue: 'In transit + flagged' })}
             </h2>
             <Link
               to="/vehicles"
               className={cm.cn(
-                'text-sm font-bold text-primary hover:underline',
-                'inline-flex items-center min-h-[32px]',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 32 }),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
             </Link>
           </div>
-          <p className={'text-sm text-on-surface-variant mt-1 mb-4'}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.sp('mb', 4),
+            )}
+          >
             {t(
               'dashboard.activeVehiclesSubtitle',
               { count: vehicles.length },
@@ -196,7 +227,7 @@ export function Dashboard() {
         </div>
 
         <aside>
-          <h2 className={'text-xl font-bold mb-4'}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('form.priority', {}, { defaultValue: 'Priority' })}
           </h2>
           <AlertsHighlightCard alerts={alerts} />

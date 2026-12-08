@@ -32,9 +32,24 @@ function unwrap<T>(value: unknown, fallback: T): T {
 }
 
 const ROLE_STYLES: Record<string, string> = {
-  owner: 'bg-primary/15 text-primary',
-  admin: 'bg-secondary/15 text-secondary',
-  member: 'bg-on-surface-variant/10 text-on-surface-variant',
+  get owner() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get admin() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get member() {
+    return getClassMap().cn(
+      getClassMap().bgColor('on-surface-variant', 10),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 function memberInitial(m: ApiMember): string {
@@ -126,7 +141,10 @@ export function TeamMembers() {
   return (
     <div className={cm.stack(8)}>
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 6 }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 6 }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(2)}>
           <span
@@ -134,15 +152,24 @@ export function TeamMembers() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {members.length} {members.length === 1 ? 'member' : 'members'}
           </span>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('team.title', {}, { defaultValue: 'Team members' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {workspace
               ? t(
                   'team.subtitleWithWorkspace',
@@ -163,10 +190,19 @@ export function TeamMembers() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/45 transition-all disabled:opacity-50',
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).shadow('xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 45),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={'material-symbols-outlined text-lg'}>person_add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>person_add</span>
           {t('team.invite', {}, { defaultValue: 'Invite member' })}
         </button>
       </header>
@@ -177,7 +213,9 @@ export function TeamMembers() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(3),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -188,7 +226,9 @@ export function TeamMembers() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.email', {}, { defaultValue: 'Email' })}
@@ -202,7 +242,14 @@ export function TeamMembers() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
@@ -211,7 +258,9 @@ export function TeamMembers() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('team.role', {}, { defaultValue: 'Role' })}
@@ -224,7 +273,14 @@ export function TeamMembers() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             >
               <option value="member">{t('team.roleMember', {}, { defaultValue: 'Member' })}</option>
@@ -232,7 +288,7 @@ export function TeamMembers() {
             </select>
           </label>
           {inviteError && (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {inviteError}
             </p>
           )}
@@ -240,7 +296,7 @@ export function TeamMembers() {
             <p
               role="status"
               data-testid="invite-success"
-              className={cm.cn(cm.textSize('sm'), 'text-success')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
             >
               {inviteSuccess}
             </p>
@@ -256,7 +312,11 @@ export function TeamMembers() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'self-start bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50',
+              cm.alignSelf('start'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {inviteSubmitting
@@ -267,13 +327,13 @@ export function TeamMembers() {
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !workspace ? (
         <p
           data-testid="no-workspace"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'team.noWorkspace',
@@ -283,51 +343,91 @@ export function TeamMembers() {
         </p>
       ) : (
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           {members.length === 0 ? (
             <p
               data-testid="no-members"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t('team.empty', {}, { defaultValue: 'No members yet.' })}
             </p>
           ) : (
-            <table className={'w-full'}>
+            <table className={cm.w('full')}>
               <thead>
-                <tr className={'border-b border-outline-variant/40'}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                  )}
+                >
                   <th
-                    className={
-                      'px-2 py-3 text-left text-[10px] font-bold uppercase tracking-widest text-on-surface-variant'
-                    }
+                    className={cm.cn(
+                      cm.sp('px', 2),
+                      cm.sp('py', 3),
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('team.columnMember', {}, { defaultValue: 'Member' })}
                   </th>
                   <th
-                    className={
-                      'px-2 py-3 text-left text-[10px] font-bold uppercase tracking-widest text-on-surface-variant'
-                    }
+                    className={cm.cn(
+                      cm.sp('px', 2),
+                      cm.sp('py', 3),
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('team.role', {}, { defaultValue: 'Role' })}
                   </th>
                   <th
-                    className={
-                      'px-2 py-3 text-left text-[10px] font-bold uppercase tracking-widest text-on-surface-variant'
-                    }
+                    className={cm.cn(
+                      cm.sp('px', 2),
+                      cm.sp('py', 3),
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('team.columnJoined', {}, { defaultValue: 'Joined' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-surface-container">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {members.map((m) => (
                   <tr key={m.id} data-testid={`member-row-${m.id}`}>
                     <td className={cm.cn(cm.sp('px', 2), cm.sp('py', 3))}>
                       <div className={cm.flex({ align: 'center', gap: 3 })}>
                         <div
-                          className={
-                            'w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-sm font-bold text-on-primary-container'
-                          }
+                          className={cm.cn(
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary-container'),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-primary-container'),
+                          )}
                         >
                           {memberInitial(m)}
                         </div>
@@ -339,7 +439,13 @@ export function TeamMembers() {
                     <td className={cm.cn(cm.sp('px', 2), cm.sp('py', 3))}>
                       <span
                         className={cm.cn(
-                          'px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-full',
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
                           ROLE_STYLES[m.role] ?? ROLE_STYLES.member,
                         )}
                       >
@@ -351,7 +457,7 @@ export function TeamMembers() {
                         cm.sp('px', 2),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {m.joined_at ? new Date(m.joined_at).toLocaleDateString() : '—'}

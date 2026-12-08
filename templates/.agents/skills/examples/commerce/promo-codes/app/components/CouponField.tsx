@@ -99,7 +99,7 @@ export function CouponField({ onApply }: { onApply: (code: string | null) => voi
         </button>
       </div>
       {result.state === 'applied' ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-success')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
           {result.percentOff
             ? t(
                 'coupons.appliedPercent',
@@ -118,7 +118,7 @@ export function CouponField({ onApply }: { onApply: (code: string | null) => voi
         </p>
       ) : null}
       {result.state === 'error' ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{result.reason}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{result.reason}</p>
       ) : null}
     </div>
   )

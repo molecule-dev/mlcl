@@ -187,7 +187,7 @@ export function CustomerDetail() {
           cm.maxW('5xl'),
           cm.mxAuto,
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -209,11 +209,18 @@ export function CustomerDetail() {
       >
         <p
           data-testid="customerdetail-error"
-          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}
         >
           {error}
         </p>
-        <Link to="/customers" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/customers"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('nav.guests', {}, { defaultValue: 'Guests' })}
         </Link>
       </div>
@@ -230,11 +237,17 @@ export function CustomerDetail() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-base align-middle')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
           aria-hidden="true"
         >
           arrow_back
@@ -246,7 +259,10 @@ export function CustomerDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
           cm.sp('p', 8),
-          'rounded-3xl bg-gradient-to-br from-primary-container to-surface-container-lowest',
+          cm.cornerRadius('3xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container'),
+          cm.gradientTo('surface-container-lowest'),
         )}
       >
         <span
@@ -255,7 +271,15 @@ export function CustomerDetail() {
             cm.w(20),
             cm.h(20),
             cm.roundedFull,
-            'bg-gradient-to-br from-primary to-tertiary text-on-primary text-3xl font-extrabold font-display shadow-lg shadow-primary/20',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.textColor('on-primary'),
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('display'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
           )}
         >
           {initials(customer.name)}
@@ -265,17 +289,26 @@ export function CustomerDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {(customer.total_visits ?? 0) >= 10
               ? t('customerDetail.vip', {}, { defaultValue: 'VIP guest' })
               : t('customerDetail.regular', {}, { defaultValue: 'Regular' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {customer.name}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {customer.email ?? ''}
             {customer.phone ? ` · ${customer.phone}` : ''}
           </p>
@@ -290,7 +323,12 @@ export function CustomerDetail() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('customerDetail.book', {}, { defaultValue: 'Add reservation' })}
@@ -311,35 +349,44 @@ export function CustomerDetail() {
       </header>
 
       {error ? (
-        <p data-testid="customerdetail-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p
+          data-testid="customerdetail-error"
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+        >
           {error}
         </p>
       ) : null}
       {status ? (
         <p
           data-testid="customerdetail-success"
-          className={cm.cn(cm.textSize('sm'), 'text-primary')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('primary'))}
         >
           {status}
         </p>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <Stat
           icon="local_dining"
-          tint="text-primary"
+          tint={cm.textColor('primary')}
           label={t('customerDetail.visitsLabel', {}, { defaultValue: 'Visits' })}
           value={String(customer.total_visits ?? 0)}
         />
         <Stat
           icon="paid"
-          tint="text-success"
+          tint={cm.textColor('success')}
           label={t('customerDetail.lifetimeLabel', {}, { defaultValue: 'Lifetime' })}
           value={fmtUsd(Number(customer.total_spent ?? 0))}
         />
         <Stat
           icon="event_seat"
-          tint="text-tertiary"
+          tint={cm.textColor('tertiary')}
           label={t('customerDetail.lastVisitLabel', {}, { defaultValue: 'Last visit' })}
           value={
             customer.last_visit_at ? new Date(customer.last_visit_at).toLocaleDateString() : '—'
@@ -348,7 +395,14 @@ export function CustomerDetail() {
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight font-display')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+          )}
+        >
           {t('customerDetail.recentOrders', {}, { defaultValue: 'Recent orders' })}
         </h2>
         {recentOrders.length === 0 ? (
@@ -357,49 +411,76 @@ export function CustomerDetail() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-low rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('customerDetail.noOrders', {}, { defaultValue: 'No orders yet for this guest.' })}
           </p>
         ) : (
           <div
-            className={cm.cn('overflow-x-auto rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.overflow('auto', 'x'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
-            <table className={cm.cn('w-full text-left', cm.textSize('sm'))}>
+            <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
               <thead>
                 <tr
                   className={cm.cn(
-                    'border-b border-outline-variant text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>#</th>
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
+                    #
+                  </th>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
                     {t('nav.status', {}, { defaultValue: 'Status' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>
+                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
                     {t('customerDetail.col.table', {}, { defaultValue: 'Table' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold text-right')}>
+                  <th
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textAlign('right'),
+                    )}
+                  >
                     {t('nav.total', {}, { defaultValue: 'Total' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-surface-container')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {recentOrders.map((o) => (
                   <tr
                     key={o.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 4),
                         cm.fontWeight('bold'),
-                        'text-primary',
+                        cm.textColor('primary'),
                       )}
                     >
-                      <Link to={`/orders/${o.id}`} className={cm.cn('hover:underline')}>
+                      <Link
+                        to={`/orders/${o.id}`}
+                        className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+                      >
                         #{o.id.slice(0, 8)}
                       </Link>
                     </td>
@@ -411,7 +492,9 @@ export function CustomerDetail() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 4),
-                        'text-right font-bold tabular-nums',
+                        cm.textAlign('right'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtUsd(Number(o.total ?? 0))}
@@ -483,10 +566,22 @@ function Stat({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
     >
-      <div className={cm.cn(cm.sp('p', 3), 'inline-flex bg-surface rounded-xl shadow-sm', tint)}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 3),
+          cm.display('inline-flex'),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          tint,
+        )}
+      >
         <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
           {icon}
         </span>
@@ -497,12 +592,21 @@ function Stat({
           cm.fontWeight('bold'),
           cm.sp('mt', 4),
           cm.sp('mb', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
-      <p className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums font-display')}>
+      <p
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.fontFamily('display'),
+        )}
+      >
         {value}
       </p>
     </div>

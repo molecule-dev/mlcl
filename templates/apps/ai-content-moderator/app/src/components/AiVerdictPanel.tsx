@@ -25,20 +25,32 @@ const DECISION_TONE: Record<
   { text: string; bg: string; accent: string; defaultLabel: string }
 > = {
   approve: {
-    text: 'text-success',
-    bg: 'bg-success-light',
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
     accent: 'var(--color-emerald-500)',
     defaultLabel: 'Recommend approve',
   },
   reject: {
-    text: 'text-error',
-    bg: 'bg-error-light',
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    get bg() {
+      return getClassMap().bgColor('error-light')
+    },
     accent: 'var(--color-red-500)',
     defaultLabel: 'Recommend reject',
   },
   escalate: {
-    text: 'text-purple-700',
-    bg: 'bg-purple-50',
+    get text() {
+      return getClassMap().textColor('purple-700')
+    },
+    get bg() {
+      return getClassMap().bgColor('purple-50')
+    },
     accent: 'var(--color-purple-500)',
     defaultLabel: 'Recommend escalate',
   },
@@ -58,26 +70,43 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
         cm.sp('p', 6),
         cm.stack(4),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl bg-surface-container-lowest shadow-sm',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
       )}
       style={{ ['--mol-accent' as string]: tone.accent }}
       aria-labelledby="ai-verdict-heading"
     >
-      <header className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'gap-3')}>
+      <header className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.gap(3))}>
         <div>
-          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-label')}>
+          <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('label'))}>
             {t('aiVerdict.heading', {}, { defaultValue: 'AI Recommendation' })}
           </p>
           <h3
             id="ai-verdict-heading"
-            className={cm.cn('mt-1 text-xl font-bold tracking-tight font-headline', tone.text)}
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('headline'),
+              tone.text,
+            )}
           >
             {t(`aiVerdict.decision.${props.decision}`, {}, { defaultValue: tone.defaultLabel })}
           </h3>
         </div>
         <span
           className={cm.cn(
-            'inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
             tone.text,
             tone.bg,
           )}
@@ -89,7 +118,13 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
       <div>
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('label'),
+            cm.sp('mb', 2),
           )}
         >
           {t('aiVerdict.confidence', {}, { defaultValue: 'Confidence' })}
@@ -98,12 +133,24 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
       </div>
 
       {props.categories && props.categories.length > 0 && (
-        <div className={cm.cn('flex flex-wrap gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
           {props.categories.map((cat) => (
             <span
               key={cat}
               className={cm.cn(
-                'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-surface-container-low text-on-surface-variant border border-outline-variant',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               {cat}
@@ -116,12 +163,24 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
+              cm.sp('mb', 2),
             )}
           >
             {t('aiVerdict.reasoning', {}, { defaultValue: 'Reasoning' })}
           </p>
-          <div className={cm.cn('text-sm text-on-surface leading-relaxed')}>
+          <div
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {props.renderReasoning ? props.renderReasoning(props.reasoning) : props.reasoning}
           </div>
         </div>
@@ -131,12 +190,26 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
+              cm.sp('mb', 2),
             )}
           >
             {t('aiVerdict.policyViolations', {}, { defaultValue: 'Policy Violations' })}
           </p>
-          <ul className={cm.cn('text-sm text-error list-disc pl-5 space-y-1')}>
+          <ul
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('error'),
+              cm.listStyle('disc'),
+              cm.sp('pl', 5),
+              cm.spaceBetween(1, 'vertical'),
+            )}
+          >
             {props.policyViolations.map((v, i) => (
               <li key={i}>{v}</li>
             ))}
@@ -147,10 +220,14 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
       {props.recommendedAction && (
         <div
           className={cm.cn(
-            'rounded-md bg-surface-container-low p-3 text-sm text-on-surface-variant',
+            cm.cornerRadius('md'),
+            cm.bgColor('surface-container-low'),
+            cm.sp('p', 3),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <strong className={cm.cn('text-on-surface font-semibold')}>
+          <strong className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('semibold'))}>
             {t('aiVerdict.action', {}, { defaultValue: 'Action:' })}
           </strong>{' '}
           {props.recommendedAction}
@@ -160,11 +237,17 @@ export function AiVerdictPanel(props: AiVerdictPanelProps) {
       {(props.modelName || props.createdAt) && (
         <p
           className={cm.cn(
-            'text-[11px] text-on-surface-variant border-t border-surface-container pt-3',
+            cm.textSize({ px: 11 }),
+            cm.textColor('on-surface-variant'),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('surface-container'),
+            cm.sp('pt', 3),
           )}
         >
-          {props.modelName && <span className={cm.cn('font-mono')}>{props.modelName}</span>}
-          {props.modelName && props.createdAt && <span className={cm.cn('mx-2')}>·</span>}
+          {props.modelName && (
+            <span className={cm.cn(cm.fontFamily('mono'))}>{props.modelName}</span>
+          )}
+          {props.modelName && props.createdAt && <span className={cm.cn(cm.sp('mx', 2))}>·</span>}
           {props.createdAt && <span>{new Date(props.createdAt).toLocaleString()}</span>}
         </p>
       )}

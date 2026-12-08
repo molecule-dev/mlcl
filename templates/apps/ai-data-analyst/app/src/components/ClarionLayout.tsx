@@ -35,8 +35,13 @@ const NAV_KEYS = [
   { to: '/settings', key: 'settings', defaultLabel: 'Settings', icon: 'settings' },
 ] as const
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Nav links shared by the desktop Sidebar and the mobile Drawer — the shell
@@ -67,7 +72,16 @@ function ShellNavLinks() {
   return (
     // No <nav> here — the shell's Sidebar/Drawer already wrap children in the
     // nav landmark; a second one would duplicate it in the a11y tree.
-    <div className={cm.cn(cm.flex1, cm.sp('p', 3), 'space-y-1 overflow-y-auto list-none m-0')}>
+    <div
+      className={cm.cn(
+        cm.flex1,
+        cm.sp('p', 3),
+        cm.spaceBetween(1, 'vertical'),
+        cm.overflow('auto', 'y'),
+        cm.listStyle('none'),
+        cm.sp('m', 0),
+      )}
+    >
       {navItems.map((item) => {
         const isActive = item.key === activeKey
         return (
@@ -83,7 +97,7 @@ function ShellNavLinks() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.roundedFull,
-              FOCUS_RING,
+              FOCUS_RING(),
               isActive
                 ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                 : cm.cn(cm.textMuted, cm.link),
@@ -102,8 +116,9 @@ function ShellNavLinks() {
 
 /** Brand lockup for the top bar — the shared BrandWordmark, linked home. */
 function TopBarBrand() {
+  const cm = getClassMap()
   return (
-    <Link to="/dashboard" className="truncate" aria-label={APP_NAME}>
+    <Link to="/dashboard" className={cm.textTruncate} aria-label={APP_NAME}>
       <BrandWordmark as="span" size="md" />
     </Link>
   )
@@ -115,6 +130,7 @@ function TopBarBrand() {
  * inside the narrow top bar instead of clipping past the viewport edge.
  */
 export function ClarionLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   // The app's own translated nav-landmark label (carried by the per-locale
   // ui.ts companions) — the shell's English default stays the fallback.
@@ -131,12 +147,12 @@ export function ClarionLayout() {
       // (mobile) tall content splits into multiple wrap lines and each line
       // stretches to its own widest item — main measured 762px on a 390px
       // viewport (found by the 390px capture).
-      className="md:flex-wrap"
+      className={cm.when({ from: 'md' }).flexWrap('wrap')}
     >
       <ResponsiveAppShell.TopBar
-        className="w-full"
+        className={cm.w('full')}
         brand={<TopBarBrand />}
-        actions={<UserMenu className="min-w-0 max-w-full" />}
+        actions={<UserMenu className={cm.cn(cm.minW(0), cm.maxW('full'))} />}
       />
 
       {/* Desktop sidebar (≥768px) — the same nav element the drawer gets. */}
@@ -145,7 +161,7 @@ export function ClarionLayout() {
       {/* Mobile drawer (<768px) — the shell's full APG dialog. `h-full`
           restores the documented full-height left-panel geometry. */}
       <ResponsiveAppShell.Drawer
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark as="span" size="lg" />}
         navLabel={navLabel}
       >

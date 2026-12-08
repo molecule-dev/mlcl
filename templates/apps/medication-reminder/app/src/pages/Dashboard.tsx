@@ -150,15 +150,23 @@ export function Dashboard() {
     )
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('dashboard.loading', {}, { defaultValue: 'Loading\u2026' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {firstName
             ? t(
                 `dashboard.greeting.${greetingWord}`,
@@ -171,7 +179,14 @@ export function Dashboard() {
                 { defaultValue: `Good ${greetingWord}!` },
               )}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant mt-1 font-medium')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+          )}
+        >
           {todayLabel}
         </p>
       </header>
@@ -193,13 +208,15 @@ export function Dashboard() {
         refillsDueSoon={today?.refills_due_soon ?? 0}
       />
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <header className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.timelineHeading', {}, { defaultValue: "Today's doses" })}
@@ -209,7 +226,12 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark dark:text-primary hover:opacity-80 transition-opacity',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
             )}
           >
             {t('dashboard.allMedsLink', {}, { defaultValue: 'All medications \u2192' })}
@@ -221,11 +243,17 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-5xl text-on-surface-variant/60"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant', 60),
+              )}
               aria-hidden="true"
             >
               event_available
@@ -235,7 +263,7 @@ export function Dashboard() {
             </p>
           </div>
         ) : (
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {doses.map((d) => (
               <li key={d.id}>
                 <DoseRow
@@ -257,7 +285,8 @@ export function Dashboard() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 4),
-          'flex-wrap gap-3',
+          cm.flexWrap('wrap'),
+          cm.gap(3),
         )}
       >
         <Link
@@ -265,7 +294,9 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:opacity-80 transition-opacity',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('opacity'),
           )}
         >
           {t('dashboard.scheduleLink', {}, { defaultValue: 'Weekly schedule \u2192' })}
@@ -275,7 +306,9 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:opacity-80 transition-opacity',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('opacity'),
           )}
         >
           {t('dashboard.adherenceLink', {}, { defaultValue: 'Adherence report \u2192' })}

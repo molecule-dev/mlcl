@@ -106,7 +106,7 @@ export function ResponseDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('responseDetail.loading', {}, { defaultValue: 'Loading response…' })}
       </div>
     )
@@ -114,7 +114,7 @@ export function ResponseDetail() {
 
   if (!response) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {error ?? t('responseDetail.notFound', {}, { defaultValue: 'Response not found.' })}
       </div>
     )
@@ -129,7 +129,10 @@ export function ResponseDetail() {
             cm.flex({ align: 'center', gap: 1 }),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'text-primary hover:underline uppercase tracking-widest',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
@@ -144,7 +147,10 @@ export function ResponseDetail() {
               data-testid="response-id-label"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -155,12 +161,17 @@ export function ResponseDetail() {
             </span>
           </div>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {response.respondent_email ??
               t('responseDetail.anonymous', {}, { defaultValue: 'Anonymous respondent' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'responseDetail.submittedAt',
               { ts: new Date(response.submitted_at).toLocaleString() },
@@ -171,11 +182,18 @@ export function ResponseDetail() {
       </div>
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 4 }))}>
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('responseDetail.answersTitle', {}, { defaultValue: 'Answers' })}
         </h2>
         {questions.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'responseDetail.noAnswers',
               {},
@@ -196,14 +214,20 @@ export function ResponseDetail() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 3 }),
                     cm.sp('p', 6),
-                    'rounded-xl bg-surface border border-[color:var(--color-border)]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--color-border' }),
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 2 }),
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-primary',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span>
@@ -213,7 +237,7 @@ export function ResponseDetail() {
                         { defaultValue: 'Q{{num}}' },
                       )}
                     </span>
-                    <span className="text-on-surface-variant">
+                    <span className={cm.textColor('on-surface-variant')}>
                       {t(
                         `responseDetail.type.${question.type}`,
                         {},
@@ -225,7 +249,7 @@ export function ResponseDetail() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {question.text}
@@ -236,7 +260,10 @@ export function ResponseDetail() {
                       cm.sp('py', 3),
                       cm.fontWeight('medium'),
                       cm.textSize('base'),
-                      'rounded-md bg-primary/5 text-on-surface whitespace-pre-wrap',
+                      cm.cornerRadius('md'),
+                      cm.bgColor('primary', 5),
+                      cm.textColor('on-surface'),
+                      cm.whiteSpace('pre-wrap'),
                     )}
                   >
                     {answerLabel(value)}

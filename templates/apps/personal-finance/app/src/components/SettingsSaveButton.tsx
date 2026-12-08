@@ -5,14 +5,22 @@ function SettingsSaveButton({ onSave, saving }: { onSave: () => void; saving: bo
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.sp('mt', 12), cm.flex({ justify: 'center' }), 'lg:hidden')}>
+    <div className={cm.cn(cm.sp('mt', 12), cm.flex({ justify: 'center' }), cm.hiddenFrom('lg'))}>
       <button
         className={cm.cn(
           cm.w('full'),
           cm.sp('py', 4),
           cm.fontWeight('bold'),
           cm.textSize('base'),
-          'bg-gradient-to-br from-primary to-primary-container text-white rounded-xl tracking-wide ambient-shadow active:scale-95 transition-all',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.letterSpacing('wide'),
+          'ambient-shadow',
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         onClick={onSave}
         disabled={saving}

@@ -163,7 +163,13 @@ export function Attendees() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-7xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('7xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-attendees"
     >
       <header className={cm.stack(2)}>
@@ -171,22 +177,35 @@ export function Attendees() {
           to={`/events/${id ?? ''}`}
           className={cm.cn(
             cm.textSize('xs'),
-            'inline-flex items-center gap-1 font-bold uppercase tracking-widest text-primary hover:underline',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('attendees.back', {}, { defaultValue: 'Back to event' })}
         </Link>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t(
             'attendees.heading',
             { title: event?.title ?? '…' },
             { defaultValue: 'Attendees · {{title}}' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}>
           {t(
             'attendees.subtitle',
             {},
@@ -199,12 +218,21 @@ export function Attendees() {
       </header>
 
       {error ? (
-        <p role="alert" className={cm.cn('text-error font-bold text-sm')}>
+        <p
+          role="alert"
+          className={cm.cn(cm.textColor('error'), cm.fontWeight('bold'), cm.textSize('sm'))}
+        >
           {error}
         </p>
       ) : null}
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 md:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         <KpiCard
           label={t('nav.total', {}, { defaultValue: 'Total' })}
           value={loading ? '—' : stats.total.toLocaleString()}
@@ -231,14 +259,32 @@ export function Attendees() {
         />
       </div>
 
-      <div className={cm.cn('flex items-center gap-3 flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(3),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div
           className={cm.cn(
-            'flex-1 min-w-[260px] flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface border border-outline-variant focus-within:border-primary',
+            cm.flexFactor(1),
+            cm.minW({ px: 260 }),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             aria-hidden="true"
           >
             search
@@ -253,12 +299,19 @@ export function Attendees() {
               { defaultValue: 'Search by name, email, or ref code' },
             )}
             className={cm.cn(
-              'w-0 min-w-0 flex-1 bg-transparent border-none focus:outline-none text-sm font-medium',
+              cm.w(0),
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
             )}
             data-mol-id="attendees-search"
           />
         </div>
-        <div className={cm.cn('flex items-center gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           {(['all', 'pending', 'checked_in', 'transferred'] as const).map((f) => {
             const active = filter === f
             const labels = {
@@ -274,10 +327,21 @@ export function Attendees() {
                 onClick={() => setFilter(f)}
                 data-mol-id={`filter-${f}`}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap border transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.whiteSpace('nowrap'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   active
-                    ? 'border-transparent text-white'
-                    : 'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(cm.borderColor('transparent'), cm.textColor('white'))
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
                 style={
                   active
@@ -301,13 +365,22 @@ export function Attendees() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2.5),
-            'rounded-xl text-white text-sm font-bold inline-flex items-center gap-2 shadow-md shadow-primary/30 disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             download
           </span>
           {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
@@ -316,12 +389,17 @@ export function Attendees() {
 
       <section
         className={cm.cn(
-          'bg-surface rounded-2xl border border-outline-variant/40 shadow-sm overflow-hidden',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn('w-full text-sm')}>
-            <thead className={cm.cn('bg-surface-container-low')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
+            <thead className={cm.cn(cm.bgColor('surface-container-low'))}>
               <tr>
                 {(
                   [
@@ -338,7 +416,12 @@ export function Attendees() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {h}
@@ -346,7 +429,7 @@ export function Attendees() {
                 ))}
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {visible.map((row) => {
                 const meta = STATUS_META[row.status]
                 const label = meta
@@ -364,14 +447,24 @@ export function Attendees() {
                 return (
                   <tr
                     key={row.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                     data-mol-id={`attendee-row-${row.id}`}
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                         <span
                           className={cm.cn(
-                            'w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold',
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('full'),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
                           )}
                           style={{
                             background: 'var(--color-background-tertiary)',
@@ -381,11 +474,16 @@ export function Attendees() {
                           {initials || '?'}
                         </span>
                         <div>
-                          <p className={cm.cn('font-bold text-on-surface')}>
+                          <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                             {row.name ?? row.email ?? '—'}
                           </p>
                           {row.email && row.name ? (
-                            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {row.email}
                             </p>
                           ) : null}
@@ -393,15 +491,30 @@ export function Attendees() {
                       </div>
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
-                      <span className={cm.cn('text-sm font-semibold')}>{row.tier_name ?? '—'}</span>
+                      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
+                        {row.tier_name ?? '—'}
+                      </span>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono text-xs')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                      )}
+                    >
                       {row.ref_code}
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <span
                         className={cm.cn(
-                          'px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+                          cm.sp('px', 2.5),
+                          cm.sp('py', 1),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ background: bg, color }}
                       >
@@ -412,7 +525,9 @@ export function Attendees() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-on-surface-variant text-xs tabular-nums',
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('xs'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {row.purchased_at

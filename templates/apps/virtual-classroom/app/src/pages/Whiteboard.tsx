@@ -217,7 +217,11 @@ export function Whiteboard() {
   return (
     <div className={cm.stack(6)} data-testid="whiteboard-root">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.stack(1)}>
           <Link
@@ -226,23 +230,27 @@ export function Whiteboard() {
               cm.flex({ align: 'center', gap: 1 }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'self-start text-on-surface-variant hover:text-primary transition-colors',
+              cm.alignSelf('start'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')}>arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_back</span>
             {t('whiteboard.back', {}, { defaultValue: 'Return to classroom' })}
           </Link>
           <h1
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('whiteboard.title', {}, { defaultValue: 'Live whiteboard' })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-testid="whiteboard-status"
           >
             {loading
@@ -269,10 +277,15 @@ export function Whiteboard() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>undo</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>undo</span>
             {t('whiteboard.undo', {}, { defaultValue: 'Undo' })}
           </button>
           <button
@@ -286,10 +299,15 @@ export function Whiteboard() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>delete</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>delete</span>
             {t('whiteboard.clear', {}, { defaultValue: 'Clear' })}
           </button>
           <button
@@ -302,10 +320,14 @@ export function Whiteboard() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>download</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>download</span>
             {t('whiteboard.export', {}, { defaultValue: 'Export SVG' })}
           </button>
         </div>
@@ -314,7 +336,12 @@ export function Whiteboard() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
@@ -322,17 +349,32 @@ export function Whiteboard() {
 
       <div
         className={cm.cn(
-          'relative rounded-3xl bg-surface shadow-lg border border-outline-variant/15 overflow-hidden',
+          cm.position('relative'),
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface'),
+          cm.shadow('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
-            'aspect-[16/9] relative bg-[radial-gradient(circle_at_1px_1px,color-mix(in_srgb,var(--color-primary)_16%,transparent)_1px,transparent_0)] bg-[length:24px_24px]',
+            cm.aspectRatio([16, 9]),
+            cm.position('relative'),
+            cm.appStyle('whiteboard-dot-grid'),
           )}
         >
           <svg
             ref={svgRef}
-            className={cm.cn('absolute inset-0 h-full w-full touch-none cursor-crosshair')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.touchAction('none'),
+              cm.cursor('crosshair'),
+            )}
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             preserveAspectRatio="xMidYMid meet"
             onPointerDown={onPointerDown}
@@ -369,7 +411,14 @@ export function Whiteboard() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'absolute right-4 top-4 rounded-full bg-surface-container-lowest shadow-md border border-outline-variant/15',
+              cm.position('absolute'),
+              cm.offset('right', 4),
+              cm.offset('top', 4),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             {SWATCHES.map((c) => (
@@ -385,10 +434,19 @@ export function Whiteboard() {
                 aria-pressed={color === c}
                 data-testid={`whiteboard-color-${c.replace('#', '')}`}
                 className={cm.cn(
-                  'h-6 w-6 rounded-full border-2 transition-transform hover:scale-110',
+                  cm.h(6),
+                  cm.w(6),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.transition('transform'),
+                  cm.when({ on: 'hover' }).scale(110),
                   color === c
-                    ? 'border-primary scale-110'
-                    : 'border-surface ring-1 ring-outline-variant/40',
+                    ? cm.cn(cm.borderColor('primary'), cm.scale(110))
+                    : cm.cn(
+                        cm.borderColor('surface'),
+                        cm.ring(1),
+                        cm.ringColor('outline-variant', 40),
+                      ),
                 )}
                 style={{ backgroundColor: c }}
               ></button>
@@ -399,7 +457,14 @@ export function Whiteboard() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'absolute bottom-4 right-4 rounded-full bg-surface-container-lowest shadow-md border border-outline-variant/15',
+              cm.position('absolute'),
+              cm.offset('bottom', 4),
+              cm.offset('right', 4),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'))}>
@@ -412,17 +477,22 @@ export function Whiteboard() {
               value={width}
               onChange={(e) => setWidth(Number(e.target.value))}
               data-testid="whiteboard-brush-width"
-              className={cm.cn('h-2 w-32 rounded-full accent-primary')}
+              className={cm.cn(
+                cm.h(2),
+                cm.w(32),
+                cm.cornerRadius('full'),
+                cm.accentColor('primary'),
+              )}
               aria-label={t('whiteboard.brushWidth', {}, { defaultValue: 'Brush width' })}
             />
-            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'tabular-nums')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.tabularNumbers)}>
               {width}px
             </span>
           </div>
         </div>
       </div>
 
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'whiteboard.persistenceNote',
           {},

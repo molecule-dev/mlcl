@@ -27,7 +27,9 @@ function Login() {
         cm.flex({ align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 6),
-        'bg-background selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
     >
       <main
@@ -35,7 +37,8 @@ function Login() {
           cm.w('full'),
           cm.maxW('[440px]'),
           cm.stack(10),
-          'animate-in fade-in duration-700',
+          cm.enter(),
+          cm.duration(700),
         )}
       >
         {/* Logo Area */}

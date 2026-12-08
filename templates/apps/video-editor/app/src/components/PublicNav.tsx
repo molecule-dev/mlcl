@@ -19,7 +19,13 @@ const ctaClass = (cm: ReturnType<typeof getClassMap>): string =>
     cm.sp('px', 4),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity',
+    cm.cornerRadius('lg'),
+    cm.gradientDirection('r'),
+    cm.gradientFrom({ var: '--video-cta-from' }),
+    cm.gradientTo({ var: '--video-cta-to' }),
+    cm.textColor('white'),
+    cm.when({ on: 'hover' }).opacity(90),
+    cm.transition('opacity'),
   )
 
 export function PublicNav() {
@@ -33,7 +39,14 @@ export function PublicNav() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 6),
-        'h-16 border-b border-[var(--video-border-subtle)] backdrop-blur-md bg-[var(--video-panel-bg)]/80 sticky top-0 z-30',
+        cm.h(16),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor({ var: '--video-border-subtle' }),
+        cm.backdropBlur('md'),
+        cm.bgColor({ var: '--video-panel-bg' }, 80),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
       )}
     >
       <BrandWordmark size="md" />
@@ -47,9 +60,15 @@ export function PublicNav() {
             <Link
               to="/login"
               data-mol-id="public-nav-login"
-              className={
-                'font-mono text-[11px] uppercase tracking-widest text-[var(--video-text-muted-alt)] hover:text-[var(--video-link)] transition-colors'
-              }
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--video-text-muted-alt' }),
+                cm.when({ on: 'hover' }).textColor({ var: '--video-link' }),
+                cm.transition('colors'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>

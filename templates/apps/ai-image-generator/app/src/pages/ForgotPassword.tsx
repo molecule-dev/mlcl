@@ -53,7 +53,9 @@ export function ForgotPassword() {
           to="/login"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-primary hover:text-secondary transition-colors',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textColor('secondary'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -66,13 +68,20 @@ export function ForgotPassword() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 6),
-            'rounded-2xl bg-success-container/30 text-on-surface text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('success-container', 30),
+            cm.textColor('on-surface'),
+            cm.textAlign('center'),
           )}
         >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-12 w-12 rounded-full bg-success text-white',
+              cm.h(12),
+              cm.w(12),
+              cm.cornerRadius('full'),
+              cm.bgColor('success'),
+              cm.textColor('white'),
             )}
           >
             <span className="material-symbols-outlined">mark_email_read</span>
@@ -80,7 +89,7 @@ export function ForgotPassword() {
           <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
             {t('common.checkYourInbox', {}, { defaultValue: 'Check your inbox' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'forgot.successBody',
               { email },
@@ -98,7 +107,9 @@ export function ForgotPassword() {
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-error-container/40 text-error',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container', 40),
+                cm.textColor('error'),
               )}
             >
               {error}
@@ -122,7 +133,17 @@ export function ForgotPassword() {
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).shadowColor('primary', 50),
+              cm.transition('shadow'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             <span className="material-symbols-outlined">send</span>

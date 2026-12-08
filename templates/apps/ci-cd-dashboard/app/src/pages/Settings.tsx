@@ -66,12 +66,12 @@ export function Settings() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.grid({ cols: 12, gap: 'lg' }))}>
-      <aside className={'col-span-12 md:col-span-3'}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <nav
-          className={'space-y-1'}
+          className={cm.spaceBetween(1, 'vertical')}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
           {SECTIONS.map((s) => {
@@ -87,10 +87,17 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block w-full text-left rounded-md',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('md'),
                   isActive
-                    ? 'bg-primary-container text-primary'
-                    : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
                 aria-current={isActive ? 'page' : undefined}
               >
@@ -105,7 +112,7 @@ export function Settings() {
         </nav>
       </aside>
 
-      <main className={'col-span-12 md:col-span-9'}>
+      <main className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(9))}>
         {section === 'account' && <AccountSection />}
         {section === 'repositories' && <RepositoriesSection />}
         {section === 'webhooks' && <WebhooksSection />}
@@ -114,14 +121,21 @@ export function Settings() {
         {section === 'language' && <LanguageSection />}
       </main>
       <section
-        className={cm.cn(cm.sp('p', 8), 'col-span-12 bg-surface-container-low rounded-xl')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.columnSpan(12),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+        )}
         data-mol-id="settings-appearance-section"
       >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.appearance.description',
               {},
@@ -200,7 +214,7 @@ function AccountSection() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
         {t('settings.account.loading', {}, { defaultValue: 'Loading account…' })}
       </p>
     )
@@ -210,14 +224,18 @@ function AccountSection() {
     <section
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface rounded-md border border-outline-variant space-y-4',
+        cm.bgColor('surface'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.spaceBetween(4, 'vertical'),
       )}
       data-mol-id="settings-account-section"
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.account', {}, { defaultValue: 'Account' })}
       </h2>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className={cm.spaceBetween(4, 'vertical')}>
         <Field
           name="name"
           label={t('form.name', {}, { defaultValue: 'Name' })}
@@ -234,17 +252,17 @@ function AccountSection() {
           label={t('auth.username', {}, { defaultValue: 'Username' })}
           defaultValue={profile?.username ?? ''}
         />
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.account.plan',
             { plan: profile?.planKey ?? 'free' },
             { defaultValue: 'Plan: {{plan}}' },
           )}
         </p>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
         {savedAt ? (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-success')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
             data-mol-id="settings-account-saved"
           >
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
@@ -258,7 +276,11 @@ function AccountSection() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md font-mono disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {saving
@@ -306,13 +328,19 @@ function RepositoriesSection() {
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-md border border-outline-variant')}
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+      )}
       data-mol-id="settings-repositories-section"
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
         {t('settings.repositories.heading', {}, { defaultValue: 'Repository connections' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
         {t(
           'settings.repositories.body',
           { app: APP_NAME },
@@ -322,17 +350,17 @@ function RepositoriesSection() {
           },
         )}
       </p>
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+      {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : repos.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('settings.repositories.empty', {}, { defaultValue: 'No repositories connected yet.' })}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {repos.map((r) => (
             <li
               key={r.id}
@@ -340,17 +368,30 @@ function RepositoriesSection() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.flex({ align: 'center', justify: 'between' }),
-                'rounded-md border border-outline-variant',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <div>
-                <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>{r.name}</p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono')}>
+                <p className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>{r.name}</p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {r.provider} · {r.language || '—'} · {r.default_branch}
                 </p>
               </div>
               <span
-                className={cm.cn(cm.textSize('xs'), 'font-mono uppercase text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {r.slug}
               </span>
@@ -464,14 +505,18 @@ function WebhooksSection() {
     <section
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface rounded-md border border-outline-variant space-y-4',
+        cm.bgColor('surface'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.spaceBetween(4, 'vertical'),
       )}
       data-mol-id="settings-webhooks-section"
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.webhooks.heading', {}, { defaultValue: 'Outgoing webhooks' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.webhooks.body',
           {},
@@ -481,47 +526,70 @@ function WebhooksSection() {
           },
         )}
       </p>
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+      {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {webhooks.map((w) => {
             const events = parseEvents(w.events)
             return (
               <li
                 key={w.id}
                 data-mol-id={`settings-webhook-${w.id}`}
-                className={cm.cn(cm.sp('p', 3), 'rounded-md border border-outline-variant')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <div className="min-w-0">
-                    <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono truncate')}>
+                  <div className={cm.minW(0)}>
+                    <p
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.fontFamily('mono'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {w.name || w.url}
                     </p>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant font-mono truncate',
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                        cm.textTruncate,
                       )}
                     >
                       {w.url}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {events.join(', ') || '—'} ·{' '}
                       {w.active
                         ? t('settings.webhooks.active', {}, { defaultValue: 'active' })
                         : t('settings.webhooks.paused', {}, { defaultValue: 'paused' })}
                     </p>
                   </div>
-                  <div className="flex gap-2 shrink-0">
+                  <div className={cm.cn(cm.display('flex'), cm.gap(2), cm.flexShrink(0))}>
                     <button
                       type="button"
                       onClick={() => handleToggle(w)}
                       data-mol-id={`webhook-toggle-${w.id}`}
-                      className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {w.active
                         ? t('common.pause', {}, { defaultValue: 'Pause' })
@@ -531,7 +599,11 @@ function WebhooksSection() {
                       type="button"
                       onClick={() => handleDelete(w)}
                       data-mol-id={`webhook-delete-${w.id}`}
-                      className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {t('common.delete', {}, { defaultValue: 'Delete' })}
                     </button>
@@ -542,7 +614,15 @@ function WebhooksSection() {
           })}
         </ul>
       )}
-      <form onSubmit={handleAdd} className="space-y-2 border-t border-outline-variant pt-4">
+      <form
+        onSubmit={handleAdd}
+        className={cm.cn(
+          cm.spaceBetween(2, 'vertical'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
+          cm.sp('pt', 4),
+        )}
+      >
         <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
           {t('settings.webhooks.addHeading', {}, { defaultValue: 'Add webhook' })}
         </h3>
@@ -557,7 +637,13 @@ function WebhooksSection() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full bg-background border border-outline-variant rounded-md font-mono text-sm',
+            cm.w('full'),
+            cm.bgColor('background'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
           data-mol-id="webhook-name"
         />
@@ -569,7 +655,13 @@ function WebhooksSection() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full bg-background border border-outline-variant rounded-md font-mono text-sm',
+            cm.w('full'),
+            cm.bgColor('background'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
           data-mol-id="webhook-url"
         />
@@ -580,7 +672,13 @@ function WebhooksSection() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full bg-background border border-outline-variant rounded-md font-mono text-sm',
+            cm.w('full'),
+            cm.bgColor('background'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
           data-mol-id="webhook-events"
         />
@@ -592,7 +690,11 @@ function WebhooksSection() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md font-mono disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {adding
@@ -686,17 +788,17 @@ function SecretsSection() {
   }
 
   return (
-    <section className="space-y-3" data-mol-id="settings-secrets-section">
+    <section className={cm.spaceBetween(3, 'vertical')} data-mol-id="settings-secrets-section">
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.secrets.heading', {}, { defaultValue: 'Secrets' })}
       </h2>
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+      {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : secrets.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('settings.secrets.empty', {}, { defaultValue: 'No secrets stored.' })}
         </p>
       ) : (
@@ -707,12 +809,25 @@ function SecretsSection() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-              'bg-surface rounded-md border border-outline-variant',
+              cm.bgColor('surface'),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
             )}
           >
-            <div className="min-w-0">
-              <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono truncate')}>{s.name}</p>
-              <p className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+            <div className={cm.minW(0)}>
+              <p
+                className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'), cm.textTruncate)}
+              >
+                {s.name}
+              </p>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {s.scope} scope · {s.value_preview} ·{' '}
                 {s.last_used_at
                   ? t(
@@ -723,12 +838,16 @@ function SecretsSection() {
                   : t('settings.secrets.neverUsed', {}, { defaultValue: 'never used' })}
               </p>
             </div>
-            <div className="flex gap-3 shrink-0">
+            <div className={cm.cn(cm.display('flex'), cm.gap(3), cm.flexShrink(0))}>
               <button
                 type="button"
                 onClick={() => handleRotate(s)}
                 data-mol-id={`secret-rotate-${s.id}`}
-                className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('settings.secrets.rotateCta', {}, { defaultValue: 'Rotate' })}
               </button>
@@ -736,7 +855,11 @@ function SecretsSection() {
                 type="button"
                 onClick={() => handleDelete(s)}
                 data-mol-id={`secret-delete-${s.id}`}
-                className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('common.delete', {}, { defaultValue: 'Delete' })}
               </button>
@@ -748,7 +871,11 @@ function SecretsSection() {
         onSubmit={handleAdd}
         className={cm.cn(
           cm.sp('p', 4),
-          'bg-surface rounded-md border border-outline-variant space-y-2',
+          cm.bgColor('surface'),
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.spaceBetween(2, 'vertical'),
         )}
       >
         <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -762,7 +889,13 @@ function SecretsSection() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full bg-background border border-outline-variant rounded-md font-mono text-sm',
+            cm.w('full'),
+            cm.bgColor('background'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
           data-mol-id="secret-name"
         />
@@ -778,7 +911,13 @@ function SecretsSection() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full bg-background border border-outline-variant rounded-md font-mono text-sm',
+            cm.w('full'),
+            cm.bgColor('background'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
           data-mol-id="secret-value"
         />
@@ -788,7 +927,13 @@ function SecretsSection() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full bg-background border border-outline-variant rounded-md font-mono text-sm',
+            cm.w('full'),
+            cm.bgColor('background'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
           )}
           data-mol-id="secret-scope"
         >
@@ -804,7 +949,11 @@ function SecretsSection() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md font-mono disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {adding
@@ -838,11 +987,11 @@ function TeamSection() {
   }, [http])
 
   return (
-    <section className="space-y-3" data-mol-id="settings-team-section">
+    <section className={cm.spaceBetween(3, 'vertical')} data-mol-id="settings-team-section">
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.team.heading', {}, { defaultValue: 'Team members' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.team.body',
           {},
@@ -853,7 +1002,7 @@ function TeamSection() {
         )}
       </p>
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : me ? (
@@ -861,20 +1010,29 @@ function TeamSection() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ align: 'center', justify: 'between' }),
-            'bg-surface rounded-md border border-outline-variant',
+            cm.bgColor('surface'),
+            cm.cornerRadius('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
           data-mol-id="settings-team-self"
         >
           <div>
             <p className={cm.fontWeight('semibold')}>{me.name ?? me.email ?? me.username ?? '—'}</p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{me.email ?? ''}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+              {me.email ?? ''}
+            </p>
           </div>
           <span
             className={cm.cn(
               cm.sp('px', 2),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'font-mono uppercase rounded-full bg-surface-container text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('settings.team.youLabel', {}, { defaultValue: 'owner' })}
@@ -892,14 +1050,18 @@ function LanguageSection() {
     <section
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface rounded-md border border-outline-variant space-y-3',
+        cm.bgColor('surface'),
+        cm.cornerRadius('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.spaceBetween(3, 'vertical'),
       )}
       data-mol-id="settings-language-section"
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('footer.language', {}, { defaultValue: 'Language' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'common.chooseTheLanguage',
           {},
@@ -924,8 +1086,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -935,7 +1104,12 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full bg-background border border-outline-variant rounded-md font-mono',
+          cm.w('full'),
+          cm.bgColor('background'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.fontFamily('mono'),
         )}
         data-mol-id={`account-${name}`}
       />

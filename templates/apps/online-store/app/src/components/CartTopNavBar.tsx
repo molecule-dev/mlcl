@@ -12,7 +12,13 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
     <header
       className={cm.cn(
         cm.w('full'),
-        'fixed top-0 z-50 bg-surface border-b border-border shadow-sm',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.shadow('sm'),
       )}
     >
       <div
@@ -25,17 +31,33 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
         )}
       >
         <Link
-          className={cm.cn(cm.textSize('2xl'), 'font-black text-primary tracking-tight')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('black'),
+            cm.textColor('primary'),
+            cm.letterSpacing('tight'),
+          )}
           to="/"
         >
           {t('cartTopNavBar.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </Link>
-        <nav className={cm.cn(cm.flex({ align: 'center' }), 'hidden md:flex gap-6')}>
+        <nav
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.gap(6),
+          )}
+        >
           <Link
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-sans text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.fontFamily('sans'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             to="/"
           >
@@ -45,7 +67,11 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-sans text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.fontFamily('sans'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             to="/search?q=all"
           >
@@ -55,7 +81,11 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-sans text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.fontFamily('sans'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             to="/search?q=sale"
           >
@@ -65,19 +95,27 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'font-sans text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+              cm.fontFamily('sans'),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+              cm.transition('colors'),
             )}
             to="/search?q=new"
           >
             {t('cartTopNavBar.newArrivals', {}, { defaultValue: 'New Arrivals' })}
           </Link>
         </nav>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
           <Link
             to="/wishlist"
             aria-label={t('cartTopNavBar.favoritesLabel', {}, { defaultValue: 'Favorites' })}
             className={cm.cn(
-              'p-2 text-foreground-secondary hover:text-success transition-all active:opacity-80',
+              cm.sp('p', 2),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).opacity(80),
             )}
             data-mol-id="nav-favorite"
           >
@@ -89,7 +127,12 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 2),
-              'text-success border-b-2 border-green-600 transition-all active:opacity-80 gap-2',
+              cm.textColor('success'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('green-600'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).opacity(80),
+              cm.gap(2),
             )}
             data-mol-id="nav-cart"
           >
@@ -97,13 +140,14 @@ function CartTopNavBar({ cartCount = 0 }: { cartCount?: number }) {
             {cartCount > 0 && (
               <span
                 className={cm.cn(
-                  'text-[10px]',
+                  cm.textSize({ px: 10 }),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
                   cm.h(5),
                   cm.w(5),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'bg-primary text-on-primary',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
                 )}
               >
                 {cartCount}

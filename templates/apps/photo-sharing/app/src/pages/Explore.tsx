@@ -56,21 +56,42 @@ export function Explore() {
   }, [photos])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}>
-      <header className={'space-y-2'}>
-        <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
+      <header className={cm.spaceBetween(2, 'vertical')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('explore.eyebrow', { app: APP_NAME }, { defaultValue: 'Today on {{app}}' })}
         </p>
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight leading-[1.05] md:text-5xl',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.when({ from: 'md' }).textSize('5xl'),
           )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {t('explore.heading', {}, { defaultValue: 'Explore' })}
         </h1>
-        <p className={'text-base text-on-surface-variant max-w-xl'}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+        >
           {t(
             'explore.subheading',
             {},
@@ -84,58 +105,123 @@ export function Explore() {
       {heroPhoto && (
         <Link
           to={`/photos/${heroPhoto.id}`}
-          className={'block relative overflow-hidden rounded-3xl shadow-xl shadow-on-surface/10'}
+          className={cm.cn(
+            cm.display('block'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('on-surface', 10),
+          )}
           data-testid="explore-hero"
         >
-          <div className={'aspect-[16/8] bg-surface-container-low'}>
+          <div className={cm.cn(cm.aspectRatio([16, 8]), cm.bgColor('surface-container-low'))}>
             <img
               src={heroPhoto.large_url || heroPhoto.thumbnail_url}
               alt={
                 heroPhoto.title ?? t('explore.heroAlt', {}, { defaultValue: 'Featured photograph' })
               }
-              className={'w-full h-full object-cover'}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             />
           </div>
           <div
-            className={
-              'absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('black', 70),
+              cm.gradientVia('black', 20),
+              cm.gradientTo('transparent'),
+            )}
           />
-          <div className={'absolute bottom-0 left-0 right-0 p-6 md:p-10 text-white space-y-2'}>
-            <p className="text-[11px] font-black uppercase tracking-widest text-white/80">
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('bottom', 0),
+              cm.offset('left', 0),
+              cm.offset('right', 0),
+              cm.sp('p', 6),
+              cm.when({ from: 'md' }).sp('p', 10),
+              cm.textColor('white'),
+              cm.spaceBetween(2, 'vertical'),
+            )}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
+              )}
+            >
               {t('explore.heroEyebrow', {}, { defaultValue: 'Most loved right now' })}
             </p>
             <h2
-              className={'text-2xl md:text-3xl font-extrabold tracking-tight'}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.when({ from: 'md' }).textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
             >
               {heroPhoto.title || t('status.untitled', {}, { defaultValue: 'Untitled' })}
             </h2>
             {heroPhoto.caption && (
-              <p className="text-sm md:text-base text-white/85 max-w-2xl">{heroPhoto.caption}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.when({ from: 'md' }).textSize('base'),
+                  cm.textColor('white', 85),
+                  cm.maxW('2xl'),
+                )}
+              >
+                {heroPhoto.caption}
+              </p>
             )}
           </div>
         </Link>
       )}
 
-      <section className={'space-y-5'}>
+      <section className={cm.spaceBetween(5, 'vertical')}>
         <header
           className={cm.cn(
             cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' }),
           )}
         >
           <div>
-            <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('explore.streamEyebrow', {}, { defaultValue: 'Latest frames' })}
             </p>
             <h2
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-1')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 1),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
             >
               {t('explore.streamHeading', {}, { defaultValue: 'In the stream' })}
             </h2>
           </div>
-          <p className={'text-xs text-on-surface-variant tabular-nums'} data-testid="explore-count">
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+            data-testid="explore-count"
+          >
             {t(
               'explore.totalCount',
               { count: photos?.length ?? 0 },
@@ -144,7 +230,7 @@ export function Explore() {
           </p>
         </header>
 
-        <ul className={'flex flex-wrap gap-2'}>
+        <ul className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
           {TAG_FILTERS.map((tag) => {
             const isActive = activeTag === tag.key
             return (
@@ -156,10 +242,21 @@ export function Explore() {
                   data-testid={`explore-tag-${tag.key}`}
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors',
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     isActive
-                      ? 'bg-primary text-on-primary shadow'
-                      : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow())
+                      : cm.cn(
+                          cm.bgColor('surface-container-lowest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                 >
                   {t(`explore.tag.${tag.key}`, {}, { defaultValue: tag.defaultLabel })}
@@ -170,13 +267,23 @@ export function Explore() {
         </ul>
 
         {error && (
-          <p className={'text-sm text-error'} role="alert" data-testid="explore-error">
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            role="alert"
+            data-testid="explore-error"
+          >
             {error}
           </p>
         )}
         {photos === null ? (
           <p
-            className={'text-sm text-on-surface-variant italic py-12 text-center'}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.italic,
+              cm.sp('py', 12),
+              cm.textAlign('center'),
+            )}
             data-testid="explore-loading"
           >
             {t('common.loading', {}, { defaultValue: 'Loading…' })}

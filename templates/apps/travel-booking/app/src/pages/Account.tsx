@@ -172,7 +172,9 @@ export function Account() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -182,7 +184,8 @@ export function Account() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
@@ -191,7 +194,12 @@ export function Account() {
         {savedAt ? (
           <p
             data-testid="account-saved"
-            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-success font-semibold')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.sp('mt', 2),
+              cm.textColor('success'),
+              cm.fontWeight('semibold'),
+            )}
           >
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
           </p>
@@ -199,7 +207,12 @@ export function Account() {
         {error ? (
           <p
             data-testid="account-error"
-            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-error font-semibold')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.sp('mt', 2),
+              cm.textColor('error'),
+              cm.fontWeight('semibold'),
+            )}
           >
             {error}
           </p>
@@ -207,12 +220,12 @@ export function Account() {
       </header>
 
       {loading || !profile ? (
-        <p className={cm.cn(cm.sp('py', 12), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <div className={cm.cn('grid grid-cols-12 gap-8')}>
-          <aside className={'col-span-12 md:col-span-3'}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(12), cm.gap(8))}>
+          <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
             <nav
               className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}
               aria-label={t('account.navLabel', {}, { defaultValue: 'Account sections' })}
@@ -236,10 +249,17 @@ export function Account() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'block w-full text-left rounded-xl transition-colors',
+                      cm.display('block'),
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.cornerRadius('xl'),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary-container text-primary'
-                        : 'text-on-surface hover:bg-surface-container',
+                        ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                        : cm.cn(
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                     aria-current={isActive ? 'page' : undefined}
                   >
@@ -250,7 +270,13 @@ export function Account() {
             </nav>
           </aside>
 
-          <main className={'col-span-12 md:col-span-9 space-y-6'}>
+          <main
+            className={cm.cn(
+              cm.columnSpan(12),
+              cm.when({ from: 'md' }).columnSpan(9),
+              cm.spaceBetween(6, 'vertical'),
+            )}
+          >
             {section === 'profile' && (
               <ProfileSection profile={profile} onPatch={patchProfile} onPatchEmail={patchEmail} />
             )}
@@ -260,7 +286,13 @@ export function Account() {
                 data-testid="account-wander-club"
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-white relative overflow-hidden',
+                  cm.cornerRadius({ rem: 2 }),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('white'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <div
@@ -268,16 +300,21 @@ export function Account() {
                     cm.w(48),
                     cm.h(48),
                     cm.roundedFull,
-                    'absolute -right-16 -bottom-16 bg-accent/40 blur-3xl',
+                    cm.position('absolute'),
+                    cm.offset('right', -16),
+                    cm.offset('bottom', -16),
+                    cm.bgColor('accent', 40),
+                    cm.blur('3xl'),
                   )}
                   aria-hidden="true"
                 />
-                <div className="relative z-10">
+                <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-[0.25em]',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.25 }),
                     )}
                   >
                     {t('account.loyalty.tier', {}, { defaultValue: 'Current tier' })}
@@ -287,7 +324,7 @@ export function Account() {
                       cm.textSize('5xl'),
                       cm.fontWeight('extrabold'),
                       cm.sp('mt', 2),
-                      'tracking-tight',
+                      cm.letterSpacing('tight'),
                     )}
                     style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
                   >
@@ -297,7 +334,8 @@ export function Account() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 2),
-                      'text-white/85 tabular-nums',
+                      cm.textColor('white', 85),
+                      cm.tabularNumbers,
                     )}
                   >
                     {t(
@@ -313,12 +351,16 @@ export function Account() {
                   <div
                     className={cm.cn(
                       cm.sp('mt', 4),
-                      'h-2 w-full bg-surface/20 rounded-full overflow-hidden',
+                      cm.h(2),
+                      cm.w('full'),
+                      cm.bgColor('surface', 20),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
                       data-testid="loyalty-progress"
-                      className={'h-full bg-accent'}
+                      className={cm.cn(cm.h('full'), cm.bgColor('accent'))}
                       style={{
                         width: `${Math.min(100, Math.round((profile.loyalty.points / profile.loyalty.next_tier_points) * 100))}%`,
                       }}
@@ -332,11 +374,11 @@ export function Account() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.textSize('sm'),
-                          'text-white',
+                          cm.textColor('white'),
                         )}
                       >
                         <span
-                          className="material-symbols-outlined text-accent"
+                          className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
                           aria-hidden="true"
                           style={{ fontVariationSettings: "'FILL' 1" }}
                         >
@@ -351,7 +393,7 @@ export function Account() {
             )}
 
             {section === 'payments' && (
-              <section className={'space-y-3'}>
+              <section className={cm.spaceBetween(3, 'vertical')}>
                 <h2
                   className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
                   style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
@@ -362,7 +404,9 @@ export function Account() {
                   <p
                     className={cm.cn(
                       cm.sp('p', 5),
-                      'bg-surface rounded-2xl text-on-surface-variant',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('2xl'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -379,12 +423,17 @@ export function Account() {
                     className={cm.cn(
                       cm.sp('p', 5),
                       cm.flex({ align: 'center', justify: 'between' }),
-                      'bg-surface rounded-2xl shadow-sm',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('2xl'),
+                      cm.shadow('sm'),
                       cm.accentCard({ tone: 'primary' }),
                     )}
                   >
                     <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                      <span className="material-symbols-outlined text-primary" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                        aria-hidden="true"
+                      >
                         credit_card
                       </span>
                       <p className={cm.fontWeight('semibold')}>
@@ -397,7 +446,11 @@ export function Account() {
                               cm.sp('py', 1),
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'rounded-full bg-primary-container text-primary uppercase tracking-widest',
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary-container'),
+                              cm.textColor('primary'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
                             )}
                           >
                             {t('account.defaultBadge', {}, { defaultValue: 'Default' })}
@@ -413,7 +466,8 @@ export function Account() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface-variant hover:underline',
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
                           )}
                         >
                           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -427,7 +481,10 @@ export function Account() {
                             cm.sp('py', 2),
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'rounded-lg bg-error text-on-error hover:opacity-90',
+                            cm.cornerRadius('lg'),
+                            cm.bgColor('error'),
+                            cm.textColor('on-error'),
+                            cm.when({ on: 'hover' }).opacity(90),
                           )}
                         >
                           {t('account.confirmRemove', {}, { defaultValue: 'Confirm remove' })}
@@ -441,7 +498,8 @@ export function Account() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-primary hover:underline',
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
                         )}
                       >
                         {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -458,7 +516,13 @@ export function Account() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'border border-dashed border-outline rounded-2xl hover:bg-surface-container w-full text-on-surface-variant',
+                    cm.borderWidth(),
+                    cm.borderStyle('dashed'),
+                    cm.borderColor('outline'),
+                    cm.cornerRadius('2xl'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.w('full'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   + {t('account.addPaymentCta', {}, { defaultValue: 'Add payment method' })}
@@ -496,7 +560,10 @@ function ProfileSection({
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface rounded-2xl shadow-sm space-y-4',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
         cm.accentCard({ tone: 'primary' }),
       )}
     >
@@ -506,7 +573,14 @@ function ProfileSection({
       >
         {t('nav.profile', {}, { defaultValue: 'Profile' })}
       </h2>
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(3),
+        )}
+      >
         <Field
           id="account-first-name"
           label={t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -566,7 +640,9 @@ function Field({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -582,7 +658,15 @@ function Field({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
-          'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('colors'),
         )}
       />
     </label>
@@ -603,7 +687,10 @@ function PreferencesSection({
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface rounded-2xl shadow-sm space-y-4',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}

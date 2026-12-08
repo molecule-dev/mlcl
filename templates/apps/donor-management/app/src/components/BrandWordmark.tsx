@@ -28,8 +28,13 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'w-6 h-6' : size === 'lg' ? 'w-10 h-10' : 'w-9 h-9'
-  const tileRadius = size === 'sm' ? 'rounded-md' : 'rounded-lg'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.w(6), cm.h(6))
+      : size === 'lg'
+        ? cm.cn(cm.w(10), cm.h(10))
+        : cm.cn(cm.w(9), cm.h(9))
+  const tileRadius = size === 'sm' ? cm.cornerRadius('md') : cm.cornerRadius('lg')
   const glyphSize =
     size === 'sm' ? cm.textSize('sm') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const textSize =
@@ -37,7 +42,7 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0 min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0), cm.minW(0))}
     >
       <span
         aria-hidden="true"
@@ -45,7 +50,10 @@ export function BrandWordmark({
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
           tileRadius,
-          'bg-primary text-on-primary shadow-sm shrink-0',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.shadow('sm'),
+          cm.flexShrink(0),
         )}
       >
         <span
@@ -58,7 +66,9 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-primary tracking-tight leading-none',
+          cm.textColor('primary'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
           textSize,
         )}
         style={{ fontFamily: 'var(--font-headline)' }}

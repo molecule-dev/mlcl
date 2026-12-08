@@ -30,7 +30,15 @@ export function DestinationDiscoveryCard({ destination }: { destination: Destina
     <Link
       to={href}
       className={cm.cn(
-        'group relative aspect-[4/5] block overflow-hidden rounded-lg shadow-sm hover:shadow-2xl transition-all',
+        'group',
+        cm.position('relative'),
+        cm.aspectRatio([4, 5]),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('lg'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.transition('all'),
       )}
     >
       <img
@@ -43,12 +51,22 @@ export function DestinationDiscoveryCard({ destination }: { destination: Destina
         className={cm.cn(
           cm.w('full'),
           cm.h('full'),
-          'absolute inset-0 object-cover transition-transform duration-700 group-hover:scale-110',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.objectFit('cover'),
+          cm.transition('transform'),
+          cm.duration(700),
+          cm.when({ group: 'hover' }).scale(110),
         )}
       />
       <div
         className={cm.cn(
-          'absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('t'),
+          cm.gradientFrom('black', 75),
+          cm.gradientVia('black', 20),
+          cm.gradientTo('transparent'),
         )}
         aria-hidden="true"
       />
@@ -59,23 +77,48 @@ export function DestinationDiscoveryCard({ destination }: { destination: Destina
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-4 left-4 uppercase tracking-widest rounded-full bg-accent/95 text-on-accent backdrop-blur-md',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('accent', 95),
+            cm.textColor('on-accent'),
+            cm.backdropBlur('md'),
           )}
         >
           {destination.pill}
         </span>
       ) : null}
-      <div className={cm.cn('absolute inset-x-0 bottom-0', cm.sp('p', 6))}>
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 0),
+          cm.sp('p', 6),
+        )}
+      >
         <h3
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('extrabold'),
-            'text-white leading-tight tracking-tight font-headline',
+            cm.textColor('white'),
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('headline'),
           )}
         >
           {destination.name}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-white/85 line-clamp-2')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('white', 85),
+            cm.lineClamp(2),
+          )}
+        >
           {destination.subtitle}
         </p>
         <span
@@ -84,11 +127,16 @@ export function DestinationDiscoveryCard({ destination }: { destination: Destina
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-accent opacity-0 group-hover:opacity-100 transition-opacity',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('accent'),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
           {t('destinationDiscoveryCard.exploreCta', {}, { defaultValue: 'Explore stays' })}
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </span>

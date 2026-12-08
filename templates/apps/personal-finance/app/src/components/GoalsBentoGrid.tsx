@@ -17,10 +17,50 @@ interface Goal {
 }
 
 const COLOR_MAP: Record<string, { bg: string; text: string; ring: string }> = {
-  '#059669': { bg: 'bg-success-light', text: 'text-success', ring: 'text-success' },
-  '#3b82f6': { bg: 'bg-blue-50', text: 'text-blue-700', ring: 'text-blue-600' },
-  '#f59e0b': { bg: 'bg-warning-light', text: 'text-warning', ring: 'text-warning' },
-  '#8b5cf6': { bg: 'bg-purple-50', text: 'text-purple-700', ring: 'text-purple-600' },
+  '#059669': {
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    get ring() {
+      return getClassMap().textColor('success')
+    },
+  },
+  '#3b82f6': {
+    get bg() {
+      return getClassMap().bgColor('blue-50')
+    },
+    get text() {
+      return getClassMap().textColor('blue-700')
+    },
+    get ring() {
+      return getClassMap().textColor('blue-600')
+    },
+  },
+  '#f59e0b': {
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+    get ring() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  '#8b5cf6': {
+    get bg() {
+      return getClassMap().bgColor('purple-50')
+    },
+    get text() {
+      return getClassMap().textColor('purple-700')
+    },
+    get ring() {
+      return getClassMap().textColor('purple-600')
+    },
+  },
 }
 
 function formatCurrency(amount: number): string {
@@ -110,7 +150,14 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
       className={cm.cn(
         cm.sp('p', 8),
         cm.cursorPointer,
-        'rounded-3xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow group relative overflow-hidden',
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       onClick={(e) => {
         // ConfirmButton omits DOM handlers, so the delete control can't stop
@@ -146,11 +193,22 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
             cm.position('absolute'),
             cm.sp('p', 2),
             cm.textSize('xs'),
-            'top-2 right-2 z-20 rounded-lg text-on-surface-variant hover:bg-surface-container-highest',
+            cm.offset('top', 2),
+            cm.offset('right', 2),
+            cm.zIndex(20),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
           )}
         />
       )}
-      <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'start' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <div className={cm.flex({ gap: 'lg' })}>
           <div
             className={cm.cn(
@@ -159,7 +217,7 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
               cm.flex({ align: 'center', justify: 'center' }),
               colors.bg,
               colors.text,
-              'rounded-2xl',
+              cm.cornerRadius('2xl'),
             )}
           >
             <span className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined')}>
@@ -172,7 +230,7 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 1),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {goal.name}
@@ -181,11 +239,11 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {formatCurrency(goal.current_amount)}{' '}
-              <span className={cm.cn('text-foreground-tertiary')}>
+              <span className={cm.cn(cm.textColor('foreground-tertiary'))}>
                 {t(
                   'goalCard.targetAmount',
                   { amount: formatCurrency(goal.target_amount) },
@@ -195,10 +253,10 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
             </p>
           </div>
         </div>
-        <div className={cm.cn(cm.w(20), cm.h(20), 'relative')}>
-          <svg className={cm.cn(cm.w('full'), cm.h('full'), 'transform -rotate-90')}>
+        <div className={cm.cn(cm.w(20), cm.h(20), cm.position('relative'))}>
+          <svg className={cm.cn(cm.w('full'), cm.h('full'), '', cm.rotate(-90))}>
             <circle
-              className={cm.cn('text-foreground-tertiary')}
+              className={cm.cn(cm.textColor('foreground-tertiary'))}
               cx="40"
               cy="40"
               fill="transparent"
@@ -219,7 +277,7 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
               style={{ transition: 'stroke-dashoffset 0.5s ease' }}
             />
           </svg>
-          <div className={cm.cn(cm.center, 'absolute inset-0')}>
+          <div className={cm.cn(cm.center, cm.position('absolute'), cm.inset(0))}>
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), colors.text)}>
               {t('goalCard.percentage', { pct }, { defaultValue: '{{pct}}%' })}
             </span>
@@ -231,7 +289,8 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
           cm.sp('mt', 8),
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('pt', 6),
-          'border-t border-surface-container-high',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface-container-high'),
         )}
       >
         <div>
@@ -239,7 +298,10 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'text-[10px] uppercase tracking-wider text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('goalCard.monthlyContributionLabel', {}, { defaultValue: 'Monthly Contribution' })}
@@ -253,12 +315,17 @@ function DynamicGoalCard({ goal, onDelete }: { goal: Goal; onDelete?: (id: strin
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'text-[10px] uppercase tracking-wider text-foreground-tertiary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('goalCard.estimatedDateLabel', {}, { defaultValue: 'Estimated Date' })}
           </p>
-          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {getEstimatedDate(goal, t)}
           </p>
         </div>
@@ -271,7 +338,13 @@ function GoalsBentoGrid({ goals, onDelete }: { goals: Goal[]; onDelete?: (id: st
   const cm = getClassMap()
   if (!goals.length) return null
   return (
-    <section className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), cm.sp('mb', 16), 'md:grid-cols-2')}>
+    <section
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 'xl' }),
+        cm.sp('mb', 16),
+        cm.when({ from: 'md' }).gridColumns(2),
+      )}
+    >
       {goals.map((goal) => (
         <DynamicGoalCard key={goal.id} goal={goal} onDelete={onDelete} />
       ))}

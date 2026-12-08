@@ -28,7 +28,9 @@ function Login() {
           <Link
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:text-primary-container transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
             to="/signup"
           >

@@ -186,11 +186,22 @@ export function CategoryDetail() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <div
-        className={cm.cn('rounded-2xl overflow-hidden border border-outline-variant/40 bg-surface')}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.overflow('hidden'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+        )}
       >
         <div
           className={cm.cn(
-            'h-28 relative overflow-hidden bg-gradient-to-br from-primary to-primary-container',
+            cm.h(28),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
           )}
           aria-hidden="true"
         >
@@ -199,7 +210,11 @@ export function CategoryDetail() {
               cm.w(60),
               cm.h(60),
               cm.roundedFull,
-              'absolute -right-10 -top-10 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -10),
+              cm.offset('top', -10),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           />
         </div>
@@ -208,7 +223,8 @@ export function CategoryDetail() {
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('px', 6),
             cm.sp('pb', 5),
-            '-mt-6 flex-wrap',
+            cm.sp('mt', -6),
+            cm.flexWrap('wrap'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -219,7 +235,11 @@ export function CategoryDetail() {
                 cm.h(16),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'shrink-0 text-3xl border-4 border-surface bg-surface-container-low',
+                cm.flexShrink(0),
+                cm.textSize('3xl'),
+                cm.borderWidth(4),
+                cm.borderColor('surface'),
+                cm.bgColor('surface-container-low'),
               )}
               style={{ color: accent }}
               aria-hidden="true"
@@ -228,12 +248,17 @@ export function CategoryDetail() {
             </span>
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('mt', 8))}>
               <h1
-                className={cm.cn(cm.fontWeight('bold'), 'text-2xl tracking-tight text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('2xl'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('categoryDetail.namePrefix', {}, { defaultValue: 'c/' })}
                 {safeSlug}
               </h1>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {category?.description ??
                   t(
                     'categoryDetail.tagline',
@@ -255,10 +280,22 @@ export function CategoryDetail() {
                 cm.textSize('sm'),
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-full transition-colors disabled:opacity-60 disabled:cursor-not-allowed',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 subscribed
-                  ? 'bg-primary text-on-primary hover:bg-primary-active'
-                  : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-active'),
+                    )
+                  : cm.cn(
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                    ),
               )}
             >
               {subscribed
@@ -273,17 +310,20 @@ export function CategoryDetail() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-active',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-active'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>edit</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>edit</span>
               {t('categoryDetail.newPost', {}, { defaultValue: 'New post' })}
             </Link>
           </div>
         </div>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((filter) => {
           const isActive = filter.id === active
           return (
@@ -296,10 +336,16 @@ export function CategoryDetail() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-on-primary'
-                  : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                    ),
               )}
             >
               {t(filter.labelKey, {}, { defaultValue: filter.defaultLabel })}
@@ -308,10 +354,17 @@ export function CategoryDetail() {
         })}
       </div>
 
-      <div className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-[1fr_300px]')}>
-        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 300 }]),
+        )}
+      >
+        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.minW(0))}>
           {loading && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           )}
@@ -320,10 +373,15 @@ export function CategoryDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
                 cm.sp('p', 8),
-                'rounded-lg border border-dashed border-outline-variant/60 text-on-surface-variant text-center',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t('categoryDetail.empty', {}, { defaultValue: 'No threads here yet.' })}
               </p>
               <Link
@@ -331,7 +389,8 @@ export function CategoryDetail() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('categoryDetail.startFirst', {}, { defaultValue: 'Start the first thread →' })}

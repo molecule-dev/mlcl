@@ -23,31 +23,53 @@ const KIND_META: Record<
 > = {
   reply: {
     icon: 'forum',
-    color: 'text-primary bg-primary/15',
+    get color() {
+      return getClassMap().cn(
+        getClassMap().textColor('primary'),
+        getClassMap().bgColor('primary', 15),
+      )
+    },
     labelKey: 'reply',
     default: 'Reply',
   },
   mention: {
     icon: 'alternate_email',
-    color: 'text-secondary bg-secondary/15',
+    get color() {
+      return getClassMap().cn(
+        getClassMap().textColor('secondary'),
+        getClassMap().bgColor('secondary', 15),
+      )
+    },
     labelKey: 'mention',
     default: 'Mention',
   },
   vote: {
     icon: 'thumb_up',
-    color: 'text-primary bg-primary/10',
+    get color() {
+      return getClassMap().cn(
+        getClassMap().textColor('primary'),
+        getClassMap().bgColor('primary', 10),
+      )
+    },
     labelKey: 'vote',
     default: 'Vote',
   },
   milestone: {
     icon: 'local_fire_department',
-    color: 'text-[color:var(--color-karma)] bg-[color:var(--color-karma)]/15',
+    get color() {
+      return getClassMap().cn(
+        getClassMap().textColor({ var: '--color-karma' }),
+        getClassMap().bgColor({ var: '--color-karma' }, 15),
+      )
+    },
     labelKey: 'milestone',
     default: 'Milestone',
   },
   modmail: {
     icon: 'shield',
-    color: 'text-info bg-info/15',
+    get color() {
+      return getClassMap().cn(getClassMap().textColor('info'), getClassMap().bgColor('info', 15))
+    },
     labelKey: 'modmail',
     default: 'Modmail',
   },
@@ -152,7 +174,12 @@ export function Notifications() {
                 cm.roundedFull,
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest bg-surface text-primary hover:bg-surface/90 transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('surface', 90),
+                cm.transition('colors'),
               )}
             >
               {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
@@ -163,15 +190,15 @@ export function Notifications() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         {loading && !loading && notifs.length === 0 ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
             {t('notifications.loading', {}, { defaultValue: 'Loading inbox\u2026' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : !loading && notifs.length === 0 ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
             {t('notifications.empty', {}, { defaultValue: 'You\u2019re all caught up.' })}
           </p>
         ) : (
@@ -183,10 +210,15 @@ export function Notifications() {
                 className={cm.cn(
                   cm.flex({ gap: 'sm' }),
                   cm.sp('p', 4),
-                  'rounded-2xl border transition-colors',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   n.unread
-                    ? 'bg-primary/5 border-primary/30'
-                    : 'bg-surface-container-lowest border-outline-variant/30',
+                    ? cm.cn(cm.bgColor('primary', 5), cm.borderColor('primary', undefined, 30))
+                    : cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderColor('outline-variant', undefined, 30),
+                      ),
                 )}
               >
                 <span
@@ -195,7 +227,7 @@ export function Notifications() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'shrink-0',
+                    cm.flexShrink(0),
                     meta.color,
                   )}
                   aria-label={t(
@@ -204,33 +236,49 @@ export function Notifications() {
                     { defaultValue: meta.default },
                   )}
                 >
-                  <span className={'material-symbols-outlined text-xl'}>{meta.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{meta.icon}</span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'baseline', justify: 'between', gap: 'sm' }),
-                      'flex-wrap',
+                      cm.flexWrap('wrap'),
                     )}
                   >
                     <h3
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {n.title}
                     </h3>
                     <time
                       dateTime={n.created_at}
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {timeAgo(n.created_at)}
                     </time>
                   </div>
                   {n.body && (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-2')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(2),
+                      )}
+                    >
                       {n.body}
                     </p>
                   )}
@@ -241,7 +289,12 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-primary hover:underline decoration-2 underline-offset-2',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                          cm.decorationThickness(2),
+                          cm.underlineOffset(2),
                         )}
                       >
                         {t('notifications.view', {}, { defaultValue: 'View thread' })}
@@ -254,7 +307,11 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('common.markRead', {}, { defaultValue: 'Mark read' })}

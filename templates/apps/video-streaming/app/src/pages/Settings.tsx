@@ -108,21 +108,39 @@ function ToggleRow({ toggle, value, onChange }: ToggleProps) {
   return (
     <li
       className={cm.cn(
-        'flex items-start gap-4 px-5 py-4 hover:bg-surface-container transition-colors',
+        cm.display('flex'),
+        cm.alignItems('start'),
+        cm.gap(4),
+        cm.sp('px', 5),
+        cm.sp('py', 4),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        cm.transition('colors'),
       )}
     >
       <span
         className={cm.cn(
-          'w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center shrink-0',
+          cm.w(10),
+          cm.h(10),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-low'),
+          cm.textColor('on-surface-variant'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.flexShrink(0),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[22px]')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))} aria-hidden="true">
           {toggle.icon}
         </span>
       </span>
-      <div className={cm.cn('flex-1 min-w-0')}>
-        <p className={cm.cn('text-sm font-bold tracking-tight')}>{label}</p>
-        <p className={cm.cn('text-xs text-on-surface-variant mt-0.5')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
+          {label}
+        </p>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 0.5))}
+        >
           {t(
             `settings.toggle.${toggle.key}.description`,
             { appName: APP_NAME },
@@ -134,7 +152,7 @@ function ToggleRow({ toggle, value, onChange }: ToggleProps) {
         checked={value}
         onChange={(e) => onChange((e.target as HTMLInputElement).checked)}
         aria-label={label}
-        className={cm.cn('shrink-0 mt-0.5')}
+        className={cm.cn(cm.flexShrink(0), cm.sp('mt', 0.5))}
       />
     </li>
   )
@@ -265,15 +283,41 @@ export function Settings() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-10')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.eyebrow', {}, { defaultValue: 'Account preferences' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'settings.subheading',
             {},
@@ -284,7 +328,11 @@ export function Settings() {
           )}
         </p>
         {savedAt && (
-          <p className={cm.cn('text-xs text-success font-bold')} role="status" aria-live="polite">
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('success'), cm.fontWeight('bold'))}
+            role="status"
+            aria-live="polite"
+          >
             {t('common.saved', {}, { defaultValue: 'Saved' })}
           </p>
         )}
@@ -292,33 +340,79 @@ export function Settings() {
 
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white p-6 md:p-7 shadow-2xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 6),
+          cm.when({ from: 'md' }).sp('p', 7),
+          cm.shadow('2xl'),
         )}
         style={{ background: `linear-gradient(135deg, ${BRAND_COLOR} 0%, ${ACCENT_COLOR} 100%)` }}
       >
         <div
           className={cm.cn(
-            'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-white/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('white', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10 flex items-center gap-5')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(5),
+          )}
+        >
           <div
             className={cm.cn(
-              'w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg shrink-0',
+              cm.w(16),
+              cm.h(16),
+              cm.cornerRadius('2xl'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('lg'),
+              cm.flexShrink(0),
             )}
             style={{ background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(8px)' }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-[36px] text-white')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 36 }), cm.textColor('white'))}
+            >
               person
             </span>
           </div>
-          <div className={cm.cn('flex-1 min-w-0')}>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-white/70')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t('settings.profileEyebrow', {}, { defaultValue: 'Signed in as' })}
             </p>
-            <h2 className={cm.cn('text-xl md:text-2xl font-extrabold tracking-tight truncate')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.when({ from: 'md' }).textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textTruncate,
+              )}
+            >
               {user?.name ||
                 user?.email ||
                 t(
@@ -327,17 +421,35 @@ export function Settings() {
                   { defaultValue: '{{appName}} member' },
                 )}
             </h2>
-            {user?.email && <p className={cm.cn('text-sm text-white/80 truncate')}>{user.email}</p>}
+            {user?.email && (
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80), cm.textTruncate)}>
+                {user.email}
+              </p>
+            )}
           </div>
           <button
             type="button"
             className={cm.cn(
-              'hidden sm:inline-flex items-center gap-1.5 px-5 h-11 rounded-full text-xs font-bold uppercase tracking-widest bg-white/20 hover:bg-white/30 backdrop-blur-md transition-colors',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 5),
+              cm.h(11),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('white', 20),
+              cm.when({ on: 'hover' }).bgColor('white', 30),
+              cm.backdropBlur('md'),
+              cm.transition('colors'),
             )}
             onClick={openEditProfile}
           >
             {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               arrow_forward
             </span>
           </button>
@@ -348,12 +460,31 @@ export function Settings() {
           <button
             type="button"
             className={cm.cn(
-              'relative z-10 sm:hidden mt-4 w-full inline-flex items-center justify-center gap-1.5 px-5 h-11 rounded-full text-xs font-bold uppercase tracking-widest bg-white/20 hover:bg-white/30 backdrop-blur-md transition-colors',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.hiddenFrom('sm'),
+              cm.sp('mt', 4),
+              cm.w('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(1.5),
+              cm.sp('px', 5),
+              cm.h(11),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('white', 20),
+              cm.when({ on: 'hover' }).bgColor('white', 30),
+              cm.backdropBlur('md'),
+              cm.transition('colors'),
             )}
             onClick={openEditProfile}
           >
             {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               arrow_forward
             </span>
           </button>
@@ -361,12 +492,24 @@ export function Settings() {
         {editingProfile && (
           <div
             className={cm.cn(
-              'relative z-10 mt-5 rounded-2xl bg-white/95 text-on-surface p-5 space-y-3 shadow-2xl',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.sp('mt', 5),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('white', 95),
+              cm.textColor('on-surface'),
+              cm.sp('p', 5),
+              cm.spaceBetween(3, 'vertical'),
+              cm.shadow('2xl'),
             )}
           >
             <p
               className={cm.cn(
-                'text-xs font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('settings.editProfileHeading', {}, { defaultValue: 'Edit display name' })}
@@ -374,7 +517,12 @@ export function Settings() {
             <label
               htmlFor="settings-edit-name"
               className={cm.cn(
-                'block text-[11px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -386,20 +534,47 @@ export function Settings() {
               onChange={(e) => setEditName(e.target.value)}
               className={cm.cn(
                 cm.sp('px', 4),
-                'w-full h-11 bg-surface-container-lowest border border-outline-variant rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary',
+                cm.w('full'),
+                cm.h(11),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('xl'),
+                cm.textSize('base'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
             {profileError && (
-              <p className={cm.cn('text-xs text-error')} role="alert">
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))} role="alert">
                 {profileError}
               </p>
             )}
-            <div className={cm.cn('flex items-center gap-3 pt-1')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('pt', 1),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => setEditingProfile(false)}
                 className={cm.cn(
-                  'px-4 h-10 rounded-full text-xs font-bold uppercase tracking-widest border border-outline-variant hover:bg-surface-container transition-colors',
+                  cm.sp('px', 4),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -409,7 +584,20 @@ export function Settings() {
                 disabled={savingProfile || !user?.id}
                 onClick={() => void handleSaveProfile()}
                 className={cm.cn(
-                  'inline-flex items-center gap-2 ml-auto px-6 h-10 rounded-full text-xs font-bold uppercase tracking-widest text-white shadow disabled:opacity-50',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('ml', 'auto'),
+                  cm.sp('px', 6),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white'),
+                  cm.shadow(),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 style={{ background: `linear-gradient(135deg, ${BRAND_COLOR}, ${ACCENT_COLOR})` }}
               >
@@ -447,16 +635,27 @@ export function Settings() {
         setToggle={setToggle}
       />
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2
-          className={cm.cn('text-sm font-black uppercase tracking-widest text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('footer.language', {}, { defaultValue: 'Language' })}
         </h2>
         <div
-          className={cm.cn(cm.sp('p', 5), cm.stack(3), 'rounded-2xl bg-surface-container-lowest')}
+          className={cm.cn(
+            cm.sp('p', 5),
+            cm.stack(3),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+          )}
         >
-          <p className={cm.cn('text-xs text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.chooseTheLanguage',
               {},
@@ -466,12 +665,16 @@ export function Settings() {
           <LanguagePicker />
         </div>
       </section>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -498,13 +701,25 @@ function SettingsCard({
 }) {
   const cm = getClassMap()
   return (
-    <section className={cm.cn('space-y-3')}>
-      <h2 className={cm.cn('text-sm font-black uppercase tracking-widest text-on-surface-variant')}>
+    <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+      <h2
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {title}
       </h2>
       <ul
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest divide-y divide-outline-variant/40 overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.divider('y'),
+          cm.dividerColor('outline-variant', 40),
+          cm.overflow('hidden'),
         )}
       >
         {items.map((toggle) => (

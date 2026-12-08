@@ -25,24 +25,38 @@ function ProductReviewsPanel({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-surface-secondary rounded-xl h-fit')} id="reviews">
+    <div
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.bgColor('surface-secondary'),
+        cm.cornerRadius('xl'),
+        cm.h('fit'),
+      )}
+      id="reviews"
+    >
       <h3
         className={cm.cn(
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
-          'text-foreground',
+          cm.textColor('foreground'),
         )}
       >
         {t('productReviewsPanel.heading', {}, { defaultValue: 'Customer Reviews' })}
       </h3>
       {aggregate.totalReviews > 0 && (
         <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.sp('mb', 8))}>
-          <span className={cm.cn(cm.textSize('5xl'), 'font-black text-foreground')}>
+          <span
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.fontWeight('black'),
+              cm.textColor('foreground'),
+            )}
+          >
             {aggregate.averageRating.toFixed(1)}
           </span>
           <div>
-            <div className={cm.cn(cm.flex(), cm.sp('mb', 1), 'text-warning')}>
+            <div className={cm.cn(cm.flex(), cm.sp('mb', 1), cm.textColor('warning'))}>
               <span
                 className={cm.cn('material-symbols-outlined')}
                 style={{ fontVariationSettings: "'FILL' 1" }}
@@ -78,7 +92,7 @@ function ProductReviewsPanel({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -100,8 +114,18 @@ function ProductReviewsPanel({
             )}
           >
             <span className={cm.w(2)}>5</span>
-            <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, 'bg-border overflow-hidden')}>
-              <div className={cm.cn(cm.h('full'), 'bg-green-600 w-[85%]')}></div>
+            <div
+              className={cm.cn(
+                cm.flex1,
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('border'),
+                cm.overflow('hidden'),
+              )}
+            >
+              <div
+                className={cm.cn(cm.h('full'), cm.bgColor('green-600'), cm.w({ percent: 85 }))}
+              ></div>
             </div>
             <span className={cm.cn(cm.w(10), cm.textRight)}>
               {t(
@@ -116,12 +140,22 @@ function ProductReviewsPanel({
               cm.flex({ align: 'center', gap: 4 }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             <span className={cm.w(2)}>4</span>
-            <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, 'bg-border overflow-hidden')}>
-              <div className={cm.cn(cm.h('full'), 'bg-green-600 w-[10%]')}></div>
+            <div
+              className={cm.cn(
+                cm.flex1,
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('border'),
+                cm.overflow('hidden'),
+              )}
+            >
+              <div
+                className={cm.cn(cm.h('full'), cm.bgColor('green-600'), cm.w({ percent: 10 }))}
+              ></div>
             </div>
             <span className={cm.cn(cm.w(10), cm.textRight)}>
               {t(
@@ -136,12 +170,22 @@ function ProductReviewsPanel({
               cm.flex({ align: 'center', gap: 4 }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             <span className={cm.w(2)}>3</span>
-            <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, 'bg-border overflow-hidden')}>
-              <div className={cm.cn(cm.h('full'), 'bg-green-600 w-[3%]')}></div>
+            <div
+              className={cm.cn(
+                cm.flex1,
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('border'),
+                cm.overflow('hidden'),
+              )}
+            >
+              <div
+                className={cm.cn(cm.h('full'), cm.bgColor('green-600'), cm.w({ percent: 3 }))}
+              ></div>
             </div>
             <span className={cm.cn(cm.w(10), cm.textRight)}>
               {t('productReviewsPanel.ratingPercent', { value: 3 }, { defaultValue: '{{value}}%' })}
@@ -152,12 +196,22 @@ function ProductReviewsPanel({
               cm.flex({ align: 'center', gap: 4 }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             <span className={cm.w(2)}>2</span>
-            <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, 'bg-border overflow-hidden')}>
-              <div className={cm.cn(cm.h('full'), 'bg-green-600 w-[1%]')}></div>
+            <div
+              className={cm.cn(
+                cm.flex1,
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('border'),
+                cm.overflow('hidden'),
+              )}
+            >
+              <div
+                className={cm.cn(cm.h('full'), cm.bgColor('green-600'), cm.w({ percent: 1 }))}
+              ></div>
             </div>
             <span className={cm.cn(cm.w(10), cm.textRight)}>
               {t('productReviewsPanel.ratingPercent', { value: 1 }, { defaultValue: '{{value}}%' })}
@@ -168,12 +222,22 @@ function ProductReviewsPanel({
               cm.flex({ align: 'center', gap: 4 }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             <span className={cm.w(2)}>1</span>
-            <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, 'bg-border overflow-hidden')}>
-              <div className={cm.cn(cm.h('full'), 'bg-green-600 w-[1%]')}></div>
+            <div
+              className={cm.cn(
+                cm.flex1,
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('border'),
+                cm.overflow('hidden'),
+              )}
+            >
+              <div
+                className={cm.cn(cm.h('full'), cm.bgColor('green-600'), cm.w({ percent: 1 }))}
+              ></div>
             </div>
             <span className={cm.cn(cm.w(10), cm.textRight)}>
               {t('productReviewsPanel.ratingPercent', { value: 1 }, { defaultValue: '{{value}}%' })}
@@ -183,7 +247,7 @@ function ProductReviewsPanel({
       )}
       {reviews.length === 0 && (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}
           data-mol-id="reviews-empty"
         >
           {t('product.noReviews', {}, { defaultValue: 'No reviews yet. Be the first to review!' })}
@@ -191,7 +255,14 @@ function ProductReviewsPanel({
       )}
       <div className={cm.stack(6)}>
         {reviews.slice(0, 3).map((review) => (
-          <div key={review.id} className={cm.cn(cm.sp('pt', 6), 'border-t border-border')}>
+          <div
+            key={review.id}
+            className={cm.cn(
+              cm.sp('pt', 6),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+            )}
+          >
             <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 2))}>
               <h4 className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>{review.title}</h4>
               {(review.verified || review.verified_purchase) && (
@@ -199,14 +270,26 @@ function ProductReviewsPanel({
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.sp('px', 2),
-                    'text-[10px] text-success bg-success-light py-0.5 rounded',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('success'),
+                    cm.bgColor('success-light'),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
                   )}
                 >
                   {t('common.verifiedPurchase', {}, { defaultValue: 'Verified Purchase' })}
                 </span>
               )}
             </div>
-            <div className={cm.cn(cm.flex(), cm.sp('mb', 2), 'text-warning scale-75 origin-left')}>
+            <div
+              className={cm.cn(
+                cm.flex(),
+                cm.sp('mb', 2),
+                cm.textColor('warning'),
+                cm.scale(75),
+                cm.transformOrigin('left'),
+              )}
+            >
               {Array.from({ length: 5 }).map((_, i) => (
                 <span
                   key={i}
@@ -222,7 +305,9 @@ function ProductReviewsPanel({
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-foreground-secondary leading-relaxed italic',
+                cm.textColor('foreground-secondary'),
+                cm.lineHeight('relaxed'),
+                cm.italic,
               )}
             >
               {t(
@@ -231,7 +316,13 @@ function ProductReviewsPanel({
                 { defaultValue: '"{{text}}"' },
               )}
             </p>
-            <p className={cm.cn(cm.sp('mt', 2), 'text-[10px] text-foreground-tertiary')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize({ px: 10 }),
+                cm.textColor('foreground-tertiary'),
+              )}
+            >
               {t(
                 'productReviewsPanel.attribution',
                 {

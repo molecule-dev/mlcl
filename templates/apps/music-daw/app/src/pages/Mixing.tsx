@@ -153,29 +153,58 @@ export function Mixing() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), 'space-y-6')}>
-      <header className={cm.cn('flex items-center gap-4 flex-wrap')}>
+    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.spaceBetween(6, 'vertical'))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <Link
           to={`/projects/${id ?? ''}`}
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant hover:text-on-surface flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('mixing.backLink', {}, { defaultValue: 'Arrangement' })}
         </Link>
         <h1
           className={cm.cn(
-            'text-2xl font-extrabold tracking-tight text-on-surface flex-1 min-w-0 truncate',
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.textTruncate,
           )}
         >
           {t('mixing.title', {}, { defaultValue: 'Mixer' })}
         </h1>
         <span
           className={cm.cn(
-            'px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface-container text-on-surface-variant',
+            cm.sp('px', 3),
+            cm.sp('py', 1.5),
+            cm.cornerRadius('full'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('mixing.tracksLabel', { count: strips.length }, { defaultValue: '{{count}} tracks' })}
@@ -186,13 +215,23 @@ export function Mixing() {
           disabled={exporting || strips.length === 0 || !id}
           data-mol-id="mix-export"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold text-white disabled:opacity-60 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('white'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('opacity'),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--daw-primary), var(--daw-secondary))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {exporting ? 'progress_activity' : 'download'}
           </span>
           {exporting
@@ -205,7 +244,12 @@ export function Mixing() {
         <p
           role="status"
           className={cm.cn(
-            'text-sm text-on-surface-container bg-surface-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            'text-on-surface-container',
+            cm.bgColor('surface-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {t(
@@ -220,7 +264,12 @@ export function Mixing() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
@@ -228,22 +277,39 @@ export function Mixing() {
       )}
 
       {loading ? (
-        <p className={cm.cn('text-sm', cm.textMuted)}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('mixing.loading', {}, { defaultValue: 'Loading mixer…' })}
         </p>
       ) : strips.length === 0 ? (
         <div
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             tune
           </span>
-          <p className={cm.cn('text-sm font-semibold text-on-surface-variant mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 3),
+            )}
+          >
             {t(
               'mixing.empty',
               {},
@@ -253,10 +319,20 @@ export function Mixing() {
           <Link
             to={`/projects/${id ?? ''}`}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-primary text-on-primary mt-3',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.sp('mt', 3),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('mixing.toArrangement', {}, { defaultValue: 'Open arrangement' })}
@@ -265,10 +341,21 @@ export function Mixing() {
       ) : (
         <div
           className={cm.cn(
-            'overflow-x-auto rounded-2xl bg-surface-container-lowest border border-outline-variant',
+            cm.overflow('auto', 'x'),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
-          <div className={cm.cn('flex gap-px bg-outline-variant/40 min-w-max')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.gap({ px: 1 }),
+              cm.bgColor('outline-variant', 40),
+              cm.minW('max'),
+            )}
+          >
             {strips.map((strip) => (
               <ChannelStripCard
                 key={strip.id}
@@ -284,7 +371,7 @@ export function Mixing() {
         </div>
       )}
 
-      <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
         {t(
           'mixing.tip',
           {},
@@ -320,22 +407,47 @@ function ChannelStripCard({
   return (
     <div
       className={cm.cn(
-        'flex flex-col items-center gap-3 px-3 py-4 min-w-[112px] bg-surface-container-lowest',
-        strip.muted ? 'opacity-60' : '',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.alignItems('center'),
+        cm.gap(3),
+        cm.sp('px', 3),
+        cm.sp('py', 4),
+        cm.minW({ px: 112 }),
+        cm.bgColor('surface-container-lowest'),
+        strip.muted ? cm.opacity(60) : '',
       )}
       style={{ borderTop: `3px solid ${strip.color}` }}
     >
       <p
         className={cm.cn(
-          'text-[11px] font-bold tracking-tight text-on-surface text-center w-full truncate',
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('bold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.textAlign('center'),
+          cm.w('full'),
+          cm.textTruncate,
         )}
       >
         {strip.name}
       </p>
-      <div className={cm.cn('flex flex-col items-center gap-1 w-full')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.w('full'),
+        )}
+      >
         <span
           className={cm.cn(
-            'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('mixing.panLabel', {}, { defaultValue: 'Pan' })}
@@ -349,17 +461,32 @@ function ChannelStripCard({
           onChange={(e) => onPan(Number(e.target.value))}
           disabled={busy}
           aria-label={t('mixing.panAria', { name: strip.name }, { defaultValue: 'Pan {{name}}' })}
-          className={cm.cn('w-full')}
+          className={cm.cn(cm.w('full'))}
           style={{ accentColor: strip.color }}
         />
       </div>
 
       <div
-        className={cm.cn('relative w-full h-40 rounded-md flex items-center justify-center')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.w('full'),
+          cm.h(40),
+          cm.cornerRadius('md'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+        )}
         style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}
       >
         <div
-          className={cm.cn('absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 rounded-b-md')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('bottom', 0),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.w(1.5),
+            cm.cornerRadius('md', 'bottom'),
+          )}
           style={{
             height: `${meterPct}%`,
             background:
@@ -380,7 +507,13 @@ function ChannelStripCard({
             { name: strip.name },
             { defaultValue: 'Volume {{name}}' },
           )}
-          className={cm.cn('absolute inset-0 w-full opacity-0 cursor-ns-resize')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.w('full'),
+            cm.opacity(0),
+            cm.cursor('ns-resize'),
+          )}
           style={{
             writingMode: 'vertical-lr' as React.CSSProperties['writingMode'],
             transform: 'rotate(180deg)',
@@ -388,7 +521,15 @@ function ChannelStripCard({
         />
         <div
           className={cm.cn(
-            'absolute left-1/2 -translate-x-1/2 w-8 h-3 rounded-sm border shadow-md pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.w(8),
+            cm.h(3),
+            cm.cornerRadius('sm'),
+            cm.borderWidth(),
+            cm.shadow('md'),
+            cm.pointerEvents('none'),
           )}
           style={{
             bottom: `${Math.max(0, levelPct - 4)}%`,
@@ -399,23 +540,39 @@ function ChannelStripCard({
         />
       </div>
 
-      <div className={cm.cn('flex flex-col items-center gap-0.5')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+          cm.gap(0.5),
+        )}
+      >
         <span
-          className={cm.cn('text-[10px] font-mono tabular-nums text-on-surface')}
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+          )}
           style={{ color: strip.color }}
         >
           {(strip.level * 12 - 6).toFixed(1)} dB
         </span>
         <span
           className={cm.cn(
-            'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {levelPct}%
         </span>
       </div>
 
-      <div className={cm.cn('flex gap-1')}>
+      <div className={cm.cn(cm.display('flex'), cm.gap(1))}>
         <button
           type="button"
           onClick={onMute}
@@ -423,7 +580,17 @@ function ChannelStripCard({
           aria-pressed={!!strip.muted}
           aria-label={t('mixing.muteAria', { name: strip.name }, { defaultValue: 'Mute {{name}}' })}
           className={cm.cn(
-            'inline-flex items-center justify-center w-10 h-10 rounded-md text-xs font-black border transition-colors disabled:opacity-60',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.w(10),
+            cm.h(10),
+            cm.cornerRadius('md'),
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.borderWidth(),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: strip.muted ? 'var(--mol-color-text-secondary)' : 'transparent',
@@ -440,7 +607,17 @@ function ChannelStripCard({
           aria-pressed={!!strip.solo}
           aria-label={t('mixing.soloAria', { name: strip.name }, { defaultValue: 'Solo {{name}}' })}
           className={cm.cn(
-            'inline-flex items-center justify-center w-10 h-10 rounded-md text-xs font-black border transition-colors disabled:opacity-60',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.w(10),
+            cm.h(10),
+            cm.cornerRadius('md'),
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.borderWidth(),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: strip.solo ? 'var(--daw-meter-yellow)' : 'transparent',

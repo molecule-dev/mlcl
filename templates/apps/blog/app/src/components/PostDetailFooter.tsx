@@ -14,30 +14,45 @@ function PostDetailFooter() {
         cm.w('full'),
         cm.sp('py', 12),
         cm.sp('px', 8),
-        'mt-20 bg-surface-container-low',
+        cm.sp('mt', 20),
+        cm.bgColor('surface-container-low'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center', gap: 'lg', direction: 'col' }),
           cm.mxAuto,
-          'md:flex-row max-w-7xl',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.maxW('7xl'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
-            'md:items-start',
+            cm.when({ from: 'md' }).alignItems('start'),
           )}
         >
-          <span className={cm.cn(cm.textSize('xl'), 'font-serif italic text-foreground')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontFamily('serif'),
+              cm.italic,
+              cm.textColor('foreground'),
+            )}
+          >
             {t(
               'postDetailFooter.brandName',
               { appName: APP_NAME },
               { defaultValue: '{{appName}}' },
             )}
           </span>
-          <p className={cm.cn(cm.textSize('xs'), 'font-body text-foreground-secondary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('body'),
+              cm.textColor('foreground-secondary'),
+            )}
+          >
             {t(
               'postDetailFooter.copyright',
               { year: new Date().getFullYear(), appName: APP_NAME },
@@ -45,7 +60,13 @@ function PostDetailFooter() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ wrap: 'wrap', justify: 'center' }), 'gap-x-8 gap-y-4')}>
+        <div
+          className={cm.cn(
+            cm.flex({ wrap: 'wrap', justify: 'center' }),
+            cm.columnGap(8),
+            cm.rowGap(4),
+          )}
+        >
           <SafeLink className={cm.fvf4d17258} to="/help">
             {t('postDetailFooter.help', {}, { defaultValue: 'Help' })}
           </SafeLink>

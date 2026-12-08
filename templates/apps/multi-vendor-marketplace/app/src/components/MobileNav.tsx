@@ -58,10 +58,27 @@ export function MobileNav() {
     <nav
       aria-label={t('nav.primaryNavigation', {}, { defaultValue: 'Primary navigation' })}
       className={cm.cn(
-        'md:hidden sticky top-0 z-30 border-b border-outline-variant bg-surface/95 backdrop-blur',
+        cm.hiddenFrom('md'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface', 95),
+        cm.backdropBlur(),
       )}
     >
-      <div className="flex items-center gap-1 overflow-x-auto px-2 py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.overflow('auto', 'x'),
+          cm.sp('px', 2),
+          cm.sp('py', 1.5),
+          cm.hideScrollbar,
+        )}
+      >
         {visible.map((item) => {
           const active =
             item.to === '/catalog'
@@ -76,10 +93,23 @@ export function MobileNav() {
               data-mol-id={`mnav-${item.id}`}
               aria-current={active ? 'page' : undefined}
               className={cm.cn(
-                'shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors min-h-[40px] flex items-center',
+                cm.flexShrink(0),
+                cm.whiteSpace('nowrap'),
+                cm.cornerRadius('full'),
+                cm.sp('px', 3.5),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.transition('colors'),
+                cm.minH({ px: 40 }),
+                cm.display('flex'),
+                cm.alignItems('center'),
                 active
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
             >
               {t(item.labelKey, {}, { defaultValue: item.labelDefault })}

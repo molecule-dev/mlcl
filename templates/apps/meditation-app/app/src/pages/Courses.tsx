@@ -66,7 +66,13 @@ export function Courses() {
       {error ? (
         <div
           data-testid="courses-error"
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl border border-error text-error')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+          )}
         >
           {t('stillpoint.courses.loadError', {}, { defaultValue: "We couldn't load courses." })}
         </div>
@@ -75,7 +81,7 @@ export function Courses() {
       {loading ? (
         <div
           data-testid="courses-loading"
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -85,13 +91,25 @@ export function Courses() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stillpoint.courses.empty', {}, { defaultValue: 'No courses yet.' })}
         </div>
       ) : (
-        <div data-testid="courses-grid" className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-5')}>
+        <div
+          data-testid="courses-grid"
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(5),
+          )}
+        >
           {courses.map((c) => {
             const tone = inferTone(c)
             const accent = getCategoryAccent(tone)
@@ -103,20 +121,30 @@ export function Courses() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'md' }),
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline/20 hover:-translate-y-0.5 hover:shadow-md transition-all',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 20),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-12 h-12 rounded-xl shadow-sm',
+                      cm.w(12),
+                      cm.h(12),
+                      cm.cornerRadius('xl'),
+                      cm.shadow('sm'),
                     )}
                     style={{ backgroundColor: accent.softBg, color: accent.fg }}
                   >
                     <span
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-2xl')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       {accent.icon}
@@ -127,7 +155,10 @@ export function Courses() {
                       cm.fontWeight('bold'),
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'text-[10px] uppercase tracking-widest rounded-full',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
                     )}
                     style={{ backgroundColor: accent.softBg, color: accent.fg }}
                   >
@@ -140,7 +171,11 @@ export function Courses() {
                   {c.is_premium ? (
                     <span
                       className={cm.cn(
-                        'text-[10px] uppercase tracking-widest font-bold text-accent',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('accent'),
                       )}
                     >
                       {t('stillpoint.courses.premium', {}, { defaultValue: 'Pro' })}
@@ -151,7 +186,9 @@ export function Courses() {
                   <h3
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-xl text-on-surface tracking-tight',
+                      cm.textSize('xl'),
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {c.title}
@@ -161,7 +198,8 @@ export function Courses() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 2),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {c.description}

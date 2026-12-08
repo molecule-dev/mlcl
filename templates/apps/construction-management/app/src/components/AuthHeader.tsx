@@ -28,7 +28,9 @@ export function AuthHeader({ title, subtitle }: AuthHeaderProps = {}) {
               cm.w(10),
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
-              'brand-gradient rounded-xl text-on-primary',
+              'brand-gradient',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-primary'),
             )}
           >
             <span
@@ -44,7 +46,9 @@ export function AuthHeader({ title, subtitle }: AuthHeaderProps = {}) {
             <span
               className={cm.cn(
                 cm.textSize('3xl'),
-                'font-black tracking-tighter text-on-background',
+                cm.fontWeight('black'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('on-background'),
               )}
             >
               {t('app.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -55,12 +59,19 @@ export function AuthHeader({ title, subtitle }: AuthHeaderProps = {}) {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-background',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
           )}
         >
           {heading}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {sub}
         </p>
       </div>

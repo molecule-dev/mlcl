@@ -93,14 +93,30 @@ export function Terms() {
   const cm = getClassMap()
   const tr = (key: string, def: string, values?: Record<string, string>): string =>
     t(key, values ?? {}, { defaultValue: def })
-  const card = 'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 sm:p-8'
+  const card = cm.cn(
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 40),
+    cm.bgColor('surface-container-lowest'),
+    cm.sp('p', 5),
+    cm.when({ from: 'sm' }).sp('p', 8),
+  )
   const tag = cm.cn(
     cm.sp('px', 3),
     cm.sp('py', 1),
-    'rounded bg-surface-container text-primary text-xs font-semibold self-start',
+    cm.cornerRadius('default'),
+    cm.bgColor('surface-container'),
+    cm.textColor('primary'),
+    cm.textSize('xs'),
+    cm.fontWeight('semibold'),
+    cm.alignSelf('start'),
   )
-  const h2 = cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')
-  const body = cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')
+  const h2 = cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))
+  const body = cm.cn(
+    cm.textSize('sm'),
+    cm.textColor('on-surface-variant'),
+    cm.lineHeight('relaxed'),
+  )
 
   return (
     <ContentPageShell
@@ -119,7 +135,15 @@ export function Terms() {
     >
       <div className={cm.stack(10)}>
         {/* Compliance metadata cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.gap(4),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {META_CARDS.map((meta) => (
             <div
               key={meta.id}
@@ -127,31 +151,38 @@ export function Terms() {
               className={cm.cn(
                 cm.flex({ align: 'start', gap: 'md' }),
                 cm.sp('p', 4),
-                'rounded-xl border bg-surface-container-low',
-                meta.tone === 'error' ? 'border-error/30' : 'border-outline-variant/40',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.bgColor('surface-container-low'),
+                meta.tone === 'error'
+                  ? cm.borderColor('error', undefined, 30)
+                  : cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.sp('p', 2),
-                  'shrink-0 rounded-lg',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('lg'),
                   meta.tone === 'error'
-                    ? 'bg-error-container text-on-error-container'
-                    : 'bg-surface-container text-primary',
+                    ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
+                    : cm.cn(cm.bgColor('surface-container'), cm.textColor('primary')),
                 )}
               >
-                <span className="material-symbols-outlined text-[22px]">{meta.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
+                  {meta.icon}
+                </span>
               </div>
               <div>
-                <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {tr(`terms.meta.${meta.id}.label`, meta.label)}
                 </div>
                 <div
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    meta.tone === 'error' ? 'text-error' : 'text-on-surface',
+                    meta.tone === 'error' ? cm.textColor('error') : cm.textColor('on-surface'),
                   )}
                 >
                   {tr(`terms.meta.${meta.id}.value`, meta.value)}
@@ -160,7 +191,9 @@ export function Terms() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 1),
-                    meta.tone === 'error' ? 'text-error' : 'text-on-surface-variant',
+                    meta.tone === 'error'
+                      ? cm.textColor('error')
+                      : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tr(`terms.meta.${meta.id}.note`, meta.note)}
@@ -171,23 +204,42 @@ export function Terms() {
         </div>
 
         {/* Two-column document canvas: sticky outline + statutory articles */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.gap(8),
+            cm.when({ from: 'lg' }).gridColumns(12),
+          )}
+        >
           {/* Left sticky sidebar */}
-          <aside className={cm.cn(cm.stack(6), 'lg:col-span-4')}>
+          <aside className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(4))}>
             <nav
               aria-label={tr('terms.outlineLabel', 'Statutory Document Outline')}
-              className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm"
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 5),
+                cm.shadow('sm'),
+              )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'border-b border-outline-variant/40 pb-3 mb-3',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.sp('pb', 3),
+                  cm.sp('mb', 3),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tr('terms.outlineTitle', 'Statutory Chapters')}
@@ -196,7 +248,12 @@ export function Terms() {
                   className={cm.cn(
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'rounded bg-surface-container font-mono text-xs font-semibold text-primary',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('surface-container'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {tr('terms.outlineCount', '8 SECTIONS')}
@@ -209,14 +266,21 @@ export function Terms() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                         cm.sp('p', 2),
-                        'rounded-lg text-sm text-secondary transition-colors hover:bg-surface-container-low hover:text-on-surface',
+                        cm.cornerRadius('lg'),
+                        cm.textSize('sm'),
+                        cm.textColor('secondary'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
                       )}
                       href={item.href}
                     >
-                      <span className="truncate">
+                      <span className={cm.textTruncate}>
                         {tr(`terms.outline${item.href.slice(15)}`, item.label)}
                       </span>
-                      <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                        chevron_right
+                      </span>
                     </a>
                   </li>
                 ))}
@@ -226,12 +290,32 @@ export function Terms() {
             {/* Resident rights summary */}
             <div
               data-mol-id="terms-rights-glance"
-              className="rounded-xl border border-primary/20 bg-gradient-to-br from-surface-container-lowest to-surface-container-low p-5"
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 20),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('surface-container-lowest'),
+                cm.gradientTo('surface-container-low'),
+                cm.sp('p', 5),
+              )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
-                <span className="material-symbols-outlined text-[20px] text-primary">verified</span>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 20 }),
+                    cm.textColor('primary'),
+                  )}
+                >
+                  verified
+                </span>
                 <h2
-                  className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {tr('terms.rights.title', 'Resident Rights at a Glance')}
                 </h2>
@@ -242,14 +326,23 @@ export function Terms() {
                     key={item.key}
                     className={cm.cn(
                       cm.flex({ align: 'start', gap: 'sm' }),
-                      'text-sm text-on-surface-variant',
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-primary">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.sp('mt', 0.5),
+                        cm.flexShrink(0),
+                        cm.textSize({ px: 18 }),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       check_circle
                     </span>
                     <span>
-                      <strong className="text-on-surface">
+                      <strong className={cm.textColor('on-surface')}>
                         {tr(`terms.rights.${item.key}.bold`, item.bold)}
                       </strong>
                       {tr(`terms.rights.${item.key}.rest`, item.rest)}
@@ -262,13 +355,22 @@ export function Terms() {
             {/* City Solicitor contact box */}
             <div
               data-mol-id="terms-solicitor"
-              className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5"
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 5),
+              )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mb', 1),
-                  'block uppercase tracking-wider text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {tr('terms.solicitor.eyebrow', 'Municipal Inquiries')}
@@ -278,7 +380,7 @@ export function Terms() {
                   cm.textSize('base'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 {tr('terms.solicitor.title', 'Office of the City Solicitor')}
@@ -301,13 +403,26 @@ export function Terms() {
                     key={id}
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'text-sm text-on-surface',
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[18px] text-on-surface-variant">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 18 }),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {icon}
                     </span>
-                    <span className={id === 'email' ? 'font-medium text-primary' : ''}>
+                    <span
+                      className={
+                        id === 'email'
+                          ? cm.cn(cm.fontWeight('medium'), cm.textColor('primary'))
+                          : ''
+                      }
+                    >
                       {tr(`terms.solicitor.${id}`, def)}
                     </span>
                   </div>
@@ -317,7 +432,7 @@ export function Terms() {
           </aside>
 
           {/* Right column: statutory articles */}
-          <article className={cm.cn(cm.stack(10), 'lg:col-span-8')}>
+          <article className={cm.cn(cm.stack(10), cm.when({ from: 'lg' }).columnSpan(8))}>
             {/* Section 1 */}
             <section
               id="terms-section-1"
@@ -332,7 +447,13 @@ export function Terms() {
                 <span className={tag}>
                   {tr('terms.s1.tag', 'SECTION 1.0 · STATUTORY AUTHORITY')}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tr('terms.s1.ref', 'ORD #2024-91 § 1.1')}
                 </span>
               </div>
@@ -345,13 +466,21 @@ export function Terms() {
                   'The CivicPulse 311 System operates pursuant to the express authority established under the Riverton City Charter § 4-112 (Municipal Telemetry, Transparent Infrastructure, and Civic Service Access Directive). Enacted by unanimous proclamation of the Riverton City Council, this platform transforms civil grievance filings from private departmental paperwork into an active, transparent public pipeline.',
                 )}
               </p>
-              <div className="rounded-xl border-l-4 border-primary bg-secondary-container/40 p-4">
+              <div
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(4, 'left'),
+                  cm.borderColor('primary'),
+                  cm.bgColor('secondary-container', 40),
+                  cm.sp('p', 4),
+                )}
+              >
                 <h3
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
                     cm.sp('mb', 1),
-                    'text-primary',
+                    cm.textColor('primary'),
                   )}
                 >
                   {tr('terms.s1.declaration.title', 'Legislative Declaration of Public Ownership')}
@@ -377,33 +506,57 @@ export function Terms() {
               data-mol-id="terms-section-2"
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-xl border-2 border-error/30 bg-surface-container-lowest sm:p-8',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('error', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ from: 'sm' }).sp('p', 8),
                 cm.stack(4),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-error')}>
-                <span className="material-symbols-outlined text-[24px]">warning</span>
+              <div
+                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textColor('error'))}
+              >
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>warning</span>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wide',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {tr('terms.s2.tag', 'Mandatory Life-Safety Perimeter Notice')}
                 </span>
               </div>
-              <h2 className={cm.cn(h2, 'text-error')}>
+              <h2 className={cm.cn(h2, cm.textColor('error'))}>
                 {tr('terms.s2.title', '2. Non-Emergency Service Boundary (§ 2.1 – § 2.4)')}
               </h2>
-              <p className={cm.cn(cm.prose, cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p className={cm.cn(cm.prose, cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {tr(
                   'terms.s2.p1',
                   'CivicPulse Riverton 311 is strictly an asynchronous municipal asset management intake tool. It is NEVER monitored as an emergency dispatch terminal.',
                 )}
               </p>
-              <div className="rounded-xl border border-error/20 bg-error-container/40 p-4 text-sm text-on-error-container">
-                <ul className={cm.cn(cm.stack(2), 'list-disc pl-5 text-on-surface')}>
+              <div
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 20),
+                  cm.bgColor('error-container', 40),
+                  cm.sp('p', 4),
+                  cm.textSize('sm'),
+                  cm.textColor('on-error-container'),
+                )}
+              >
+                <ul
+                  className={cm.cn(
+                    cm.stack(2),
+                    cm.listStyle('disc'),
+                    cm.sp('pl', 5),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   <li>
                     {tr(
                       'terms.s2.never1',
@@ -429,7 +582,13 @@ export function Terms() {
                     )}
                   </li>
                 </ul>
-                <p className={cm.cn(cm.sp('mt', 2), cm.fontWeight('semibold'), 'text-error')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('error'),
+                  )}
+                >
                   {tr(
                     'terms.s2.action',
                     'Immediate Action Required: Dial 911 or contact Riverton Emergency Dispatch at (555) 911-0000.',
@@ -458,7 +617,13 @@ export function Terms() {
                 <span className={tag}>
                   {tr('terms.s3.tag', 'SECTION 3.0 · DATA & CRYPTOGRAPHY')}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tr('terms.s3.ref', 'RTKL Title 65 § 3.2')}
                 </span>
               </div>
@@ -471,7 +636,14 @@ export function Terms() {
                   'In adherence to the state Right-to-Know Law, work tickets logged through CivicPulse are classified as presumptive public dockets. All ticket state transitions — from creation to supervisor validation, crew dispatch, and final remediation — are etched into a tamper-evident audit ledger using SHA-256 cryptographic hashing.',
                 )}
               </p>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.gap(4),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 {(
                   [
                     [
@@ -490,9 +662,22 @@ export function Terms() {
                 ).map(([icon, id, title, text]) => (
                   <div
                     key={id}
-                    className="rounded-xl border border-outline-variant/40 bg-surface-container-low p-4"
+                    className={cm.cn(
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-low'),
+                      cm.sp('p', 4),
+                    )}
                   >
-                    <span className="material-symbols-outlined mb-1 text-[22px] text-primary">
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.sp('mb', 1),
+                        cm.textSize({ px: 22 }),
+                        cm.textColor('primary'),
+                      )}
+                    >
                       {icon}
                     </span>
                     <h3
@@ -500,7 +685,7 @@ export function Terms() {
                         cm.textSize('base'),
                         cm.fontWeight('semibold'),
                         cm.sp('mb', 1),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tr(`terms.s3.${id}.title`, title)}
@@ -535,14 +720,31 @@ export function Terms() {
                   'When uploading photographic evidence of infrastructural defects (e.g., roadway potholes, downed tree limbs, storm sewer backups), the submitter grants the City of Riverton an irrevocable, royalty-free, perpetual license to store, inspect, reproduce, and publicly display such imagery in connection with municipal maintenance.',
                 )}
               </p>
-              <div className="rounded-xl border border-outline-variant/40 bg-surface-container-low p-4">
+              <div
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
+                  cm.sp('p', 4),
+                )}
+              >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
-                    'text-sm text-on-surface',
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
                   )}
                 >
-                  <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-primary">
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.sp('mt', 0.5),
+                      cm.flexShrink(0),
+                      cm.textSize({ px: 20 }),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     location_searching
                   </span>
                   <div>
@@ -582,17 +784,36 @@ export function Terms() {
                   'Service Level Agreements (SLAs) published across CivicPulse represent targeted municipal benchmarks and do not constitute binding civil warranties. The Department of Public Works (DPW) retains ultimate triage discretion based upon weather emergencies, budgetary appropriations, and life-safety priorities.',
                 )}
               </p>
-              <div className="rounded-xl border border-outline-variant/40 bg-surface-container-low p-4">
+              <div
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
+                  cm.sp('p', 4),
+                )}
+              >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mb', 3),
-                    'block uppercase tracking-wider text-on-surface-variant',
+                    cm.display('block'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tr('terms.s5.lifecycle', 'Standard Intake Lifecycle')}
                 </span>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.gap(2),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.when({ from: 'lg' }).gridColumns(4),
+                  )}
+                >
                   {(
                     [
                       [
@@ -623,7 +844,14 @@ export function Terms() {
                   ).map(([id, label, note, color]) => (
                     <div
                       key={id}
-                      className="rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-3 text-center"
+                      className={cm.cn(
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.sp('p', 3),
+                        cm.textAlign('center'),
+                      )}
                     >
                       <div className={cnStepLabel(cm)} style={{ color }}>
                         {tr(`terms.s5.${id}`, label)}
@@ -632,7 +860,7 @@ export function Terms() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {tr(`terms.s5.${id}Note`, note)}
@@ -685,7 +913,17 @@ export function Terms() {
                   'Submitting intentionally fabricated, fraudulent, or vexatious service petitions to mislead municipal crews or divert municipal resources is strictly prohibited under the state crimes code (Unsworn Falsification to Authorities).',
                 )}
               </p>
-              <div className="rounded-xl border border-outline-variant/40 bg-surface-container-low p-4 text-sm text-on-surface">
+              <div
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
+                  cm.sp('p', 4),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 <strong className={cm.fontWeight('semibold')}>
                   {tr('terms.s7.enforcementBold', 'Statutory Enforcement:')}
                 </strong>{' '}
@@ -729,7 +967,20 @@ export function Terms() {
           data-mol-id="terms-ombudsman-cta"
           className={cm.cn(
             cm.sp('p', 8),
-            'flex flex-col items-center justify-between gap-6 rounded-xl border border-primary/20 bg-gradient-to-r from-surface-container-low via-surface-container-lowest to-surface-container-low shadow-sm md:flex-row',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(6),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 20),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('surface-container-low'),
+            cm.gradientVia('surface-container-lowest'),
+            cm.gradientTo('surface-container-low'),
+            cm.shadow('sm'),
+            cm.when({ from: 'md' }).flexDirection('row'),
           )}
         >
           <div className={cm.stack(2)}>
@@ -738,10 +989,14 @@ export function Terms() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('primary'),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]">account_balance</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                account_balance
+              </span>
               {tr('terms.cta.eyebrow', 'Municipal Transparency & Legal Ombudsman')}
             </div>
             <h2 className={h2}>
@@ -754,13 +1009,20 @@ export function Terms() {
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'md' }), 'shrink-0')}>
+          <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'md' }), cm.flexShrink(0))}>
             <a
               data-mol-id="terms-cta-privacy"
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-lg border border-primary text-sm font-medium text-primary transition-colors hover:bg-surface-container-low',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
               href="/privacy"
             >
@@ -771,7 +1033,14 @@ export function Terms() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-lg bg-primary text-sm font-medium text-on-primary shadow-sm transition-colors hover:bg-primary-container',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
               )}
               href="mailto:clerk@rivertonpa.gov"
             >
@@ -780,7 +1049,7 @@ export function Terms() {
           </div>
         </section>
 
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {tr('terms.lastUpdated', 'Last updated: 2026-09-28')}
         </p>
       </div>
@@ -793,7 +1062,10 @@ function cnStepLabel(cm: ReturnType<typeof getClassMap>): string {
   return cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'inline-flex items-center gap-1 justify-center',
+    cm.display('inline-flex'),
+    cm.alignItems('center'),
+    cm.gap(1),
+    cm.justifyContent('center'),
   )
 }
 

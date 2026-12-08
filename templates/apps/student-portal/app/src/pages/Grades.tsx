@@ -29,9 +29,15 @@ interface CourseGrade {
 
 const TREND_ICON = { up: 'trending_up', flat: 'trending_flat', down: 'trending_down' } as const
 const TREND_TONE = {
-  up: 'text-success',
-  flat: 'text-on-surface-variant',
-  down: 'text-error',
+  get up() {
+    return getClassMap().textColor('success')
+  },
+  get flat() {
+    return getClassMap().textColor('on-surface-variant')
+  },
+  get down() {
+    return getClassMap().textColor('error')
+  },
 } as const
 
 function slugify(s: string): string {
@@ -138,16 +144,29 @@ export function Grades() {
       >
         <div>
           <p
-            className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('grades.eyebrow', {}, { defaultValue: 'Grade book' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('grades.title', {}, { defaultValue: 'Your grades, course by course' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'grades.subtitle',
               {},
@@ -164,10 +183,18 @@ export function Grades() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary font-semibold hover:bg-primary/90 transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             description
           </span>
           {t('grades.viewReportCard', {}, { defaultValue: 'View formal report card' })}
@@ -179,11 +206,14 @@ export function Grades() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm overflow-x-auto',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('auto', 'x'),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('grades.loading', {}, { defaultValue: 'Loading grades…' })}
           </p>
         ) : error ? (
@@ -194,15 +224,19 @@ export function Grades() {
             retryMolId="grades-retry"
           />
         ) : courses.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('grades.empty', {}, { defaultValue: 'No grades posted yet.' })}
           </p>
         ) : (
-          <table className={cm.cn('w-full text-left')}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <th className={cm.sp('py', 3)}>
@@ -219,21 +253,35 @@ export function Grades() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {courses.map((c) => (
                 <tr
                   key={c.id}
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
                   <td className={cm.sp('py', 4)}>
                     <Link
                       to={`/courses/${c.id}`}
-                      className={cm.cn(cm.flex({ direction: 'col' }), 'hover:text-primary')}
+                      className={cm.cn(
+                        cm.flex({ direction: 'col' }),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      )}
                     >
-                      <span className={cm.cn('font-semibold text-on-surface')}>{c.course}</span>
+                      <span
+                        className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                      >
+                        {c.course}
+                      </span>
                       <span
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {c.category}
@@ -241,7 +289,11 @@ export function Grades() {
                     </Link>
                   </td>
                   <td
-                    className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('py', 4),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {c.teacher || '—'}
                   </td>
@@ -253,12 +305,12 @@ export function Grades() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'end', gap: 'xs' }),
                         cm.textSize('sm'),
-                        'font-bold',
+                        cm.fontWeight('bold'),
                         TREND_TONE[c.trend],
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         {TREND_ICON[c.trend]}

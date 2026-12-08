@@ -82,8 +82,19 @@ export function ServiceCard({ service, onSelect }: ServiceCardProps) {
       onClick={onSelect}
       disabled={!onSelect}
       className={cm.cn(
-        'group relative w-full text-left rounded-2xl p-5 transition-all',
-        onSelect && 'hover:-translate-y-0.5 hover:shadow-xl cursor-pointer',
+        'group',
+        cm.position('relative'),
+        cm.w('full'),
+        cm.textAlign('left'),
+        cm.cornerRadius('2xl'),
+        cm.sp('p', 5),
+        cm.transition('all'),
+        onSelect &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('xl'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'var(--color-surface-container)',
@@ -94,63 +105,125 @@ export function ServiceCard({ service, onSelect }: ServiceCardProps) {
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
         <span
           className={cm.cn(
-            'inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-black uppercase tracking-widest',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 2.5),
+            cm.sp('py', 0.5),
+            cm.cornerRadius('full'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{ backgroundColor: tint.bg, color: tint.text }}
         >
           <span
-            className={cm.cn('inline-block h-1.5 w-1.5 rounded-full')}
+            className={cm.cn(
+              cm.display('inline-block'),
+              cm.h(1.5),
+              cm.w(1.5),
+              cm.cornerRadius('full'),
+            )}
             style={{ backgroundColor: tint.dot }}
             aria-hidden="true"
           />
           {t(`serviceCard.health.${service.health}`, {}, { defaultValue: tint.defaultLabel })}
         </span>
         <span
-          className={cm.cn('font-mono text-[10px] font-bold uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {service.owner_team}
         </span>
       </div>
 
-      <h3 className={cm.cn('mt-3 font-mono text-base font-bold text-on-surface truncate')}>
+      <h3
+        className={cm.cn(
+          cm.sp('mt', 3),
+          cm.fontFamily('mono'),
+          cm.textSize('base'),
+          cm.fontWeight('bold'),
+          cm.textColor('on-surface'),
+          cm.textTruncate,
+        )}
+      >
         {service.name}
       </h3>
-      <p className={cm.cn('mt-1 text-xs text-on-surface-variant line-clamp-2')}>
+      <p
+        className={cm.cn(
+          cm.sp('mt', 1),
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.lineClamp(2),
+        )}
+      >
         {service.description}
       </p>
 
-      <div className={cm.cn('mt-4 flex items-end justify-between gap-3')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(3),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('serviceCard.ingestRate', {}, { defaultValue: 'Logs / min' })}
           </p>
           <p
-            className={cm.cn('font-mono text-2xl font-extrabold tracking-tighter text-on-surface')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.textColor('on-surface'),
+            )}
           >
             {service.log_rate_per_min.toLocaleString()}
           </p>
         </div>
-        <div className={cm.cn('text-right')}>
+        <div className={cm.cn(cm.textAlign('right'))}>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('serviceCard.errorRate', {}, { defaultValue: 'Error %' })}
           </p>
-          <p className={cm.cn('font-mono text-lg font-extrabold')} style={{ color: errorTone }}>
+          <p
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('lg'), cm.fontWeight('extrabold'))}
+            style={{ color: errorTone }}
+          >
             {service.error_rate_pct.toFixed(2)}%
           </p>
         </div>
       </div>
 
       {service.recent_volume.length > 1 ? (
-        <div className={cm.cn('mt-3')}>
+        <div className={cm.cn(cm.sp('mt', 3))}>
           <LogVolumeSparkline
             values={service.recent_volume}
             width={240}

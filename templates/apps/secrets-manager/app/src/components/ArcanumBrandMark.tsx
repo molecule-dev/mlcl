@@ -25,15 +25,27 @@ interface ArcanumBrandMarkProps {
 }
 
 const SIZE_CLASS: Record<NonNullable<ArcanumBrandMarkProps['size']>, string> = {
-  sm: 'text-base',
-  md: 'text-xl',
-  lg: 'text-2xl',
+  get sm() {
+    return getClassMap().textSize('base')
+  },
+  get md() {
+    return getClassMap().textSize('xl')
+  },
+  get lg() {
+    return getClassMap().textSize('2xl')
+  },
 }
 
 const CARET_CLASS: Record<NonNullable<ArcanumBrandMarkProps['size']>, string> = {
-  sm: 'w-1.5 h-3',
-  md: 'w-2 h-4',
-  lg: 'w-2.5 h-5',
+  get sm() {
+    return getClassMap().cn(getClassMap().w(1.5), getClassMap().h(3))
+  },
+  get md() {
+    return getClassMap().cn(getClassMap().w(2), getClassMap().h(4))
+  },
+  get lg() {
+    return getClassMap().cn(getClassMap().w(2.5), getClassMap().h(5))
+  },
 }
 
 export function ArcanumBrandMark({
@@ -45,14 +57,19 @@ export function ArcanumBrandMark({
   return (
     <span
       className={cm.cn(
-        'inline-flex items-baseline font-mono font-extrabold tracking-tight text-primary',
+        cm.display('inline-flex'),
+        cm.alignItems('baseline'),
+        cm.fontFamily('mono'),
+        cm.fontWeight('extrabold'),
+        cm.letterSpacing('tight'),
+        cm.textColor('primary'),
         SIZE_CLASS[size],
       )}
       data-mol-id="arcanum-brand-mark"
       aria-label={APP_NAME}
     >
       {glyph ? (
-        <span aria-hidden="true" className={cm.cn('mr-1.5 text-primary/80')}>
+        <span aria-hidden="true" className={cm.cn(cm.sp('mr', 1.5), cm.textColor('primary', 80))}>
           ▮
         </span>
       ) : null}
@@ -61,7 +78,12 @@ export function ArcanumBrandMark({
         <span
           aria-hidden="true"
           className={cm.cn(
-            'cursor-blink ml-1 inline-block bg-primary align-middle opacity-80',
+            'cursor-blink',
+            cm.sp('ml', 1),
+            cm.display('inline-block'),
+            cm.bgColor('primary'),
+            cm.verticalAlign('middle'),
+            cm.opacity(80),
             CARET_CLASS[size],
           )}
         />

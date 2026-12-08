@@ -27,7 +27,13 @@ export function SettingsTabs({ active }: { active: (typeof TABS)[number]['key'] 
   const { t } = useTranslation()
   return (
     <nav
-      className={cm.cn('flex items-center gap-1 mb-6 overflow-x-auto')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.sp('mb', 6),
+        cm.overflow('auto', 'x'),
+      )}
       style={{ borderBottom: `1px solid ${PANEL_BORDER}` }}
       aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
     >
@@ -38,7 +44,16 @@ export function SettingsTabs({ active }: { active: (typeof TABS)[number]['key'] 
             key={tab.key}
             to={tab.to}
             className={cm.cn(
-              'inline-flex items-center px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('px', 4),
+              cm.sp('py', 2.5),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
             )}
             style={{
               color: isActive ? 'var(--mol-color-primary)' : 'var(--mol-color-text-secondary)',
@@ -168,25 +183,37 @@ export function Settings() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-5xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('5xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
       data-mol-id="settings-root"
     >
-      <div className={cm.cn('mb-6')}>
+      <div className={cm.cn(cm.sp('mb', 6))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'workspace · configuration' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <p
-          className={cm.cn('mt-2 text-sm max-w-xl')}
+          className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('xl'))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -204,7 +231,7 @@ export function Settings() {
 
       {error && (
         <p
-          className={cm.cn('mb-4 text-xs font-mono')}
+          className={cm.cn(cm.sp('mb', 4), cm.textSize('xs'), cm.fontFamily('mono'))}
           style={{ color: 'var(--mol-color-error)' }}
           role="alert"
         >
@@ -214,7 +241,13 @@ export function Settings() {
 
       {!hydrated && (
         <section
-          className={cm.cn('rounded-xl p-6 mb-6 text-sm font-mono')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('p', 6),
+            cm.sp('mb', 6),
+            cm.textSize('sm'),
+            cm.fontFamily('mono'),
+          )}
           style={{
             backgroundColor: PANEL_BG,
             border: `1px solid ${PANEL_BORDER}`,
@@ -229,12 +262,17 @@ export function Settings() {
       {hydrated && (
         <>
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="settings-workspace"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
@@ -242,7 +280,13 @@ export function Settings() {
 
             <label
               className={cm.cn(
-                'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
               )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
               htmlFor="ws-name"
@@ -263,7 +307,9 @@ export function Settings() {
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.sp('px', 4),
-                'rounded-md text-sm transition-colors',
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: 'var(--mol-color-background-secondary)',
@@ -275,13 +321,27 @@ export function Settings() {
 
             <p
               className={cm.cn(
-                'block font-mono text-[10px] font-black uppercase tracking-widest mt-5 mb-2',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mt', 5),
+                cm.sp('mb', 2),
               )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t('settings.region', {}, { defaultValue: 'Delivery region' })}
             </p>
-            <div className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(3),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               {(['us-east', 'eu-west', 'ap-southeast'] as const).map((r) => {
                 const active = region === r
                 return (
@@ -290,7 +350,13 @@ export function Settings() {
                     type="button"
                     onClick={() => setRegion(r)}
                     className={cm.cn(
-                      'flex items-start flex-col text-left p-4 rounded-md transition-colors',
+                      cm.display('flex'),
+                      cm.alignItems('start'),
+                      cm.flexDirection('col'),
+                      cm.textAlign('left'),
+                      cm.sp('p', 4),
+                      cm.cornerRadius('md'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       backgroundColor: active
@@ -302,7 +368,11 @@ export function Settings() {
                   >
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] font-black uppercase tracking-widest',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         color: active
@@ -313,7 +383,7 @@ export function Settings() {
                       {t(`settings.region.${r}`, {}, { defaultValue: r })}
                     </span>
                     <span
-                      className={cm.cn('mt-1 text-sm')}
+                      className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'))}
                       style={{ color: 'var(--mol-color-text-secondary)' }}
                     >
                       {t(
@@ -336,18 +406,23 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="settings-retention"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('settings.retention', {}, { defaultValue: 'Delivery retention' })}
             </h2>
             <p
-              className={cm.cn('text-sm mb-4')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t(
@@ -359,7 +434,7 @@ export function Settings() {
                 },
               )}
             </p>
-            <div className={cm.cn('flex items-center gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
               {(['7d', '30d', '90d'] as const).map((r) => {
                 const active = retention === r
                 return (
@@ -368,7 +443,15 @@ export function Settings() {
                     type="button"
                     onClick={() => setRetention(r)}
                     className={cm.cn(
-                      'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       backgroundColor: active
@@ -391,26 +474,46 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="settings-channels"
           >
-            <div className={cm.cn('flex items-center justify-between flex-wrap gap-2 mb-4')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.flexWrap('wrap'),
+                cm.gap(2),
+                cm.sp('mb', 4),
+              )}
+            >
               <h2
-                className={cm.cn('text-base font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('settings.notifications', {}, { defaultValue: 'Notification channels' })}
               </h2>
               <StatusPill status="live" label={`${activeCount} ACTIVE`} />
             </div>
-            <ul className={cm.cn('flex flex-col gap-2')}>
+            <ul className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
               {CHANNEL_DEFS.map((c) => {
                 const enabled = channels[c.id] ?? c.defaultEnabled
                 return (
                   <li
                     key={c.id}
-                    className={cm.cn('flex items-center gap-3 px-4 py-3 rounded-md')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('md'),
+                    )}
                     style={{
                       backgroundColor:
                         'color-mix(in srgb, var(--mol-color-surface) 60%, transparent)',
@@ -420,7 +523,12 @@ export function Settings() {
                   >
                     <span
                       className={cm.cn(
-                        'inline-flex h-9 w-9 items-center justify-center rounded-md',
+                        cm.display('inline-flex'),
+                        cm.h(9),
+                        cm.w(9),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.cornerRadius('md'),
                       )}
                       style={{
                         backgroundColor: enabled
@@ -432,21 +540,21 @@ export function Settings() {
                       }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         {c.icon}
                       </span>
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p
-                        className={cm.cn('text-sm font-bold')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                         style={{ color: 'var(--mol-color-text)' }}
                       >
                         {t(`settings.channel.${c.id}.label`, {}, { defaultValue: c.defaultLabel })}
                       </p>
                       <p
-                        className={cm.cn('text-xs')}
+                        className={cm.cn(cm.textSize('xs'))}
                         style={{ color: 'var(--mol-color-text-secondary)' }}
                       >
                         {t(
@@ -460,7 +568,13 @@ export function Settings() {
                       type="button"
                       onClick={() => toggleChannel(c.id)}
                       className={cm.cn(
-                        'inline-flex h-6 w-11 rounded-full transition-colors items-center px-0.5',
+                        cm.display('inline-flex'),
+                        cm.h(6),
+                        cm.w(11),
+                        cm.cornerRadius('full'),
+                        cm.transition('colors'),
+                        cm.alignItems('center'),
+                        cm.sp('px', 0.5),
                       )}
                       style={{
                         backgroundColor: enabled
@@ -477,7 +591,12 @@ export function Settings() {
                     >
                       <span
                         className={cm.cn(
-                          'h-5 w-5 rounded-full transition-transform bg-white shadow',
+                          cm.h(5),
+                          cm.w(5),
+                          cm.cornerRadius('full'),
+                          cm.transition('transform'),
+                          cm.bgColor('white'),
+                          cm.shadow(),
                         )}
                         style={{ transform: enabled ? 'translateX(20px)' : 'translateX(0)' }}
                       />
@@ -489,18 +608,23 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="settings-language"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-2')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
             <p
-              className={cm.cn('text-sm mb-4')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t(
@@ -513,18 +637,23 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-xl p-6 mb-6')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.sp('mb', 6))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
             data-mol-id="settings-appearance"
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-2')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h2>
             <p
-              className={cm.cn('text-sm mb-4')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t(
@@ -535,10 +664,18 @@ export function Settings() {
             </p>
             <ThemeToggle />
           </section>
-          <div className={cm.cn('flex items-center justify-end gap-3 mb-6')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(3),
+              cm.sp('mb', 6),
+            )}
+          >
             {savedAt && Date.now() - savedAt < 4000 && (
               <span
-                className={cm.cn('font-mono text-[11px]')}
+                className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                 style={{ color: 'var(--mol-color-success)' }}
                 data-mol-id="settings-saved-toast"
               >
@@ -550,7 +687,19 @@ export function Settings() {
               onClick={save}
               disabled={saving}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-mono font-semibold text-sm transition-all hover:opacity-90 shadow-lg disabled:opacity-60',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.shadow('lg'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{
                 backgroundColor: BRAND_COLOR,
@@ -569,7 +718,7 @@ export function Settings() {
       )}
 
       <section
-        className={cm.cn('rounded-xl p-6')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 6%, transparent)',
           border: '1px solid color-mix(in srgb, var(--mol-color-error) 30%, transparent)',
@@ -577,12 +726,20 @@ export function Settings() {
         data-mol-id="settings-danger-zone"
       >
         <h2
-          className={cm.cn('text-base font-extrabold tracking-tight mb-2')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: 'var(--mol-color-error)' }}
         >
           {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
         </h2>
-        <p className={cm.cn('text-sm mb-4')} style={{ color: 'var(--mol-color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
+          style={{ color: 'var(--mol-color-text-secondary)' }}
+        >
           {t(
             'settings.dangerBody',
             {},
@@ -596,7 +753,16 @@ export function Settings() {
           type="button"
           onClick={() => setDeleteOpen(true)}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.transition('colors'),
           )}
           style={{
             border: '1px solid color-mix(in srgb, var(--mol-color-error) 45%, transparent)',
@@ -604,7 +770,7 @@ export function Settings() {
           }}
           data-mol-id="settings-delete-workspace"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             delete_forever
           </span>
           {t('settings.deleteWorkspace', {}, { defaultValue: 'Delete workspace' })}

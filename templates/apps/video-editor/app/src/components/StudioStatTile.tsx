@@ -37,9 +37,15 @@ const ACCENT: Record<NonNullable<StudioStatTileProps['accent']>, string> = {
 }
 
 const DELTA_TONE: Record<NonNullable<StudioStatTileProps['deltaTone']>, string> = {
-  up: 'text-[var(--video-link)]',
-  down: 'text-[var(--video-link-hover)]',
-  neutral: 'text-[var(--video-text-muted-alt)]',
+  get up() {
+    return getClassMap().textColor({ var: '--video-link' })
+  },
+  get down() {
+    return getClassMap().textColor({ var: '--video-link-hover' })
+  },
+  get neutral() {
+    return getClassMap().textColor({ var: '--video-text-muted-alt' })
+  },
 }
 
 export function StudioStatTile({
@@ -60,14 +66,27 @@ export function StudioStatTile({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)] hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('xl'),
+        cm.bgColor({ var: '--video-panel-bg' }),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--video-border-subtle' }),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
       style={{ ['--mol-accent' as string]: ACCENT[accent] }}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-        <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>{label}</span>
+        <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('mono'))}>
+          {label}
+        </span>
         {icon && (
-          <span className={cm.cn('material-symbols-outlined text-[18px] text-[var(--video-link)]')}>
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 18 }),
+              cm.textColor({ var: '--video-link' }),
+            )}
+          >
             {icon}
           </span>
         )}
@@ -77,18 +96,33 @@ export function StudioStatTile({
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'font-mono tabular-nums text-[var(--video-text-primary)]',
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor({ var: '--video-text-primary' }),
           )}
         >
           {value}
         </span>
         {unit && (
-          <span className={cm.cn(cm.textSize('xs'), 'font-mono text-[var(--video-text-dim)]')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor({ var: '--video-text-dim' }),
+            )}
+          >
             {unit}
           </span>
         )}
         {delta && (
-          <span className={cm.cn(cm.textSize('xs'), 'font-mono ml-auto', DELTA_TONE[deltaTone])}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.sp('ml', 'auto'),
+              DELTA_TONE[deltaTone],
+            )}
+          >
             {delta}
           </span>
         )}
@@ -96,7 +130,7 @@ export function StudioStatTile({
       {spark && spark.length > 1 && (
         <svg
           viewBox="0 0 100 24"
-          className={cm.cn('mt-3 w-full h-6')}
+          className={cm.cn(cm.sp('mt', 3), cm.w('full'), cm.h(6))}
           preserveAspectRatio="none"
           role="img"
           aria-hidden

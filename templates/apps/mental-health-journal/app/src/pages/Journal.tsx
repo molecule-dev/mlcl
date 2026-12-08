@@ -103,26 +103,51 @@ export function Journal() {
   const grouped = useMemo(() => groupByMonth(filtered), [filtered])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('journal.eyebrow', {}, { defaultValue: 'Your reflections' })}
           </p>
           <h1
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 2),
+            )}
           >
             {t('journal.heading', {}, { defaultValue: 'Journal' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'journal.subheading',
               { count: entries.length },
@@ -137,14 +162,21 @@ export function Journal() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full text-white shadow-md hover:shadow-lg transition-shadow',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
           style={{
             background:
               'linear-gradient(90deg, var(--mol-color-primary), var(--mol-color-secondary))',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>edit</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>edit</span>
           {t('journal.newEntry', {}, { defaultValue: 'New entry' })}
         </Link>
       </header>
@@ -152,13 +184,23 @@ export function Journal() {
       <div
         className={cm.cn(
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.spaceBetween(3, 'vertical'),
         )}
       >
-        <div className="relative">
+        <div className={cm.position('relative')}>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-xl',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.pointerEvents('none'),
+              cm.textSize('xl'),
             )}
             aria-hidden="true"
           >
@@ -175,11 +217,23 @@ export function Journal() {
             )}
             className={cm.cn(
               cm.sp('py', 3),
-              'w-full pl-12 pr-4 text-base font-medium text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+              cm.w('full'),
+              cm.sp('pl', 12),
+              cm.sp('pr', 4),
+              cm.textSize('base'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(2),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.transition('colors'),
             )}
           />
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => (
             <button
               key={f.key}
@@ -191,10 +245,18 @@ export function Journal() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'rounded-full text-[11px] uppercase tracking-widest transition-all',
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
                 filter === f.key
-                  ? 'text-white shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.textColor('white'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               style={
                 filter === f.key
@@ -212,7 +274,7 @@ export function Journal() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('journal.loading', {}, { defaultValue: 'Loading entries…' })}
         </p>
       ) : error ? (
@@ -224,13 +286,15 @@ export function Journal() {
       ) : filtered.length === 0 ? (
         <div
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('p', 16),
             cm.textCenter,
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className="material-symbols-outlined text-5xl" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))} aria-hidden="true">
             menu_book
           </span>
           <p className={cm.cn(cm.sp('mt', 4), cm.fontWeight('semibold'))}>
@@ -244,19 +308,22 @@ export function Journal() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('space-y-8')}>
+        <div className={cm.cn(cm.spaceBetween(8, 'vertical'))}>
           {grouped.map((g) => (
-            <section key={g.label} className={cm.cn('space-y-3')}>
+            <section key={g.label} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('px', 1),
                 )}
               >
                 {g.label}
               </h3>
-              <ul className={cm.cn('space-y-3')}>
+              <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                 {g.items.map((e) => (
                   <li key={e.id}>
                     <JournalEntryCard

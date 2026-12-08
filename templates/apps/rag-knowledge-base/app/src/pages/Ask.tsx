@@ -180,15 +180,27 @@ export function Ask() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('ask.eyebrow', {}, { defaultValue: 'Today \u00b7 Semantic Q&A' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('ask.heading', {}, { defaultValue: 'Ask your knowledge base' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'ask.subheading',
             {},
@@ -203,7 +215,11 @@ export function Ask() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <form
@@ -214,12 +230,18 @@ export function Ask() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 4),
-            'rounded-full bg-surface-container border-2 border-outline-variant focus-within:border-primary focus-within:shadow-md transition-all',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.borderWidth(2),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.when({ on: 'focus-within' }).shadow('md'),
+            cm.transition('all'),
           )}
           data-testid="ask-form"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 24 }}
             aria-hidden="true"
           >
@@ -238,7 +260,14 @@ export function Ask() {
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:ring-0 outline-none text-on-surface placeholder:text-outline/60 text-lg py-3',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline', 60),
+              cm.textSize('lg'),
+              cm.sp('py', 3),
             )}
             disabled={loading}
             data-testid="ask-input"
@@ -246,7 +275,14 @@ export function Ask() {
           <kbd
             className={cm.cn(
               cm.textSize('xs'),
-              'hidden sm:inline-block rounded-md bg-surface-container-high px-2 py-0.5 font-mono text-on-surface-variant',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('inline-block'),
+              cm.cornerRadius('md'),
+              cm.bgColor('surface-container-high'),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('ask.shortcut', {}, { defaultValue: '\u2318K' })}
@@ -260,7 +296,13 @@ export function Ask() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full text-white shrink-0 hover:opacity-90 disabled:opacity-50 transition-opacity bg-primary',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.flexShrink(0),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.transition('opacity'),
+              cm.bgColor('primary'),
             )}
           >
             {loading
@@ -273,7 +315,12 @@ export function Ask() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest font-bold text-on-surface-variant mr-2 self-center',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mr', 2),
+              cm.alignSelf('center'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -293,7 +340,14 @@ export function Ask() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'rounded-full font-semibold border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.fontWeight('semibold'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {text}
@@ -305,7 +359,7 @@ export function Ask() {
         {askError ? (
           <p
             data-testid="ask-error"
-            className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.textColor('error'))}
           >
             {askError}
           </p>
@@ -313,7 +367,12 @@ export function Ask() {
       </section>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <EngramHeroCard
           questionsAnswered={view.questions_today}
@@ -321,7 +380,12 @@ export function Ask() {
           avgRelevance={view.avg_relevance_pct}
           history={view.history_7d}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:col-span-4')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.when({ from: 'lg' }).columnSpan(4),
+          )}
+        >
           <EngramMetricTile
             label={t('ask.metric.relevance', {}, { defaultValue: 'Top-1 relevance' })}
             value={`${view.avg_relevance_pct.toFixed(1)}%`}
@@ -360,17 +424,20 @@ export function Ask() {
             cm.sp('py', 16),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.textCenter,
-            'rounded-3xl border border-dashed border-outline-variant',
+            cm.cornerRadius('3xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 48 }}
             aria-hidden="true"
           >
             forum
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'ask.empty',
               {},
@@ -385,7 +452,7 @@ export function Ask() {
 
       {recent.length > 0 ? (
         <section className={cm.stack(4)}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('ask.recent.heading', {}, { defaultValue: 'Recent questions' })}
           </h2>
           <ul data-testid="ask-recent" className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
@@ -394,11 +461,20 @@ export function Ask() {
                 key={r.id}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
                 )}
               >
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface line-clamp-1')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                    cm.lineClamp(1),
+                  )}
                 >
                   {r.question}
                 </p>
@@ -406,7 +482,8 @@ export function Ask() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 1),
-                    'text-on-surface-variant line-clamp-2',
+                    cm.textColor('on-surface-variant'),
+                    cm.lineClamp(2),
                   )}
                 >
                   {r.answer ?? r.answer_md ?? ''}

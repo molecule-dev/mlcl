@@ -31,16 +31,37 @@ interface StayRow {
 
 /** Chip tone for a stay's status — same grammar as the ledger. */
 function stayChipClass(status: string): string {
+  const cm = getClassMap()
   if (status === 'confirmed') {
-    return 'bg-tertiary-fixed/40 border border-tertiary-fixed text-on-tertiary-fixed-variant'
+    return cm.cn(
+      cm.bgColor('tertiary-fixed', 40),
+      cm.borderWidth(),
+      cm.borderColor('tertiary-fixed'),
+      cm.textColor('on-tertiary-fixed-variant'),
+    )
   }
   if (status === 'checked_in' || status === 'held') {
-    return 'bg-secondary/10 border border-secondary/30 text-secondary'
+    return cm.cn(
+      cm.bgColor('secondary', 10),
+      cm.borderWidth(),
+      cm.borderColor('secondary', undefined, 30),
+      cm.textColor('secondary'),
+    )
   }
   if (status === 'cancelled' || status === 'no_show') {
-    return 'bg-error/10 border border-error/30 text-error'
+    return cm.cn(
+      cm.bgColor('error', 10),
+      cm.borderWidth(),
+      cm.borderColor('error', undefined, 30),
+      cm.textColor('error'),
+    )
   }
-  return 'bg-surface-container border border-outline-variant text-on-surface'
+  return cm.cn(
+    cm.bgColor('surface-container'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.textColor('on-surface'),
+  )
 }
 
 /** Up-to-two-letter initials for the guest avatar tile. */
@@ -87,7 +108,12 @@ export function GuestDetail() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'inline-block rounded-lg bg-error/10 text-error border border-error/30',
+            cm.display('inline-block'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -101,7 +127,7 @@ export function GuestDetail() {
       <div className={cm.cn(cm.maxW('4xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
         <p
           data-mol-id="guest-detail-loading"
-          className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
@@ -137,26 +163,49 @@ export function GuestDetail() {
   return (
     <div className={cm.cn(cm.maxW('4xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       {/* Breadcrumb + dossier headline */}
-      <div className="border-b border-outline-variant/60 pb-6">
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
+        )}
+      >
         <p
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <Link
             to="/guests"
             data-mol-id="guest-detail-back"
-            className="-my-2 inline-block py-2 hover:text-primary"
+            className={cm.cn(
+              cm.sp('my', -2),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
+              cm.when({ on: 'hover' }).textColor('primary'),
+            )}
           >
             {t('guests.heading', {}, { defaultValue: 'Guests' })}
           </Link>
-          <span className="sb-icon flex h-3 w-3 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(3),
+              cm.w(3),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">chevron_right</span>
           </span>
-          <span className="text-secondary">
+          <span className={cm.textColor('secondary')}>
             {t('guestDetail.eyebrow', {}, { defaultValue: 'Guest dossier' })}
           </span>
         </p>
@@ -167,15 +216,27 @@ export function GuestDetail() {
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-12 w-12 shrink-0 rounded-lg bg-primary text-on-primary',
-              'sb-serif text-lg',
+              cm.h(12),
+              cm.w(12),
+              cm.flexShrink(0),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              'sb-serif',
+              cm.textSize('lg'),
             )}
           >
             {initials(guest.name)}
           </span>
           <div>
             <h1
-              className={cm.cn('sb-serif text-3xl font-normal tracking-tight text-primary')}
+              className={cm.cn(
+                'sb-serif',
+                cm.textSize('3xl'),
+                cm.fontWeight('normal'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
               data-mol-id="guest-detail-heading"
             >
               {guest.name}
@@ -184,7 +245,8 @@ export function GuestDetail() {
               className={cm.cn(
                 cm.sp('mt', 0.5),
                 cm.textSize('sm'),
-                'font-mono text-on-surface-variant',
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {guest.email ?? guest.phone ?? '—'}
@@ -193,11 +255,33 @@ export function GuestDetail() {
         </div>
       </div>
 
-      <div className={cm.cn('mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(5),
+        )}
+      >
         {/* LEFT: dossier + notes */}
-        <div className={cm.cn('flex flex-col gap-6 lg:col-span-3')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+            cm.when({ from: 'lg' }).columnSpan(3),
+          )}
+        >
           <section
-            className="sb-card-shadow rounded-lg border border-outline-variant/50 bg-surface-container-lowest p-5"
+            className={cm.cn(
+              'sb-card-shadow',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 5),
+            )}
             aria-label={t('guestDetail.profileLabel', {}, { defaultValue: 'Guest profile' })}
           >
             <div
@@ -205,17 +289,29 @@ export function GuestDetail() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('mb', 3),
                 cm.sp('pb', 2),
-                'border-b border-outline-variant/40',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <h2
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'sb-serif text-lg font-medium text-primary',
+                  'sb-serif',
+                  cm.textSize('lg'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('primary'),
                 )}
               >
                 <span
-                  className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                  className={cm.cn(
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(5),
+                    cm.w(5),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('secondary'),
+                  )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">person</span>
@@ -225,16 +321,32 @@ export function GuestDetail() {
             </div>
             <dl className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               {rows.map((row) => (
-                <div key={row.label} className="flex items-center justify-between gap-4">
+                <div
+                  key={row.label}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.gap(4),
+                  )}
+                >
                   <dt
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
-                      className="sb-icon flex h-4 w-4 items-center justify-center text-secondary"
+                      className={cm.cn(
+                        'sb-icon',
+                        cm.display('flex'),
+                        cm.h(4),
+                        cm.w(4),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.textColor('secondary'),
+                      )}
                       aria-hidden="true"
                     >
                       <span className="material-symbols-outlined">{row.icon ?? 'info'}</span>
@@ -245,8 +357,9 @@ export function GuestDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-right text-primary',
-                      row.mono && 'font-mono',
+                      cm.textAlign('right'),
+                      cm.textColor('primary'),
+                      row.mono && cm.fontFamily('mono'),
                     )}
                   >
                     {row.value}
@@ -258,17 +371,34 @@ export function GuestDetail() {
 
           {guest.notes ? (
             <section
-              className="rounded-lg border border-outline-variant/50 bg-surface-container-low p-5"
+              className={cm.cn(
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.bgColor('surface-container-low'),
+                cm.sp('p', 5),
+              )}
               aria-label={t('guestDetail.notesLabel', {}, { defaultValue: 'Guest notes' })}
             >
               <h2
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'sb-serif text-lg font-medium text-primary',
+                  'sb-serif',
+                  cm.textSize('lg'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('primary'),
                 )}
               >
                 <span
-                  className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+                  className={cm.cn(
+                    'sb-icon',
+                    cm.display('flex'),
+                    cm.h(5),
+                    cm.w(5),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textColor('secondary'),
+                  )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">sticky_note_2</span>
@@ -280,7 +410,8 @@ export function GuestDetail() {
                 className={cm.cn(
                   cm.sp('mt', 3),
                   cm.textSize('sm'),
-                  'leading-relaxed text-on-surface',
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {guest.notes}
@@ -291,17 +422,33 @@ export function GuestDetail() {
 
         {/* RIGHT: stay ledger */}
         <section
-          className={cm.cn('flex flex-col gap-3 lg:col-span-2')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(3),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
           aria-label={t('guestDetail.stayHistoryLabel', {}, { defaultValue: 'Stay history' })}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'sb-serif text-lg font-medium text-primary',
+              'sb-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
             )}
           >
             <span
-              className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(5),
+                cm.w(5),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('secondary'),
+              )}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined">history</span>
@@ -314,7 +461,11 @@ export function GuestDetail() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.textSize('sm'),
-                  'rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 50),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -327,7 +478,13 @@ export function GuestDetail() {
               (guest.stays ?? []).map((stay) => (
                 <li
                   key={stay.id}
-                  className="rounded-lg border border-outline-variant/50 bg-surface-container-lowest p-4"
+                  className={cm.cn(
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.sp('p', 4),
+                  )}
                 >
                   <div
                     className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}
@@ -337,7 +494,12 @@ export function GuestDetail() {
                       data-mol-id={'guest-stay-' + stay.confirmation_code}
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        '-my-2 inline-block py-2 text-primary hover:text-secondary hover:underline',
+                        cm.sp('my', -2),
+                        cm.display('inline-block'),
+                        cm.sp('py', 2),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textColor('secondary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {formatDate(stay.check_in)} → {formatDate(stay.check_out)}
@@ -348,7 +510,9 @@ export function GuestDetail() {
                         cm.sp('py', 0.5),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'whitespace-nowrap rounded border',
+                        cm.whiteSpace('nowrap'),
+                        cm.cornerRadius('default'),
+                        cm.borderWidth(),
                         stayChipClass(stay.status),
                       )}
                     >
@@ -365,11 +529,13 @@ export function GuestDetail() {
                       cm.sp('pt', 2),
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.textSize('xs'),
-                      'border-t border-outline-variant/30 text-on-surface-variant',
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className="font-mono">{stay.confirmation_code}</span>
-                    <span className={cm.fontWeight('semibold') + ' text-primary'}>
+                    <span className={cm.fontFamily('mono')}>{stay.confirmation_code}</span>
+                    <span className={cm.fontWeight('semibold') + ' ' + cm.textColor('primary')}>
                       {formatCents(stay.total_cents)}
                     </span>
                   </div>

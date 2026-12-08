@@ -221,7 +221,7 @@ export function Firmware() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -237,10 +237,18 @@ export function Firmware() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('firmware.heading', {}, { defaultValue: 'Firmware campaigns' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'firmware.subheading',
               {},
@@ -260,7 +268,15 @@ export function Firmware() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'font-semibold rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50',
+              cm.fontWeight('semibold'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             data-mol-id="firmware-start-rollout"
           >
@@ -273,7 +289,11 @@ export function Firmware() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'font-semibold rounded-full text-white hover:opacity-90 transition-opacity',
+              cm.fontWeight('semibold'),
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
             style={{
               background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
@@ -291,49 +311,90 @@ export function Firmware() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg text-sm font-medium border',
+            cm.cornerRadius('lg'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.borderWidth(),
             feedback.kind === 'success'
-              ? 'bg-success-container text-on-success-container border-success'
-              : 'bg-error-container text-on-error-container border-error',
+              ? cm.cn(
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
+                  cm.borderColor('success'),
+                )
+              : cm.cn(
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.borderColor('error'),
+                ),
           )}
         >
           {feedback.text}
         </div>
       )}
 
-      {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+      {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <div
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'primary' }),
           )}
         >
           <p className={cm.cn(cm.accentCardLabel({ tone: 'primary' }))}>
             {t('firmware.summary.inFlight', {}, { defaultValue: 'In-flight rollouts' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tabular-nums font-mono mt-2')}>{inFlight}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.fontFamily('mono'),
+              cm.sp('mt', 2),
+            )}
+          >
+            {inFlight}
+          </p>
         </div>
         <div
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'success' }),
           )}
         >
           <p className={cm.cn(cm.accentCardLabel({ tone: 'success' }))}>
             {t('firmware.summary.updated', {}, { defaultValue: 'Devices updated' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tabular-nums font-mono mt-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.fontFamily('mono'),
+              cm.sp('mt', 2),
+            )}
+          >
             {updatedDevices.toLocaleString()}
           </p>
         </div>
         <div
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
@@ -341,14 +402,29 @@ export function Firmware() {
           <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }))}>
             {t('firmware.summary.total', {}, { defaultValue: 'Total fleet coverage' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tabular-nums font-mono mt-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.fontFamily('mono'),
+              cm.sp('mt', 2),
+            )}
+          >
             {totalDevices.toLocaleString()}
           </p>
         </div>
       </section>
 
       {campaigns.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant text-sm')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+            cm.textSize('sm'),
+          )}
+        >
           {t(
             'firmware.empty',
             {},
@@ -360,7 +436,12 @@ export function Firmware() {
         </p>
       ) : (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {campaigns.map((c) => (
             <FirmwareCampaignCard key={c.id} campaign={c} />
@@ -373,7 +454,15 @@ export function Firmware() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="upload-firmware-heading"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
         >
           <button
             type="button"
@@ -381,12 +470,32 @@ export function Firmware() {
             disabled={!!uploadBusy}
             aria-hidden="true"
             onClick={() => !uploadBusy && setShowUpload(false)}
-            className={cm.cn('absolute inset-0 bg-on-surface/40 backdrop-blur-sm')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('on-surface', 40),
+              cm.backdropBlur('sm'),
+            )}
           />
-          <div className={cm.cn('relative w-full max-w-md rounded-2xl bg-surface shadow-2xl p-6')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.shadow('2xl'),
+              cm.sp('p', 6),
+            )}
+          >
             <h2
               id="upload-firmware-heading"
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
             >
               {t('firmware.upload.title', {}, { defaultValue: 'Upload a firmware version' })}
             </h2>
@@ -394,7 +503,11 @@ export function Firmware() {
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('firmware.upload.versionLabel', {}, { defaultValue: 'Version' })}
@@ -408,14 +521,26 @@ export function Firmware() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                 />
               </label>
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('firmware.upload.typeLabel', {}, { defaultValue: 'Device type' })}
@@ -426,7 +551,14 @@ export function Firmware() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                 >
                   {DEVICE_TYPES.map((dt) => (
@@ -439,7 +571,11 @@ export function Firmware() {
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -460,16 +596,23 @@ export function Firmware() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                 />
               </label>
 
               {uploadError && (
-                <p className={cm.cn(cm.textSize('xs'), 'text-error')}>{uploadError}</p>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>{uploadError}</p>
               )}
 
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'firmware.upload.publishHint',
                   {},
@@ -489,7 +632,13 @@ export function Firmware() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'font-semibold rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50',
+                    cm.fontWeight('semibold'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -501,7 +650,12 @@ export function Firmware() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'font-semibold rounded-full text-white hover:opacity-90 transition-opacity disabled:opacity-50',
+                    cm.fontWeight('semibold'),
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{
                     background:
@@ -524,7 +678,15 @@ export function Firmware() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="rollout-firmware-heading"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
         >
           <button
             type="button"
@@ -532,12 +694,32 @@ export function Firmware() {
             disabled={!!rolloutBusy}
             aria-hidden="true"
             onClick={() => !rolloutBusy && setShowRollout(false)}
-            className={cm.cn('absolute inset-0 bg-on-surface/40 backdrop-blur-sm')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('on-surface', 40),
+              cm.backdropBlur('sm'),
+            )}
           />
-          <div className={cm.cn('relative w-full max-w-md rounded-2xl bg-surface shadow-2xl p-6')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.shadow('2xl'),
+              cm.sp('p', 6),
+            )}
+          >
             <h2
               id="rollout-firmware-heading"
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mb-4')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
             >
               {t('firmware.rollout.title', {}, { defaultValue: 'Roll out firmware' })}
             </h2>
@@ -545,7 +727,11 @@ export function Firmware() {
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('firmware.rollout.versionLabel', {}, { defaultValue: 'Published version' })}
@@ -557,7 +743,15 @@ export function Firmware() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                   data-mol-id="firmware-rollout-version"
                 >
@@ -575,7 +769,11 @@ export function Firmware() {
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -590,7 +788,14 @@ export function Firmware() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary/30',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
                   )}
                   data-mol-id="firmware-rollout-fleet"
                 >
@@ -607,18 +812,34 @@ export function Firmware() {
 
               <fieldset
                 className={cm.cn(
-                  'rounded-xl border border-outline-variant p-3 max-h-48 overflow-y-auto',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('p', 3),
+                  cm.maxH(48),
+                  cm.overflow('auto', 'y'),
                 )}
               >
                 <legend
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant px-2',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('px', 2),
                   )}
                 >
                   {t('firmware.rollout.devicesLabel', {}, { defaultValue: 'Or pick devices' })}
                 </legend>
                 {devices.length === 0 ? (
-                  <p className={cm.cn('text-xs text-on-surface-variant py-2')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('py', 2),
+                    )}
+                  >
                     {t(
                       'firmware.rollout.noDevices',
                       {},
@@ -631,7 +852,14 @@ export function Firmware() {
                     return (
                       <label
                         key={d.id}
-                        className={cm.cn('flex items-center gap-2 py-1 text-sm cursor-pointer')}
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(2),
+                          cm.sp('py', 1),
+                          cm.textSize('sm'),
+                          cm.cursor('pointer'),
+                        )}
                       >
                         <input
                           type="checkbox"
@@ -643,8 +871,14 @@ export function Firmware() {
                           }}
                           data-mol-id={`firmware-rollout-device-${d.id}`}
                         />
-                        <span className={cm.cn('flex-1')}>{d.name}</span>
-                        <span className={cm.cn('text-[10px] font-mono text-on-surface-variant')}>
+                        <span className={cm.cn(cm.flexFactor(1))}>{d.name}</span>
+                        <span
+                          className={cm.cn(
+                            cm.textSize({ px: 10 }),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {d.device_type}
                         </span>
                       </label>
@@ -654,7 +888,7 @@ export function Firmware() {
               </fieldset>
 
               {rolloutError && (
-                <p className={cm.cn(cm.textSize('xs'), 'text-error')}>{rolloutError}</p>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>{rolloutError}</p>
               )}
 
               <div className={cm.flex({ align: 'center', justify: 'end', gap: 'sm' })}>
@@ -666,7 +900,13 @@ export function Firmware() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'font-semibold rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors disabled:opacity-50',
+                    cm.fontWeight('semibold'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -678,7 +918,12 @@ export function Firmware() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'font-semibold rounded-full text-white hover:opacity-90 transition-opacity disabled:opacity-50',
+                    cm.fontWeight('semibold'),
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{
                     background:

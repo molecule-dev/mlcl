@@ -54,7 +54,14 @@ export function Signup() {
       footer={
         <p className={cm.textCenter}>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
-          <Link to="/login" className={cm.cn('font-bold text-primary hover:underline')}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </p>
@@ -96,7 +103,11 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/50 text-on-error-container border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 50),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
             role="alert"
           >
@@ -111,7 +122,15 @@ export function Signup() {
             cm.sp('px', 6),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'rounded-2xl bg-primary text-on-primary text-sm shadow-md hover:scale-[1.01] transition-transform disabled:opacity-50 disabled:hover:scale-100',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('sm'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: ['disabled', 'hover'] }).scale(100),
           )}
           data-mol-id="signup-submit"
         >
@@ -119,7 +138,13 @@ export function Signup() {
             ? t('common.creatingAccountEllipsis', {}, { defaultValue: 'Creating account…' })
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
         </button>
-        <p className="text-[11px] text-on-surface-variant text-center">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
+          )}
+        >
           {t(
             'signup.legal',
             {},

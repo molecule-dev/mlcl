@@ -164,10 +164,25 @@ function TimerBar() {
     <header
       className={cm.cn(
         cm.flex({ justify: 'between', align: 'center' }),
-        'px-4 lg:px-8',
+        getClassMap().sp('px', 4),
+        getClassMap().when({ from: 'lg' }).sp('px', 8),
         cm.h(16),
-        'sticky top-0 z-40 backdrop-blur-xl border-b transition-colors gap-2',
-        isRunning ? 'bg-success-light/80 border-emerald-200/50' : 'bg-surface/80 border-border/60',
+        getClassMap().position('sticky'),
+        getClassMap().offset('top', 0),
+        getClassMap().zIndex(40),
+        getClassMap().backdropBlur('xl'),
+        getClassMap().borderWidth(undefined, 'bottom'),
+        getClassMap().transition('colors'),
+        getClassMap().gap(2),
+        isRunning
+          ? getClassMap().cn(
+              getClassMap().bgColor('success-light', 80),
+              getClassMap().borderColor('emerald-200', undefined, 50),
+            )
+          : getClassMap().cn(
+              getClassMap().bgColor('surface', 80),
+              getClassMap().borderColor('border', undefined, 60),
+            ),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -185,9 +200,19 @@ function TimerBar() {
             cm.w(11),
             cm.h(11),
             cm.roundedFull,
-            'text-inverse-on-surface shadow transition-all active:scale-95',
-            isRunning ? '' : 'bg-inverse-surface hover:bg-inverse-surface',
-            pending ? 'opacity-60 cursor-not-allowed' : '',
+            getClassMap().textColor('inverse-on-surface'),
+            getClassMap().shadow(),
+            getClassMap().transition('all'),
+            getClassMap().when({ on: 'active' }).scale(95),
+            isRunning
+              ? ''
+              : getClassMap().cn(
+                  getClassMap().bgColor('inverse-surface'),
+                  getClassMap().when({ on: 'hover' }).bgColor('inverse-surface'),
+                ),
+            pending
+              ? getClassMap().cn(getClassMap().opacity(60), getClassMap().cursor('not-allowed'))
+              : '',
           )}
           style={
             isRunning
@@ -211,8 +236,12 @@ function TimerBar() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'tabular-nums font-mono leading-none',
-              isRunning ? 'text-success' : 'text-foreground',
+              getClassMap().tabularNumbers,
+              getClassMap().fontFamily('mono'),
+              getClassMap().lineHeight('none'),
+              isRunning
+                ? getClassMap().textColor('success')
+                : getClassMap().textColor('foreground'),
             )}
             data-test="timer-elapsed"
           >
@@ -220,8 +249,15 @@ function TimerBar() {
           </span>
           <span
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest font-bold hidden lg:block',
-              isRunning ? 'text-success/80' : 'text-foreground-secondary',
+              getClassMap().textSize({ px: 10 }),
+              getClassMap().textTransform('uppercase'),
+              getClassMap().letterSpacing('widest'),
+              getClassMap().fontWeight('bold'),
+              getClassMap().display('hidden'),
+              getClassMap().when({ from: 'lg' }).display('block'),
+              isRunning
+                ? getClassMap().textColor('success', 80)
+                : getClassMap().textColor('foreground-secondary'),
             )}
           >
             {isRunning
@@ -237,7 +273,7 @@ function TimerBar() {
           </span>
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), getClassMap().minW(0))}>
         <input
           type="text"
           value={description}
@@ -252,11 +288,24 @@ function TimerBar() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-32 min-w-0 lg:w-80',
-            'bg-surface/80 border rounded-lg focus:outline-none focus:ring-2 transition-all',
+            getClassMap().w(32),
+            getClassMap().minW(0),
+            getClassMap().when({ from: 'lg' }).w(80),
+            getClassMap().bgColor('surface', 80),
+            getClassMap().borderWidth(),
+            getClassMap().cornerRadius('lg'),
+            getClassMap().when({ on: 'focus' }).outline('none'),
+            getClassMap().when({ on: 'focus' }).ring(2),
+            getClassMap().transition('all'),
             isRunning
-              ? 'border-emerald-200/60 focus:ring-emerald-500/30'
-              : 'border-border focus:ring-blue-500/30',
+              ? getClassMap().cn(
+                  getClassMap().borderColor('emerald-200', undefined, 60),
+                  getClassMap().when({ on: 'focus' }).ringColor('emerald-500', 30),
+                )
+              : getClassMap().cn(
+                  getClassMap().borderColor('border'),
+                  getClassMap().when({ on: 'focus' }).ringColor('blue-500', 30),
+                ),
           )}
           data-test="timer-description"
         />
@@ -268,8 +317,15 @@ function TimerBar() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'max-w-[8rem] min-w-0',
-              'bg-surface/80 border border-emerald-200/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30',
+              getClassMap().maxW({ rem: 8 }),
+              getClassMap().minW(0),
+              getClassMap().bgColor('surface', 80),
+              getClassMap().borderWidth(),
+              getClassMap().borderColor('emerald-200', undefined, 60),
+              getClassMap().cornerRadius('lg'),
+              getClassMap().when({ on: 'focus' }).outline('none'),
+              getClassMap().when({ on: 'focus' }).ring(2),
+              getClassMap().when({ on: 'focus' }).ringColor('emerald-500', 30),
             )}
             data-test="timer-project"
           >
@@ -288,7 +344,12 @@ function TimerBar() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'text-[11px] uppercase tracking-widest font-black bg-violet-100 text-violet-700',
+              getClassMap().textSize({ px: 11 }),
+              getClassMap().textTransform('uppercase'),
+              getClassMap().letterSpacing('widest'),
+              getClassMap().fontWeight('black'),
+              getClassMap().bgColor('violet-100'),
+              getClassMap().textColor('violet-700'),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined')}>
@@ -352,10 +413,22 @@ function DesktopSidebar() {
       cm.sp('py', 3),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'rounded-lg transition-all duration-150',
+      cm.cornerRadius('lg'),
+      cm.transition('all'),
+      cm.duration(150),
       isActive(to)
-        ? 'bg-surface/10 text-white border-l-[3px] border-emerald-400 -ml-[3px]'
-        : 'text-foreground-tertiary hover:bg-surface/5 hover:text-white',
+        ? cm.cn(
+            cm.bgColor('surface', 10),
+            cm.textColor('white'),
+            cm.borderWidth({ px: 3 }, 'left'),
+            cm.borderColor('emerald-400'),
+            cm.sp('ml', { px: -3 }),
+          )
+        : cm.cn(
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.when({ on: 'hover' }).textColor('white'),
+          ),
     )
 
   return (
@@ -363,19 +436,34 @@ function DesktopSidebar() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.h('screen'),
-        'w-[240px] sticky top-0 left-0 bg-foreground text-foreground-tertiary',
+        cm.w({ px: 240 }),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.offset('left', 0),
+        cm.bgColor('foreground'),
+        cm.textColor('foreground-tertiary'),
       )}
     >
       <Link
         to="/dashboard"
-        className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-h-11 min-w-0 items-center')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'xs' }),
+          cm.minH(11),
+          cm.minW(0),
+          cm.alignItems('center'),
+        )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(9),
             cm.h(9),
-            'rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white shadow-lg',
+            cm.cornerRadius('lg'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('blue-500'),
+            cm.gradientTo('emerald-500'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
           )}
         >
           <span
@@ -387,17 +475,29 @@ function DesktopSidebar() {
         </div>
         <div className={cm.flex({ direction: 'col' })}>
           <span
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight text-white')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('white'),
+            )}
           >
             {t('brand.name', {}, { defaultValue: APP_NAME })}
           </span>
-          <span className={cm.cn('text-[10px] uppercase tracking-widest text-foreground-tertiary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
+            )}
+          >
             {t('brand.tagline', {}, { defaultValue: 'Every second' })}
           </span>
         </div>
       </Link>
 
-      <nav className={cm.cn(cm.flex1, cm.sp('px', 3), cm.stack(1), 'overflow-y-auto')}>
+      <nav className={cm.cn(cm.flex1, cm.sp('px', 3), cm.stack(1), cm.overflow('auto', 'y'))}>
         {NAV_PRIMARY.map((item) => (
           <NavLink key={item.to} to={item.to} className={() => navLinkClass(item.to)}>
             <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
@@ -410,7 +510,11 @@ function DesktopSidebar() {
         <div className={cm.cn(cm.sp('px', 4), cm.sp('mt', 4), cm.sp('mb', 1))}>
           <span
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary font-bold', // foreground-secondary (#475569) was 2.35:1 on the dark sidebar; tertiary (#94a3b8) = 6.9:1, matching the inactive nav items
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
+              cm.fontWeight('bold'), // foreground-secondary (#475569) was 2.35:1 on the dark sidebar; tertiary (#94a3b8) = 6.9:1, matching the inactive nav items
             )}
           >
             {t('nav.workSection', {}, { defaultValue: 'Work' })}
@@ -428,7 +532,11 @@ function DesktopSidebar() {
         <div className={cm.cn(cm.sp('px', 4), cm.sp('mt', 4), cm.sp('mb', 1))}>
           <span
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest text-foreground-tertiary font-bold', // foreground-secondary (#475569) was 2.35:1 on the dark sidebar; tertiary (#94a3b8) = 6.9:1, matching the inactive nav items
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-tertiary'),
+              cm.fontWeight('bold'), // foreground-secondary (#475569) was 2.35:1 on the dark sidebar; tertiary (#94a3b8) = 6.9:1, matching the inactive nav items
             )}
           >
             {t('nav.insightsSection', {}, { defaultValue: 'Insights' })}
@@ -444,7 +552,14 @@ function DesktopSidebar() {
         ))}
       </nav>
 
-      <div className={cm.cn(cm.sp('p', 4), cm.stack(2), 'border-t border-surface/5')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.stack(2),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface', undefined, 5),
+        )}
+      >
         <NavLink
           to="/settings"
           className={({ isActive: a }) =>
@@ -454,10 +569,15 @@ function DesktopSidebar() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'rounded-lg transition-all',
+              cm.cornerRadius('lg'),
+              cm.transition('all'),
               a
-                ? 'bg-surface/10 text-white'
-                : 'text-foreground-tertiary hover:bg-surface/5 hover:text-white',
+                ? cm.cn(cm.bgColor('surface', 10), cm.textColor('white'))
+                : cm.cn(
+                    cm.textColor('foreground-tertiary'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
+                    cm.when({ on: 'hover' }).textColor('white'),
+                  ),
             )
           }
         >
@@ -470,7 +590,8 @@ function DesktopSidebar() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-lg bg-surface/5',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface', 5),
             )}
             data-test="layout-user"
           >
@@ -479,24 +600,37 @@ function DesktopSidebar() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(8),
                 cm.h(8),
-                'rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 text-white text-xs font-bold',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('blue-500'),
+                cm.gradientTo('emerald-500'),
+                cm.textColor('white'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
               )}
               aria-hidden
             >
               {initials}
             </div>
-            <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 flex-1')}>
+            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.flexFactor(1))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-white truncate',
+                  cm.textColor('white'),
+                  cm.textTruncate,
                 )}
               >
                 {user.name || user.email || ''}
               </span>
               {user.email && user.name && (
-                <span className={cm.cn('text-[10px] text-foreground-tertiary truncate')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('foreground-tertiary'),
+                    cm.textTruncate,
+                  )}
+                >
                   {user.email}
                 </span>
               )}
@@ -509,7 +643,11 @@ function DesktopSidebar() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(8),
                 cm.h(8),
-                'rounded-lg text-foreground-tertiary hover:text-white hover:bg-surface/10 transition-colors',
+                cm.cornerRadius('lg'),
+                cm.textColor('foreground-tertiary'),
+                cm.when({ on: 'hover' }).textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 10),
+                cm.transition('colors'),
               )}
               data-test="sign-out"
             >
@@ -526,7 +664,14 @@ function DesktopSidebar() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl shadow-lg active:scale-[0.98] transition-transform',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('emerald-500'),
+            cm.gradientTo('emerald-600'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('transform'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>add</span>
@@ -607,10 +752,16 @@ function MobileShell() {
       cm.sp('py', 3),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'rounded-lg min-h-11 transition-all',
+      getClassMap().cornerRadius('lg'),
+      getClassMap().minH(11),
+      getClassMap().transition('all'),
       activeTo === to || (to === '/settings' && pathname.startsWith('/settings'))
-        ? 'bg-surface/15 text-white'
-        : 'text-foreground-tertiary hover:bg-surface/5 hover:text-white',
+        ? getClassMap().cn(getClassMap().bgColor('surface', 15), getClassMap().textColor('white'))
+        : getClassMap().cn(
+            getClassMap().textColor('foreground-tertiary'),
+            getClassMap().when({ on: 'hover' }).bgColor('surface', 5),
+            getClassMap().when({ on: 'hover' }).textColor('white'),
+          ),
     )
 
   return (
@@ -618,23 +769,36 @@ function MobileShell() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-secondary antialiased',
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().antialiased,
       )}
     >
       <header
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'sticky top-0 z-40 border-b backdrop-blur-xl transition-colors',
+          getClassMap().position('sticky'),
+          getClassMap().offset('top', 0),
+          getClassMap().zIndex(40),
+          getClassMap().borderWidth(undefined, 'bottom'),
+          getClassMap().backdropBlur('xl'),
+          getClassMap().transition('colors'),
           isRunning
-            ? 'bg-success-light/90 border-emerald-200/50'
-            : 'bg-surface/90 border-border/60',
+            ? getClassMap().cn(
+                getClassMap().bgColor('success-light', 90),
+                getClassMap().borderColor('emerald-200', undefined, 50),
+              )
+            : getClassMap().cn(
+                getClassMap().bgColor('surface', 90),
+                getClassMap().borderColor('border', undefined, 60),
+              ),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 3),
-            'h-14 shrink-0',
+            getClassMap().h(14),
+            getClassMap().flexShrink(0),
           )}
         >
           <button
@@ -645,7 +809,13 @@ function MobileShell() {
             aria-controls="mobile-nav-drawer"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-11 w-11 shrink-0 rounded-full text-foreground hover:bg-surface-secondary transition-colors',
+              getClassMap().h(11),
+              getClassMap().w(11),
+              getClassMap().flexShrink(0),
+              getClassMap().cornerRadius('full'),
+              getClassMap().textColor('foreground'),
+              getClassMap().when({ on: 'hover' }).bgColor('surface-secondary'),
+              getClassMap().transition('colors'),
             )}
             data-test="mobile-nav-toggle"
           >
@@ -653,14 +823,20 @@ function MobileShell() {
           </button>
           <Link
             to="/dashboard"
-            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+            className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), getClassMap().minW(0))}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(8),
                 cm.h(8),
-                'shrink-0 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white shadow',
+                getClassMap().flexShrink(0),
+                getClassMap().cornerRadius('lg'),
+                getClassMap().gradientDirection('br'),
+                getClassMap().gradientFrom('blue-500'),
+                getClassMap().gradientTo('emerald-500'),
+                getClassMap().textColor('white'),
+                getClassMap().shadow(),
               )}
             >
               <span
@@ -674,19 +850,30 @@ function MobileShell() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'tracking-tight text-foreground truncate',
+                getClassMap().letterSpacing('tight'),
+                getClassMap().textColor('foreground'),
+                getClassMap().textTruncate,
               )}
             >
               {t('brand.name', {}, { defaultValue: APP_NAME })}
             </span>
           </Link>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'ml-auto shrink-0')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              getClassMap().sp('ml', 'auto'),
+              getClassMap().flexShrink(0),
+            )}
+          >
             <span
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
-                'tabular-nums font-mono',
-                isRunning ? 'text-success' : 'text-foreground',
+                getClassMap().tabularNumbers,
+                getClassMap().fontFamily('mono'),
+                isRunning
+                  ? getClassMap().textColor('success')
+                  : getClassMap().textColor('foreground'),
               )}
               data-test="timer-elapsed"
             >
@@ -703,9 +890,23 @@ function MobileShell() {
               }
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-12 w-12 shrink-0 rounded-full text-inverse-on-surface shadow transition-all active:scale-95',
-                isRunning ? '' : 'bg-inverse-surface hover:bg-inverse-surface',
-                pending ? 'opacity-60 cursor-not-allowed' : '',
+                getClassMap().h(12),
+                getClassMap().w(12),
+                getClassMap().flexShrink(0),
+                getClassMap().cornerRadius('full'),
+                getClassMap().textColor('inverse-on-surface'),
+                getClassMap().shadow(),
+                getClassMap().transition('all'),
+                getClassMap().when({ on: 'active' }).scale(95),
+                isRunning
+                  ? ''
+                  : getClassMap().cn(
+                      getClassMap().bgColor('inverse-surface'),
+                      getClassMap().when({ on: 'hover' }).bgColor('inverse-surface'),
+                    ),
+                pending
+                  ? getClassMap().cn(getClassMap().opacity(60), getClassMap().cursor('not-allowed'))
+                  : '',
               )}
               style={
                 isRunning
@@ -743,10 +944,24 @@ function MobileShell() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'min-w-0 flex-1 min-h-11 bg-surface border rounded-lg focus:outline-none focus:ring-2 transition-all',
+              getClassMap().minW(0),
+              getClassMap().flexFactor(1),
+              getClassMap().minH(11),
+              getClassMap().bgColor('surface'),
+              getClassMap().borderWidth(),
+              getClassMap().cornerRadius('lg'),
+              getClassMap().when({ on: 'focus' }).outline('none'),
+              getClassMap().when({ on: 'focus' }).ring(2),
+              getClassMap().transition('all'),
               isRunning
-                ? 'border-emerald-200/60 focus:ring-emerald-500/30'
-                : 'border-border focus:ring-blue-500/30',
+                ? getClassMap().cn(
+                    getClassMap().borderColor('emerald-200', undefined, 60),
+                    getClassMap().when({ on: 'focus' }).ringColor('emerald-500', 30),
+                  )
+                : getClassMap().cn(
+                    getClassMap().borderColor('border'),
+                    getClassMap().when({ on: 'focus' }).ringColor('blue-500', 30),
+                  ),
             )}
             data-test="timer-description"
           />
@@ -759,7 +974,14 @@ function MobileShell() {
                 cm.sp('px', 2),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'max-w-[9rem] bg-surface border border-emerald-200/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30',
+                getClassMap().maxW({ rem: 9 }),
+                getClassMap().bgColor('surface'),
+                getClassMap().borderWidth(),
+                getClassMap().borderColor('emerald-200', undefined, 60),
+                getClassMap().cornerRadius('lg'),
+                getClassMap().when({ on: 'focus' }).outline('none'),
+                getClassMap().when({ on: 'focus' }).ring(2),
+                getClassMap().when({ on: 'focus' }).ringColor('emerald-500', 30),
               )}
               data-test="timer-project"
             >
@@ -776,7 +998,11 @@ function MobileShell() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.sp('px', 2),
-                'h-8 shrink-0 rounded-full bg-violet-100 text-violet-700',
+                getClassMap().h(8),
+                getClassMap().flexShrink(0),
+                getClassMap().cornerRadius('full'),
+                getClassMap().bgColor('violet-100'),
+                getClassMap().textColor('violet-700'),
               )}
               aria-label={t('timer.billable', {}, { defaultValue: 'Billable' })}
             >
@@ -789,12 +1015,26 @@ function MobileShell() {
       </header>
 
       {drawerOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div
+          className={getClassMap().cn(
+            getClassMap().position('fixed'),
+            getClassMap().inset(0),
+            getClassMap().zIndex(50),
+            getClassMap().hiddenFrom('md'),
+          )}
+        >
           <button
             type="button"
             aria-label={t('nav.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
             onClick={() => setDrawerOpen(false)}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/40"
+            className={getClassMap().cn(
+              getClassMap().position('absolute'),
+              getClassMap().inset(0),
+              getClassMap().h('full'),
+              getClassMap().w('full'),
+              getClassMap().cursor('default'),
+              getClassMap().bgColor('black', 40),
+            )}
           />
           <nav
             id="mobile-nav-drawer"
@@ -803,7 +1043,16 @@ function MobileShell() {
             aria-label={navAriaLabel}
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'absolute left-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-foreground p-4 shadow-xl',
+              getClassMap().position('absolute'),
+              getClassMap().offset('left', 0),
+              getClassMap().offset('top', 0),
+              getClassMap().h('full'),
+              getClassMap().w(72),
+              getClassMap().maxW({ vw: 85 }),
+              getClassMap().overflow('auto', 'y'),
+              getClassMap().bgColor('foreground'),
+              getClassMap().sp('p', 4),
+              getClassMap().shadow('xl'),
             )}
           >
             <div
@@ -819,7 +1068,11 @@ function MobileShell() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(8),
                     cm.h(8),
-                    'rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white',
+                    getClassMap().cornerRadius('lg'),
+                    getClassMap().gradientDirection('br'),
+                    getClassMap().gradientFrom('blue-500'),
+                    getClassMap().gradientTo('emerald-500'),
+                    getClassMap().textColor('white'),
                   )}
                 >
                   <span
@@ -829,7 +1082,13 @@ function MobileShell() {
                     schedule
                   </span>
                 </div>
-                <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-white')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    getClassMap().textColor('white'),
+                  )}
+                >
                   {t('brand.name', {}, { defaultValue: APP_NAME })}
                 </span>
               </Link>
@@ -839,7 +1098,12 @@ function MobileShell() {
                 onClick={() => setDrawerOpen(false)}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 rounded-full text-foreground-tertiary hover:bg-surface/10 hover:text-white',
+                  getClassMap().h(10),
+                  getClassMap().w(10),
+                  getClassMap().cornerRadius('full'),
+                  getClassMap().textColor('foreground-tertiary'),
+                  getClassMap().when({ on: 'hover' }).bgColor('surface', 10),
+                  getClassMap().when({ on: 'hover' }).textColor('white'),
                 )}
               >
                 <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>close</span>
@@ -868,7 +1132,15 @@ function MobileShell() {
                 to="/settings"
                 onClick={() => setDrawerOpen(false)}
                 className={({ isActive: a }) =>
-                  cm.cn(drawerLinkClass('/settings'), a ? 'bg-surface/15 text-white' : '')
+                  cm.cn(
+                    drawerLinkClass('/settings'),
+                    a
+                      ? getClassMap().cn(
+                          getClassMap().bgColor('surface', 15),
+                          getClassMap().textColor('white'),
+                        )
+                      : '',
+                  )
                 }
               >
                 <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
@@ -883,7 +1155,9 @@ function MobileShell() {
                 cm.flex({ direction: 'col' }),
                 cm.stack(2),
                 cm.sp('mt', 4),
-                'border-t border-surface/10 pt-4',
+                getClassMap().borderWidth(undefined, 'top'),
+                getClassMap().borderColor('surface', undefined, 10),
+                getClassMap().sp('pt', 4),
               )}
             >
               {user?.id && (
@@ -892,7 +1166,8 @@ function MobileShell() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg bg-surface/5',
+                    getClassMap().cornerRadius('lg'),
+                    getClassMap().bgColor('surface', 5),
                   )}
                   data-test="layout-user"
                 >
@@ -901,24 +1176,43 @@ function MobileShell() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(9),
                       cm.h(9),
-                      'rounded-full bg-gradient-to-br from-blue-500 to-emerald-500 text-white text-xs font-bold',
+                      getClassMap().cornerRadius('full'),
+                      getClassMap().gradientDirection('br'),
+                      getClassMap().gradientFrom('blue-500'),
+                      getClassMap().gradientTo('emerald-500'),
+                      getClassMap().textColor('white'),
+                      getClassMap().textSize('xs'),
+                      getClassMap().fontWeight('bold'),
                     )}
                     aria-hidden
                   >
                     {initials}
                   </div>
-                  <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 flex-1')}>
+                  <div
+                    className={cm.cn(
+                      cm.flex({ direction: 'col' }),
+                      getClassMap().minW(0),
+                      getClassMap().flexFactor(1),
+                    )}
+                  >
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-white truncate',
+                        getClassMap().textColor('white'),
+                        getClassMap().textTruncate,
                       )}
                     >
                       {user.name || user.email || ''}
                     </span>
                     {user.email && user.name && (
-                      <span className={cm.cn('text-[10px] text-foreground-tertiary truncate')}>
+                      <span
+                        className={cm.cn(
+                          getClassMap().textSize({ px: 10 }),
+                          getClassMap().textColor('foreground-tertiary'),
+                          getClassMap().textTruncate,
+                        )}
+                      >
                         {user.email}
                       </span>
                     )}
@@ -931,7 +1225,12 @@ function MobileShell() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(11),
                       cm.h(11),
-                      'shrink-0 rounded-lg text-foreground-tertiary hover:text-white hover:bg-surface/10 transition-colors',
+                      getClassMap().flexShrink(0),
+                      getClassMap().cornerRadius('lg'),
+                      getClassMap().textColor('foreground-tertiary'),
+                      getClassMap().when({ on: 'hover' }).textColor('white'),
+                      getClassMap().when({ on: 'hover' }).bgColor('surface', 10),
+                      getClassMap().transition('colors'),
                     )}
                     data-test="sign-out"
                   >
@@ -949,7 +1248,14 @@ function MobileShell() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl shadow-lg active:scale-[0.98] transition-transform',
+                  getClassMap().gradientDirection('br'),
+                  getClassMap().gradientFrom('emerald-500'),
+                  getClassMap().gradientTo('emerald-600'),
+                  getClassMap().textColor('white'),
+                  getClassMap().cornerRadius('xl'),
+                  getClassMap().shadow('lg'),
+                  getClassMap().when({ on: 'active' }).scale({ ratio: 0.98 }),
+                  getClassMap().transition('transform'),
                 )}
               >
                 <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>add</span>
@@ -960,7 +1266,7 @@ function MobileShell() {
         </div>
       ) : null}
 
-      <main className={cm.cn('min-w-0 flex-1')}>
+      <main className={cm.cn(getClassMap().minW(0), getClassMap().flexFactor(1))}>
         <Outlet />
       </main>
     </div>
@@ -974,16 +1280,28 @@ export function TimeTrackingLayout() {
   return (
     <TimerProvider>
       {isDesktop ? (
-        <div className={cm.cn(cm.flex({}), cm.minH('screen'), 'bg-surface-secondary antialiased')}>
+        <div
+          className={cm.cn(
+            cm.flex({}),
+            cm.minH('screen'),
+            cm.bgColor('surface-secondary'),
+            cm.antialiased,
+          )}
+        >
           <DesktopSidebar />
           {/* min-w-0 lets the flex item shrink below its content's min width, so
               page-level tables scroll INSIDE their overflow-x-auto wrappers
               instead of widening the whole app (tablet 768px overflow). */}
           <main
-            className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), cm.minH('screen'), 'min-w-0')}
+            className={cm.cn(
+              cm.flex1,
+              cm.flex({ direction: 'col' }),
+              cm.minH('screen'),
+              cm.minW(0),
+            )}
           >
             <TimerBar />
-            <div className={cm.cn('flex-1 overflow-y-auto')}>
+            <div className={cm.cn(cm.flexFactor(1), cm.overflow('auto', 'y'))}>
               <Outlet />
             </div>
           </main>

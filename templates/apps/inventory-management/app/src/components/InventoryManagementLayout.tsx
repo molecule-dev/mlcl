@@ -158,18 +158,24 @@ export function InventoryManagementLayout() {
   // Navy brand pass — the shared shell ships `cm.surface`; the last-wins
   // tailwind-merge in `cm.cn` lets these className overrides recolor the
   // TopBar, Sidebar and Drawer to the Locus navy rail with white text.
-  const navy = 'bg-[var(--color-sidebar)] text-white'
+  const navy = cm.cn(cm.bgColor({ var: '--color-sidebar' }), cm.textColor('white'))
 
   const brandLink = (
     <NavLink to="/dashboard" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
       <span
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-secondary text-white',
+          cm.h(8),
+          cm.w(8),
+          cm.cornerRadius('lg'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
         )}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="inventory_2">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="inventory_2">
           inventory_2
         </span>
       </span>
@@ -188,16 +194,32 @@ export function InventoryManagementLayout() {
         { defaultValue: 'Open notifications' },
       )}
       className={cm.cn(
-        'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white',
-        'hover:bg-surface/10',
+        cm.position('relative'),
+        cm.display('flex'),
+        cm.h(11),
+        cm.w(11),
+        cm.flexShrink(0),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.cornerRadius('full'),
+        cm.textColor('white'),
+        cm.when({ on: 'hover' }).bgColor('surface', 10),
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-[20px]')} data-icon="notifications">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} data-icon="notifications">
         notifications
       </span>
       <span
         className={cm.cn(
-          'absolute right-2 top-2 h-2 w-2 rounded-full bg-error ring-2 ring-sidebar',
+          cm.position('absolute'),
+          cm.offset('right', 2),
+          cm.offset('top', 2),
+          cm.h(2),
+          cm.w(2),
+          cm.cornerRadius('full'),
+          cm.bgColor('error'),
+          cm.ring(2),
+          'ring-sidebar',
         )}
         aria-hidden="true"
       />
@@ -217,7 +239,11 @@ export function InventoryManagementLayout() {
               cm.sp('px', 3),
               cm.sp('mb', 1),
               // white/60 = 7.0:1 on the #0f1729 rail (axe serious)
-              'text-[10px] font-bold uppercase tracking-[0.2em] text-white/60',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('white', 60),
             )}
           >
             {t(section.titleKey, {}, { defaultValue: section.titleDefault })}
@@ -234,15 +260,27 @@ export function InventoryManagementLayout() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'min-h-[44px] rounded-md transition-colors',
+                      cm.minH({ px: 44 }),
+                      cm.cornerRadius('md'),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary/15 text-white font-semibold border-l-[3px] border-primary'
-                        : 'text-white/70 hover:bg-surface/5 hover:text-white',
+                        ? cm.cn(
+                            cm.bgColor('primary', 15),
+                            cm.textColor('white'),
+                            cm.fontWeight('semibold'),
+                            cm.borderWidth({ px: 3 }, 'left'),
+                            cm.borderColor('primary'),
+                          )
+                        : cm.cn(
+                            cm.textColor('white', 70),
+                            cm.when({ on: 'hover' }).bgColor('surface', 5),
+                            cm.when({ on: 'hover' }).textColor('white'),
+                          ),
                     )
                   }
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[20px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                     data-icon={item.icon}
                     aria-hidden="true"
                   >
@@ -267,11 +305,15 @@ export function InventoryManagementLayout() {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('px', 3),
-        'h-11 rounded-lg border border-surface/20 bg-surface/5',
+        cm.h(11),
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 20),
+        cm.bgColor('surface', 5),
       )}
     >
       <span
-        className={cm.cn('material-symbols-outlined text-[18px] text-white/70')}
+        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.textColor('white', 70))}
         data-icon="search"
         aria-hidden="true"
       >
@@ -292,7 +334,13 @@ export function InventoryManagementLayout() {
           { defaultValue: 'Search SKUs, products, warehouses…' },
         )}
         className={cm.cn(
-          'w-full bg-transparent border-none outline-none text-sm text-white placeholder:text-white/60',
+          cm.w('full'),
+          cm.bgColor('transparent'),
+          cm.borderStyle('none'),
+          cm.outline('none'),
+          cm.textSize('sm'),
+          cm.textColor('white'),
+          cm.when({ part: 'placeholder' }).textColor('white', 60),
         )}
       />
     </form>
@@ -305,9 +353,14 @@ export function InventoryManagementLayout() {
             the drawer footer — same navy pairing as the theme button beside it. */}
         <div
           className={cm.cn(
-            'inline-flex rounded-lg text-white/70 transition-colors',
-            'hover:bg-surface/5 hover:text-white',
-            '[&_button]:min-h-[36px] [&_button]:min-w-[36px]',
+            cm.display('inline-flex'),
+            cm.cornerRadius('lg'),
+            cm.textColor('white', 70),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.when({ on: 'hover' }).textColor('white'),
+            cm.when({ descendants: 'button' }).minH({ px: 36 }),
+            cm.when({ descendants: 'button' }).minW({ px: 36 }),
           )}
         >
           <UserMenu />
@@ -318,8 +371,15 @@ export function InventoryManagementLayout() {
           aria-label={t('theme.toggle')}
           data-testid="theme-toggle-mobile"
           className={cm.cn(
-            'flex h-11 w-11 items-center justify-center rounded-full text-white/70',
-            'hover:bg-surface/5 hover:text-white',
+            cm.display('flex'),
+            cm.h(11),
+            cm.w(11),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.textColor('white', 70),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.when({ on: 'hover' }).textColor('white'),
           )}
         >
           <Icon name={mode === 'dark' ? 'moon' : 'sun'} size={20} />
@@ -334,10 +394,19 @@ export function InventoryManagementLayout() {
           cm.sp('py', 2),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'min-h-[44px] rounded-md border border-surface/10 text-white/70 hover:bg-surface/5 hover:text-white transition-colors uppercase tracking-wider',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('surface', undefined, 10),
+          cm.textColor('white', 70),
+          cm.when({ on: 'hover' }).bgColor('surface', 5),
+          cm.when({ on: 'hover' }).textColor('white'),
+          cm.transition('colors'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="logout">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="logout">
           logout
         </span>
         {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -352,7 +421,12 @@ export function InventoryManagementLayout() {
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
         <div
           className={cm.cn(
-            'h-9 w-9 rounded-full bg-gradient-to-br from-primary to-secondary',
+            cm.h(9),
+            cm.w(9),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
@@ -360,12 +434,12 @@ export function InventoryManagementLayout() {
         >
           {userName.slice(0, 1).toUpperCase()}
         </div>
-        <div className={cm.cn('min-w-0 flex-1')}>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
             {userName}
           </p>
           {/* white/60 = 7.0:1 on the #0f1729 rail (axe serious) */}
-          <p className={cm.cn('truncate text-[11px] text-white/60')}>
+          <p className={cm.cn(cm.textTruncate, cm.textSize({ px: 11 }), cm.textColor('white', 60))}>
             {user?.role ||
               t('inventoryManagementLayout.role', {}, { defaultValue: 'Operations Lead' })}
           </p>
@@ -380,10 +454,18 @@ export function InventoryManagementLayout() {
           cm.sp('py', 2),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'rounded-md border border-surface/10 text-white/70 hover:bg-surface/5 hover:text-white transition-colors uppercase tracking-wider',
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('surface', undefined, 10),
+          cm.textColor('white', 70),
+          cm.when({ on: 'hover' }).bgColor('surface', 5),
+          cm.when({ on: 'hover' }).textColor('white'),
+          cm.transition('colors'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="logout">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="logout">
           logout
         </span>
         {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -446,10 +528,21 @@ export function InventoryManagementLayout() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('px', 8),
-            'sticky top-0 z-30 hidden h-16 border-b border-outline-variant/60 bg-surface/80 backdrop-blur-md md:flex',
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(30),
+            cm.display('hidden'),
+            cm.h(16),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface', 80),
+            cm.backdropBlur('md'),
+            cm.when({ from: 'md' }).display('flex'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-1 min-w-0')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexFactor(1), cm.minW(0))}
+          >
             <form
               role="search"
               onSubmit={submitSearch}
@@ -457,10 +550,19 @@ export function InventoryManagementLayout() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.h(10),
-                'w-full max-w-[480px] rounded-lg border border-transparent bg-background-secondary text-on-surface-variant focus-within:border-primary focus-within:bg-surface transition-colors',
+                cm.w('full'),
+                cm.maxW({ px: 480 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.bgColor('background-secondary'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
+                cm.when({ on: 'focus-within' }).bgColor('surface'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="search">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="search">
                 search
               </span>
               <input
@@ -479,14 +581,30 @@ export function InventoryManagementLayout() {
                   { defaultValue: 'Search SKUs, products, warehouses…' },
                 )}
                 className={cm.cn(
-                  'w-full bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-on-surface-variant',
+                  cm.w('full'),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                 )}
               />
               <kbd
                 className={cm.cn(
-                  'hidden md:inline-flex',
+                  cm.display('hidden'),
+                  cm.when({ from: 'md' }).display('inline-flex'),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-5 min-w-[20px] rounded border border-outline-variant bg-surface px-1.5 font-mono text-[10px] text-on-surface-variant',
+                  cm.h(5),
+                  cm.minW({ px: 20 }),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.sp('px', 1.5),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 /
@@ -500,9 +618,15 @@ export function InventoryManagementLayout() {
               aria-label={t('theme.toggle')}
               data-testid="theme-toggle"
               className={cm.cn(
-                'inline-flex h-10 w-10',
+                cm.display('inline-flex'),
+                cm.h(10),
+                cm.w(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full text-on-surface-variant hover:bg-background-secondary hover:text-on-surface transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               <Icon name={mode === 'dark' ? 'moon' : 'sun'} size={20} />
@@ -515,20 +639,35 @@ export function InventoryManagementLayout() {
                 { defaultValue: 'Open notifications' },
               )}
               className={cm.cn(
-                'relative inline-flex h-10 w-10',
+                cm.position('relative'),
+                cm.display('inline-flex'),
+                cm.h(10),
+                cm.w(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full text-on-surface-variant hover:bg-background-secondary hover:text-on-surface transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[20px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                 data-icon="notifications"
               >
                 notifications
               </span>
               <span
                 className={cm.cn(
-                  'absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface',
+                  cm.position('absolute'),
+                  cm.offset('right', 1.5),
+                  cm.offset('top', 1.5),
+                  cm.h(2),
+                  cm.w(2),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error'),
+                  cm.ring(2),
+                  cm.ringColor('surface'),
                 )}
                 aria-hidden="true"
               />
@@ -538,7 +677,14 @@ export function InventoryManagementLayout() {
         </header>
 
         {/* Page padding wraps the routed content — `.Content` stays a bare <main>. */}
-        <div className={cm.cn('px-4 py-5 md:px-8 md:py-8')}>
+        <div
+          className={cm.cn(
+            cm.sp('px', 4),
+            cm.sp('py', 5),
+            cm.when({ from: 'md' }).sp('px', 8),
+            cm.when({ from: 'md' }).sp('py', 8),
+          )}
+        >
           <Outlet />
         </div>
       </ResponsiveAppShell.Content>

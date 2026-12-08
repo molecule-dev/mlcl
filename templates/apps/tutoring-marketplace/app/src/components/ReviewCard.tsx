@@ -37,7 +37,13 @@ export function ReviewCard({
     <article
       className={cm.cn(
         cm.sp('p', 5),
-        'bg-surface-container-lowest rounded-xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
     >
       {/* A <div>, not <header>: a review attribution row is card content,
@@ -48,26 +54,31 @@ export function ReviewCard({
           // Stars are one rigid run; in narrow cards (e.g. 3-up testimonial
           // grids at tablet) let them wrap below the name instead of pushing
           // the card past the viewport.
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
         <div
           className={cm.cn(
-            'rounded-full overflow-hidden ring-2 ring-surface-container-lowest shadow-sm shrink-0',
+            cm.cornerRadius('full'),
+            cm.overflow('hidden'),
+            cm.ring(2),
+            cm.ringColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.flexShrink(0),
           )}
           style={{ width: 36, height: 36 }}
         >
           <img
             src={`https://i.pravatar.cc/72?u=${encodeURIComponent(seed)}`}
             alt=""
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           />
         </div>
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'truncate')}>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textTruncate)}>
             {reviewerName}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {subject
               ? t(
                   'reviewCard.headlineWithSubject',
@@ -77,12 +88,12 @@ export function ReviewCard({
               : t('reviewCard.headline', { ago: postedAgo }, { defaultValue: '{{ago}}' })}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
           {Array.from({ length: 5 }).map((_, i) => (
             <span
               key={i}
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-base')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
               style={{
                 color: i < stars ? 'var(--chalk-top-rated)' : 'var(--mol-color-border)',
                 fontVariationSettings: i < stars ? "'FILL' 1" : "'FILL' 0",
@@ -93,7 +104,14 @@ export function ReviewCard({
           ))}
         </div>
       </div>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-surface leading-[1.65]')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.sp('mt', 3),
+          cm.textColor('on-surface'),
+          cm.lineHeight({ ratio: 1.65 }),
+        )}
+      >
         {body}
       </p>
     </article>

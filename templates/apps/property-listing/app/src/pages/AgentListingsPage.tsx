@@ -95,15 +95,15 @@ function unwrapList<T>(res: unknown): T[] {
 function statusBadgeClass(status: string | undefined, cm: ReturnType<typeof getClassMap>) {
   switch ((status ?? '').toLowerCase()) {
     case 'active':
-      return cm.cn('bg-success-light text-success')
+      return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
     case 'pending':
-      return cm.cn('bg-warning-light text-warning')
+      return cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))
     case 'sold':
-      return cm.cn('bg-border text-foreground')
+      return cm.cn(cm.bgColor('border'), cm.textColor('foreground'))
     case 'inactive':
-      return cm.cn('bg-rose-100 text-error')
+      return cm.cn(cm.bgColor('rose-100'), cm.textColor('error'))
     default:
-      return cm.cn('bg-success-light text-success')
+      return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
   }
 }
 
@@ -193,13 +193,22 @@ function AgentListingsPage() {
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 12),
           cm.h(20),
-          'sticky top-0 bg-success-light/80 backdrop-blur-md z-40',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.bgColor('success-light', 80),
+          cm.backdropBlur('md'),
+          cm.zIndex(40),
         )}
       >
-        <div className={cm.cn(cm.w(96), 'relative')}>
+        <div className={cm.cn(cm.w(96), cm.position('relative'))}>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('outline'),
             )}
           >
             search
@@ -214,7 +223,11 @@ function AgentListingsPage() {
               cm.sp('pl', 10),
               cm.sp('pr', 4),
               cm.roundedFull,
-              'bg-surface-container-low border-none focus:ring-1 focus:ring-primary/20 transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
             )}
             placeholder={t('search.placeholder', {}, { defaultValue: 'Search listings...' })}
             type="text"
@@ -222,10 +235,14 @@ function AgentListingsPage() {
           />
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))} ref={notificationsRef}>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <button
               onClick={() => setNotificationsOpen((v) => !v)}
-              className={cm.cn('text-on-surface-variant hover:opacity-80 transition-opacity')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
+              )}
               title={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
             >
               <span className={cm.cn('material-symbols-outlined')}>notifications</span>
@@ -236,10 +253,17 @@ function AgentListingsPage() {
                   cm.sp('mt', 2),
                   cm.sp('p', 4),
                   cm.w(64),
-                  'absolute right-0 bg-surface-container-high rounded-xl shadow-lg z-50 border border-emerald-900/10',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.bgColor('surface-container-high'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('lg'),
+                  cm.zIndex(50),
+                  cm.borderWidth(),
+                  cm.borderColor('emerald-900', undefined, 10),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('notifications.empty', {}, { defaultValue: 'No new notifications' })}
                 </p>
               </div>
@@ -254,12 +278,16 @@ function AgentListingsPage() {
             <h2
               className={cm.cn(
                 cm.sp('mb', 2),
-                'text-[32px] font-extrabold text-success tracking-tight leading-none',
+                cm.textSize({ px: 32 }),
+                cm.fontWeight('extrabold'),
+                cm.textColor('success'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('none'),
               )}
             >
               {t('listings.pageTitle', {}, { defaultValue: 'My Listings' })}
             </h2>
-            <p className={cm.cn('text-success/60 font-body')}>
+            <p className={cm.cn(cm.textColor('success', 60), cm.fontFamily('body'))}>
               {t(
                 'listings.pageSubtitle',
                 {},
@@ -275,7 +303,13 @@ function AgentListingsPage() {
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'primary-gradient text-on-primary rounded-xl font-headline tracking-wide active:scale-95 transition-transform',
+              'primary-gradient',
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.fontFamily('headline'),
+              cm.letterSpacing('wide'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('transform'),
             )}
             data-mol-id="header-new-listing"
           >
@@ -287,7 +321,8 @@ function AgentListingsPage() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('pb', 2),
-            'overflow-x-auto scrollbar-hide',
+            cm.overflow('auto', 'x'),
+            'scrollbar-hide',
           )}
         >
           {STATUS_FILTERS.map((filter) => (
@@ -296,10 +331,20 @@ function AgentListingsPage() {
               onClick={() => setActiveFilter(filter)}
               data-mol-id={`status-filter-${filter.toLowerCase()}`}
               className={cm.cn(
-                'px-6 py-2 rounded-full text-sm font-semibold active:scale-95 transition-transform',
+                cm.sp('px', 6),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('transform'),
                 activeFilter === filter
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-highest text-on-surface-variant hover:bg-success-light',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('success-light'),
+                    ),
               )}
             >
               {filter === 'All'
@@ -322,7 +367,10 @@ function AgentListingsPage() {
                 cm.w(8),
                 cm.h(8),
                 cm.roundedFull,
-                'border-4 border-emerald-600 border-t-transparent animate-spin',
+                cm.borderWidth(4),
+                cm.borderColor('emerald-600'),
+                cm.borderColor('transparent', 'top'),
+                cm.animation('spin'),
               )}
               aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
             />
@@ -334,14 +382,19 @@ function AgentListingsPage() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
-              'rounded-xl bg-surface-container-low text-on-surface-variant text-center',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
             data-mol-id="empty-listings"
           >
-            <span className={cm.cn('material-symbols-outlined text-5xl text-success/30')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('success', 30))}
+            >
               home_work
             </span>
-            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-success')}>
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('success'))}>
               {listings.length === 0
                 ? t('listings.emptyTitle', {}, { defaultValue: 'No listings yet' })
                 : t(
@@ -372,7 +425,11 @@ function AgentListingsPage() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'primary-gradient text-on-primary rounded-xl active:scale-95 transition-transform',
+                  'primary-gradient',
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('transform'),
                 )}
               >
                 {t('listings.addButton', {}, { defaultValue: 'Add New Listing' })}
@@ -381,7 +438,11 @@ function AgentListingsPage() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
             data-mol-id="listing-grid"
           >
             {filteredListings.map((listing) => {
@@ -391,13 +452,24 @@ function AgentListingsPage() {
                   key={listing.id}
                   data-mol-id={`listing-card-${listing.id}`}
                   className={cm.cn(
-                    'bg-surface-container-lowest rounded-xl ambient-shadow overflow-hidden group transition-all hover:-translate-y-1',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('xl'),
+                    'ambient-shadow',
+                    cm.overflow('hidden'),
+                    'group',
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-1),
                   )}
                 >
                   <button
                     type="button"
                     className={cm.cn(
-                      'relative block w-full aspect-[16/9] overflow-hidden cursor-pointer',
+                      cm.position('relative'),
+                      cm.display('block'),
+                      cm.w('full'),
+                      cm.aspectRatio([16, 9]),
+                      cm.overflow('hidden'),
+                      cm.cursor('pointer'),
                     )}
                     onClick={() => navigate(`/property/${listing.id}`)}
                   >
@@ -406,30 +478,64 @@ function AgentListingsPage() {
                         alt={listing.title ?? listing.address ?? 'Property'}
                         src={photo}
                         className={cm.cn(
-                          'w-full h-full object-cover transition-transform duration-700 group-hover:scale-110',
+                          cm.w('full'),
+                          cm.h('full'),
+                          cm.objectFit('cover'),
+                          cm.transition('transform'),
+                          cm.duration(700),
+                          cm.when({ group: 'hover' }).scale(110),
                         )}
                       />
                     ) : (
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'w-full h-full bg-surface-container text-on-surface-variant',
+                          cm.w('full'),
+                          cm.h('full'),
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
-                        <span className={cm.cn('material-symbols-outlined text-5xl')}>image</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}>image</span>
                       </div>
                     )}
                     <div
-                      className={cm.cn('glass-price absolute top-4 right-4 px-4 py-2 rounded-lg')}
+                      className={cm.cn(
+                        'glass-price',
+                        cm.position('absolute'),
+                        cm.offset('top', 4),
+                        cm.offset('right', 4),
+                        cm.sp('px', 4),
+                        cm.sp('py', 2),
+                        cm.cornerRadius('lg'),
+                      )}
                     >
-                      <span className={cm.cn('text-success font-headline font-bold')}>
+                      <span
+                        className={cm.cn(
+                          cm.textColor('success'),
+                          cm.fontFamily('headline'),
+                          cm.fontWeight('bold'),
+                        )}
+                      >
                         {fmtPriceFull(listing.price)}
                       </span>
                     </div>
-                    <div className={cm.cn('absolute top-4 left-4')}>
+                    <div
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.offset('top', 4),
+                        cm.offset('left', 4),
+                      )}
+                    >
                       <span
                         className={cm.cn(
-                          'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest',
+                          cm.sp('px', 3),
+                          cm.sp('py', 1),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           statusBadgeClass(listing.status, cm),
                         )}
                       >
@@ -437,62 +543,136 @@ function AgentListingsPage() {
                       </span>
                     </div>
                   </button>
-                  <div className={cm.cn('p-6')}>
+                  <div className={cm.cn(cm.sp('p', 6))}>
                     <h3
                       className={cm.cn(
-                        'text-xl font-bold text-success mb-1 group-hover:text-secondary transition-colors',
+                        cm.textSize('xl'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('success'),
+                        cm.sp('mb', 1),
+                        cm.when({ group: 'hover' }).textColor('secondary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {listing.title ?? listing.address ?? '—'}
                     </h3>
-                    <p className={cm.cn('text-sm text-success/60 font-body mb-6')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('success', 60),
+                        cm.fontFamily('body'),
+                        cm.sp('mb', 6),
+                      )}
+                    >
                       {[listing.address, listing.city, listing.state, listing.zip_code]
                         .filter(Boolean)
                         .join(', ')}
                     </p>
                     <div
                       className={cm.cn(
-                        'flex items-center justify-between py-4 border-t border-emerald-900/5',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('between'),
+                        cm.sp('py', 4),
+                        cm.borderWidth(undefined, 'top'),
+                        cm.borderColor('emerald-900', undefined, 5),
                       )}
                     >
-                      <div className={cm.cn('flex items-center gap-4')}>
-                        <div className={cm.cn('flex items-center gap-1.5')}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(4))}
+                      >
+                        <div
+                          className={cm.cn(
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1.5),
+                          )}
+                        >
                           <span
-                            className={cm.cn('material-symbols-outlined text-success/40 text-lg')}
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textColor('success', 40),
+                              cm.textSize('lg'),
+                            )}
                           >
                             bed
                           </span>
-                          <span className={cm.cn('text-xs font-bold text-success')}>
+                          <span
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('success'),
+                            )}
+                          >
                             {listing.bedrooms ?? '—'}
                           </span>
                         </div>
-                        <div className={cm.cn('flex items-center gap-1.5')}>
+                        <div
+                          className={cm.cn(
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1.5),
+                          )}
+                        >
                           <span
-                            className={cm.cn('material-symbols-outlined text-success/40 text-lg')}
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textColor('success', 40),
+                              cm.textSize('lg'),
+                            )}
                           >
                             bathtub
                           </span>
-                          <span className={cm.cn('text-xs font-bold text-success')}>
+                          <span
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('success'),
+                            )}
+                          >
                             {listing.bathrooms ?? '—'}
                           </span>
                         </div>
-                        <div className={cm.cn('flex items-center gap-1.5')}>
+                        <div
+                          className={cm.cn(
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1.5),
+                          )}
+                        >
                           <span
-                            className={cm.cn('material-symbols-outlined text-success/40 text-lg')}
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textColor('success', 40),
+                              cm.textSize('lg'),
+                            )}
                           >
                             square_foot
                           </span>
-                          <span className={cm.cn('text-xs font-bold text-success')}>
+                          <span
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('success'),
+                            )}
+                          >
                             {listing.square_feet ?? '—'}
                           </span>
                         </div>
                       </div>
-                      <div className={cm.cn('flex items-center gap-2')}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
+                      >
                         <button
                           aria-label={t('listings.editAria', {}, { defaultValue: 'Edit listing' })}
                           data-mol-id={`edit-listing-${listing.id}`}
                           className={cm.cn(
-                            'p-2 text-success/40 hover:text-success hover:bg-success-light rounded-lg transition-all',
+                            cm.sp('p', 2),
+                            cm.textColor('success', 40),
+                            cm.when({ on: 'hover' }).textColor('success'),
+                            cm.when({ on: 'hover' }).bgColor('success-light'),
+                            cm.cornerRadius('lg'),
+                            cm.transition('all'),
                           )}
                           onClick={(e) => {
                             e.stopPropagation()
@@ -526,35 +706,109 @@ function AgentListingsPage() {
 
       {!loading && !error && (
         <section
-          className={cm.cn('px-12 py-8 bg-surface-container-low mt-8')}
+          className={cm.cn(
+            cm.sp('px', 12),
+            cm.sp('py', 8),
+            cm.bgColor('surface-container-low'),
+            cm.sp('mt', 8),
+          )}
           data-mol-id="listing-stats"
         >
-          <div className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-8')}>
-            <div className={cm.cn('space-y-1')}>
-              <p className={cm.cn('text-xs font-bold text-success/40 uppercase tracking-widest')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+              cm.gap(8),
+            )}
+          >
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('success', 40),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('listings.statTotal', {}, { defaultValue: 'Total Inventory' })}
               </p>
-              <p className={cm.cn('text-4xl font-extrabold text-success')}>{stats.total}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('success'),
+                )}
+              >
+                {stats.total}
+              </p>
             </div>
-            <div className={cm.cn('space-y-1')}>
-              <p className={cm.cn('text-xs font-bold text-success/40 uppercase tracking-widest')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('success', 40),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('listings.statValuation', {}, { defaultValue: 'Total Valuation' })}
               </p>
-              <p className={cm.cn('text-4xl font-extrabold text-success')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('success'),
+                )}
+              >
                 {fmtPriceCompact(stats.valuation)}
               </p>
             </div>
-            <div className={cm.cn('space-y-1')}>
-              <p className={cm.cn('text-xs font-bold text-success/40 uppercase tracking-widest')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('success', 40),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('listings.statActive', {}, { defaultValue: 'Active Listings' })}
               </p>
-              <p className={cm.cn('text-4xl font-extrabold text-success')}>{stats.active}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('success'),
+                )}
+              >
+                {stats.active}
+              </p>
             </div>
-            <div className={cm.cn('space-y-1')}>
-              <p className={cm.cn('text-xs font-bold text-success/40 uppercase tracking-widest')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('success', 40),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('listings.statPending', {}, { defaultValue: 'Pending Deals' })}
               </p>
-              <p className={cm.cn('text-4xl font-extrabold text-success')}>{stats.pending}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('success'),
+                )}
+              >
+                {stats.pending}
+              </p>
             </div>
           </div>
         </section>

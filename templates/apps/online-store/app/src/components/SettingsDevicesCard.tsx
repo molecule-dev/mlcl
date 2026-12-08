@@ -60,12 +60,18 @@ function SettingsDevicesCard() {
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
       data-mol-id="section-devices"
       id="devices"
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>devices</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>devices</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('settingsDevices.title', {}, { defaultValue: 'Devices' })}
         </h2>
@@ -77,7 +83,9 @@ function SettingsDevicesCard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-foreground-secondary uppercase tracking-wider',
+            cm.textColor('foreground-secondary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('settingsDevices.thisDevice', {}, { defaultValue: 'This Device' })}
@@ -119,7 +127,9 @@ function SettingsDevicesCard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-foreground-secondary uppercase tracking-wider',
+            cm.textColor('foreground-secondary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('settingsDevices.registeredDevices', {}, { defaultValue: 'Registered Devices' })}

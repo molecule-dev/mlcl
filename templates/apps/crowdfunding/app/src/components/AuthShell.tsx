@@ -30,7 +30,7 @@ export function AuthShell({ children, altLink }: AuthShellProps) {
     <AuthShellContainer layout="column">
       <AuthShellDecoration>
         <div
-          className={cm.cn('absolute inset-0')}
+          className={cm.cn(cm.position('absolute'), cm.inset(0))}
           style={{
             background:
               'radial-gradient(ellipse at top, rgba(8,145,178,0.15) 0%, rgba(8,145,178,0) 60%)',
@@ -43,13 +43,20 @@ export function AuthShell({ children, altLink }: AuthShellProps) {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.flex1,
           cm.sp('p', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
           <AuthShellCard
             outerClassName={cm.cn(cm.w('full'))}
-            surfaceClassName="rounded-xl bg-surface-container-lowest shadow-xl border border-outline-variant"
+            surfaceClassName={cm.cn(
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
             className={cm.sp('p', 10)}
             dataMolId="auth-card"
           >
@@ -63,7 +70,7 @@ export function AuthShell({ children, altLink }: AuthShellProps) {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {altLink}
@@ -77,7 +84,7 @@ export function AuthShell({ children, altLink }: AuthShellProps) {
               cm.textCenter,
               cm.textSize('xs'),
               // /80 alpha dropped this to 4.33:1 on #f0f9ff (axe serious); solid token = 7.1:1
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

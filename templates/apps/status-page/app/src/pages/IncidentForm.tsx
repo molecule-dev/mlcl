@@ -100,24 +100,40 @@ export function IncidentForm() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-incident-form">
-      <nav className={cm.cn('mb-6')}>
+      <nav className={cm.cn(cm.sp('mb', 6))}>
         <Link
           to="/incidents"
           className={cm.cn(
-            'inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('incidentForm.back', {}, { defaultValue: 'All incidents' })}
         </Link>
       </nav>
 
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
           className={cm.cn(
-            'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
           )}
         >
           {t(
@@ -126,10 +142,10 @@ export function IncidentForm() {
             { defaultValue: '$ {{app}} incidents create' },
           )}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('incidentForm.heading', {}, { defaultValue: 'Open new incident' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'incidentForm.subheading',
             {},
@@ -140,10 +156,15 @@ export function IncidentForm() {
 
       <form
         onSubmit={onSubmit}
-        className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-[1.5fr_1fr]')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.5 }, { fr: 1 }]),
+        )}
       >
         <div
-          className={cm.cn('rounded-2xl p-6')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.65)',
             border: '1px solid var(--color-border-card)',
@@ -153,7 +174,14 @@ export function IncidentForm() {
             <label
               htmlFor="incident-title"
               className={cm.cn(
-                'block font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t('form.title', {}, { defaultValue: 'Title' })}
@@ -168,7 +196,14 @@ export function IncidentForm() {
                 {},
                 { defaultValue: 'Elevated webhook delivery latency in EU-WEST' },
               )}
-              className={cm.cn('w-full px-4 py-3 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -177,11 +212,18 @@ export function IncidentForm() {
             />
           </div>
 
-          <div className={cm.cn('mt-5')}>
+          <div className={cm.cn(cm.sp('mt', 5))}>
             <label
               htmlFor="incident-message"
               className={cm.cn(
-                'block font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t('incidentForm.messageLabel', {}, { defaultValue: 'Initial public update' })}
@@ -199,7 +241,14 @@ export function IncidentForm() {
                     'We are observing elevated p95 latency on the eu-west fanout. Investigation in progress.',
                 },
               )}
-              className={cm.cn('w-full px-4 py-3 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -208,15 +257,28 @@ export function IncidentForm() {
             />
           </div>
 
-          <div className={cm.cn('mt-5')}>
+          <div className={cm.cn(cm.sp('mt', 5))}>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t('incidentForm.impact', {}, { defaultValue: 'Impact' })}
             </p>
-            <div className={cm.cn('grid gap-2 grid-cols-2 md:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(2),
+                cm.gridColumns(2),
+                cm.when({ from: 'md' }).gridColumns(4),
+              )}
+            >
               {IMPACTS.map((i) => {
                 const active = impact === i.key
                 return (
@@ -225,7 +287,15 @@ export function IncidentForm() {
                     type="button"
                     onClick={() => setImpact(i.key)}
                     className={cm.cn(
-                      'px-3 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-colors',
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       backgroundColor: active ? `${i.tint}22` : 'rgba(15, 23, 42, 0.6)',
@@ -240,15 +310,28 @@ export function IncidentForm() {
             </div>
           </div>
 
-          <div className={cm.cn('mt-5')}>
+          <div className={cm.cn(cm.sp('mt', 5))}>
             <p
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t('incidentForm.status', {}, { defaultValue: 'Initial status' })}
             </p>
-            <div className={cm.cn('grid gap-2 grid-cols-2 md:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(2),
+                cm.gridColumns(2),
+                cm.when({ from: 'md' }).gridColumns(4),
+              )}
+            >
               {STATUSES.map((s) => {
                 const active = status === s.key
                 return (
@@ -257,7 +340,15 @@ export function IncidentForm() {
                     type="button"
                     onClick={() => setStatus(s.key)}
                     className={cm.cn(
-                      'px-3 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-colors',
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       backgroundColor: active
@@ -278,7 +369,14 @@ export function IncidentForm() {
             <div
               role="alert"
               data-testid="incident-form-error"
-              className={cm.cn('mt-5 px-4 py-3 rounded-md font-mono text-xs')}
+              className={cm.cn(
+                cm.sp('mt', 5),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
               style={{
                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                 border: '1px solid rgba(239, 68, 68, 0.4)',
@@ -289,11 +387,26 @@ export function IncidentForm() {
             </div>
           ) : null}
 
-          <div className={cm.cn('mt-7 flex items-center justify-end gap-3')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 7),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(3),
+            )}
+          >
             <Link
               to="/incidents"
               className={cm.cn(
-                'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -307,7 +420,16 @@ export function IncidentForm() {
               type="submit"
               disabled={submitting || !title.trim() || !message.trim()}
               className={cm.cn(
-                'px-5 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-60',
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{
                 backgroundColor: 'var(--color-status-operational)',
@@ -322,7 +444,7 @@ export function IncidentForm() {
         </div>
 
         <aside
-          className={cm.cn('rounded-2xl p-6')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.55)',
             border: '1px solid var(--color-border-card)',
@@ -330,12 +452,25 @@ export function IncidentForm() {
         >
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('incidentForm.affected', {}, { defaultValue: 'Affected components' })}
           </p>
-          <ul className={cm.cn('mt-3 space-y-2 max-h-[420px] overflow-y-auto pr-1')}>
+          <ul
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.spaceBetween(2, 'vertical'),
+              cm.maxH({ px: 420 }),
+              cm.overflow('auto', 'y'),
+              cm.sp('pr', 1),
+            )}
+          >
             {components.map((c) => {
               const checked = selected.has(c.id)
               return (
@@ -343,7 +478,14 @@ export function IncidentForm() {
                   <label
                     data-testid={`affected-${c.id}`}
                     className={cm.cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.transition('colors'),
+                      cm.cursor('pointer'),
                     )}
                     style={{
                       backgroundColor: checked
@@ -356,15 +498,23 @@ export function IncidentForm() {
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggle(c.id)}
-                      className={cm.cn('accent-emerald-500')}
+                      className={cm.cn(cm.accentColor('emerald-500'))}
                     />
-                    <span className={cm.cn('text-sm')}>{c.name}</span>
+                    <span className={cm.cn(cm.textSize('sm'))}>{c.name}</span>
                   </label>
                 </li>
               )
             })}
             {componentsReady && components.length === 0 ? (
-              <li className={cm.cn('text-xs text-on-surface-variant py-4 text-center font-mono')}>
+              <li
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('py', 4),
+                  cm.textAlign('center'),
+                  cm.fontFamily('mono'),
+                )}
+              >
                 {t(
                   'incidentForm.noComponents',
                   {},

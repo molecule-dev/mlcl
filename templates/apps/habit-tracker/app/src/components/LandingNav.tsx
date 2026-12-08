@@ -29,7 +29,14 @@ export function LandingNav() {
   return (
     <nav
       data-mol-id="landing-nav"
-      className={cm.cn('sticky top-0 z-50 bg-surface/80 backdrop-blur-xl shadow-sm')}
+      className={cm.cn(
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.shadow('sm'),
+      )}
     >
       <div
         className={cm.cn(
@@ -45,12 +52,20 @@ export function LandingNav() {
           data-mol-id="landing-nav-brand"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-2xl font-bold tracking-tight',
+            cm.textSize('2xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
           )}
         >
           <BrandWordmark as="span" size="lg" />
         </Link>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'hidden md:flex')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'lg' }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+          )}
+        >
           {NAV_LINKS.map((l) => (
             <a
               key={l.to}
@@ -59,7 +74,10 @@ export function LandingNav() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors duration-300',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.duration(300),
               )}
             >
               {t(l.key, {}, { defaultValue: l.defaultValue })}
@@ -76,7 +94,13 @@ export function LandingNav() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'bg-momentum text-on-gradient rounded-full shadow-md hover:shadow-lg transition-all duration-300 active:scale-95',
+                'bg-momentum text-on-gradient',
+                cm.cornerRadius('full'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('all'),
+                cm.duration(300),
+                cm.when({ on: 'active' }).scale(95),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -89,7 +113,11 @@ export function LandingNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'px-2 text-on-surface-variant hover:text-primary transition-colors duration-300',
+                  cm.sp('px', 2),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.duration(300),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -102,7 +130,13 @@ export function LandingNav() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'bg-momentum text-on-gradient rounded-full shadow-md hover:shadow-lg transition-all duration-300 active:scale-95',
+                  'bg-momentum text-on-gradient',
+                  cm.cornerRadius('full'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('all'),
+                  cm.duration(300),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
               >
                 {t('common.startFree', {}, { defaultValue: 'Start free' })}

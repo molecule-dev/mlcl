@@ -160,15 +160,25 @@ export function Trash() {
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('trash.eyebrow', {}, { defaultValue: 'Archive · 30-day retention' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('trash.heading', {}, { defaultValue: 'Trash' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'trash.subtitle',
             {},
@@ -185,7 +195,9 @@ export function Trash() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-md bg-error/10 text-on-surface',
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('on-surface'),
           )}
           role="alert"
         >
@@ -194,7 +206,7 @@ export function Trash() {
       ) : null}
 
       {pages === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('trash.loading', {}, { defaultValue: 'Loading trash…' })}
         </p>
       ) : decorated.length === 0 ? (
@@ -203,20 +215,33 @@ export function Trash() {
             cm.sp('p', 12),
             cm.stack(2),
             cm.textCenter,
-            'rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
           )}
           data-testid="trash-empty"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[40px] text-on-surface-variant/60')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 40 }),
+              cm.textColor('on-surface-variant', 60),
+            )}
             aria-hidden="true"
           >
             delete_outline
           </span>
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('trash.empty.title', {}, { defaultValue: 'Trash is empty.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'trash.empty.body',
               {},
@@ -236,27 +261,36 @@ export function Trash() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 5),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
                   urgent ? cm.accentCard({ tone: 'error' }) : '',
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 shrink-0 rounded-lg bg-error/10 text-error',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
                   )}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[20px]')}>delete</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>delete</span>
                 </span>
 
-                <div className={cm.cn(cm.stack(1), 'min-w-0 flex-1')}>
+                <div className={cm.cn(cm.stack(1), cm.minW(0), cm.flexFactor(1))}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <h3
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('semibold'),
-                        'truncate text-on-surface',
+                        cm.textTruncate,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {p.title}
@@ -273,11 +307,11 @@ export function Trash() {
                     </StatPill>
                   </div>
                   {p.spaceName ? (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {p.spaceName}
                     </p>
                   ) : null}
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'trash.deletedWhen',
                       { when: p.deletedWhen },
@@ -286,7 +320,7 @@ export function Trash() {
                   </p>
                 </div>
 
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
                   <button
                     type="button"
                     onClick={() => handleRestore(p.id)}
@@ -297,11 +331,18 @@ export function Trash() {
                       cm.sp('px', 4),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'h-9 rounded-md border border-outline-variant text-on-surface hover:bg-surface-container-high disabled:opacity-60 transition-colors',
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[16px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                       aria-hidden="true"
                     >
                       restore
@@ -330,12 +371,31 @@ export function Trash() {
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
                       confirmPurgeId === p.id
-                        ? 'h-9 rounded-md bg-error text-on-error ring-2 ring-error/50 hover:bg-error-hover disabled:opacity-60 transition-colors animate-pulse'
-                        : 'h-9 rounded-md bg-error/80 text-on-error hover:bg-error disabled:opacity-60 transition-colors',
+                        ? cm.cn(
+                            cm.h(9),
+                            cm.cornerRadius('md'),
+                            cm.bgColor('error'),
+                            cm.textColor('on-error'),
+                            cm.ring(2),
+                            cm.ringColor('error', 50),
+                            cm.when({ on: 'hover' }).bgColor('error-hover'),
+                            cm.when({ on: 'disabled' }).opacity(60),
+                            cm.transition('colors'),
+                            cm.animation('pulse'),
+                          )
+                        : cm.cn(
+                            cm.h(9),
+                            cm.cornerRadius('md'),
+                            cm.bgColor('error', 80),
+                            cm.textColor('on-error'),
+                            cm.when({ on: 'hover' }).bgColor('error'),
+                            cm.when({ on: 'disabled' }).opacity(60),
+                            cm.transition('colors'),
+                          ),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[16px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                       aria-hidden="true"
                     >
                       delete_forever

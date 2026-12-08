@@ -62,27 +62,47 @@ export function StreakHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{
         background:
           'linear-gradient(135deg, var(--color-gradient-hero-start), var(--color-gradient-hero-end))',
       }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           {t('streakHeroCard.title', {}, { defaultValue: 'Longest active streak' })}
         </h2>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }))}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter')}>{longestActive}</span>
-          <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'text-white/80')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
+            {longestActive}
+          </span>
+          <span
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              cm.textColor('white', 80),
+            )}
+          >
             {t('streakHeroCard.daysSuffix', {}, { defaultValue: 'days' })}
           </span>
           <span
@@ -93,7 +113,8 @@ export function StreakHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -106,19 +127,27 @@ export function StreakHeroCard({
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), 'text-white/85 max-w-md')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.sp('mt', 3),
+            cm.textColor('white', 85),
+            cm.maxW('md'),
+          )}
+        >
           {motivationalMessage}
         </p>
       </div>
 
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 6),
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         )}
       >
-        <div className={cm.cn(cm.h(20), cm.flex1, 'opacity-80')}>
+        <div className={cm.cn(cm.h(20), cm.flex1, cm.opacity(80))}>
           <svg
             className={cm.cn(cm.w('full'), cm.h('full'))}
             viewBox={`0 0 ${w} ${h}`}
@@ -143,7 +172,9 @@ export function StreakHeroCard({
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'bg-surface/20 backdrop-blur-md whitespace-nowrap',
+            cm.bgColor('surface', 20),
+            cm.backdropBlur('md'),
+            cm.whiteSpace('nowrap'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>ac_unit</span>
@@ -161,7 +192,11 @@ export function StreakHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -169,11 +204,23 @@ export function StreakHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-surface/20 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 20),
+          cm.blur('xl'),
         )}
       />
       <div
-        className={cm.cn('absolute -left-10 top-1/2 w-40 h-40 rounded-full blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -10),
+          cm.offset('top', '1/2'),
+          cm.w(40),
+          cm.h(40),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+        )}
         style={{ background: 'color-mix(in oklab, var(--color-flame) 25%, transparent)' }}
       />
     </div>

@@ -181,10 +181,16 @@ export function Reports() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-1 uppercase tracking-widest text-on-surface-variant hover:text-on-surface',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('reports.backToList', {}, { defaultValue: 'Back to reports' })}
@@ -194,16 +200,25 @@ export function Reports() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
-            'rounded-2xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             description
           </span>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'reports.selectPrompt',
               {},
@@ -219,7 +234,12 @@ export function Reports() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('mt', 4),
-              'inline-flex rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.display('inline-flex'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('reports.openLibrary', {}, { defaultValue: 'Open report library' })}
@@ -234,7 +254,13 @@ export function Reports() {
       <div data-mol-id="page-reports" className={cm.stack(8)}>
         <div
           data-mol-id="reports-loading"
-          className="rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden"
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
+          )}
         >
           <ListSkeleton rows={6} />
         </div>
@@ -250,24 +276,36 @@ export function Reports() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'inline-flex items-center gap-1 uppercase tracking-widest text-on-surface-variant hover:text-on-surface',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('reports.backToList', {}, { defaultValue: 'Back to reports' })}
         </Link>
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
           <div>
-            <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {report.title}
             </h1>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {report.submitter_name} · {report.submitter_role}
@@ -284,10 +322,17 @@ export function Reports() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors inline-flex items-center gap-2',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 download
               </span>
               {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
@@ -302,7 +347,9 @@ export function Reports() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -320,11 +367,16 @@ export function Reports() {
             cm.flex({ gap: 'sm', align: 'start' }),
             cm.sp('p', 4),
             cm.accentCard({ tone: 'custom' }),
-            'rounded-xl bg-[var(--color-status-rejected-bg)] text-[var(--color-status-rejected-dark)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor({ var: '--color-status-rejected-bg' }),
+            cm.textColor({ var: '--color-status-rejected-dark' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-status-rejected)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-xl shrink-0')} aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'), cm.flexShrink(0))}
+            aria-hidden="true"
+          >
             warning
           </span>
           <div>
@@ -338,43 +390,76 @@ export function Reports() {
         </aside>
       ) : null}
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reports.summary.total', {}, { defaultValue: 'Reported total' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 2),
+            )}
+          >
             {formatUsd(report.total_amount_cents)}
           </p>
         </article>
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reports.summary.reimbursable', {}, { defaultValue: 'Reimbursable' })}
           </p>
           <p
-            className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-2')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 2),
+            )}
             style={{ color: 'var(--color-status-approved)' }}
           >
             {formatUsd(report.reimbursable_cents)}
@@ -383,26 +468,47 @@ export function Reports() {
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reports.summary.lineCount', {}, { defaultValue: 'Line items' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 2),
+            )}
+          >
             {report.expenses.length}
           </p>
         </article>
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-        <div className={cm.cn('lg:col-span-2')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
           <header
             className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mb', 4))}
           >
@@ -413,7 +519,9 @@ export function Reports() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -425,7 +533,13 @@ export function Reports() {
           </header>
           <div
             className={cm.cn(
-              'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden divide-y divide-outline-variant/40',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.overflow('hidden'),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
             )}
           >
             {report.expenses.map((expense) => (
@@ -437,7 +551,7 @@ export function Reports() {
                   cm.sp('p', 6),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -457,7 +571,11 @@ export function Reports() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
             )}
           >
             <ApprovalTimeline steps={report.timeline} />

@@ -127,7 +127,9 @@ function Upload() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface text-on-surface font-body',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
       )}
       aria-label={t('upload.title', {}, { defaultValue: 'Upload a model' })}
     >

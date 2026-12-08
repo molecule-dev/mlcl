@@ -217,7 +217,13 @@ export function ProjectDetail() {
         title={t('projectDetail.loading', {}, { defaultValue: 'Loading project…' })}
         breadcrumb="// projects"
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-[var(--video-text-muted-alt)] font-mono')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor({ var: '--video-text-muted-alt' }),
+            cm.fontFamily('mono'),
+          )}
+        >
           {t('projectDetail.loading', {}, { defaultValue: 'Loading project…' })}
         </p>
       </RushesLayout>
@@ -233,14 +239,23 @@ export function ProjectDetail() {
           <p
             role="alert"
             data-mol-id="project-error"
-            className={cm.cn(cm.textSize('sm'), 'text-[var(--video-error-text)] font-mono')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--video-error-text' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error ?? t('projectDetail.notFound', {}, { defaultValue: 'Project not found.' })}
           </p>
           <Link
             to="/dashboard"
             className={cm.cn(
-              'font-mono text-[11px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--video-link' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
             )}
           >
             ← {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -270,10 +285,19 @@ export function ProjectDetail() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-md bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+            cm.cornerRadius('md'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--video-cta-from' }),
+            cm.gradientTo({ var: '--video-cta-to' }),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontFamily('mono'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>edit</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>edit</span>
           <span>{t('projectDetail.edit', {}, { defaultValue: 'Open editor' })}</span>
         </Link>
       }
@@ -283,20 +307,49 @@ export function ProjectDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-2xl border border-[var(--video-border-subtle)] bg-gradient-to-br from-[var(--video-panel-bg)] to-[var(--video-panel-bg-alt)] relative overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--video-border-subtle' }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom({ var: '--video-panel-bg' }),
+            cm.gradientTo({ var: '--video-panel-bg-alt' }),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             className={cm.cn(
-              'absolute -top-20 -right-20 w-[400px] h-[400px] rounded-full bg-[var(--video-cta-from)]/15 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('top', -20),
+              cm.offset('right', -20),
+              cm.w({ px: 400 }),
+              cm.h({ px: 400 }),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--video-cta-from' }, 15),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
           <div
             className={cm.cn(
-              'absolute -bottom-20 -left-20 w-[300px] h-[300px] rounded-full bg-[var(--video-link-hover)]/15 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('bottom', -20),
+              cm.offset('left', -20),
+              cm.w({ px: 300 }),
+              cm.h({ px: 300 }),
+              cm.cornerRadius('full'),
+              cm.bgColor({ var: '--video-link-hover' }, 15),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), 'relative z-10')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 3 }),
+              cm.position('relative'),
+              cm.zIndex(10),
+            )}
+          >
             <StatusPill
               status={activeRender ? 'rendering' : 'ready'}
               label={
@@ -307,7 +360,11 @@ export function ProjectDetail() {
             />
             <span
               className={cm.cn(
-                'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--video-text-muted-alt' }),
               )}
             >
               {t(
@@ -318,7 +375,13 @@ export function ProjectDetail() {
             </span>
           </div>
           {editingName ? (
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'relative z-10')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 2 }),
+                cm.position('relative'),
+                cm.zIndex(10),
+              )}
+            >
               <input
                 type="text"
                 data-mol-id="project-name-input"
@@ -328,7 +391,15 @@ export function ProjectDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('xl'),
-                  'rounded-md bg-[var(--video-input-bg)] text-[var(--video-text-primary)] border border-[var(--video-cta-from)]/40 focus:border-[var(--video-cta-from)] focus:outline-none transition-colors flex-1',
+                  cm.cornerRadius('md'),
+                  cm.bgColor({ var: '--video-input-bg' }),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-cta-from' }, undefined, 40),
+                  cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
+                  cm.flexFactor(1),
                 )}
               />
               <button
@@ -340,7 +411,12 @@ export function ProjectDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'rounded-md bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white font-semibold',
+                  cm.cornerRadius('md'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom({ var: '--video-cta-from' }),
+                  cm.gradientTo({ var: '--video-cta-to' }),
+                  cm.textColor('white'),
+                  cm.fontWeight('semibold'),
                 )}
               >
                 {t('common.save', {}, { defaultValue: 'Save' })}
@@ -355,20 +431,30 @@ export function ProjectDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'rounded-md border border-[var(--video-border-subtle)] text-[var(--video-text-muted-alt)]',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.textColor({ var: '--video-text-muted-alt' }),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
               </button>
             </div>
           ) : (
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), 'relative z-10')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 3 }),
+                cm.position('relative'),
+                cm.zIndex(10),
+              )}
+            >
               <h2
                 data-mol-id="project-name"
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-[var(--video-text-primary)]',
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--video-text-primary' }),
                 )}
               >
                 {project.name}
@@ -379,10 +465,12 @@ export function ProjectDetail() {
                 onClick={() => setEditingName(true)}
                 aria-label={t('projectDetail.rename', {}, { defaultValue: 'Rename project' })}
                 className={cm.cn(
-                  'text-[var(--video-text-muted-alt)] hover:text-[var(--video-link)] transition-colors',
+                  cm.textColor({ var: '--video-text-muted-alt' }),
+                  cm.when({ on: 'hover' }).textColor({ var: '--video-link' }),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[20px]')}>edit</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>edit</span>
               </button>
             </div>
           )}
@@ -390,13 +478,23 @@ export function ProjectDetail() {
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-[var(--video-text-muted-alt)] max-w-[640px] relative z-10',
+                cm.textColor({ var: '--video-text-muted-alt' }),
+                cm.maxW({ px: 640 }),
+                cm.position('relative'),
+                cm.zIndex(10),
               )}
             >
               {project.description}
             </p>
           )}
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'relative z-10 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 4 }),
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.flexWrap('wrap'),
+            )}
+          >
             <Pill
               icon="aspect_ratio"
               label={`${aspectFromDims(project.width, project.height)} · ${project.width ?? 1920}×${project.height ?? 1080}`}
@@ -412,7 +510,7 @@ export function ProjectDetail() {
               )}
             />
           </div>
-          <div className={cm.cn(cm.flex({ gap: 2 }), 'relative z-10')}>
+          <div className={cm.cn(cm.flex({ gap: 2 }), cm.position('relative'), cm.zIndex(10))}>
             <button
               type="button"
               data-mol-id="project-export"
@@ -423,10 +521,16 @@ export function ProjectDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--video-cta-from' }),
+                cm.gradientTo({ var: '--video-cta-to' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>cloud_upload</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>cloud_upload</span>
               <span>{t('projectDetail.queueRender', {}, { defaultValue: 'Queue render' })}</span>
             </button>
             <button
@@ -440,10 +544,16 @@ export function ProjectDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-[var(--video-danger)]/40 text-[var(--video-error-text)] hover:bg-[var(--video-danger)]/10 transition-colors disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--video-danger' }, undefined, 40),
+                cm.textColor({ var: '--video-error-text' }),
+                cm.when({ on: 'hover' }).bgColor({ var: '--video-danger' }, 10),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>delete</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>delete</span>
               <span>
                 {deleting
                   ? t('common.deletingEllipsis', {}, { defaultValue: 'Deleting…' })
@@ -453,7 +563,14 @@ export function ProjectDetail() {
           </div>
         </header>
 
-        <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(4),
+          )}
+        >
           <StudioStatTile
             label={t('projectDetail.statTracks', {}, { defaultValue: 'Tracks' })}
             value={String(tracks.length)}
@@ -492,7 +609,10 @@ export function ProjectDetail() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.stack(4),
-            'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor({ var: '--video-panel-bg' }),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--video-border-subtle' }),
           )}
         >
           <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -500,7 +620,7 @@ export function ProjectDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-[var(--video-text-primary)]',
+                cm.textColor({ var: '--video-text-primary' }),
               )}
             >
               {t('projectDetail.renderHistory', {}, { defaultValue: 'Render history' })}
@@ -508,7 +628,12 @@ export function ProjectDetail() {
             <Link
               to="/export"
               className={cm.cn(
-                'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--video-link' }),
+                cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
               )}
             >
               {t('projectDetail.openQueue', {}, { defaultValue: 'Open queue →' })}
@@ -517,7 +642,7 @@ export function ProjectDetail() {
           {exports.length === 0 ? (
             <p
               data-mol-id="project-renders-empty"
-              className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--video-text-muted-alt' }))}
             >
               {t(
                 'projectDetail.noRenders',
@@ -534,7 +659,10 @@ export function ProjectDetail() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.flex({ align: 'center', justify: 'between', gap: 3 }),
-                    'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)]',
+                    cm.cornerRadius('md'),
+                    cm.bgColor({ var: '--video-input-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--video-border-subtle' }),
                   )}
                 >
                   <div className={cm.stack(0)}>
@@ -542,13 +670,18 @@ export function ProjectDetail() {
                       to={`/export/${r.id}`}
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-mono text-[var(--video-text-primary)] hover:text-[var(--video-link)]',
+                        cm.fontFamily('mono'),
+                        cm.textColor({ var: '--video-text-primary' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--video-link' }),
                       )}
                     >
                       {r.id.slice(0, 8)}.{r.format ?? 'mp4'}
                     </Link>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor({ var: '--video-text-muted-alt' }),
+                      )}
                     >
                       {r.resolution ?? '1080p'} · {(r.format ?? 'mp4').toUpperCase()}
                     </span>
@@ -557,7 +690,11 @@ export function ProjectDetail() {
                     {r.finished_at && (
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor({ var: '--video-text-dim' }),
                         )}
                       >
                         {timeAgo(r.finished_at)}
@@ -587,10 +724,24 @@ function Pill({ icon, label }: PillProps) {
         cm.flex({ align: 'center', gap: 1 }),
         cm.sp('px', 3),
         cm.sp('py', 1),
-        'rounded-full bg-[var(--video-input-bg)]/60 border border-[var(--video-border-subtle)] font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+        cm.cornerRadius('full'),
+        cm.bgColor({ var: '--video-input-bg' }, 60),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--video-border-subtle' }),
+        cm.fontFamily('mono'),
+        cm.textSize({ px: 10 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.textColor({ var: '--video-text-muted-alt' }),
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-[14px] text-[var(--video-link)]')}>
+      <span
+        className={cm.cn(
+          cm.iconGlyphFont,
+          cm.textSize({ px: 14 }),
+          cm.textColor({ var: '--video-link' }),
+        )}
+      >
         {icon}
       </span>
       <span>{label}</span>

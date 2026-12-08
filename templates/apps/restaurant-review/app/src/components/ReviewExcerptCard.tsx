@@ -66,7 +66,13 @@ export function ReviewExcerptCard({
     <article
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface rounded-2xl border border-outline-variant/40 shadow-sm hover:shadow-md transition-shadow',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
@@ -80,7 +86,10 @@ export function ReviewExcerptCard({
               cm.h(10),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'overflow-hidden bg-primary-container text-on-primary-container shrink-0',
+              cm.overflow('hidden'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.flexShrink(0),
             )}
             aria-hidden="true"
           >
@@ -88,7 +97,7 @@ export function ReviewExcerptCard({
               <img
                 src={review.author.avatar_url}
                 alt=""
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
             ) : (
               <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
@@ -98,12 +107,16 @@ export function ReviewExcerptCard({
           </span>
           <span className={cm.flex({ direction: 'col' })}>
             <span
-              className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+              )}
             >
               {review.author.name}
             </span>
             {typeof review.author.review_count === 'number' ? (
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'reviewExcerptCard.reviewCount',
                   { n: review.author.review_count },
@@ -122,14 +135,25 @@ export function ReviewExcerptCard({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'self-start inline-flex items-center min-h-[24px] uppercase tracking-[0.25em] text-primary hover:underline',
+            cm.alignSelf('start'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.minH({ px: 24 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {review.restaurant.name}
           {review.restaurant.cuisine ? (
             <span
               className={cm.cn(
-                'text-on-surface-variant ml-2 normal-case tracking-normal font-medium',
+                cm.textColor('on-surface-variant'),
+                cm.sp('ml', 2),
+                cm.textTransform('normal'),
+                cm.letterSpacing('normal'),
+                cm.fontWeight('medium'),
               )}
             >
               · {review.restaurant.cuisine}
@@ -140,7 +164,9 @@ export function ReviewExcerptCard({
           className={cm.cn(
             cm.textSize('base'),
             cm.sp('mt', 2),
-            'leading-relaxed text-on-surface line-clamp-4',
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface'),
+            cm.lineClamp(4),
           )}
           style={{ fontFamily: '"Lora", Georgia, serif' }}
         >
@@ -156,11 +182,18 @@ export function ReviewExcerptCard({
               className={cm.cn(
                 cm.w(20),
                 cm.h(20),
-                'rounded-lg bg-surface-variant overflow-hidden shrink-0',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-variant'),
+                cm.overflow('hidden'),
+                cm.flexShrink(0),
               )}
               aria-hidden="true"
             >
-              <img src={url} alt="" className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')} />
+              <img
+                src={url}
+                alt=""
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
+              />
             </span>
           ))}
           {overflow > 0 ? (
@@ -171,7 +204,9 @@ export function ReviewExcerptCard({
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
               )}
             >
               +{overflow}
@@ -181,7 +216,7 @@ export function ReviewExcerptCard({
       ) : null}
 
       <footer className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 5))}>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {formatPostedDate(review.posted_at)}
         </span>
         <button
@@ -193,7 +228,14 @@ export function ReviewExcerptCard({
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'min-h-[2.5rem] rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors',
+            cm.minH({ rem: 2.5 }),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           aria-label={t(
             'reviewExcerptCard.helpfulAria',
@@ -201,7 +243,7 @@ export function ReviewExcerptCard({
             { defaultValue: 'Mark review as helpful' },
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             thumb_up
           </span>
           {t(

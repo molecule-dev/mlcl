@@ -63,7 +63,12 @@ export function ClientCard({ client }: ClientCardProps) {
       data-mol-id={`client-card-${client.id}`}
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface rounded-2xl shadow-sm hover:shadow-lg transition-all group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.transition('all'),
+        'group',
       )}
       style={{
         textDecoration: 'none',

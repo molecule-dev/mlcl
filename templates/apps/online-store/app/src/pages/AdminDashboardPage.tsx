@@ -16,7 +16,13 @@ function AdminDashboardPage() {
   const cm = getClassMap()
   return (
     <AdminLayout>
-      <div className={cm.cn('bg-surface-secondary/50 text-text-primary antialiased')}>
+      <div
+        className={cm.cn(
+          cm.bgColor('surface-secondary', 50),
+          cm.textColor('text-primary'),
+          cm.antialiased,
+        )}
+      >
         {/* Page header bar (search/profile chrome — the nav shell lives in
             AdminLayout) */}
         <AdminDashboardTopNavBar />
@@ -32,9 +38,14 @@ function AdminDashboardPage() {
             {/* KPI Cards Grid */}
             <AdminDashboardKpiGrid />
             {/* Dashboard Body Grid */}
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'xl' }),
+                cm.when({ from: 'lg' }).gridColumns(3),
+              )}
+            >
               {/* Revenue Chart Section */}
-              <div className={cm.cn(cm.stack(8), 'lg:col-span-2')}>
+              <div className={cm.cn(cm.stack(8), cm.when({ from: 'lg' }).columnSpan(2))}>
                 <AdminDashboardRevenueChart />
                 <AdminDashboardRecentOrdersTable />
               </div>

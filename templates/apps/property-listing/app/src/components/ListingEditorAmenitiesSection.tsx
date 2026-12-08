@@ -44,7 +44,8 @@ function ListingEditorAmenitiesSection({ features, onToggleFeature }: AmenitiesS
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'font-headline text-on-surface',
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface'),
         )}
       >
         {t('listingEditorAmenities.sectionTitle', {}, { defaultValue: 'Amenities & Features' })}
@@ -62,10 +63,18 @@ function ListingEditorAmenitiesSection({ features, onToggleFeature }: AmenitiesS
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'py-2.5 uppercase tracking-wider transition-colors',
+                cm.sp('py', 2.5),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.transition('colors'),
                 isSelected
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-highest text-foreground-secondary hover:bg-primary-container hover:text-on-primary-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('foreground-secondary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container'),
+                      cm.when({ on: 'hover' }).textColor('on-primary-container'),
+                    ),
               )}
             >
               <span

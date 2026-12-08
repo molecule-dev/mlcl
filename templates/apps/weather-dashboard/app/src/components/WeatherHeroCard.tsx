@@ -8,6 +8,7 @@
  * pill, alert badge, hi/lo chip, 24h temperature sparkline.
  */
 import { useTranslation } from '@molecule/app-react'
+import { getClassMap } from '@molecule/app-ui'
 import { type WeatherAlertLevel, WeatherCard } from '@molecule/app-weather-card-react'
 
 import { formatTemperature, getUnitPreferences } from '../lib/units.js'
@@ -53,6 +54,7 @@ export function WeatherHeroCard({
   updatedAt,
   trace,
 }: WeatherHeroCardProps) {
+  const cm = getClassMap()
   const { t } = useTranslation()
   // Readings arrive in base °F; convert every temperature (current, feels-like,
   // hi/lo, and the sparkline trace) to the user's chosen unit and derive the label.
@@ -99,7 +101,7 @@ export function WeatherHeroCard({
       highLowLabel={
         high != null && low != null ? (
           <>
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               arrow_upward
             </span>
             {t(
@@ -107,10 +109,10 @@ export function WeatherHeroCard({
               { degrees: formatTemperature(high, tempPref).value, unit },
               { defaultValue: '{{degrees}}{{unit}}' },
             )}
-            <span className="px-1" style={{ color: 'rgba(255,255,255,0.6)' }}>
+            <span className={cm.sp('px', 1)} style={{ color: 'rgba(255,255,255,0.6)' }}>
               ·
             </span>
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               arrow_downward
             </span>
             {t(

@@ -22,31 +22,66 @@ export function LoginBrandPanel() {
     <aside
       className={cm.cn(
         cm.sp('p', 12),
-        'hidden lg:flex w-[42%] flex-col justify-between bg-gradient-to-br from-primary to-primary-container relative overflow-hidden text-on-primary',
+        cm.display('hidden'),
+        cm.when({ from: 'lg' }).display('flex'),
+        cm.w({ percent: 42 }),
+        cm.flexDirection('col'),
+        cm.justifyContent('between'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.textColor('on-primary'),
       )}
       aria-hidden="true"
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-32 -left-20 h-[28rem] w-[28rem] rounded-full bg-surface/5 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -20),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 5),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-32 -right-20 h-[28rem] w-[28rem] rounded-full bg-secondary-fixed/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('right', -20),
+          cm.h({ rem: 28 }),
+          cm.w({ rem: 28 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary-fixed', 15),
+          cm.blur('3xl'),
         )}
       />
 
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <BrandWordmark as="span" size="lg" invert />
       </div>
 
       <div
-        className={cm.cn('relative z-10', cm.flex({ direction: 'col', align: 'start', gap: 'lg' }))}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ direction: 'col', align: 'start', gap: 'lg' }),
+        )}
       >
-        <h2 className={cm.cn('text-5xl font-extrabold leading-[1.05] tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('loginBrandPanel.headline', {}, { defaultValue: 'A calmer place' })}
           <br />
           {t(
@@ -57,7 +92,13 @@ export function LoginBrandPanel() {
         </h2>
 
         <p
-          className={cm.cn(cm.maxW('sm'), 'text-lg font-medium leading-relaxed text-on-primary/80')}
+          className={cm.cn(
+            cm.maxW('sm'),
+            cm.textSize('lg'),
+            cm.fontWeight('medium'),
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-primary', 80),
+          )}
         >
           {t(
             'loginBrandPanel.subtext',
@@ -69,7 +110,17 @@ export function LoginBrandPanel() {
           )}
         </p>
 
-        <div className={cm.cn(cm.sp('mt', 4), 'flex w-full max-w-sm flex-col gap-4 opacity-95')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('flex'),
+            cm.w('full'),
+            cm.maxW('sm'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+            cm.opacity(95),
+          )}
+        >
           <PersonMockCard
             initial="M"
             name="Maya Chen"
@@ -96,7 +147,15 @@ export function LoginBrandPanel() {
         </div>
       </div>
 
-      <p className={cm.cn('relative z-10 text-sm font-medium text-on-primary/60')}>
+      <p
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-primary', 60),
+        )}
+      >
         {t(
           'loginBrandPanel.copyright',
           { year, app: APP_NAME },
@@ -129,30 +188,51 @@ function PersonMockCard({
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'flex items-center gap-4 rounded-xl bg-surface/10 backdrop-blur-md border border-surface/10',
-        indent ? 'ml-6' : '',
-        indent2 ? 'ml-12' : '',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface', 10),
+        cm.backdropBlur('md'),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 10),
+        indent ? cm.sp('ml', 6) : '',
+        indent2 ? cm.sp('ml', 12) : '',
       )}
     >
       <div
         className={cm.cn(
-          'h-10 w-10 shrink-0 grid place-items-center rounded-full bg-surface/20 text-on-primary font-bold',
+          cm.h(10),
+          cm.w(10),
+          cm.flexShrink(0),
+          cm.display('grid'),
+          cm.placeItems('center'),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 20),
+          cm.textColor('on-primary'),
+          cm.fontWeight('bold'),
         )}
       >
         {initial}
       </div>
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <p className={cm.cn('text-sm font-bold tracking-tight')}>{name}</p>
-        <p className={cm.cn('text-[11px] text-on-primary/70')}>{jobTitle}</p>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
+          {name}
+        </p>
+        <p className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-primary', 70))}>{jobTitle}</p>
       </div>
       <span
         className={cm.cn(
           cm.sp('px', 2),
           cm.sp('py', 1),
-          'rounded-full text-[10px] font-black uppercase tracking-widest',
+          cm.cornerRadius('full'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
           badgeTone === 'solid'
-            ? 'bg-secondary text-on-secondary'
-            : 'bg-surface/20 text-on-primary',
+            ? cm.cn(cm.bgColor('secondary'), cm.textColor('on-secondary'))
+            : cm.cn(cm.bgColor('surface', 20), cm.textColor('on-primary')),
         )}
       >
         {badge}

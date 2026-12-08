@@ -58,21 +58,43 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
     <Link
       to={`/events/${event.id}`}
       className={cm.cn(
-        'group relative overflow-hidden bg-surface rounded-2xl border border-outline-variant/40',
-        'shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
     >
-      <div className={cm.cn('relative aspect-[16/9] bg-surface-container overflow-hidden')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([16, 9]),
+          cm.bgColor('surface-container'),
+          cm.overflow('hidden'),
+        )}
+      >
         {placeholder ? (
           <div
-            className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'w-full h-full')}
+            className={cm.cn(
+              cm.flex({ align: 'center', justify: 'center' }),
+              cm.w('full'),
+              cm.h('full'),
+            )}
             aria-hidden="true"
             style={{
               background:
                 'linear-gradient(135deg, var(--color-background-tertiary), var(--color-border-secondary))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-7xl text-primary/50')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('7xl'), cm.textColor('primary', 50))}
+            >
               festival
             </span>
           </div>
@@ -81,21 +103,37 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
             src={event.cover_image}
             alt={event.title}
             className={cm.cn(
-              'absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.w('full'),
+              cm.h('full'),
+              cm.objectFit('cover'),
+              cm.when({ group: 'hover' }).scale(105),
+              cm.transition('transform'),
+              cm.duration(500),
             )}
           />
         )}
 
         {/* Bottom darken gradient */}
         <div
-          className={cm.cn('absolute inset-0 pointer-events-none')}
+          className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
           aria-hidden="true"
           style={{ background: 'linear-gradient(180deg, transparent 40%, rgba(30,10,60,0.7))' }}
         />
 
         {/* Stacked rose date badge */}
         <div
-          className={cm.cn('absolute top-3 left-3 px-3 py-2 rounded-xl text-white text-center')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.textAlign('center'),
+          )}
           style={{
             background: 'linear-gradient(135deg, var(--color-accent), var(--color-accent-dark))',
             boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--color-accent) 45%, transparent)',
@@ -103,12 +141,25 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
         >
           <div
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest leading-none opacity-90',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.lineHeight('none'),
+              cm.opacity(90),
             )}
           >
             {month}
           </div>
-          <div className={cm.cn('text-xl font-extrabold tabular-nums leading-none mt-0.5')}>
+          <div
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
+              cm.sp('mt', 0.5),
+            )}
+          >
             {day}
           </div>
         </div>
@@ -116,7 +167,17 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
         {/* Category chip */}
         <div
           className={cm.cn(
-            'absolute top-3 right-3 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest shadow-sm',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('md'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.shadow('sm'),
           )}
           style={{ background: 'rgba(255,255,255,0.92)', color: 'var(--color-primary-dark)' }}
         >
@@ -127,7 +188,19 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
         {event.is_sold_out ? (
           <div
             className={cm.cn(
-              'absolute inset-x-3 bottom-3 px-3 py-1.5 rounded-md text-center text-[11px] font-black uppercase tracking-widest text-white shadow-md',
+              cm.position('absolute'),
+              cm.inset(3, 'x'),
+              cm.offset('bottom', 3),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.textAlign('center'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{ background: 'var(--color-error)' }}
           >
@@ -140,7 +213,10 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'font-bold uppercase tracking-wider text-on-surface-variant',
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {weekday} {event.start_time ? `· ${event.start_time}` : null}
@@ -148,14 +224,20 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
         <h3
           className={cm.cn(
             cm.textSize(compact ? 'base' : 'lg'),
-            'font-extrabold tracking-tight leading-snug line-clamp-2 text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('snug'),
+            cm.lineClamp(2),
+            cm.textColor('on-surface'),
           )}
         >
           {event.title}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-1')}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.lineClamp(1))}
+        >
           <span
-            className={cm.cn('material-symbols-outlined text-sm align-text-bottom')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.verticalAlign('text-bottom'))}
             aria-hidden="true"
           >
             place
@@ -166,12 +248,17 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
           className={cm.cn(
             cm.flex({ align: 'baseline', justify: 'between' }),
             cm.sp('pt', 2),
-            'border-t border-outline-variant/40',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {event.is_free
@@ -180,14 +267,24 @@ export function EventCard({ event, variant = 'default' }: EventCardProps) {
           </span>
           {!event.is_free ? (
             <span
-              className={cm.cn('text-xl font-extrabold tabular-nums tracking-tight')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-primary)' }}
             >
               {fmtPrice(event.min_price)}
             </span>
           ) : (
             <span
-              className={cm.cn('text-sm font-extrabold tracking-widest uppercase')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('widest'),
+                cm.textTransform('uppercase'),
+              )}
               style={{ color: 'var(--color-success)' }}
             >
               {t('eventCard.rsvp', {}, { defaultValue: 'RSVP' })}

@@ -84,15 +84,24 @@ export function Recordings() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {recordings.length} {recordings.length === 1 ? 'clip' : 'clips'}
         </span>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('recordings.title', {}, { defaultValue: 'Recordings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {t(
             'recordings.subtitle',
             {},
@@ -105,7 +114,7 @@ export function Recordings() {
           chips: a "Shared" tab with no server concept would always be empty. */}
 
       {loading && recordings.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : loadError ? (
@@ -115,10 +124,13 @@ export function Recordings() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 4 }),
             cm.sp('p', 4),
-            'rounded-xl bg-error/10 border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {t('recordings.loadError', {}, { defaultValue: 'Could not load recordings.' })}
           </p>
           <button
@@ -130,7 +142,10 @@ export function Recordings() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-error text-on-error hover:bg-error-active transition-colors',
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.when({ on: 'hover' }).bgColor('error-active'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -138,15 +153,33 @@ export function Recordings() {
         </div>
       ) : recordings.length === 0 ? (
         <div data-testid="no-recordings" className={cm.cn(cm.textCenter, cm.sp('py', 16))}>
-          <span className="material-symbols-outlined text-6xl text-on-surface-variant/40">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
+          >
             play_circle
           </span>
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('base'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('recordings.noRecordings', {}, { defaultValue: 'No recordings yet.' })}
           </p>
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {recordings.map((r) => (
             <RecordingTile
               key={r.id}

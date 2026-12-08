@@ -32,7 +32,10 @@ export function About() {
       )}
     >
       <div className={cm.cn(cm.stack(8))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -44,10 +47,10 @@ export function About() {
 
         {/* Why We Built Branches */}
         <section data-mol-id="about-why" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.whyTitle', {}, { defaultValue: 'Why We Built Branches' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.whyBody',
               {},
@@ -58,10 +61,10 @@ export function About() {
             )}
           </p>
           <figure
-            className={cm.cn('border-l-2 pl-4')}
+            className={cm.cn(cm.borderWidth(2, 'left'), cm.sp('pl', 4))}
             style={{ borderColor: 'var(--color-forest-hover)' }}
           >
-            <blockquote className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <blockquote className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(
                 'about.whyQuote',
                 {},
@@ -72,7 +75,11 @@ export function About() {
               )}
             </blockquote>
             <figcaption
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
             >
               —{' '}
               {t(
@@ -83,12 +90,23 @@ export function About() {
             </figcaption>
           </figure>
 
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.philosophyTitle', {}, { defaultValue: 'A Divergent Philosophy' })}
           </h3>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <div
-              className={cm.cn(cm.sp('p', 6), 'rounded-2xl border bg-surface-container-lowest')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.bgColor('surface-container-lowest'),
+              )}
               style={{ borderColor: 'var(--color-linen-border)' }}
             >
               <p
@@ -96,11 +114,13 @@ export function About() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 3),
                 )}
               >
-                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   close
                 </span>
                 {t(
@@ -109,7 +129,7 @@ export function About() {
                   { defaultValue: 'Commercial genealogy, as usual' },
                 )}
               </p>
-              <ul className={cm.cn(cm.stack(2), cm.prose, 'text-on-surface-variant')}>
+              <ul className={cm.cn(cm.stack(2), cm.prose, cm.textColor('on-surface-variant'))}>
                 <li>
                   {t(
                     'about.against1',
@@ -143,7 +163,7 @@ export function About() {
               </ul>
             </div>
             <div
-              className={cm.cn(cm.sp('p', 6), 'rounded-2xl border')}
+              className={cm.cn(cm.sp('p', 6), cm.cornerRadius('2xl'), cm.borderWidth())}
               style={{
                 backgroundColor: 'var(--color-tree-root-bg)',
                 borderColor: 'var(--color-tree-root)',
@@ -154,12 +174,13 @@ export function About() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   cm.sp('mb', 3),
                 )}
                 style={{ color: 'var(--color-tree-root)' }}
               >
-                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   check
                 </span>
                 {t('about.philosophyFor', {}, { defaultValue: 'The Branches Archival Standard' })}
@@ -202,16 +223,27 @@ export function About() {
 
         {/* Four Disciplines of Generational Preservation */}
         <section data-mol-id="about-disciplines" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t(
               'about.disciplinesTitle',
               {},
               { defaultValue: 'Four Disciplines of Generational Preservation' },
             )}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <div
                 className={cm.cn(
@@ -227,12 +259,12 @@ export function About() {
                 }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[20px]">lock</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>lock</span>
               </div>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {t('about.discipline1', {}, { defaultValue: 'Private Genealogical Vaults' })}
               </h3>
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('mt', 2))}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
                 {t(
                   'about.discipline1Body',
                   {},
@@ -244,7 +276,12 @@ export function About() {
               </p>
             </div>
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <div
                 className={cm.cn(
@@ -260,7 +297,9 @@ export function About() {
                 }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[20px]">auto_stories</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                  auto_stories
+                </span>
               </div>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {t(
@@ -269,7 +308,7 @@ export function About() {
                   { defaultValue: 'Lossless Multispectral Preservation' },
                 )}
               </h3>
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('mt', 2))}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
                 {t(
                   'about.discipline2Body',
                   {},
@@ -281,7 +320,12 @@ export function About() {
               </p>
             </div>
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <div
                 className={cm.cn(
@@ -297,12 +341,14 @@ export function About() {
                 }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[20px]">account_tree</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                  account_tree
+                </span>
               </div>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {t('about.discipline3', {}, { defaultValue: 'Mindful, Kinship-First Topology' })}
               </h3>
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('mt', 2))}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
                 {t(
                   'about.discipline3Body',
                   {},
@@ -314,7 +360,12 @@ export function About() {
               </p>
             </div>
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <div
                 className={cm.cn(
@@ -330,12 +381,14 @@ export function About() {
                 }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[20px]">all_inclusive</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                  all_inclusive
+                </span>
               </div>
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {t('about.discipline4', {}, { defaultValue: 'Yours for the Long Haul' })}
               </h3>
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('mt', 2))}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
                 {t(
                   'about.discipline4Body',
                   {},
@@ -351,16 +404,25 @@ export function About() {
 
         {/* Archival Craft & Standards in Numbers */}
         <section data-mol-id="about-numbers" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.numbersTitle', {}, { defaultValue: 'Archival Craft & Standards in Numbers' })}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
+          >
             {STATS.map((s) => (
               <div
                 key={s.key}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm text-center',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.textAlign('center'),
                 )}
               >
                 <p
@@ -369,7 +431,13 @@ export function About() {
                 >
                   {s.value}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(`about.stat.${s.key}`, {}, { defaultValue: s.label })}
                 </p>
               </div>
@@ -379,10 +447,10 @@ export function About() {
 
         {/* Custodians of the Perpetual Record */}
         <section data-mol-id="about-custodians" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.custodiansTitle', {}, { defaultValue: 'Custodians of the Perpetual Record' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.custodiansBody',
               {},
@@ -392,7 +460,13 @@ export function About() {
               },
             )}
           </p>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {[
               {
                 initials: 'HS',
@@ -429,7 +503,9 @@ export function About() {
                 key={p.initials}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div
@@ -449,19 +525,27 @@ export function About() {
                 >
                   {p.initials}
                 </div>
-                <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'font-display')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.fontFamily('display'),
+                  )}
+                >
                   {t(p.nameKey, {}, { defaultValue: p.name })}
                 </h3>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(p.roleKey, {}, { defaultValue: p.role })}
                 </p>
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant', cm.sp('mt', 3))}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mt', 3))}>
                   {t(p.quoteKey, {}, { defaultValue: p.quote })}
                 </p>
               </div>
@@ -471,12 +555,17 @@ export function About() {
 
         {/* Closing CTA */}
         <section
-          className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-center')}
+          className={cm.cn(cm.sp('p', 8), cm.cornerRadius('2xl'), cm.textAlign('center'))}
           style={{ background: 'color-mix(in srgb, var(--color-forest) 92%, transparent)' }}
           data-mol-id="about-cta"
         >
           <h2
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display text-white')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.fontFamily('display'),
+              cm.textColor('white'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t(
@@ -502,7 +591,12 @@ export function About() {
             to="/signup"
             data-mol-id="about-cta-start"
             className={cm.cn(
-              'inline-block rounded-xl font-bold transition-all hover:shadow-lg text-white',
+              cm.display('inline-block'),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.textColor('white'),
               cm.textSize('sm'),
               cm.sp('px', 6),
               cm.sp('py', 3),

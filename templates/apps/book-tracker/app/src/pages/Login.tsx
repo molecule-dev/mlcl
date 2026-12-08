@@ -61,18 +61,28 @@ export function Login() {
         )}
         footer={
           <>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('auth.login.dontHaveAccount', {}, { defaultValue: "Don't have an account?" })}{' '}
               <Link to="/signup" className={cm.cn(cm.fontWeight('bold'), cm.textPrimary)}>
                 {t('login.signupLink', {}, { defaultValue: 'Start your library' })}
               </Link>
             </p>
-            <p className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
               <button
                 type="button"
                 onClick={openTerms}
-                className={cm.cn(cm.fontWeight('semibold'), cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
               </button>{' '}
@@ -80,7 +90,11 @@ export function Login() {
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={cm.cn(cm.fontWeight('semibold'), cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </button>
@@ -88,7 +102,7 @@ export function Login() {
           </>
         }
       >
-        <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+        <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <AuthInput
             type="email"
             value={email}
@@ -119,12 +133,19 @@ export function Login() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'cursor-pointer text-on-surface-variant',
+                cm.cursor('pointer'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <input
                 type="checkbox"
-                className={cm.cn('w-4 h-4 rounded border-outline-variant accent-primary')}
+                className={cm.cn(
+                  cm.w(4),
+                  cm.h(4),
+                  cm.cornerRadius('default'),
+                  cm.borderColor('outline-variant'),
+                  cm.accentColor('primary'),
+                )}
               />
               {t('auth.login.rememberMe', {}, { defaultValue: 'Remember me' })}
             </label>
@@ -141,7 +162,9 @@ export function Login() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-error-container text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {error.message}
@@ -155,7 +178,14 @@ export function Login() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'w-full text-on-primary rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.w('full'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
             style={{
               background:
@@ -168,17 +198,19 @@ export function Login() {
           </button>
 
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('my', 4))}>
-            <div className={cm.cn('flex-1 h-px bg-outline-variant')} />
+            <div className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant'))} />
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.or', {}, { defaultValue: 'or' })}
             </span>
-            <div className={cm.cn('flex-1 h-px bg-outline-variant')} />
+            <div className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant'))} />
           </div>
 
           <OAuthButtons />

@@ -70,18 +70,37 @@ export function Signup() {
 
   return (
     <>
-      <div className={cm.cn(cm.minH('screen'), 'flex bg-background text-on-surface antialiased')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.bgColor('background'),
+          cm.textColor('on-surface'),
+          cm.antialiased,
+        )}
+      >
         <LoginBrandPanel />
         <main
           className={cm.cn(
-            'flex-1 flex items-center justify-center',
+            cm.flexFactor(1),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
             cm.sp('px', 6),
             cm.sp('py', 10),
           )}
         >
           <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
             <header className={cm.sp('mb', 8)}>
-              <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {t(
                   'signup.eyebrow',
                   { app: APP_NAME },
@@ -92,12 +111,20 @@ export function Signup() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('signup.heading', {}, { defaultValue: 'Find roles, post roles, hire faster.' })}
               </h1>
-              <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 2),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'signup.subheading',
                   {},
@@ -118,7 +145,10 @@ export function Signup() {
                   cm.sp('py', 3),
                   cm.sp('mt', 6),
                   cm.textSize('sm'),
-                  'rounded-xl bg-error/10 text-error font-semibold',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
+                  cm.fontWeight('semibold'),
                 )}
               >
                 {localError ?? error?.message}
@@ -129,7 +159,13 @@ export function Signup() {
               onSubmit={handleSubmit}
               className={cm.cn(cm.sp('mt', 6), cm.flex({ direction: 'col', gap: 'md' }))}
             >
-              <div className={cm.cn('grid gap-4 md:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gap(4),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 <Field
                   id="firstName"
                   label={t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -204,7 +240,14 @@ export function Signup() {
                   cm.sp('mt', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 20),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {isSigningUp
@@ -224,13 +267,17 @@ export function Signup() {
                 cm.sp('mt', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
               <Link
                 to="/login"
-                className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
               </Link>
@@ -241,7 +288,7 @@ export function Signup() {
                 cm.sp('mt', 4),
                 cm.textCenter,
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -252,7 +299,11 @@ export function Signup() {
               <button
                 type="button"
                 onClick={openTerms}
-                className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
               </button>{' '}
@@ -260,7 +311,11 @@ export function Signup() {
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </button>
@@ -291,7 +346,7 @@ function RoleToggle({ role, onChange }: { role: Role; onChange: (r: Role) => voi
     },
   ]
   return (
-    <div className={cm.cn('grid gap-3 md:grid-cols-2')}>
+    <div className={cm.cn(cm.display('grid'), cm.gap(3), cm.when({ from: 'md' }).gridColumns(2))}>
       {options.map((opt) => {
         const active = role === opt.value
         return (
@@ -301,22 +356,36 @@ function RoleToggle({ role, onChange }: { role: Role; onChange: (r: Role) => voi
             onClick={() => onChange(opt.value)}
             className={cm.cn(
               cm.sp('p', 4),
-              'text-left rounded-xl border transition-all',
+              cm.textAlign('left'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.transition('all'),
               active
-                ? 'border-primary bg-primary/5 shadow-sm'
-                : 'border-outline-variant/30 bg-surface-container-lowest hover:border-primary/40',
+                ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5), cm.shadow('sm'))
+                : cm.cn(
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                  ),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'font-bold',
-                active ? 'text-primary' : 'text-on-surface',
+                cm.fontWeight('bold'),
+                active ? cm.textColor('primary') : cm.textColor('on-surface'),
               )}
             >
               {t(opt.label, {}, { defaultValue: opt.defaultLabel })}
             </p>
-            <p className={cm.cn('mt-1 text-xs text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 opt.hint,
                 {},
@@ -364,7 +433,11 @@ function Field({
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -374,12 +447,23 @@ function Field({
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.when({ on: 'focus-within' }).ring(2),
+          cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+          cm.transition('all'),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize({ px: 20 }),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {icon}
         </span>
@@ -395,7 +479,12 @@ function Field({
             cm.sp('ml', 3),
             cm.fontWeight('medium'),
             cm.textSize('sm'),
-            'flex-1 bg-transparent border-none outline-none text-on-surface placeholder:text-on-surface-variant/60',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
           )}
         />
       </div>

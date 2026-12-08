@@ -69,32 +69,57 @@ export function OrderSummaryCard({
 
   return (
     <aside
-      className={
-        'rounded-2xl bg-surface-container-lowest shadow-lg overflow-hidden lg:sticky lg:top-24'
-      }
+      className={cm.cn(
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('lg'),
+        cm.overflow('hidden'),
+        cm.when({ from: 'lg' }).position('sticky'),
+        cm.when({ from: 'lg' }).offset('top', 24),
+      )}
     >
       <div
-        className={'p-5 text-white'}
+        className={cm.cn(cm.sp('p', 5), cm.textColor('white'))}
         style={{
           background:
             'linear-gradient(135deg, var(--color-primary) 0%, var(--color-gradient-end) 100%)',
         }}
       >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
-          <span className="text-[11px] font-black uppercase tracking-widest opacity-90">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(90),
+            )}
+          >
             {t('orderSummaryCard.title', {}, { defaultValue: 'Your bushel' })}
           </span>
           <span
-            className={
-              'px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums bg-surface/20 backdrop-blur-md'
-            }
+            className={cm.cn(
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+            )}
           >
             {itemCount}
           </span>
         </div>
-        <p className={'text-sm font-bold mt-2'}>
+        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mt', 2))}>
           <span
-            className={'material-symbols-outlined text-base align-middle mr-1'}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.verticalAlign('middle'),
+              cm.sp('mr', 1),
+            )}
             aria-hidden="true"
           >
             schedule
@@ -104,19 +129,32 @@ export function OrderSummaryCard({
       </div>
 
       {emptyState ? (
-        <div className={'p-6 text-center'}>
+        <div className={cm.cn(cm.sp('p', 6), cm.textAlign('center'))}>
           <span
-            className="material-symbols-outlined text-5xl text-on-surface-variant/40"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
             aria-hidden="true"
           >
             shopping_basket
           </span>
-          <p className={'text-sm text-on-surface-variant mt-3'}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 3))}
+          >
             {t('orderSummaryCard.empty', {}, { defaultValue: 'Your cart is empty.' })}
           </p>
           <Link
             to="/shop"
-            className={'inline-block mt-4 text-sm font-bold text-primary-dark hover:underline'}
+            className={cm.cn(
+              cm.display('inline-block'),
+              cm.sp('mt', 4),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('orderSummaryCard.browseCta', {}, { defaultValue: 'Browse the aisles →' })}
           </Link>
@@ -124,24 +162,59 @@ export function OrderSummaryCard({
       ) : (
         <>
           {preview && preview.length > 0 && (
-            <ul className={'px-5 pt-5 space-y-2'}>
+            <ul className={cm.cn(cm.sp('px', 5), cm.sp('pt', 5), cm.spaceBetween(2, 'vertical'))}>
               {preview.slice(0, 3).map((item, idx) => (
-                <li key={idx} className={'flex items-center gap-2 text-sm'}>
+                <li
+                  key={idx}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.textSize('sm'),
+                  )}
+                >
                   <span
-                    className={
-                      'inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary-dark text-[11px] font-black tabular-nums'
-                    }
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.w(6),
+                      cm.h(6),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary-dark'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('black'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {item.qty}
                   </span>
-                  <span className={'flex-1 truncate text-on-surface'}>{item.name}</span>
-                  <span className="text-on-surface-variant tabular-nums text-[12px] font-mono">
+                  <span
+                    className={cm.cn(cm.flexFactor(1), cm.textTruncate, cm.textColor('on-surface'))}
+                  >
+                    {item.name}
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                      cm.textSize({ px: 12 }),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {fmt(item.price_cents * item.qty)}
                   </span>
                 </li>
               ))}
               {preview.length > 3 && (
-                <li className={'text-[11px] text-on-surface-variant pl-8'}>
+                <li
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('pl', 8),
+                  )}
+                >
                   {t(
                     'orderSummaryCard.morePreview',
                     { n: preview.length - 3 },
@@ -153,10 +226,17 @@ export function OrderSummaryCard({
           )}
 
           {freeDeliveryThresholdCents != null && itemCount > 0 && (
-            <div className={'px-5 pt-4'}>
-              <div className={'h-1.5 rounded-full overflow-hidden bg-surface-container'}>
+            <div className={cm.cn(cm.sp('px', 5), cm.sp('pt', 4))}>
+              <div
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.cornerRadius('full'),
+                  cm.overflow('hidden'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 <div
-                  className={'h-full rounded-full transition-all'}
+                  className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
                   style={{
                     width: `${progressPct}%`,
                     background: freeReached
@@ -166,7 +246,13 @@ export function OrderSummaryCard({
                   aria-hidden="true"
                 />
               </div>
-              <p className={'text-[11px] text-on-surface-variant mt-1.5'}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1.5),
+                )}
+              >
                 {freeReached
                   ? t(
                       'orderSummaryCard.freeDeliveryReached',
@@ -182,21 +268,36 @@ export function OrderSummaryCard({
             </div>
           )}
 
-          <div className={'p-5 space-y-2 text-sm'}>
-            <div className={'flex items-baseline justify-between'}>
-              <span className="text-on-surface-variant">
+          <div className={cm.cn(cm.sp('p', 5), cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+              )}
+            >
+              <span className={cm.textColor('on-surface-variant')}>
                 {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
               </span>
-              <span className="font-semibold tabular-nums">{fmt(subtotalCents)}</span>
+              <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                {fmt(subtotalCents)}
+              </span>
             </div>
-            <div className={'flex items-baseline justify-between'}>
-              <span className="text-on-surface-variant">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+              )}
+            >
+              <span className={cm.textColor('on-surface-variant')}>
                 {t('orderSummaryCard.delivery', {}, { defaultValue: 'Delivery' })}
               </span>
               <span
                 className={cm.cn(
-                  'font-semibold tabular-nums',
-                  deliveryFeeCents === 0 ? 'text-success' : '',
+                  cm.fontWeight('semibold'),
+                  cm.tabularNumbers,
+                  deliveryFeeCents === 0 ? cm.textColor('success') : '',
                 )}
               >
                 {deliveryFeeCents === 0
@@ -205,23 +306,42 @@ export function OrderSummaryCard({
               </span>
             </div>
             {taxCents != null && (
-              <div className={'flex items-baseline justify-between'}>
-                <span className="text-on-surface-variant">
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('baseline'),
+                  cm.justifyContent('between'),
+                )}
+              >
+                <span className={cm.textColor('on-surface-variant')}>
                   {t('form.tax', {}, { defaultValue: 'Tax' })}
                 </span>
-                <span className="font-semibold tabular-nums">{fmt(taxCents)}</span>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                  {fmt(taxCents)}
+                </span>
               </div>
             )}
             <div
-              className={
-                'border-t border-outline-variant/40 pt-2 mt-3 flex items-baseline justify-between'
-              }
+              className={cm.cn(
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pt', 2),
+                cm.sp('mt', 3),
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+              )}
             >
-              <span className={'text-base font-extrabold'}>
+              <span className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'))}>
                 {t('nav.total', {}, { defaultValue: 'Total' })}
               </span>
               <span
-                className={'text-xl font-black text-primary-dark tabular-nums'}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('black'),
+                  cm.textColor('primary-dark'),
+                  cm.tabularNumbers,
+                )}
                 style={{ fontFamily: 'DM Sans, sans-serif' }}
               >
                 {fmt(total)}
@@ -229,12 +349,24 @@ export function OrderSummaryCard({
             </div>
           </div>
 
-          <div className={'px-5 pb-5'}>
+          <div className={cm.cn(cm.sp('px', 5), cm.sp('pb', 5))}>
             <Link
               to={ctaTo}
-              className={
-                'block w-full text-center px-6 py-3 font-bold bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors shadow-md shadow-primary/20'
-              }
+              className={cm.cn(
+                cm.display('block'),
+                cm.w('full'),
+                cm.textAlign('center'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.fontWeight('bold'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+              )}
             >
               {t(ctaKey, { total: fmt(total) }, { defaultValue: ctaDefault })}
             </Link>

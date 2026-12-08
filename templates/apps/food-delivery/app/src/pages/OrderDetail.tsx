@@ -126,7 +126,11 @@ export function OrderDetail() {
     <div className={cm.cn(cm.maxW('2xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       <Link
         to="/orders"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('orderDetail.backLink', {}, { defaultValue: 'Back to orders' })}
       </Link>
@@ -157,12 +161,18 @@ export function OrderDetail() {
           </header>
 
           <section
-            className={cm.cn(cm.sp('p', 5), cm.sp('mb', 4), 'bg-surface rounded-xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.sp('mb', 4),
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
               {t('orderDetail.itemsHeading', {}, { defaultValue: 'Items' })}
             </h2>
-            <ul className="divide-y divide-outline-variant">
+            <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {order.items.map((i) => (
                 <li
                   key={i.name}
@@ -178,7 +188,9 @@ export function OrderDetail() {
                 </li>
               ))}
             </ul>
-            <dl className={cm.cn(cm.textSize('sm'), 'space-y-1', cm.sp('mt', 4))}>
+            <dl
+              className={cm.cn(cm.textSize('sm'), cm.spaceBetween(1, 'vertical'), cm.sp('mt', 4))}
+            >
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt>{t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}</dt>
                 <dd>{fmt(order.subtotal_cents)}</dd>
@@ -199,7 +211,8 @@ export function OrderDetail() {
                 cm.sp('mt', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('lg'),
-                'border-t border-outline-variant',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
@@ -211,7 +224,11 @@ export function OrderDetail() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.sp('mb', 4),
-              'bg-surface rounded-xl shadow-sm space-y-2 text-sm',
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+              cm.spaceBetween(2, 'vertical'),
+              cm.textSize('sm'),
             )}
           >
             <p>
@@ -242,7 +259,11 @@ export function OrderDetail() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('orderDetail.reorderCta', {}, { defaultValue: 'Reorder these items' })}
@@ -254,7 +275,10 @@ export function OrderDetail() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.sp('mt', 4),
-                'bg-surface rounded-xl shadow-sm space-y-3',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
@@ -268,7 +292,10 @@ export function OrderDetail() {
                 )}
               </p>
               {cancelError ? (
-                <p data-testid="cancel-error" className="text-sm text-error">
+                <p
+                  data-testid="cancel-error"
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+                >
                   {cancelError}
                 </p>
               ) : null}
@@ -282,7 +309,11 @@ export function OrderDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-error text-on-error rounded-full hover:opacity-90 disabled:opacity-50',
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {cancelBusy
@@ -298,7 +329,10 @@ export function OrderDetail() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.sp('mt', 4),
-                'bg-surface rounded-xl shadow-sm space-y-3',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
@@ -311,7 +345,7 @@ export function OrderDetail() {
                   { defaultValue: 'How was the food? Tap to rate from 1 to 5.' },
                 )}
               </p>
-              <form onSubmit={handleRate} className="space-y-3">
+              <form onSubmit={handleRate} className={cm.spaceBetween(3, 'vertical')}>
                 <div
                   className={cm.flex({ align: 'center', gap: 'sm' })}
                   role="group"
@@ -326,8 +360,8 @@ export function OrderDetail() {
                       aria-pressed={rating >= n}
                       aria-label={t('orderDetail.starN', { n }, { defaultValue: `${n} stars` })}
                       className={cm.cn(
-                        'text-2xl',
-                        rating >= n ? 'text-warning' : 'text-on-surface-variant',
+                        cm.textSize('2xl'),
+                        rating >= n ? cm.textColor('warning') : cm.textColor('on-surface-variant'),
                       )}
                     >
                       ★
@@ -347,16 +381,26 @@ export function OrderDetail() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'block w-full border border-outline-variant rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
                   )}
                 />
                 {rateError ? (
-                  <p data-testid="rate-error" className="text-sm text-error">
+                  <p
+                    data-testid="rate-error"
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+                  >
                     {rateError}
                   </p>
                 ) : null}
                 {ratedAt ? (
-                  <p data-testid="rate-saved" className="text-sm text-success">
+                  <p
+                    data-testid="rate-saved"
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
+                  >
                     {t('orderDetail.rateSaved', {}, { defaultValue: 'Thanks for your rating.' })}
                   </p>
                 ) : null}
@@ -369,7 +413,11 @@ export function OrderDetail() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('full'),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {rateBusy

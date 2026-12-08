@@ -54,7 +54,9 @@ function LoginForm() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -66,20 +68,31 @@ function LoginForm() {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.sp('mb', 2),
-            'block text-[0.6875rem] text-on-surface-variant tracking-[0.05em] font-label',
+            cm.display('block'),
+            cm.textSize({ rem: 0.6875 }),
+            cm.textColor('on-surface-variant'),
+            cm.letterSpacing({ em: 0.05 }),
+            cm.fontFamily('label'),
           )}
           htmlFor="email"
         >
           {t('login.email', {}, { defaultValue: 'EMAIL' })}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
               cm.sp('py', 4),
               cm.sp('px', 5),
               cm.textSize('sm'),
-              'bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
             )}
             id="email"
             name="email"
@@ -97,13 +110,17 @@ function LoginForm() {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.sp('mb', 2),
-            'block text-[0.6875rem] text-on-surface-variant tracking-[0.05em] font-label',
+            cm.display('block'),
+            cm.textSize({ rem: 0.6875 }),
+            cm.textColor('on-surface-variant'),
+            cm.letterSpacing({ em: 0.05 }),
+            cm.fontFamily('label'),
           )}
           htmlFor="password"
         >
           {t('login.password', {}, { defaultValue: 'PASSWORD' })}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
@@ -111,7 +128,14 @@ function LoginForm() {
               cm.sp('px', 5),
               cm.sp('pr', 12),
               cm.textSize('sm'),
-              'bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
             )}
             id="password"
             name="password"
@@ -123,7 +147,13 @@ function LoginForm() {
           />
           <button
             className={cm.cn(
-              'absolute right-4 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors',
+              cm.position('absolute'),
+              cm.offset('right', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('outline'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             type="button"
             data-mol-id="btn-toggle-password"
@@ -143,13 +173,18 @@ function LoginForm() {
       {/* Remember & Forgot */}
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <label className={cm.cn(cm.flex({ align: 'center' }), cm.cursorPointer, 'group')}>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'relative')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.position('relative'))}>
             <input
               className={cm.cn(
                 cm.h(5),
                 cm.w(5),
                 cm.textPrimary,
-                'peer rounded border-none bg-surface-container-low focus:ring-primary/20 transition-all',
+                'peer',
+                cm.cornerRadius('default'),
+                cm.borderStyle('none'),
+                cm.bgColor('surface-container-low'),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('all'),
               )}
               type="checkbox"
               checked={rememberMe}
@@ -157,7 +192,16 @@ function LoginForm() {
             />
             <div
               className={cm.cn(
-                'absolute inset-0 rounded pointer-events-none border-2 border-transparent peer-checked:border-primary opacity-0 peer-checked:opacity-100 transition-opacity',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.cornerRadius('default'),
+                cm.pointerEvents('none'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ peer: 'checked' }).borderColor('primary'),
+                cm.opacity(0),
+                cm.when({ peer: 'checked' }).opacity(100),
+                cm.transition('opacity'),
               )}
             ></div>
           </div>
@@ -165,7 +209,9 @@ function LoginForm() {
             className={cm.cn(
               cm.sp('ml', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant group-hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ group: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {t('auth.login.rememberMe', {}, { defaultValue: 'Remember me' })}
@@ -173,7 +219,11 @@ function LoginForm() {
         </label>
         <Link
           className={cm.cn(
-            'text-[0.875rem] font-semibold text-primary hover:opacity-80 transition-opacity',
+            cm.textSize({ rem: 0.875 }),
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).opacity(80),
+            cm.transition('opacity'),
           )}
           to="/forgot-password"
         >
@@ -187,7 +237,15 @@ function LoginForm() {
           cm.fontWeight('semibold'),
           cm.sp('py', 4),
           cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-          'scholar-gradient text-on-primary rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group',
+          'scholar-gradient',
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.transition('all'),
+          'group',
         )}
         type="submit"
         data-mol-id="btn-login"
@@ -201,7 +259,10 @@ function LoginForm() {
         {!loading && (
           <span
             className={cm.cn(
-              'material-symbols-outlined text-[1.2rem] group-hover:translate-x-1 transition-transform',
+              cm.iconGlyphFont,
+              cm.textSize({ rem: 1.2 }),
+              cm.when({ group: 'hover' }).translateX(1),
+              cm.transition('transform'),
             )}
           >
             arrow_forward

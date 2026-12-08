@@ -130,7 +130,14 @@ export function GuestCart() {
         >
           {t('guestCart.empty', {}, { defaultValue: 'Your cart is empty.' })}
         </p>
-        <Link to="/menu/guest" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/menu/guest"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('guestCart.backToMenu', {}, { defaultValue: 'Browse the menu' })}
         </Link>
       </div>
@@ -138,7 +145,7 @@ export function GuestCart() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface-container-low pb-32')}>
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('surface-container-low'), cm.sp('pb', 32))}>
       <header
         className={cm.cn(cm.maxW('lg'), cm.mxAuto, cm.sp('px', 5), cm.sp('pt', 8), cm.sp('pb', 4))}
       >
@@ -147,11 +154,17 @@ export function GuestCart() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             arrow_back
@@ -162,12 +175,14 @@ export function GuestCart() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.sp('mt', 2),
-            'font-extrabold tracking-tight font-display',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
           )}
         >
           {t('guestCart.heading', {}, { defaultValue: 'Your table' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'guestCart.subheading',
             {},
@@ -182,7 +197,11 @@ export function GuestCart() {
             data-testid="guestcart-success"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-success/10 text-on-surface text-center font-semibold',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('success', 10),
+              cm.textColor('on-surface'),
+              cm.textAlign('center'),
+              cm.fontWeight('semibold'),
             )}
           >
             {success}
@@ -193,7 +212,11 @@ export function GuestCart() {
             data-testid="guestcart-error"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-error/10 text-error text-center font-semibold',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.textAlign('center'),
+              cm.fontWeight('semibold'),
             )}
           >
             {error}
@@ -204,7 +227,9 @@ export function GuestCart() {
           <section
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.stack(3),
             )}
           >
@@ -220,7 +245,11 @@ export function GuestCart() {
                     cm.w(8),
                     cm.h(8),
                     cm.roundedFull,
-                    'bg-primary/10 text-primary font-extrabold tabular-nums flex-shrink-0',
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.flexShrink(0),
                   )}
                 >
                   {line.qty}
@@ -230,13 +259,19 @@ export function GuestCart() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      'font-display',
+                      cm.fontFamily('display'),
                     )}
                   >
                     {line.name}
                   </p>
                   {line.note && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.italic,
+                      )}
+                    >
                       {line.note}
                     </p>
                   )}
@@ -252,7 +287,8 @@ export function GuestCart() {
                       cm.h(7),
                       cm.roundedFull,
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'bg-surface-container font-bold',
+                      cm.bgColor('surface-container'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     −
@@ -267,13 +303,20 @@ export function GuestCart() {
                       cm.h(7),
                       cm.roundedFull,
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'bg-surface-container font-bold',
+                      cm.bgColor('surface-container'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     +
                   </button>
                 </div>
-                <span className={cm.cn(cm.textSize('base'), 'font-extrabold tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {fmtCents(line.priceCents * line.qty)}
                 </span>
               </div>
@@ -284,7 +327,9 @@ export function GuestCart() {
         <section
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(4),
           )}
         >
@@ -293,7 +338,9 @@ export function GuestCart() {
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -301,18 +348,26 @@ export function GuestCart() {
                 aria-hidden="true"
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-8 w-8 rounded-lg bg-primary/10 shrink-0',
+                  cm.h(8),
+                  cm.w(8),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary', 10),
+                  cm.flexShrink(0),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-lg text-primary')}>
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
+                >
                   volunteer_activism
                 </span>
               </span>
               {t('guestCart.tipHeading', {}, { defaultValue: 'Add a tip' })}
             </span>
-            <span className={cm.cn('tabular-nums text-on-surface')}>+{fmtCents(tip)}</span>
+            <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface'))}>
+              +{fmtCents(tip)}
+            </span>
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-4')}>
+          <div className={cm.cn(cm.grid({ gap: 'sm' }), cm.gridColumns(4))}>
             {TIP_PRESETS.map((p) => {
               const active = tipPct === p
               return (
@@ -325,10 +380,10 @@ export function GuestCart() {
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'transition-colors',
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                   )}
                 >
                   {p}%
@@ -336,7 +391,13 @@ export function GuestCart() {
               )
             })}
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant text-center')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
+            )}
+          >
             {t(
               'guestCart.tipAmount',
               { amount: fmtCents(tip) },
@@ -348,7 +409,9 @@ export function GuestCart() {
         <section
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(3),
           )}
         >
@@ -357,12 +420,20 @@ export function GuestCart() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('guestCart.splitHeading', {}, { defaultValue: 'Split bill' })}
             </h2>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'guestCart.perPerson',
                 { amount: fmtCents(perPerson) },
@@ -374,7 +445,8 @@ export function GuestCart() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('p', 2),
-              'rounded-full bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
             )}
           >
             <button
@@ -386,12 +458,20 @@ export function GuestCart() {
                 cm.h(8),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface-container-lowest font-bold',
+                cm.bgColor('surface-container-lowest'),
+                cm.fontWeight('bold'),
               )}
             >
               −
             </button>
-            <span className={cm.cn(cm.textSize('lg'), 'font-extrabold tabular-nums font-display')}>
+            <span
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.fontFamily('display'),
+              )}
+            >
               {t('guestCart.ways', { count: splitWays }, { defaultValue: '{{count}} ways' })}
             </span>
             <button
@@ -403,7 +483,8 @@ export function GuestCart() {
                 cm.h(8),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface-container-lowest font-bold',
+                cm.bgColor('surface-container-lowest'),
+                cm.fontWeight('bold'),
               )}
             >
               +
@@ -414,7 +495,9 @@ export function GuestCart() {
         <section
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(2),
           )}
         >
@@ -423,7 +506,9 @@ export function GuestCart() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('guestCart.emailLabel', {}, { defaultValue: 'Email for receipt (optional)' })}
@@ -438,7 +523,12 @@ export function GuestCart() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'bg-surface-container-low rounded-lg border border-outline-variant focus:border-primary focus:ring-0',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(0),
             )}
           />
         </section>
@@ -446,7 +536,9 @@ export function GuestCart() {
         <section
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(2),
           )}
         >
@@ -466,15 +558,27 @@ export function GuestCart() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('pt', 3),
-              'border-t border-outline-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
             )}
           >
-            <p className={cm.cn(cm.textSize('lg'), 'font-extrabold font-display')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.fontFamily('display'),
+              )}
+            >
               {t('nav.total', {}, { defaultValue: 'Total' })}
             </p>
             <p
               data-testid="guestcart-total"
-              className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums font-display')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.fontFamily('display'),
+              )}
             >
               {fmtCents(total)}
             </p>
@@ -492,7 +596,26 @@ export function GuestCart() {
             cm.sp('px', 5),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'fixed bottom-4 left-1/2 -translate-x-1/2 w-[min(94vw,28rem)] rounded-full bg-gradient-to-br from-success to-success/80 text-on-success-container shadow-2xl shadow-success/30 hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.position('fixed'),
+            cm.offset('bottom', 4),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.w('[min(94vw,28rem)]'),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('success'),
+            cm.gradientTo('success', 80),
+            cm.textColor('on-success-container'),
+            cm.shadow('2xl'),
+            cm.shadowColor('success', 30),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -515,8 +638,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{label}</p>
-      <p className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>{value}</p>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{label}</p>
+      <p className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>{value}</p>
     </div>
   )
 }

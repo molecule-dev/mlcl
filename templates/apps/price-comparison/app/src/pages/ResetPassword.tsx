@@ -74,7 +74,9 @@ export function ResetPassword() {
             to="/login"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:underline underline-offset-4',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -85,7 +87,7 @@ export function ResetPassword() {
       <form
         data-mol-id="reset-password-form"
         onSubmit={handleSubmit}
-        className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+        className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
       >
         {(mismatch || confirmError) && (
           <AuthAlert tone="error">{mismatch ?? confirmError?.message}</AuthAlert>

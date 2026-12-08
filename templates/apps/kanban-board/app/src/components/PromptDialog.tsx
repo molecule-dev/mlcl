@@ -76,27 +76,66 @@ export function PromptDialog({
     <div
       role="presentation"
       className={cm.cn(
-        'fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/40 backdrop-blur-sm',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('p', 4),
+        cm.bgColor('foreground', 40),
+        cm.backdropBlur('sm'),
       )}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel()
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label={title} className={cm.cn('w-full max-w-md')}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={cm.cn(cm.w('full'), cm.maxW('md'))}
+      >
         <form
           onSubmit={handleSubmit}
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col' }),
             cm.stack(4),
-            'w-full rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-xl',
+            cm.w('full'),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('xl'),
           )}
         >
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {title}
           </h2>
-          <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1.5 text-on-surface')}>
-            <span className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+          <label
+            className={cm.cn(
+              cm.flex({ direction: 'col' }),
+              cm.gap(1.5),
+              cm.textColor('on-surface'),
+            )}
+          >
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {label}
             </span>
             {multiline ? (
@@ -111,9 +150,21 @@ export function PromptDialog({
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'w-full rounded-xl text-sm font-medium bg-surface-container-low/40',
-                  'border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60',
-                  'transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-surface-container-lowest',
+                  cm.w('full'),
+                  cm.cornerRadius('xl'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.bgColor('surface-container-low', 40),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                  cm.transition('colors'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
                 )}
               />
             ) : (
@@ -127,22 +178,53 @@ export function PromptDialog({
                 placeholder={placeholder}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'w-full h-12 rounded-xl text-sm font-medium bg-surface-container-low/40',
-                  'border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60',
-                  'transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-surface-container-lowest',
+                  cm.w('full'),
+                  cm.h(12),
+                  cm.cornerRadius('xl'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.bgColor('surface-container-low', 40),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                  cm.transition('colors'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
                 )}
               />
             )}
           </label>
-          {error ? <p className="text-sm font-semibold text-error">{error}</p> : null}
-          <div className={cm.cn('flex items-center justify-end gap-2')}>
+          {error ? (
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textColor('error'))}
+            >
+              {error}
+            </p>
+          ) : null}
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={onCancel}
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-xl text-sm font-bold text-on-surface hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('xl'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -153,8 +235,17 @@ export function PromptDialog({
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 2),
-                'rounded-xl text-sm font-bold text-white shadow-md',
-                'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {busy

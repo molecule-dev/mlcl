@@ -189,7 +189,10 @@ export function Inbox() {
 
   return (
     <MeridianAppShell refreshKey={refreshKey}>
-      <div className={cm.cn(cm.flex({}), 'h-full overflow-hidden')} data-mol-id="page-inbox">
+      <div
+        className={cm.cn(cm.flex({}), cm.h('full'), cm.overflow('hidden'))}
+        data-mol-id="page-inbox"
+      >
         {/* Thread list — on mobile it collapses to full width and hides
             while a message is open (back button restores it). */}
         <section
@@ -198,15 +201,26 @@ export function Inbox() {
             showPreview
               ? isMobile
                 ? selected
-                  ? 'hidden'
+                  ? cm.display('hidden')
                   : cm.w('full')
-                : 'w-[400px] shrink-0 border-r border-outline-variant/40'
+                : cm.cn(
+                    cm.w({ px: 400 }),
+                    cm.flexShrink(0),
+                    cm.borderWidth(undefined, 'right'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                  )
               : cm.flex1,
-            'bg-surface',
+            cm.bgColor('surface'),
           )}
         >
           <div
-            className={cm.cn(cm.flex({}), 'border-b border-outline-variant/40 h-[52px] shrink-0')}
+            className={cm.cn(
+              cm.flex({}),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.h({ px: 52 }),
+              cm.flexShrink(0),
+            )}
             role="tablist"
           >
             {TABS.map((tab) => {
@@ -225,14 +239,23 @@ export function Inbox() {
                     cm.textSize('sm'),
                     cm.cursorPointer,
                     cm.fontWeight(active ? 'semibold' : 'medium'),
-                    'transition-colors',
+                    cm.transition('colors'),
                     active
-                      ? 'text-primary border-b-2 border-primary -mb-px'
-                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low',
+                      ? cm.cn(
+                          cm.textColor('primary'),
+                          cm.borderWidth(2, 'bottom'),
+                          cm.borderColor('primary'),
+                          cm.sp('mb', { px: -1 }),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        ),
                   )}
                 >
                   <span
-                    className={'material-symbols-outlined text-base'}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                     style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
                     aria-hidden="true"
                   >
@@ -244,23 +267,37 @@ export function Inbox() {
             })}
           </div>
 
-          <div className={cm.cn(cm.flex1, 'overflow-y-auto')} data-mol-id="inbox-thread-list">
+          <div
+            className={cm.cn(cm.flex1, cm.overflow('auto', 'y'))}
+            data-mol-id="inbox-thread-list"
+          >
             {loading && (
               <div
-                className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant text-sm')}
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
                 data-mol-id="inbox-loading"
               >
                 {t('meridian.inbox.loading', {}, { defaultValue: 'Loading…' })}
               </div>
             )}
             {!loading && error && (
-              <div className={cm.cn(cm.sp('p', 6), 'text-error text-sm')} data-mol-id="inbox-error">
+              <div
+                className={cm.cn(cm.sp('p', 6), cm.textColor('error'), cm.textSize('sm'))}
+                data-mol-id="inbox-error"
+              >
                 {error}
               </div>
             )}
             {!loading && !error && filtered.length === 0 && (
               <div
-                className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant text-sm')}
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
                 data-mol-id="inbox-empty"
               >
                 {t('meridian.inbox.empty', {}, { defaultValue: 'No messages here yet.' })}
@@ -286,8 +323,9 @@ export function Inbox() {
             className={cm.cn(
               cm.flex({ direction: 'col' }),
               cm.flex1,
-              isMobile && !selected && 'hidden',
-              'min-w-0 bg-surface-container-lowest',
+              isMobile && !selected && cm.display('hidden'),
+              cm.minW(0),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             {selected ? (
@@ -316,7 +354,8 @@ export function Inbox() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-full text-on-surface-variant',
+                  cm.h('full'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -440,10 +479,19 @@ function ReadingPane({
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
-          'h-14 shrink-0 border-b border-outline-variant/40 bg-surface',
+          cm.h(14),
+          cm.flexShrink(0),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'xs' }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {onBack && (
             <button
               type="button"
@@ -453,7 +501,9 @@ function ReadingPane({
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.cursorPointer,
-                'rounded-full hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -469,7 +519,9 @@ function ReadingPane({
             className={cm.cn(
               cm.sp('p', 2),
               cm.cursorPointer,
-              'rounded-full hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -484,7 +536,9 @@ function ReadingPane({
             className={cm.cn(
               cm.sp('p', 2),
               cm.cursorPointer,
-              'rounded-full hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -499,7 +553,9 @@ function ReadingPane({
             className={cm.cn(
               cm.sp('p', 2),
               cm.cursorPointer,
-              'rounded-full hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -511,10 +567,10 @@ function ReadingPane({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className="tabular-nums" data-mol-id="reading-index">
+          <span className={cm.tabularNumbers} data-mol-id="reading-index">
             {indexLabel}
           </span>
           <button
@@ -524,7 +580,10 @@ function ReadingPane({
             data-mol-id="reading-prev"
             className={cm.cn(
               cm.sp('p', 1),
-              'rounded hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed',
+              cm.cornerRadius('default'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
             aria-label={t('meridian.inbox.previous', {}, { defaultValue: 'Previous' })}
           >
@@ -539,7 +598,10 @@ function ReadingPane({
             data-mol-id="reading-next"
             className={cm.cn(
               cm.sp('p', 1),
-              'rounded hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed',
+              cm.cornerRadius('default'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
             aria-label={t('meridian.inbox.next', {}, { defaultValue: 'Next' })}
           >
@@ -550,14 +612,15 @@ function ReadingPane({
         </div>
       </div>
 
-      <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 6), 'overflow-y-auto')}>
+      <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 6), cm.overflow('auto', 'y'))}>
         <div className={cm.cn(cm.maxW('4xl'), cm.mxAuto, cm.flex({ direction: 'col', gap: 'md' }))}>
           <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.sp('mb', 2))}>
             <h1
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'text-on-surface leading-tight',
+                cm.textColor('on-surface'),
+                cm.lineHeight('tight'),
               )}
               data-mol-id="reading-subject"
             >
@@ -572,7 +635,12 @@ function ReadingPane({
                       cm.sp('px', 3),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'text-[10px] py-1 uppercase tracking-widest bg-primary/10 text-primary-dark',
+                      cm.textSize({ px: 10 }),
+                      cm.sp('py', 1),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary-dark'),
                     )}
                     style={{ color: l.color }}
                   >
@@ -604,7 +672,16 @@ function ReadingPane({
           <div
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'rounded-2xl border border-outline-variant/40 bg-surface shadow-sm overflow-hidden focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.shadow('sm'),
+              cm.overflow('hidden'),
+              cm.when({ on: 'focus-within' }).borderColor('primary', undefined, 50),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+              cm.transition('all'),
             )}
             data-mol-id="reading-quick-reply"
           >
@@ -613,10 +690,15 @@ function ReadingPane({
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'border-b border-outline-variant/40 bg-surface-container-lowest text-sm font-medium text-on-surface-variant',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 reply
               </span>
               {t(
@@ -639,7 +721,12 @@ function ReadingPane({
                 cm.w('full'),
                 cm.sp('p', 4),
                 cm.textSize('sm'),
-                'border-none outline-none resize-none bg-transparent placeholder:text-on-surface-variant focus:ring-0',
+                cm.borderStyle('none'),
+                cm.outline('none'),
+                cm.resize('none'),
+                cm.bgColor('transparent'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.when({ on: 'focus' }).ring(0),
               )}
             />
             <div
@@ -647,11 +734,13 @@ function ReadingPane({
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'border-t border-outline-variant/40 bg-surface',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
             >
               <div
-                className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                 data-mol-id="reading-reply-feedback"
               >
                 {feedback}
@@ -666,10 +755,15 @@ function ReadingPane({
                     cm.sp('py', 2),
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
-                    'rounded-full border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     forum
                   </span>
                   {t('meridian.inbox.viewThread', {}, { defaultValue: 'View thread' })}
@@ -683,10 +777,15 @@ function ReadingPane({
                     cm.sp('py', 2),
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
-                    'rounded-full border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     open_in_new
                   </span>
                   {t('meridian.inbox.openCompose', {}, { defaultValue: 'Open compose' })}
@@ -702,13 +801,24 @@ function ReadingPane({
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed transition-shadow',
+                    cm.cornerRadius('full'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('secondary'),
+                    cm.textColor('white'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 20),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                    cm.transition('shadow'),
                   )}
                 >
                   {sending
                     ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
                     : t('common.send', {}, { defaultValue: 'Send' })}
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     send
                   </span>
                 </button>

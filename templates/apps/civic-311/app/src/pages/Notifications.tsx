@@ -141,11 +141,17 @@ export function Notifications() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface')}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'))}>
       <SideNavBar>
         <main data-mol-id="page-notifications" className={cm.cn(cm.minH('screen'))}>
           <div
-            className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 8), cm.stack(6))}
+            className={cm.cn(
+              cm.mxAuto,
+              cm.maxW('3xl'),
+              cm.sp('px', 6),
+              cm.sp('py', 8),
+              cm.stack(6),
+            )}
           >
             <PageHeader
               molId="notifications-title"
@@ -170,8 +176,15 @@ export function Notifications() {
                     onClick={() => void markAllRead()}
                     className={cm.cn(
                       cm.sp('px', 4),
-                      'rounded-lg py-2 text-sm font-semibold shrink-0',
-                      'border border-outline-variant text-on-surface hover:bg-surface-container-low',
+                      cm.cornerRadius('lg'),
+                      cm.sp('py', 2),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.flexShrink(0),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                     )}
                   >
                     {t(
@@ -190,19 +203,19 @@ export function Notifications() {
               data-loaded={!loading}
             >
               {loading ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                 </p>
               ) : error ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-error')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                   data-mol-id="notifications-error"
                 >
                   {error}
                 </p>
               ) : items.length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   data-mol-id="notifications-empty"
                 >
                   {t(
@@ -229,7 +242,9 @@ export function Notifications() {
                         >
                           {n.message}
                         </span>
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {timeAgo(n.created_at, t)}
                         </span>
                       </div>
@@ -245,10 +260,18 @@ export function Notifications() {
                       className={cm.cn(
                         cm.flex({ align: 'start', gap: 4 }),
                         cm.sp('p', 4),
-                        'rounded-lg border transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
                         n.read_at
-                          ? 'border-outline-variant/40 bg-surface-container-low/30'
-                          : 'border-outline-variant bg-surface-container-low/70',
+                          ? cm.cn(
+                              cm.borderColor('outline-variant', undefined, 40),
+                              cm.bgColor('surface-container-low', 30),
+                            )
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.bgColor('surface-container-low', 70),
+                            ),
                       )}
                     >
                       <span
@@ -257,12 +280,16 @@ export function Notifications() {
                           cm.h(2),
                           cm.roundedFull,
                           cm.sp('mt', 2),
-                          n.read_at ? 'bg-surface-variant' : 'bg-primary',
+                          n.read_at ? cm.bgColor('surface-variant') : cm.bgColor('primary'),
                         )}
                         aria-hidden
                       />
                       <span
-                        className="material-symbols-outlined text-on-surface-variant text-lg"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textColor('on-surface-variant'),
+                          cm.textSize('lg'),
+                        )}
                         aria-hidden
                       >
                         {KIND_ICONS[n.kind] ?? 'notifications'}
@@ -271,7 +298,7 @@ export function Notifications() {
                         <Link
                           to={`/reports/${n.issue_id}`}
                           data-mol-id="notification-open"
-                          className={cm.cn(cm.flex1, 'min-w-0')}
+                          className={cm.cn(cm.flex1, cm.minW(0))}
                         >
                           {inner}
                         </Link>
@@ -283,7 +310,12 @@ export function Notifications() {
                           type="button"
                           data-mol-id="notification-mark-read"
                           onClick={() => void markRead(n.id)}
-                          className="text-xs underline text-on-surface-variant hover:text-primary"
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textDecoration('underline'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                          )}
                         >
                           {t('notifications.markRead', {}, { defaultValue: 'Mark read' })}
                         </button>
@@ -302,7 +334,10 @@ export function Notifications() {
                 className={cm.cn(
                   cm.stack(2),
                   cm.sp('p', 4),
-                  'rounded-lg border border-outline-variant/40 bg-surface-container-lowest',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
                 )}
               >
                 <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
@@ -329,7 +364,11 @@ export function Notifications() {
                         className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('sm'))}
                       >
                         <span
-                          className="material-symbols-outlined text-[18px] text-primary"
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 18 }),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden
                         >
                           {icon}
@@ -342,10 +381,16 @@ export function Notifications() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-full',
+                          cm.cornerRadius('full'),
                           on
-                            ? 'bg-secondary-container text-on-secondary-container'
-                            : 'bg-surface-variant text-on-surface-variant',
+                            ? cm.cn(
+                                cm.bgColor('secondary-container'),
+                                cm.textColor('on-secondary-container'),
+                              )
+                            : cm.cn(
+                                cm.bgColor('surface-variant'),
+                                cm.textColor('on-surface-variant'),
+                              ),
                         )}
                       >
                         {on
@@ -362,14 +407,17 @@ export function Notifications() {
                 className={cm.cn(
                   cm.stack(2),
                   cm.sp('p', 4),
-                  'rounded-lg border border-outline-variant/40 bg-surface-container-lowest',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
                 )}
               >
                 <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t('notifications.geofences', {}, { defaultValue: 'Watched Geofences' })}
                 </h3>
                 {zonesReady && zones.length === 0 ? (
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'notifications.noGeofences',
                       {},
@@ -386,11 +434,15 @@ export function Notifications() {
                         key={zone.id}
                         className={cm.flex({ align: 'center', justify: 'between', gap: 2 })}
                       >
-                        <span className={cm.cn(cm.textSize('sm'), 'min-w-0 truncate')}>
+                        <span className={cm.cn(cm.textSize('sm'), cm.minW(0), cm.textTruncate)}>
                           {zone.name}
                         </span>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'shrink-0 text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.flexShrink(0),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {t(
                             'notifications.zoneRadius',

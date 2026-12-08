@@ -162,7 +162,11 @@ export function Workflows() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full text-white shadow-md transition-all hover:-translate-y-0.5',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
           )}
           style={{
             background:
@@ -170,7 +174,7 @@ export function Workflows() {
             boxShadow: '0 4px 12px color-mix(in srgb, var(--color-node-trigger) 30%, transparent)',
           }}
         >
-          <span className={'material-symbols-outlined text-lg'}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>add</span>
           {t('workflows.newFromTemplate', {}, { defaultValue: 'New from template' })}
         </Link>
       }
@@ -179,7 +183,7 @@ export function Workflows() {
         <div
           role="alert"
           data-mol-id="workflows-error"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -194,10 +198,10 @@ export function Workflows() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
           cm.sp('mb', 6),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -214,7 +218,10 @@ export function Workflows() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest transition-colors',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 background: filter === f ? 'var(--color-accent-violet)' : 'var(--color-surface)',
@@ -230,7 +237,8 @@ export function Workflows() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 4),
-            'rounded-full bg-surface',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
           )}
           style={{ border: '1px solid var(--color-border)' }}
         >
@@ -253,7 +261,11 @@ export function Workflows() {
             className={cm.cn(
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'bg-transparent border-0 focus:ring-0 focus:outline-none w-64',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.w(64),
             )}
           />
         </div>
@@ -268,12 +280,17 @@ export function Workflows() {
         </div>
       ) : filtered.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'rounded-xl bg-surface')}
+          className={cm.cn(
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+          )}
           data-mol-id="workflows-empty"
           style={{ border: '1px dashed var(--color-border)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl', cm.sp('mb', 3))}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.sp('mb', 3))}
             style={{ color: 'var(--color-accent-violet-light)' }}
           >
             account_tree
@@ -302,7 +319,7 @@ export function Workflows() {
               cm.sp('mt', 4),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'inline-block',
+              cm.display('inline-block'),
             )}
             style={{ color: 'var(--color-accent-violet)' }}
           >
@@ -310,7 +327,15 @@ export function Workflows() {
           </Link>
         </div>
       ) : (
-        <div className={'grid gap-5 grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(5),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {filtered.map((wf) => (
             <WorkflowCard key={wf.id} workflow={wf} />
           ))}

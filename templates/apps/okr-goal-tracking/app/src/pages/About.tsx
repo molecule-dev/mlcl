@@ -53,7 +53,7 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(8))}>
         <section data-mol-id="about-intro" className={cm.cn(cm.stack(2))}>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.intro',
               { app: APP_NAME },
@@ -65,10 +65,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -80,7 +80,7 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
           <ul className={cm.cn(cm.stack(3))}>
@@ -92,12 +92,16 @@ export function About() {
               >
                 <span
                   aria-hidden
-                  className="material-symbols-outlined text-primary text-[20px]"
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('primary'),
+                    cm.textSize({ px: 20 }),
+                  )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   check_circle
                 </span>
-                <span className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(f.key, {}, { defaultValue: f.def })}
                 </span>
               </li>
@@ -106,10 +110,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { app: APP_NAME },

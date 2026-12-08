@@ -16,9 +16,17 @@ function AdminGeneralSettingsCard({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>store</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>store</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('adminGeneralSettingsCard.title', {}, { defaultValue: 'General Settings' })}
         </h2>
@@ -29,7 +37,11 @@ function AdminGeneralSettingsCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('adminGeneralSettingsCard.storeNameLabel', {}, { defaultValue: 'Store Name' })}
@@ -39,7 +51,11 @@ function AdminGeneralSettingsCard({
               cm.w('full'),
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
             )}
             data-mol-id="input-store-name"
             type="text"
@@ -52,7 +68,11 @@ function AdminGeneralSettingsCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('adminGeneralSettingsCard.urlLabel', {}, { defaultValue: 'URL' })}
@@ -62,7 +82,11 @@ function AdminGeneralSettingsCard({
               cm.w('full'),
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
             )}
             data-mol-id="input-store-url"
             type="text"
@@ -75,7 +99,11 @@ function AdminGeneralSettingsCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -85,7 +113,11 @@ function AdminGeneralSettingsCard({
               cm.w('full'),
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
             )}
             data-mol-id="input-store-desc"
             rows={3}
@@ -98,7 +130,11 @@ function AdminGeneralSettingsCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('adminGeneralSettingsCard.storeLogoLabel', {}, { defaultValue: 'Store Logo' })}
@@ -109,7 +145,7 @@ function AdminGeneralSettingsCard({
             id="store-logo-upload"
             type="file"
             accept="image/svg+xml,image/png,image/jpeg"
-            className={cm.cn('peer sr-only')}
+            className={cm.cn('peer', cm.srOnly)}
             onChange={(e) => {
               const f = e.target.files?.[0]
               if (f) onChange({ ...store, logoUrl: URL.createObjectURL(f) })
@@ -121,7 +157,15 @@ function AdminGeneralSettingsCard({
               cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
               cm.sp('p', 8),
               cm.cursorPointer,
-              'border-2 border-dashed border-border rounded-xl bg-surface-secondary hover:bg-surface-secondary transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary/60',
+              cm.borderWidth(2),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
+              cm.when({ peer: 'focus-visible' }).ring(2),
+              cm.when({ peer: 'focus-visible' }).ringColor('primary', 60),
             )}
             data-mol-id="btn-upload-logo"
           >
@@ -129,7 +173,8 @@ function AdminGeneralSettingsCard({
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.sp('mb', 2),
-                'material-symbols-outlined text-foreground-tertiary',
+                cm.iconGlyphFont,
+                cm.textColor('foreground-tertiary'),
               )}
             >
               cloud_upload
@@ -138,7 +183,8 @@ function AdminGeneralSettingsCard({
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'block text-foreground-secondary',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -148,7 +194,12 @@ function AdminGeneralSettingsCard({
               )}
             </span>
             <span
-              className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'block text-foreground-tertiary')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.display('block'),
+                cm.textColor('foreground-tertiary'),
+              )}
             >
               {t(
                 'adminGeneralSettingsCard.uploadFormats',

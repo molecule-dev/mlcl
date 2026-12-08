@@ -30,11 +30,21 @@ interface WorkbookListItemProps {
 }
 
 const CATEGORY_TINT: Record<NonNullable<WorkbookSummary['category']>, string> = {
-  finance: 'bg-emerald-500',
-  ops: 'bg-amber-500',
-  marketing: 'bg-pink-500',
-  product: 'bg-primary',
-  people: 'bg-violet-500',
+  get finance() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get ops() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get marketing() {
+    return getClassMap().bgColor('pink-500')
+  },
+  get product() {
+    return getClassMap().bgColor('primary')
+  },
+  get people() {
+    return getClassMap().bgColor('violet-500')
+  },
 }
 
 function formatRelative(iso: string): string {
@@ -60,7 +70,7 @@ function formatRelative(iso: string): string {
 export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tint = workbook.category ? CATEGORY_TINT[workbook.category] : 'bg-primary'
+  const tint = workbook.category ? CATEGORY_TINT[workbook.category] : cm.bgColor('primary')
 
   function handleStarClick(e: React.MouseEvent<HTMLButtonElement>) {
     e.preventDefault()
@@ -76,7 +86,8 @@ export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemPro
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('px', 5),
           cm.sp('py', 4),
-          'hover:bg-surface-container-low transition-colors',
+          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+          cm.transition('colors'),
         )}
       >
         <span
@@ -84,16 +95,26 @@ export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemPro
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(10),
             cm.h(10),
-            'rounded-xl bg-primary-fixed text-primary font-extrabold tracking-tight text-sm shrink-0',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-fixed'),
+            cm.textColor('primary'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textSize('sm'),
+            cm.flexShrink(0),
           )}
           aria-hidden="true"
         >
           {workbook.ownerInitials.slice(0, 2).toUpperCase()}
         </span>
-        <span className={cm.cn(cm.flex1, 'min-w-0')}>
+        <span className={cm.cn(cm.flex1, cm.minW(0))}>
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, tint)} aria-hidden="true" />
-            <span className="font-bold text-on-surface truncate">{workbook.name}</span>
+            <span
+              className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'), cm.textTruncate)}
+            >
+              {workbook.name}
+            </span>
             {onToggleStar ? (
               <button
                 type="button"
@@ -114,14 +135,23 @@ export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemPro
                       )
                 }
                 className={cm.cn(
-                  'shrink-0 rounded-full p-0.5 transition-colors',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('full'),
+                  cm.sp('p', 0.5),
+                  cm.transition('colors'),
                   workbook.starred
-                    ? 'text-amber-400 hover:text-warning'
-                    : 'text-on-surface-variant/50 hover:text-amber-400',
+                    ? cm.cn(
+                        cm.textColor('amber-400'),
+                        cm.when({ on: 'hover' }).textColor('warning'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant', 50),
+                        cm.when({ on: 'hover' }).textColor('amber-400'),
+                      ),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-[16px]"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                   style={workbook.starred ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   aria-hidden="true"
                 >
@@ -131,7 +161,11 @@ export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemPro
             ) : (
               workbook.starred && (
                 <span
-                  className="material-symbols-outlined text-amber-400 text-[16px]"
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('amber-400'),
+                    cm.textSize({ px: 16 }),
+                  )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                   aria-label={t('status.starred', {}, { defaultValue: 'Starred' })}
                 >
@@ -140,17 +174,37 @@ export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemPro
               )
             )}
           </span>
-          <span className={'block text-sm text-on-surface-variant truncate'}>
+          <span
+            className={cm.cn(
+              cm.display('block'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             {workbook.description}
           </span>
         </span>
         <span
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'end' }),
-            'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant shrink-0 font-mono tabular-nums',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.flexShrink(0),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
           )}
         >
-          <span className={'text-on-surface text-sm font-extrabold'}>
+          <span
+            className={cm.cn(
+              cm.textColor('on-surface'),
+              cm.textSize('sm'),
+              cm.fontWeight('extrabold'),
+            )}
+          >
             {workbook.rowCount.toLocaleString()}
           </span>
           <span>
@@ -162,16 +216,29 @@ export function WorkbookListItem({ workbook, onToggleStar }: WorkbookListItemPro
           </span>
         </span>
         <span
-          className={
-            'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant shrink-0 w-12 text-right'
-          }
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.flexShrink(0),
+            cm.w(12),
+            cm.textAlign('right'),
+          )}
         >
           {formatRelative(workbook.updatedAt)}
         </span>
         <span
-          className={
-            'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base shrink-0'
-          }
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.when({ group: 'hover' }).translateX(0.5),
+            cm.transition('all'),
+            cm.textSize('base'),
+            cm.flexShrink(0),
+          )}
           aria-hidden="true"
         >
           arrow_forward

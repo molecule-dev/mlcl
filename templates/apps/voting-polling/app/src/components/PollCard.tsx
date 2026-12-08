@@ -76,16 +76,27 @@ export function PollCard({ poll, to }: PollCardProps) {
       className={cm.cn(
         cm.sp('p', 5),
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: STATUS_BORDER[poll.status] }}
       data-mol-id={`poll-card-${poll.id}`}
     >
       <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
-            className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-black tracking-widest')}
+            className={cm.cn(
+              cm.accentCardLabel({ tone: 'custom' }),
+              cm.fontWeight('black'),
+              cm.letterSpacing('widest'),
+            )}
           >
             {t(`pollCard.type.${poll.type}`, {}, { defaultValue: TYPE_LABEL[poll.type] })}
           </p>
@@ -93,7 +104,10 @@ export function PollCard({ poll, to }: PollCardProps) {
             className={cm.cn(
               cm.sp('mt', 1),
               cm.textSize('lg'),
-              'font-extrabold tracking-tight text-on-surface line-clamp-2',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.lineClamp(2),
             )}
           >
             {poll.title}
@@ -102,7 +116,7 @@ export function PollCard({ poll, to }: PollCardProps) {
         <PollStatusPill status={poll.status} />
       </div>
 
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'pollCard.questionsAndResponses',
           { questions: poll.question_count, responses: poll.response_count.toLocaleString() },
@@ -111,18 +125,46 @@ export function PollCard({ poll, to }: PollCardProps) {
       </p>
 
       {typeof poll.quorum_pct === 'number' ? (
-        <div className={cm.cn('mt-1', cm.flex({ direction: 'col', gap: 'sm' }))}>
+        <div className={cm.cn(cm.sp('mt', 1), cm.flex({ direction: 'col', gap: 'sm' }))}>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
-            <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('pollCard.quorum', {}, { defaultValue: 'Quorum' })}
             </span>
-            <span className={cm.cn('font-mono text-xs font-bold tabular-nums text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
+            >
               {poll.quorum_pct}%
             </span>
           </div>
-          <div className={cm.cn('h-1.5 overflow-hidden rounded-full bg-surface-container')}>
+          <div
+            className={cm.cn(
+              cm.h(1.5),
+              cm.overflow('hidden'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+            )}
+          >
             <div
-              className={cm.cn('h-full rounded-full transition-all duration-500')}
+              className={cm.cn(
+                cm.h('full'),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                cm.duration(500),
+              )}
               style={{
                 width: `${Math.min(poll.quorum_pct, 100)}%`,
                 background:
@@ -141,27 +183,44 @@ export function PollCard({ poll, to }: PollCardProps) {
         className={cm.cn(
           cm.sp('pt', 3),
           cm.flex({ align: 'center', gap: 'sm' }),
-          'border-t border-outline-variant/20 text-xs text-on-surface-variant',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span
           className={cm.cn(
-            'grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary text-xs font-bold',
+            cm.display('grid'),
+            cm.h(7),
+            cm.w(7),
+            cm.placeItems('center'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
           )}
         >
           {poll.creator_initial}
         </span>
-        <span className="font-semibold text-on-surface truncate">{poll.creator_name}</span>
-        <span aria-hidden="true" className="opacity-50">
+        <span
+          className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'), cm.textTruncate)}
+        >
+          {poll.creator_name}
+        </span>
+        <span aria-hidden="true" className={cm.opacity(50)}>
           ·
         </span>
-        <span className="tabular-nums">{fmtRelative(poll.timestamp)}</span>
+        <span className={cm.tabularNumbers}>{fmtRelative(poll.timestamp)}</span>
         {poll.caption ? (
           <>
-            <span aria-hidden="true" className="opacity-50">
+            <span aria-hidden="true" className={cm.opacity(50)}>
               ·
             </span>
-            <span className="font-semibold tracking-tight">{poll.caption}</span>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.letterSpacing('tight'))}>
+              {poll.caption}
+            </span>
           </>
         ) : null}
       </footer>

@@ -15,7 +15,12 @@ export function QuickActionCard({ icon, title, description, onClick }: QuickActi
       className={cm.cn(
         cm.flex({ align: 'start', gap: 4 }),
         cm.sp('p', 6),
-        'group bg-surface-container-lowest rounded-xl shadow-sm transition-all text-left',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.textAlign('left'),
       )}
     >
       <div
@@ -24,14 +29,20 @@ export function QuickActionCard({ icon, title, description, onClick }: QuickActi
           cm.w(12),
           cm.h(12),
           cm.textPrimary,
-          'rounded-lg bg-primary-container group-hover:bg-primary group-hover:text-on-primary transition-colors',
+          cm.cornerRadius('lg'),
+          cm.bgColor('primary-container'),
+          cm.when({ group: 'hover' }).bgColor('primary'),
+          cm.when({ group: 'hover' }).textColor('on-primary'),
+          cm.transition('colors'),
         )}
       >
         <span className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined')}>{icon}</span>
       </div>
       <div>
-        <h4 className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>{title}</h4>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{description}</p>
+        <h4 className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>{title}</h4>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+          {description}
+        </p>
       </div>
     </button>
   )

@@ -161,19 +161,35 @@ export function Dashboard() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <div className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Live floor · today' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Quorum Control Room' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -190,10 +206,19 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add
           </span>
           {t('dashboard.newPollCta', {}, { defaultValue: 'Open a new poll' })}
@@ -205,7 +230,13 @@ export function Dashboard() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
@@ -244,8 +275,10 @@ export function Dashboard() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-7 min-w-0')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.minW(0))}>
           {featured ? (
             <LiveResultsHero
               eyebrow={t('dashboard.featuredEyebrow', {}, { defaultValue: 'Featured · live' })}
@@ -271,7 +304,12 @@ export function Dashboard() {
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 text-center text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
               )}
               data-test="dashboard-empty"
             >
@@ -289,12 +327,26 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-5 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'dashboard.participationEyebrow',
                   {},
@@ -304,7 +356,10 @@ export function Dashboard() {
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface mt-1',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t('dashboard.participationHeading', {}, { defaultValue: 'Cumulative ballots' })}
@@ -315,7 +370,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:text-primary-container transition-colors',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('dashboard.viewAnalytics', {}, { defaultValue: 'Analytics →' })}
@@ -323,12 +380,25 @@ export function Dashboard() {
           </div>
           <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
             <span
-              className="font-mono text-4xl font-extrabold tabular-nums tracking-tight text-on-surface"
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
               data-test="dashboard-cumulative-ballots"
             >
               {kpiBallots.toLocaleString()}
             </span>
-            <span className={cm.cn('text-xs font-semibold text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('dashboard.participationCaption', {}, { defaultValue: 'ballots logged' })}
             </span>
           </div>
@@ -344,7 +414,7 @@ export function Dashboard() {
                 {},
                 { defaultValue: 'Ballots cumulative — sparkline' },
               )}
-              className={cm.cn('w-full h-auto')}
+              className={cm.cn(cm.w('full'), cm.h('auto'))}
             />
           </div>
         </section>
@@ -353,19 +423,33 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('dashboard.libraryEyebrow', {}, { defaultValue: 'Poll library' })}
             </p>
             <h2
               className={cm.cn(
                 cm.sp('mt', 1),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -380,7 +464,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:text-primary-container transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('dashboard.viewAll', {}, { defaultValue: 'Full archive →' })}
@@ -388,7 +474,7 @@ export function Dashboard() {
         </div>
         {polls.length === 0 ? (
           <p
-            className={cm.cn('text-on-surface-variant text-sm')}
+            className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
             data-test="dashboard-library-empty"
           >
             {loading

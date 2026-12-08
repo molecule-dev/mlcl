@@ -252,16 +252,35 @@ export function Record() {
   }
 
   return (
-    <div data-mol-id="record-page" className={cm.cn(cm.stack(8), cm.maxW('2xl'), 'mx-auto')}>
+    <div
+      data-mol-id="record-page"
+      className={cm.cn(cm.stack(8), cm.maxW('2xl'), cm.sp('mx', 'auto'))}
+    >
       <header className={cm.stack(2)}>
         <span
           className={cm.cn(
-            'inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-on-surface-variant w-fit',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
+            cm.w('fit'),
           )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-base text-[var(--color-brand-gradient-from)]',
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.textColor({ var: '--color-brand-gradient-from' }),
             )}
           >
             fiber_manual_record
@@ -271,12 +290,17 @@ export function Record() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl md:text-5xl tracking-tight leading-[1.05] font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('record.title', {}, { defaultValue: 'Set up your next clip' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}>
           {t(
             'record.subtitle',
             { appName: APP_NAME },
@@ -291,22 +315,49 @@ export function Record() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'relative overflow-hidden rounded-[2rem] text-white shadow-xl shadow-[var(--color-brand-gradient-from)]/20',
-          'bg-gradient-to-br from-[var(--color-brand-deep-a)] via-[var(--color-brand-deep-b)] to-[var(--color-brand-gradient-from)]',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('xl'),
+          cm.shadowColor({ var: '--color-brand-gradient-from' }, 20),
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--color-brand-deep-a' }),
+          cm.gradientVia({ var: '--color-brand-deep-b' }),
+          cm.gradientTo({ var: '--color-brand-gradient-from' }),
         )}
       >
         <div
           className={cm.cn(
-            'pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-cyan-300/20 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('top', -24),
+            cm.offset('right', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('cyan-300', 20),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
-            'pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-fuchsia-400/20 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('bottom', -24),
+            cm.offset('left', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('fuchsia-400', 20),
+            cm.blur('3xl'),
           )}
         />
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'relative')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+            cm.position('relative'),
+          )}
         >
           <RecordingIndicator
             state={
@@ -316,23 +367,43 @@ export function Record() {
           />
           <span
             data-mol-id="record-elapsed"
-            className={cm.cn('font-mono tabular-nums text-2xl font-bold tracking-tight')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.textSize('2xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {formatElapsed(elapsed)}
           </span>
         </div>
         <div
           className={cm.cn(
-            'relative mt-6 aspect-video rounded-2xl border border-surface/15 bg-foreground/40 overflow-hidden',
+            cm.position('relative'),
+            cm.sp('mt', 6),
+            cm.aspectRatio('video'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 15),
+            cm.bgColor('foreground', 40),
+            cm.overflow('hidden'),
             cm.flex({ align: 'center', justify: 'center' }),
           )}
         >
           {recordingState === 'idle' ? (
             <div className={cm.cn(cm.stack(2), cm.textCenter)}>
-              <span className={cm.cn('material-symbols-outlined text-6xl text-white/40 mx-auto')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('6xl'),
+                  cm.textColor('white', 40),
+                  cm.sp('mx', 'auto'),
+                )}
+              >
                 {sources.find((s) => s.id === source)?.icon ?? 'cast'}
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'text-white/70')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 70))}>
                 {t(
                   'record.preview.placeholder',
                   {},
@@ -343,7 +414,9 @@ export function Record() {
           ) : (
             <div
               className={cm.cn(
-                'absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(124,58,237,0.6),transparent_60%),radial-gradient(circle_at_70%_60%,rgba(6,182,212,0.5),transparent_60%)]',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.appStyle('record-stage-glow'),
               )}
             />
           )}
@@ -351,7 +424,20 @@ export function Record() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute bottom-4 right-4 w-24 h-24 rounded-full border-2 border-surface/80 bg-gradient-to-br from-fuchsia-500 to-cyan-500 text-3xl font-bold shadow-2xl',
+                cm.position('absolute'),
+                cm.offset('bottom', 4),
+                cm.offset('right', 4),
+                cm.w(24),
+                cm.h(24),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface', undefined, 80),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('fuchsia-500'),
+                cm.gradientTo('cyan-500'),
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.shadow('2xl'),
               )}
             >
               {t('record.camBubbleInitial', {}, { defaultValue: 'YO' })}
@@ -362,7 +448,8 @@ export function Record() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 3 }),
             cm.sp('mt', 6),
-            'relative flex-wrap',
+            cm.position('relative'),
+            cm.flexWrap('wrap'),
           )}
         >
           {recordingState === 'idle' ? (
@@ -379,10 +466,20 @@ export function Record() {
                 cm.textSize('sm'),
                 cm.sp('px', 6),
                 cm.sp('py', 3),
-                'rounded-full bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/40 transition-all active:scale-95 uppercase tracking-widest disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('red-500'),
+                cm.when({ on: 'hover' }).bgColor('red-600'),
+                cm.textColor('white'),
+                cm.shadow('lg'),
+                cm.shadowColor('red-500', 40),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-xl')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                 fiber_manual_record
               </span>
               {t('record.action.start', {}, { defaultValue: 'Start recording' })}
@@ -400,10 +497,18 @@ export function Record() {
                   cm.textSize('sm'),
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'rounded-full bg-surface/15 backdrop-blur-md hover:bg-surface/25 text-white border border-surface/20 transition-colors disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 15),
+                  cm.backdropBlur('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 25),
+                  cm.textColor('white'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 20),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                   {recordingState === 'live' ? 'pause' : 'play_arrow'}
                 </span>
                 {recordingState === 'live'
@@ -423,10 +528,16 @@ export function Record() {
                   cm.textSize('sm'),
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'rounded-full bg-surface text-[var(--color-brand-gradient-from)] hover:bg-surface-secondary shadow-lg transition-colors disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.textColor({ var: '--color-brand-gradient-from' }),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.shadow('lg'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>stop</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>stop</span>
                 {saving
                   ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
                   : t('record.action.stop', {}, { defaultValue: 'Stop & save' })}
@@ -441,13 +552,20 @@ export function Record() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-sm uppercase tracking-widest text-on-surface-variant',
+            cm.textSize('sm'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('record.metadata.title', {}, { defaultValue: 'Clip details' })}
@@ -457,7 +575,9 @@ export function Record() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.title', {}, { defaultValue: 'Title' })}
@@ -477,7 +597,15 @@ export function Record() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant outline-none focus:ring-2 focus:ring-[var(--color-brand-gradient-from)]/40',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor({ var: '--color-brand-gradient-from' }, 40),
             )}
           />
         </label>
@@ -486,7 +614,9 @@ export function Record() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('record.field.visibility', {}, { defaultValue: 'Visibility' })}
@@ -500,7 +630,14 @@ export function Record() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface outline-none focus:ring-2 focus:ring-[var(--color-brand-gradient-from)]/40',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor({ var: '--color-brand-gradient-from' }, 40),
             )}
           >
             <option value="private">
@@ -520,17 +657,19 @@ export function Record() {
         <p
           data-mol-id="record-error"
           role="alert"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
       <section className={cm.stack(3)}>
-        <h2 className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface')}>
+        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}>
           {t('record.sources.title', {}, { defaultValue: 'Source' })}
         </h2>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           {sources.map((opt) => {
             const active = opt.id === source
             return (
@@ -542,10 +681,27 @@ export function Record() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 3 }),
                   cm.sp('p', 4),
-                  'text-left rounded-2xl border-l-4 transition-all hover:-translate-y-0.5',
+                  cm.textAlign('left'),
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(4, 'left'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
                   active
-                    ? 'border-[var(--color-brand-gradient-from)] bg-gradient-to-br from-[var(--color-brand-gradient-from)]/10 to-[var(--color-brand-gradient-to)]/5 shadow-md shadow-[var(--color-brand-gradient-from)]/10'
-                    : 'border-outline-variant bg-surface-container-lowest hover:border-[var(--color-brand-gradient-to)]/40',
+                    ? cm.cn(
+                        cm.borderColor({ var: '--color-brand-gradient-from' }),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom({ var: '--color-brand-gradient-from' }, 10),
+                        cm.gradientTo({ var: '--color-brand-gradient-to' }, 5),
+                        cm.shadow('md'),
+                        cm.shadowColor({ var: '--color-brand-gradient-from' }, 10),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm
+                          .when({ on: 'hover' })
+                          .borderColor({ var: '--color-brand-gradient-to' }, undefined, 40),
+                      ),
                 )}
               >
                 <div
@@ -553,21 +709,37 @@ export function Record() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(11),
                     cm.h(11),
-                    'rounded-xl shrink-0',
+                    cm.cornerRadius('xl'),
+                    cm.flexShrink(0),
                     active
-                      ? 'bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] text-white'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                          cm.gradientTo({ var: '--color-brand-gradient-to' }),
+                          cm.textColor('white'),
+                        )
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-xl')}>{opt.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{opt.icon}</span>
                 </div>
                 <div className={cm.flex1}>
                   <div
-                    className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {opt.label}
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-0.5')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 0.5),
+                    )}
+                  >
                     {opt.description}
                   </div>
                 </div>
@@ -577,7 +749,9 @@ export function Record() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         <InputToggleCard
           icon="mic"
           molId="record-mic-toggle"
@@ -624,7 +798,11 @@ function InputToggleCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.flex({ align: 'center', gap: 3 }),
-        'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
       )}
     >
       <div
@@ -632,21 +810,31 @@ function InputToggleCard({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(11),
           cm.h(11),
-          'rounded-xl shrink-0',
+          cm.cornerRadius('xl'),
+          cm.flexShrink(0),
           enabled
-            ? 'bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] text-white'
-            : 'bg-surface-container text-on-surface-variant',
+            ? cm.cn(
+                cm.gradientDirection('br'),
+                cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                cm.gradientTo({ var: '--color-brand-gradient-to' }),
+                cm.textColor('white'),
+              )
+            : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
           {enabled ? icon : `${icon}_off`}
         </span>
       </div>
       <div className={cm.flex1}>
-        <div className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}>
+        <div
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('on-surface'))}
+        >
           {label}
         </div>
-        <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+        <div
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {deviceLabel}
         </div>
       </div>
@@ -657,16 +845,34 @@ function InputToggleCard({
         aria-label={label}
         data-mol-id={molId}
         className={cm.cn(
-          'relative inline-flex h-10 w-12 shrink-0 items-center rounded-full transition-colors',
+          cm.position('relative'),
+          cm.display('inline-flex'),
+          cm.h(10),
+          cm.w(12),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
           enabled
-            ? 'bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)]'
-            : 'bg-surface-container',
+            ? cm.cn(
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                cm.gradientTo({ var: '--color-brand-gradient-to' }),
+              )
+            : cm.bgColor('surface-container'),
         )}
       >
         <span
           className={cm.cn(
-            'inline-block h-6 w-6 transform rounded-full bg-surface shadow transition-transform',
-            enabled ? 'translate-x-5' : 'translate-x-1',
+            cm.display('inline-block'),
+            cm.h(6),
+            cm.w(6),
+            '',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.shadow(),
+            cm.transition('transform'),
+            enabled ? cm.translateX(5) : cm.translateX(1),
           )}
         />
       </button>

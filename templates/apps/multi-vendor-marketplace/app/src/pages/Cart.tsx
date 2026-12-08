@@ -123,14 +123,23 @@ export function Cart() {
   return (
     <div
       data-testid="cart-page"
-      className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1280px] space-y-8')}
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1280 }),
+        cm.spaceBetween(8, 'vertical'),
+      )}
     >
       <div className={cm.cn(cm.stack(2))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-orange-700 dark:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-700'),
+            cm.when({ dark: true }).textColor('primary'),
           )}
         >
           {t('cart.eyebrow', {}, { defaultValue: 'Your cart' })}
@@ -138,7 +147,11 @@ export function Cart() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl md:text-5xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -147,7 +160,13 @@ export function Cart() {
             { defaultValue: 'Cart · {{count}} items from {{vendorCount}} vendors' },
           )}
         </h1>
-        <p className={cm.cn('text-on-surface-variant text-lg leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.textSize('lg'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'cart.subtitle',
             { appName: APP_NAME },
@@ -164,18 +183,29 @@ export function Cart() {
           role="alert"
           className={cm.cn(
             cm.textSize('sm'),
-            'rounded-xl border border-error/30 bg-error/10 px-4 py-2 text-error',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 10),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.textColor('error'),
           )}
         >
           {error}
         </p>
       )}
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-[1.5fr_1fr]')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.5 }, { fr: 1 }]),
+        )}
+      >
         {/* Vendor groups */}
         <div className={cm.cn(cm.stack(4))}>
           {loading && cart.groups.length === 0 ? (
-            <p className="text-on-surface-variant">
+            <p className={cm.textColor('on-surface-variant')}>
               {t('cart.loading', {}, { defaultValue: 'Loading your cart…' })}
             </p>
           ) : cart.groups.length === 0 ? (
@@ -184,22 +214,31 @@ export function Cart() {
               className={cm.cn(
                 cm.sp('p', 10),
                 cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-                'rounded-3xl border border-dashed border-outline-variant text-center',
+                cm.cornerRadius('3xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 style={{ fontSize: '48px' }}
                 aria-hidden
               >
                 shopping_basket
               </span>
               <p
-                className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 4), 'text-on-surface text-lg')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface'),
+                  cm.textSize('lg'),
+                )}
               >
                 {t('cart.empty.title', {}, { defaultValue: 'Your cart is empty' })}
               </p>
-              <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
                 {t(
                   'cart.empty.body',
                   {},
@@ -214,7 +253,10 @@ export function Cart() {
                   cm.sp('py', 3),
                   cm.sp('mt', 6),
                   cm.roundedFull,
-                  'bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('cart.empty.cta', {}, { defaultValue: 'Browse the catalog' })}
@@ -229,7 +271,11 @@ export function Cart() {
                   data-testid="cart-group"
                   data-vendor-id={group.vendor_id}
                   className={cm.cn(
-                    'overflow-hidden rounded-2xl border border-outline-variant bg-surface',
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface'),
                   )}
                 >
                   <div
@@ -237,7 +283,9 @@ export function Cart() {
                       cm.flex({ justify: 'between', align: 'center', wrap: 'wrap', gap: 'md' }),
                       cm.sp('px', 6),
                       cm.sp('py', 4),
-                      'bg-info/5 border-b border-outline-variant',
+                      cm.bgColor('info', 5),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
                     )}
                   >
                     <Link
@@ -245,7 +293,9 @@ export function Cart() {
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'xs' }),
                         cm.fontWeight('bold'),
-                        'text-sky-700 dark:text-info hover:underline',
+                        cm.textColor('sky-700'),
+                        cm.when({ dark: true }).textColor('info'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       <span
@@ -258,7 +308,7 @@ export function Cart() {
                       {group.vendor_name}
                       {group.vendor_verified && (
                         <span
-                          className="material-symbols-outlined text-secondary"
+                          className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                           style={{ fontSize: '18px', fontVariationSettings: "'FILL' 1" }}
                           aria-label={t(
                             'cart.verifiedAria',
@@ -270,7 +320,7 @@ export function Cart() {
                         </span>
                       )}
                     </Link>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'cart.deliveryEstimate',
                         { range: group.estimated_delivery },
@@ -288,7 +338,11 @@ export function Cart() {
                           cm.flex({ align: 'center', gap: 'md' }),
                           cm.sp('px', 6),
                           cm.sp('py', 4),
-                          idx > 0 && 'border-t border-outline-variant',
+                          idx > 0 &&
+                            cm.cn(
+                              cm.borderWidth(undefined, 'top'),
+                              cm.borderColor('outline-variant'),
+                            ),
                         )}
                       >
                         <img
@@ -296,20 +350,32 @@ export function Cart() {
                             item.image ?? `https://picsum.photos/seed/vendry-cart-${item.id}/96/120`
                           }
                           alt=""
-                          className={'h-20 w-16 rounded-xl object-cover bg-surface-container-low'}
+                          className={cm.cn(
+                            cm.h(20),
+                            cm.w(16),
+                            cm.cornerRadius('xl'),
+                            cm.objectFit('cover'),
+                            cm.bgColor('surface-container-low'),
+                          )}
                         />
-                        <div className={'min-w-0 flex-1'}>
+                        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                           <Link
                             to={`/products/${item.product_id}`}
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              'text-on-surface hover:text-primary',
+                              cm.textColor('on-surface'),
+                              cm.when({ on: 'hover' }).textColor('primary'),
                             )}
                           >
                             {item.name}
                           </Link>
                           {item.variant_id && (
-                            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {item.variant_id}
                             </p>
                           )}
@@ -323,7 +389,9 @@ export function Cart() {
                               className={cm.cn(
                                 cm.flex({ align: 'center', gap: 'sm' }),
                                 cm.textSize('sm'),
-                                'rounded-full border border-outline-variant',
+                                cm.cornerRadius('full'),
+                                cm.borderWidth(),
+                                cm.borderColor('outline-variant'),
                               )}
                             >
                               <button
@@ -332,7 +400,8 @@ export function Cart() {
                                 className={cm.cn(
                                   cm.sp('px', 3),
                                   cm.sp('py', 1),
-                                  'text-on-surface-variant hover:text-primary',
+                                  cm.textColor('on-surface-variant'),
+                                  cm.when({ on: 'hover' }).textColor('primary'),
                                 )}
                                 aria-label={t(
                                   'cart.decreaseAria',
@@ -350,7 +419,7 @@ export function Cart() {
                               </button>
                               <span
                                 data-testid="cart-item-qty"
-                                className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}
+                                className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}
                               >
                                 {item.quantity}
                               </span>
@@ -360,7 +429,8 @@ export function Cart() {
                                 className={cm.cn(
                                   cm.sp('px', 3),
                                   cm.sp('py', 1),
-                                  'text-on-surface-variant hover:text-primary',
+                                  cm.textColor('on-surface-variant'),
+                                  cm.when({ on: 'hover' }).textColor('primary'),
                                 )}
                                 aria-label={t(
                                   'cart.increaseAria',
@@ -382,14 +452,21 @@ export function Cart() {
                               onClick={() => removeItem(item.id)}
                               className={cm.cn(
                                 cm.textSize('sm'),
-                                'text-on-surface-variant hover:text-error',
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).textColor('error'),
                               )}
                             >
                               {t('common.remove', {}, { defaultValue: 'Remove' })}
                             </button>
                           </div>
                         </div>
-                        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+                        <p
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                            cm.tabularNumbers,
+                          )}
+                        >
                           {formatCents(item.unit_price_cents * item.quantity, cart.currency)}
                         </p>
                       </li>
@@ -400,17 +477,25 @@ export function Cart() {
                       cm.flex({ justify: 'between', align: 'center' }),
                       cm.sp('px', 6),
                       cm.sp('py', 3),
-                      'border-t border-outline-variant bg-surface-container-low',
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'cart.shippingFromVendor',
                         { amount: formatCents(group.shipping_cents, cart.currency) },
                         { defaultValue: 'Shipping from this vendor: {{amount}}' },
                       )}
                     </p>
-                    <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {t(
                         'cart.subtotalGroup',
                         {
@@ -431,29 +516,47 @@ export function Cart() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-3xl border border-outline-variant bg-surface-container-low h-fit sticky top-8',
+            cm.cornerRadius('3xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-low'),
+            cm.h('fit'),
+            cm.position('sticky'),
+            cm.offset('top', 8),
           )}
         >
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+          <h2
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('on-surface'))}
+          >
             {t('nav.orderSummary', {}, { defaultValue: 'Order summary' })}
           </h2>
           <dl className={cm.cn(cm.stack(2), cm.textSize('sm'))}>
             <div className={cm.cn(cm.flex({ justify: 'between' }))}>
-              <dt className="text-on-surface-variant">
+              <dt className={cm.textColor('on-surface-variant')}>
                 {t('cart.summaryItems', {}, { defaultValue: 'Items' })}
               </dt>
               <dd
                 data-testid="cart-summary-items"
-                className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface tabular-nums')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                )}
               >
                 {formatCents(cart.item_subtotal_cents, cart.currency)}
               </dd>
             </div>
             <div className={cm.cn(cm.flex({ justify: 'between' }))}>
-              <dt className="text-on-surface-variant">
+              <dt className={cm.textColor('on-surface-variant')}>
                 {t('cart.summaryShipping', {}, { defaultValue: 'Shipping (combined)' })}
               </dt>
-              <dd className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface tabular-nums')}>
+              <dd
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {formatCents(cart.shipping_total_cents, cart.currency)}
               </dd>
             </div>
@@ -461,15 +564,27 @@ export function Cart() {
               className={cm.cn(
                 cm.flex({ justify: 'between' }),
                 cm.sp('pt', 3),
-                'border-t border-outline-variant',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
               )}
             >
-              <dt className={cm.cn(cm.fontWeight('bold'), 'text-on-surface text-base')}>
+              <dt
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.textSize('base'),
+                )}
+              >
                 {t('nav.total', {}, { defaultValue: 'Total' })}
               </dt>
               <dd
                 data-testid="cart-summary-total"
-                className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums text-lg')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                  cm.textSize('lg'),
+                )}
               >
                 {formatCents(cart.total_cents, cart.currency)}
               </dd>
@@ -485,8 +600,19 @@ export function Cart() {
               cm.sp('py', 4),
               cm.roundedFull,
               cart.groups.length === 0
-                ? 'bg-surface-container text-on-surface-variant pointer-events-none'
-                : 'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20',
+                ? cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.pointerEvents('none'),
+                  )
+                : cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                    cm.transition('colors'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 20),
+                  ),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden>
@@ -494,7 +620,9 @@ export function Cart() {
             </span>
             {t('cart.checkoutCta', {}, { defaultValue: 'Continue to checkout' })}
           </Link>
-          <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('on-surface-variant'))}
+          >
             {t(
               'cart.protectionNote',
               { appName: APP_NAME },

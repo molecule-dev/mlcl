@@ -195,24 +195,50 @@ export function Meeting() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-[var(--color-video-grid)] text-white relative overflow-hidden',
+        cm.bgColor({ var: '--color-video-grid' }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
-          'h-12 bg-foreground/40 backdrop-blur-md border-b border-surface/10 z-30',
+          cm.h(12),
+          cm.bgColor('foreground', 40),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface', undefined, 10),
+          cm.zIndex(30),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 3 })}>
           {recording && (
             <span
-              className={
-                'flex items-center gap-2 px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full bg-error/90'
-              }
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('error', 90),
+              )}
             >
-              <span className={'w-1.5 h-1.5 rounded-full bg-surface animate-pulse'} />
+              <span
+                className={cm.cn(
+                  cm.w(1.5),
+                  cm.h(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.animation('pulse'),
+                )}
+              />
               REC {elapsedLabel}
             </span>
           )}
@@ -220,14 +246,29 @@ export function Meeting() {
             {t('meeting.inMeeting', {}, { defaultValue: 'In meeting' })} · {id}
           </span>
         </div>
-        <div className={cm.cn(cm.textSize('xs'), 'tabular-nums text-white/70')}>{elapsedLabel}</div>
+        <div className={cm.cn(cm.textSize('xs'), cm.tabularNumbers, cm.textColor('white', 70))}>
+          {elapsedLabel}
+        </div>
       </header>
 
-      <div className={cm.cn(cm.flex({ gap: 0 }), cm.flex1, 'min-h-0')}>
-        <main className={cm.cn(cm.flex1, cm.sp('p', 2), 'sm:p-4 overflow-y-auto')}>
+      <div className={cm.cn(cm.flex({ gap: 0 }), cm.flex1, cm.minH(0))}>
+        <main
+          className={cm.cn(
+            cm.flex1,
+            cm.sp('p', 2),
+            cm.when({ from: 'sm' }).sp('p', 4),
+            cm.overflow('auto', 'y'),
+          )}
+        >
           {/* 2-up on phones (Meet-style, no pinched 3rd column), 3-up from lg.
               The gallery scrolls instead of clipping when rows overflow. */}
-          <div className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }), 'lg:grid-cols-3 auto-rows-fr')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 2, gap: 'sm' }),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gridAutoTracks({ min: 0, max: { fr: 1 } }),
+            )}
+          >
             {participants.map((p) => (
               <ParticipantTile key={p.id} participant={p} />
             ))}
@@ -238,14 +279,29 @@ export function Meeting() {
           <aside
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'fixed top-12 bottom-[72px] right-0 z-40 w-full shadow-2xl sm:static sm:top-auto sm:bottom-auto sm:w-[320px] sm:shadow-none bg-participant-tile border-l border-surface/10',
+              cm.position('fixed'),
+              cm.offset('top', 12),
+              cm.offset('bottom', { px: 72 }),
+              cm.offset('right', 0),
+              cm.zIndex(40),
+              cm.w('full'),
+              cm.shadow('2xl'),
+              cm.when({ from: 'sm' }).position('static'),
+              cm.when({ from: 'sm' }).offset('top', 'auto'),
+              cm.when({ from: 'sm' }).offset('bottom', 'auto'),
+              cm.when({ from: 'sm' }).w({ px: 320 }),
+              cm.when({ from: 'sm' }).shadow('none'),
+              cm.bgColor('participant-tile'),
+              cm.borderWidth(undefined, 'left'),
+              cm.borderColor('surface', undefined, 10),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('p', 4),
-                'border-b border-surface/10',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('surface', undefined, 10),
               )}
             >
               <div className={cm.flex({ gap: 2 })}>
@@ -260,10 +316,17 @@ export function Meeting() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'rounded-full uppercase tracking-widest transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     showChat
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface/5 text-white/60 hover:text-white',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface', 5),
+                          cm.textColor('white', 60),
+                          cm.when({ on: 'hover' }).textColor('white'),
+                        ),
                   )}
                 >
                   {t('meeting.chat', {}, { defaultValue: 'Chat' })}
@@ -279,10 +342,17 @@ export function Meeting() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'rounded-full uppercase tracking-widest transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     showParticipants
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface/5 text-white/60 hover:text-white',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface', 5),
+                          cm.textColor('white', 60),
+                          cm.when({ on: 'hover' }).textColor('white'),
+                        ),
                   )}
                 >
                   {t(
@@ -296,20 +366,22 @@ export function Meeting() {
 
             {showChat && (
               <>
-                <div className={cm.cn(cm.flex1, cm.sp('p', 4), cm.stack(3), 'overflow-y-auto')}>
+                <div
+                  className={cm.cn(cm.flex1, cm.sp('p', 4), cm.stack(3), cm.overflow('auto', 'y'))}
+                >
                   {chat.map((msg) => (
                     <div
                       key={msg.id}
                       className={cm.cn(
                         cm.flex({ direction: 'col', gap: 1 }),
-                        msg.is_own ? 'items-end' : 'items-start',
+                        msg.is_own ? cm.alignItems('end') : cm.alignItems('start'),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-white/60',
+                          cm.textColor('white', 60),
                         )}
                       >
                         {msg.user_name} · {msg.created_at_label}
@@ -319,8 +391,11 @@ export function Meeting() {
                           cm.sp('px', 4),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'rounded-2xl max-w-[85%]',
-                          msg.is_own ? 'bg-primary text-on-primary' : 'bg-surface/10',
+                          cm.cornerRadius('2xl'),
+                          cm.maxW({ percent: 85 }),
+                          msg.is_own
+                            ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                            : cm.bgColor('surface', 10),
                         )}
                       >
                         {msg.content}
@@ -332,7 +407,8 @@ export function Meeting() {
                   className={cm.cn(
                     cm.flex({ gap: 2 }),
                     cm.sp('p', 4),
-                    'border-t border-surface/10',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('surface', undefined, 10),
                   )}
                 >
                   <input
@@ -355,7 +431,11 @@ export function Meeting() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'rounded-lg bg-surface/10 placeholder:text-white/40 focus:bg-surface/15 focus:outline-none',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface', 10),
+                      cm.when({ part: 'placeholder' }).textColor('white', 40),
+                      cm.when({ on: 'focus' }).bgColor('surface', 15),
+                      cm.when({ on: 'focus' }).outline('none'),
                     )}
                   />
                   <button
@@ -365,7 +445,12 @@ export function Meeting() {
                     aria-label={t('common.send', {}, { defaultValue: 'Send' })}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-10 h-10 rounded-lg bg-primary hover:bg-primary-dark transition-colors',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span className="material-symbols-outlined">send</span>
@@ -375,7 +460,7 @@ export function Meeting() {
             )}
 
             {showParticipants && (
-              <ul className={cm.cn(cm.flex1, cm.sp('p', 2), cm.stack(1), 'overflow-y-auto')}>
+              <ul className={cm.cn(cm.flex1, cm.sp('p', 2), cm.stack(1), cm.overflow('auto', 'y'))}>
                 {participants.map((p) => (
                   <li
                     key={p.id}
@@ -383,14 +468,23 @@ export function Meeting() {
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-lg hover:bg-surface/5',
+                      cm.cornerRadius('lg'),
+                      cm.when({ on: 'hover' }).bgColor('surface', 5),
                     )}
                   >
                     <div className={cm.flex({ align: 'center', gap: 3 })}>
                       <div
-                        className={
-                          'w-8 h-8 rounded-full bg-primary/30 flex items-center justify-center text-xs font-bold'
-                        }
+                        className={cm.cn(
+                          cm.w(8),
+                          cm.h(8),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary', 30),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                        )}
                       >
                         {p.user_name.charAt(0)}
                       </div>
@@ -399,23 +493,43 @@ export function Meeting() {
                           {p.user_name}
                         </p>
                         {p.role && (
-                          <p className={cm.cn(cm.textSize('xs'), 'text-primary')}>{p.role}</p>
+                          <p className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}>
+                            {p.role}
+                          </p>
                         )}
                       </div>
                     </div>
                     <div className={cm.flex({ align: 'center', gap: 2 })}>
                       {p.hand_raised && (
-                        <span className={'material-symbols-outlined text-warning text-base'}>
+                        <span
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textColor('warning'),
+                            cm.textSize('base'),
+                          )}
+                        >
                           pan_tool
                         </span>
                       )}
                       {!p.audio_enabled && (
-                        <span className={'material-symbols-outlined text-error text-base'}>
+                        <span
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textColor('error'),
+                            cm.textSize('base'),
+                          )}
+                        >
                           mic_off
                         </span>
                       )}
                       {!p.video_enabled && (
-                        <span className={'material-symbols-outlined text-white/40 text-base'}>
+                        <span
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textColor('white', 40),
+                            cm.textSize('base'),
+                          )}
+                        >
                           videocam_off
                         </span>
                       )}
@@ -432,16 +546,37 @@ export function Meeting() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 2 }),
           cm.sp('px', 3),
-          'sm:px-6 h-[72px] shrink-0 bg-foreground/60 backdrop-blur-xl border-t border-surface/10 z-30',
+          cm.when({ from: 'sm' }).sp('px', 6),
+          cm.h({ px: 72 }),
+          cm.flexShrink(0),
+          cm.bgColor('foreground', 60),
+          cm.backdropBlur('xl'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface', undefined, 10),
+          cm.zIndex(30),
         )}
       >
-        <div className={cm.cn(cm.textSize('xs'), 'hidden sm:block tabular-nums text-white/60')}>
+        <div
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('block'),
+            cm.tabularNumbers,
+            cm.textColor('white', 60),
+          )}
+        >
           {elapsedLabel}
         </div>
         {/* The seven in-call controls need ~430px — on phones they live in a
             horizontally scrollable strip instead of overflowing the bar. */}
-        <div className={cm.cn(cm.flex1, cm.flex({ align: 'center' }), 'min-w-0')}>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'overflow-x-auto py-2')}>
+        <div className={cm.cn(cm.flex1, cm.flex({ align: 'center' }), cm.minW(0))}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 2 }),
+              cm.overflow('auto', 'x'),
+              cm.sp('py', 2),
+            )}
+          >
             <ControlButton
               icon={audioEnabled ? 'mic' : 'mic_off'}
               label={
@@ -556,15 +691,22 @@ export function Meeting() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('px', 4),
-            'sm:px-6',
+            cm.when({ from: 'sm' }).sp('px', 6),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.roundedFull,
-            'h-10 shrink-0 bg-error text-on-error hover:bg-error-active transition-colors shadow-lg shadow-error/40',
+            cm.h(10),
+            cm.flexShrink(0),
+            cm.bgColor('error'),
+            cm.textColor('on-error'),
+            cm.when({ on: 'hover' }).bgColor('error-active'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
+            cm.shadowColor('error', 40),
           )}
         >
           <span className="material-symbols-outlined">call_end</span>
-          <span className="hidden sm:inline">
+          <span className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}>
             {t('meeting.leave', {}, { defaultValue: 'Leave' })}
           </span>
         </button>
@@ -578,11 +720,15 @@ function ParticipantTile({ participant }: { participant: Participant }) {
   return (
     <div
       className={cm.cn(
-        'relative aspect-video rounded-xl overflow-hidden bg-participant-tile',
+        cm.position('relative'),
+        cm.aspectRatio('video'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.bgColor('participant-tile'),
         participant.is_speaking
-          ? 'ring-[3px] ring-success'
+          ? cm.cn(cm.ring({ px: 3 }), cm.ringColor('success'))
           : participant.is_pinned
-            ? 'ring-[3px] ring-primary'
+            ? cm.cn(cm.ring({ px: 3 }), cm.ringColor('primary'))
             : '',
       )}
     >
@@ -590,45 +736,105 @@ function ParticipantTile({ participant }: { participant: Participant }) {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'absolute inset-0 bg-gradient-to-br from-primary/30 via-primary-dark/40 to-secondary/30',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 30),
+            cm.gradientVia('primary-dark', 40),
+            cm.gradientTo('secondary', 30),
           )}
         >
           <div
-            className={
-              'w-12 h-12 sm:w-20 sm:h-20 rounded-full bg-surface/15 backdrop-blur-md flex items-center justify-center text-2xl sm:text-3xl font-bold'
-            }
+            className={cm.cn(
+              cm.w(12),
+              cm.h(12),
+              cm.when({ from: 'sm' }).w(20),
+              cm.when({ from: 'sm' }).h(20),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textSize('2xl'),
+              cm.when({ from: 'sm' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+            )}
           >
             {participant.user_name.charAt(0)}
           </div>
         </div>
       ) : (
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'absolute inset-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.position('absolute'),
+            cm.inset(0),
+          )}
+        >
           <div
-            className={
-              'w-12 h-12 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center text-2xl sm:text-3xl font-bold text-on-primary'
-            }
+            className={cm.cn(
+              cm.w(12),
+              cm.h(12),
+              cm.when({ from: 'sm' }).w(20),
+              cm.when({ from: 'sm' }).h(20),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textSize('2xl'),
+              cm.when({ from: 'sm' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-primary'),
+            )}
           >
             {participant.user_name.charAt(0)}
           </div>
         </div>
       )}
       <div
-        className={
-          'absolute bottom-2 left-2 px-2 py-1 text-xs font-semibold rounded bg-foreground/60 backdrop-blur-md flex items-center gap-2'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('bottom', 2),
+          cm.offset('left', 2),
+          cm.sp('px', 2),
+          cm.sp('py', 1),
+          cm.textSize('xs'),
+          cm.fontWeight('semibold'),
+          cm.cornerRadius('default'),
+          cm.bgColor('foreground', 60),
+          cm.backdropBlur('md'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+        )}
       >
         {!participant.audio_enabled && (
-          <span className={'material-symbols-outlined text-sm text-error'}>mic_off</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'), cm.textColor('error'))}>
+            mic_off
+          </span>
         )}
         {participant.user_name}
       </div>
       {participant.hand_raised && (
         <div
-          className={
-            'absolute top-2 right-2 w-7 h-7 rounded-full bg-warning text-foreground flex items-center justify-center shadow-lg'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('right', 2),
+            cm.w(7),
+            cm.h(7),
+            cm.cornerRadius('full'),
+            cm.bgColor('warning'),
+            cm.textColor('foreground'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.shadow('lg'),
+          )}
         >
-          <span className={'material-symbols-outlined text-base'}>pan_tool</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>pan_tool</span>
         </div>
       )}
     </div>
@@ -657,15 +863,28 @@ function ControlButton({
       aria-label={label}
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
-        'w-12 h-12 shrink-0 rounded-full transition-all',
+        cm.w(12),
+        cm.h(12),
+        cm.flexShrink(0),
+        cm.cornerRadius('full'),
+        cm.transition('all'),
         tone === 'recording' && active
-          ? 'bg-error text-on-error shadow-lg shadow-error/40'
+          ? cm.cn(
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.shadow('lg'),
+              cm.shadowColor('error', 40),
+            )
           : active
-            ? 'bg-surface/25 text-white'
-            : 'bg-surface/10 text-white hover:bg-surface/20',
+            ? cm.cn(cm.bgColor('surface', 25), cm.textColor('white'))
+            : cm.cn(
+                cm.bgColor('surface', 10),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+              ),
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-xl')}>{icon}</span>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{icon}</span>
     </button>
   )
 }

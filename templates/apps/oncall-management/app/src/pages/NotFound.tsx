@@ -23,12 +23,14 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('px', 6),
-        'relative font-body overflow-hidden',
+        cm.position('relative'),
+        cm.fontFamily('body'),
+        cm.overflow('hidden'),
       )}
       style={{ backgroundColor: 'var(--color-background)', color: 'var(--color-text)' }}
     >
       <div
-        className={cm.cn('absolute inset-0 pointer-events-none')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 45%),' +
@@ -37,7 +39,12 @@ export function NotFound() {
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute inset-0 opacity-[0.06] pointer-events-none')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.opacity(6),
+          cm.pointerEvents('none'),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(color-mix(in srgb, var(--color-on-background) 50%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-on-background) 50%, transparent) 1px, transparent 1px)',
@@ -46,9 +53,23 @@ export function NotFound() {
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10 text-center space-y-6 max-w-md')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textAlign('center'),
+          cm.spaceBetween(6, 'vertical'),
+          cm.maxW('md'),
+        )}
+      >
         <p
-          className={cm.cn('font-mono text-[11px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t(
@@ -59,17 +80,24 @@ export function NotFound() {
         </p>
         <h1
           className={cm.cn(
-            'font-mono text-[7.5rem] md:text-[9rem] leading-none font-extrabold tracking-tighter relative inline-block',
+            cm.fontFamily('mono'),
+            cm.textSize({ rem: 7.5 }),
+            cm.when({ from: 'md' }).textSize({ rem: 9 }),
+            cm.lineHeight('none'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.position('relative'),
+            cm.display('inline-block'),
           )}
           style={{ color: 'var(--color-text)' }}
           aria-label="404"
         >
           <span style={{ color: BRAND_COLOR }}>4</span>
-          <span className={cm.cn('relative')}>
+          <span className={cm.cn(cm.position('relative'))}>
             0
             <span
               aria-hidden="true"
-              className={cm.cn('absolute')}
+              className={cm.cn(cm.position('absolute'))}
               style={{
                 top: '20%',
                 left: '12%',
@@ -87,7 +115,11 @@ export function NotFound() {
         </h1>
 
         <h2
-          className={cm.cn('text-xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {t('notFound.routeTitle', {}, { defaultValue: 'Route Unresolved: Pager Packet Dropped' })}
@@ -95,7 +127,14 @@ export function NotFound() {
 
         <pre
           className={cm.cn(
-            'text-left text-sm font-mono leading-relaxed rounded-xl px-4 py-3 overflow-auto',
+            cm.textAlign('left'),
+            cm.textSize('sm'),
+            cm.fontFamily('mono'),
+            cm.lineHeight('relaxed'),
+            cm.cornerRadius('xl'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.overflow('auto'),
           )}
           style={{
             backgroundColor: 'var(--color-code-block)',
@@ -111,7 +150,7 @@ export function NotFound() {
 }`}
         </pre>
 
-        <p className={cm.cn('text-base')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p className={cm.cn(cm.textSize('base'))} style={{ color: 'var(--color-text-secondary)' }}>
           {t(
             'notFound.body',
             {},
@@ -126,7 +165,13 @@ export function NotFound() {
             {},
             { defaultValue: 'On-Call Rapid Triage Redirection' },
           )}
-          className={cm.cn('rounded-xl px-4 py-3 text-left space-y-1.5')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.textAlign('left'),
+            cm.spaceBetween(1.5, 'vertical'),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
@@ -135,11 +180,18 @@ export function NotFound() {
         >
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
             )}
             style={{ color: BRAND_COLOR }}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               alt_route
             </span>
             {t('notFound.triageHeading', {}, { defaultValue: 'On-Call Rapid Triage Redirection' })}
@@ -152,7 +204,12 @@ export function NotFound() {
             <Link
               key={link.href}
               to={link.href}
-              className={cm.cn('block font-mono text-xs hover:underline')}
+              className={cm.cn(
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               style={{ color: 'var(--color-text-code)' }}
             >
               {link.href} —{' '}
@@ -165,11 +222,31 @@ export function NotFound() {
           ))}
         </nav>
 
-        <div className={cm.cn('flex items-center justify-center gap-3 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(3),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <Link
             to="/dashboard"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-6 py-3 rounded-md font-mono text-sm font-bold uppercase tracking-widest transition-opacity hover:opacity-90',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('opacity'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
             style={{
               backgroundColor: BRAND_COLOR,
@@ -178,7 +255,7 @@ export function NotFound() {
                 '0 12px 28px -12px color-mix(in srgb, var(--color-primary) 60%, transparent)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -186,7 +263,12 @@ export function NotFound() {
           <Link
             to="/incidents"
             className={cm.cn(
-              'font-mono text-xs font-bold uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--color-text-code)' }}
           >

@@ -9,7 +9,14 @@ function LessonFooter() {
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <footer className={cm.cn(cm.sp('py', 12), 'border-t border-border mt-20')}>
+    <footer
+      className={cm.cn(
+        cm.sp('py', 12),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.sp('mt', 20),
+      )}
+    >
       <div
         className={cm.cn(
           cm.maxW('[800px]'),
@@ -17,7 +24,7 @@ function LessonFooter() {
           cm.sp('px', 6),
           cm.flex({ justify: 'between', align: 'center' }),
           cm.textSize('sm'),
-          'text-foreground-tertiary',
+          cm.textColor('foreground-tertiary'),
         )}
       >
         <p>
@@ -28,10 +35,22 @@ function LessonFooter() {
           )}
         </p>
         <div className={cm.flex({ gap: 6 })}>
-          <Link className={cm.cn('hover:text-primary transition-colors')} to="/help">
+          <Link
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+            to="/help"
+          >
             {t('lessonFooter.support', {}, { defaultValue: 'Support' })}
           </Link>
-          <Link className={cm.cn('hover:text-primary transition-colors')} to="/help">
+          <Link
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+            to="/help"
+          >
             {t('lessonFooter.knowledgeBase', {}, { defaultValue: 'Knowledge Base' })}
           </Link>
         </div>

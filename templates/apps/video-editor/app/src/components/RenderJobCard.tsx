@@ -38,7 +38,10 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
       className={cm.cn(
         cm.sp('p', 5),
         cm.stack(4),
-        'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+        cm.cornerRadius('xl'),
+        cm.bgColor({ var: '--video-panel-bg' }),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--video-border-subtle' }),
       )}
     >
       <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -46,14 +49,18 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-[var(--video-text-primary)]',
+            cm.textColor({ var: '--video-text-primary' }),
           )}
         >
           {t('renderJobCard.title', {}, { defaultValue: 'Render queue' })}
         </h3>
         <span
           className={cm.cn(
-            'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link-hover)]',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--video-link-hover' }),
           )}
         >
           {t(
@@ -66,7 +73,13 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
 
       {loading && (
         <p
-          className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textMuted,
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
         >
           {t('renderJobCard.loading', {}, { defaultValue: 'Polling render daemon…' })}
         </p>
@@ -77,7 +90,10 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
           role="alert"
           className={cm.cn(
             cm.textSize('xs'),
-            'text-[var(--video-error-text)] font-mono uppercase tracking-widest',
+            cm.textColor({ var: '--video-error-text' }),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {error}
@@ -106,21 +122,43 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
                   cm.textSize('xs'),
                 )}
               >
-                <span className={cm.cn('text-[var(--video-text-primary)] truncate pr-2 font-mono')}>
+                <span
+                  className={cm.cn(
+                    cm.textColor({ var: '--video-text-primary' }),
+                    cm.textTruncate,
+                    cm.sp('pr', 2),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {job.filename}
                 </span>
-                <span className={cm.cn('font-mono text-[var(--video-text-muted-alt)]')}>
+                <span
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textColor({ var: '--video-text-muted-alt' }),
+                  )}
+                >
                   {queued ? t('status.queued', {}, { defaultValue: 'Queued' }) : `${pct}%`}
                 </span>
               </div>
               <div
                 className={cm.cn(
-                  'h-1.5 w-full bg-[var(--video-input-bg)] rounded-full overflow-hidden',
+                  cm.h(1.5),
+                  cm.w('full'),
+                  cm.bgColor({ var: '--video-input-bg' }),
+                  cm.cornerRadius('full'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <div
                   className={cm.cn(
-                    'h-full rounded-full bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] transition-[width] duration-500',
+                    cm.h('full'),
+                    cm.cornerRadius('full'),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom({ var: '--video-cta-from' }),
+                    cm.gradientTo({ var: '--video-cta-to' }),
+                    cm.transition('width'),
+                    cm.duration(500),
                   )}
                   style={{ width: `${pct}%` }}
                 />
@@ -129,7 +167,11 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
                 {job.preset && (
                   <span
                     className={cm.cn(
-                      'font-mono text-[10px] text-[var(--video-text-dim)] uppercase tracking-widest',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textColor({ var: '--video-text-dim' }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {job.preset}
@@ -138,7 +180,12 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
                 {job.eta && (
                   <span
                     className={cm.cn(
-                      'font-mono text-[10px] text-[var(--video-text-dim)] uppercase tracking-widest ml-auto',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textColor({ var: '--video-text-dim' }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('ml', 'auto'),
                     )}
                   >
                     {t('renderJobCard.eta', { eta: job.eta }, { defaultValue: 'Est. {{eta}}' })}
@@ -154,7 +201,16 @@ export function RenderJobCard({ jobs, loading, error, hideViewAll = false }: Ren
         <Link
           to="/export"
           className={cm.cn(
-            'inline-block py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)] transition-colors text-center',
+            cm.display('inline-block'),
+            cm.sp('py', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--video-link' }),
+            cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+            cm.transition('colors'),
+            cm.textAlign('center'),
           )}
         >
           {t('renderJobCard.viewAll', {}, { defaultValue: 'Open export queue →' })}

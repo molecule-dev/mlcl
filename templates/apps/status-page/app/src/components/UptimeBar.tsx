@@ -70,13 +70,17 @@ export function UptimeBar({
     t('uptimeBar.label', { days: days.length }, { defaultValue: `${days.length}-day uptime` })
 
   return (
-    <div data-mol-id="uptime-bar" className={cm.cn('w-full')}>
+    <div data-mol-id="uptime-bar" className={cm.cn(cm.w('full'))}>
       {uptimeLabel || incidentLabel ? (
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
           {incidentLabel ? (
             <span
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {incidentLabel}
@@ -85,7 +89,14 @@ export function UptimeBar({
             <span />
           )}
           {uptimeLabel ? (
-            <span className={cm.cn('font-mono text-sm font-extrabold text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {uptimeLabel}
             </span>
           ) : null}
@@ -93,7 +104,12 @@ export function UptimeBar({
       ) : null}
 
       <div
-        className={cm.cn('mt-2 flex items-end overflow-hidden')}
+        className={cm.cn(
+          cm.sp('mt', 2),
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.overflow('hidden'),
+        )}
         style={{ height: segHeight, gap: segGap }}
         role="img"
         aria-label={summary}
@@ -104,7 +120,12 @@ export function UptimeBar({
           return (
             <span
               key={`${d.date}-${i}`}
-              className={cm.cn('block rounded-sm transition-transform hover:-translate-y-0.5')}
+              className={cm.cn(
+                cm.display('block'),
+                cm.cornerRadius('sm'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+              )}
               style={{
                 width: segWidth,
                 height: segHeight,
@@ -121,7 +142,12 @@ export function UptimeBar({
       {rangeLabel ? (
         <p
           className={cm.cn(
-            'mt-1.5 font-mono text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.sp('mt', 1.5),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {rangeLabel}

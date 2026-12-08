@@ -59,7 +59,7 @@ export function ForgotPassword() {
         { defaultValue: 'Reset takes 30 seconds — your checklist progress is waiting.' },
       )}
       footer={
-        <Link to="/login" className="font-bold text-primary">
+        <Link to="/login" className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
           ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
         </Link>
       }
@@ -69,7 +69,14 @@ export function ForgotPassword() {
           <div>
             <label
               htmlFor="forgot-email"
-              className="block text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant"
+              className={cm.cn(
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+                cm.textColor('on-surface-variant'),
+              )}
               style={{ marginBottom: '8px' }}
             >
               {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -86,14 +93,19 @@ export function ForgotPassword() {
                 {},
                 { defaultValue: 'name@yourcompany.com' },
               )}
-              className="bg-surface-container-lowest transition-all"
+              className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
               style={{ padding: '14px 16px' }}
             />
           </div>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="font-bold text-white transition-all duration-200"
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.transition('all'),
+              cm.duration(200),
+            )}
             style={{
               padding: '14px',
               borderRadius: '12px',
@@ -110,7 +122,7 @@ export function ForgotPassword() {
         </form>
       ) : (
         <div
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl')}
+          className={cm.cn(cm.sp('p', 6), cm.cornerRadius('2xl'))}
           style={{
             background: 'rgba(13, 148, 136, 0.08)',
             border: '1px solid rgba(13, 148, 136, 0.25)',
@@ -123,7 +135,7 @@ export function ForgotPassword() {
             >
               mark_email_read
             </span>
-            <p className="text-on-surface">
+            <p className={cm.textColor('on-surface')}>
               {t(
                 'auth.forgotPassword.successBody',
                 { email, appName: APP_NAME },

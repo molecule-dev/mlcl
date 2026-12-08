@@ -30,11 +30,36 @@ const TONE_ACCENT: Record<StatusTone, string> = {
 }
 
 const TONE_ICON_BG: Record<StatusTone, string> = {
-  approved: 'bg-[var(--color-status-approved-bg)] text-[var(--color-status-approved)]',
-  pending: 'bg-[var(--color-status-pending-bg)] text-[var(--color-status-pending)]',
-  rejected: 'bg-[var(--color-status-rejected-bg)] text-[var(--color-status-rejected)]',
-  reimbursed: 'bg-[var(--color-secondary-light)] text-[var(--color-status-reimbursed)]',
-  neutral: 'bg-primary-container text-on-primary-container',
+  get approved() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-approved-bg' }),
+      getClassMap().textColor({ var: '--color-status-approved' }),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-pending-bg' }),
+      getClassMap().textColor({ var: '--color-status-pending' }),
+    )
+  },
+  get rejected() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-rejected-bg' }),
+      getClassMap().textColor({ var: '--color-status-rejected' }),
+    )
+  },
+  get reimbursed() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-secondary-light' }),
+      getClassMap().textColor({ var: '--color-status-reimbursed' }),
+    )
+  },
+  get neutral() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
 }
 
 export function StatusKpiCard({
@@ -54,7 +79,11 @@ export function StatusKpiCard({
         cm.flex({ direction: 'col' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface shadow-sm hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
       style={{ ['--mol-accent' as string]: TONE_ACCENT[tone] }}
     >
@@ -64,11 +93,13 @@ export function StatusKpiCard({
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
               TONE_ICON_BG[tone],
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               {icon}
             </span>
           </span>
@@ -76,7 +107,13 @@ export function StatusKpiCard({
       </div>
       <div className={cm.cn(cm.sp('mt', 3), cm.flex({ align: 'baseline', gap: 'sm' }))}>
         <span
-          className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums text-on-surface')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface'),
+          )}
         >
           {value}
         </span>
@@ -87,10 +124,16 @@ export function StatusKpiCard({
               cm.fontWeight('bold'),
               cm.sp('px', 2),
               cm.sp('py', 0),
-              'rounded-full',
+              cm.cornerRadius('full'),
               deltaPositive
-                ? 'bg-[var(--color-status-approved-bg)] text-[var(--color-status-approved)]'
-                : 'bg-[var(--color-status-rejected-bg)] text-[var(--color-status-rejected)]',
+                ? cm.cn(
+                    cm.bgColor({ var: '--color-status-approved-bg' }),
+                    cm.textColor({ var: '--color-status-approved' }),
+                  )
+                : cm.cn(
+                    cm.bgColor({ var: '--color-status-rejected-bg' }),
+                    cm.textColor({ var: '--color-status-rejected' }),
+                  ),
             )}
           >
             {delta}
@@ -102,7 +145,7 @@ export function StatusKpiCard({
           cm.textSize('xs'),
           cm.sp('mt', 2),
           cm.fontWeight('medium'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('statusKpiCard.footnote', {}, { defaultValue: 'Tracked against current period' })}

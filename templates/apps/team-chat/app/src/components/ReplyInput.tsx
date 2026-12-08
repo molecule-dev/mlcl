@@ -40,11 +40,21 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
     }
   }
   return (
-    <footer className={cm.cn(cm.sp('px', 12), cm.sp('pb', 10), cm.sp('pt', 4), 'bg-surface')}>
-      <div className={cm.cn(cm.mxAuto, 'max-w-4xl')}>
+    <footer
+      className={cm.cn(cm.sp('px', 12), cm.sp('pb', 10), cm.sp('pt', 4), cm.bgColor('surface'))}
+    >
+      <div className={cm.cn(cm.mxAuto, cm.maxW('4xl'))}>
         <div
           className={cm.cn(
-            'bg-surface-container-lowest border border-outline-variant/30 rounded-xl shadow-xl shadow-primary/5 focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.cornerRadius('xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 5),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+            cm.transition('all'),
           )}
         >
           <div className={cm.sp('p', 4)}>
@@ -54,7 +64,13 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
               className={cm.cn(
                 cm.w('full'),
                 cm.h(24),
-                'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60 resize-none no-scrollbar',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline', 60),
+                cm.resize('none'),
+                'no-scrollbar',
               )}
               placeholder={t('replyInput.prompt', {}, { defaultValue: 'Reply in thread...' })}
               value={value}
@@ -67,14 +83,19 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'border-t border-outline-variant/10',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 1 })}>
               <button
                 onClick={() => insertMarkdown('**', '**')}
                 className={cm.cn(
-                  'p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant transition-colors',
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -87,7 +108,11 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
               <button
                 onClick={() => insertMarkdown('*', '*')}
                 className={cm.cn(
-                  'p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant transition-colors',
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -100,7 +125,11 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
               <button
                 onClick={() => insertMarkdown('`', '`')}
                 className={cm.cn(
-                  'p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant transition-colors',
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -118,7 +147,11 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
                   )
                 }
                 className={cm.cn(
-                  'p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant transition-colors',
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -128,11 +161,22 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
                   link
                 </span>
               </button>
-              <div className={cm.cn(cm.h(4), cm.sp('mx', 1), 'w-px bg-outline-variant/30')}></div>
+              <div
+                className={cm.cn(
+                  cm.h(4),
+                  cm.sp('mx', 1),
+                  cm.w('px'),
+                  cm.bgColor('outline-variant', 30),
+                )}
+              ></div>
               <button
                 onClick={() => insertMarkdown(':')}
                 className={cm.cn(
-                  'p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant transition-colors',
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -145,7 +189,11 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
               <button
                 onClick={() => insertMarkdown('@')}
                 className={cm.cn(
-                  'p-1.5 rounded hover:bg-surface-container-high text-on-surface-variant transition-colors',
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.textColor('on-surface-variant'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
@@ -165,7 +213,19 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
                 cm.sp('px', 4),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'bg-gradient-to-br from-primary to-primary-container text-on-primary py-1.5 rounded-lg shadow-md shadow-primary/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('on-primary'),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('lg'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               <span>{t('common.send', {}, { defaultValue: 'Send' })}</span>
@@ -182,14 +242,19 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
           <p
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'label-sm text-on-surface-variant/40 gap-1.5',
+              'label-sm',
+              cm.textColor('on-surface-variant', 40),
+              cm.gap(1.5),
             )}
           >
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('px', 1),
-                'border border-current rounded scale-75',
+                cm.borderWidth(),
+                cm.borderColor('current'),
+                cm.cornerRadius('default'),
+                cm.scale(75),
               )}
             >
               {t('common.keyEnter', {}, { defaultValue: 'Enter' })}
@@ -199,7 +264,10 @@ export function ReplyInput({ value = '', onChange, onSend, sending, disabled }: 
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('px', 1),
-                'border border-current rounded scale-75',
+                cm.borderWidth(),
+                cm.borderColor('current'),
+                cm.cornerRadius('default'),
+                cm.scale(75),
               )}
             >
               {t('common.keyShiftEnter', {}, { defaultValue: 'Shift + Enter' })}

@@ -46,7 +46,8 @@ export function Settings() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.maxW('4xl'),
-          'mx-auto w-full',
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
         )}
         data-mol-id="settings-page"
       >
@@ -54,7 +55,12 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-gradient-to-br from-primary-container/15 to-tertiary-container/15 border border-outline-variant/15',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 15),
+            cm.gradientTo('tertiary-container', 15),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
         >
           <span
@@ -64,7 +70,12 @@ export function Settings() {
               cm.h(20),
               cm.roundedFull,
               cm.fontWeight('bold'),
-              'text-2xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary shrink-0',
+              cm.textSize('2xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('tertiary-container'),
+              cm.textColor('on-primary'),
+              cm.flexShrink(0),
             )}
             aria-hidden="true"
           >
@@ -74,15 +85,25 @@ export function Settings() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('settings.identity.eyebrow', {}, { defaultValue: 'Signed in as' })}
             </p>
-            <h1 className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {displayName}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {email || t('settings.identity.noEmail', {}, { defaultValue: 'No email on file' })}
             </p>
           </div>
@@ -90,7 +111,11 @@ export function Settings() {
 
         <section
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.overflow('hidden'),
           )}
         >
           <SettingsPanel onClose={() => navigate('/files')} />
@@ -99,14 +124,19 @@ export function Settings() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
           data-mol-id="settings-language"
         >
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'common.chooseTheLanguage',
               {},
@@ -115,12 +145,24 @@ export function Settings() {
           </p>
           <LanguagePicker />
         </section>
-        <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},

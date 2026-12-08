@@ -14,7 +14,9 @@ export default function IntegrationsCategoryFilters({ activeCategory, onCategory
     cm.roundedFull,
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'bg-primary text-white whitespace-nowrap',
+    cm.bgColor('primary'),
+    cm.textColor('white'),
+    cm.whiteSpace('nowrap'),
   )
   const inactive = cm.cn(
     cm.sp('px', 6),
@@ -22,11 +24,21 @@ export default function IntegrationsCategoryFilters({ activeCategory, onCategory
     cm.roundedFull,
     cm.textSize('sm'),
     cm.fontWeight('medium'),
-    'bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high transition-colors whitespace-nowrap',
+    cm.bgColor('surface-container-low'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+    cm.transition('colors'),
+    cm.whiteSpace('nowrap'),
   )
   return (
     <nav
-      className={cm.cn(cm.flex({}), cm.sp('pb', 2), 'gap-2 overflow-x-auto scrollbar-hide')}
+      className={cm.cn(
+        cm.flex({}),
+        cm.sp('pb', 2),
+        cm.gap(2),
+        cm.overflow('auto', 'x'),
+        'scrollbar-hide',
+      )}
       data-mol-id="category-filters"
     >
       <button

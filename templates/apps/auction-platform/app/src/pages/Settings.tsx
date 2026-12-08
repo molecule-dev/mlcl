@@ -188,10 +188,24 @@ export function Settings() {
       className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}
     >
       <header className={cm.stack(2)}>
-        <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </p>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
       </header>
@@ -201,7 +215,9 @@ export function Settings() {
           cm.flex({ align: 'center', gap: 'sm' }),
           // The 4 section tabs overflow a 390px row — scroll horizontally
           // instead of clipping the last tab.
-          'border-b border-outline-variant/40 overflow-x-auto',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('auto', 'x'),
         )}
         aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
       >
@@ -220,7 +236,13 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'shrink-0 whitespace-nowrap text-sm font-bold tracking-tight border-b-2 text-primary',
+                  cm.flexShrink(0),
+                  cm.whiteSpace('nowrap'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.textColor('primary'),
                 )}
                 style={{ borderBottomColor: 'var(--mol-color-primary)' }}
               >
@@ -236,8 +258,16 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'shrink-0 whitespace-nowrap text-sm font-bold tracking-tight border-b-2 transition-colors',
-                'text-on-surface-variant border-transparent hover:text-on-surface',
+                cm.flexShrink(0),
+                cm.whiteSpace('nowrap'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('colors'),
+                cm.textColor('on-surface-variant'),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {label}
@@ -252,10 +282,19 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(5),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('settings.profileHeading', {}, { defaultValue: 'Profile' })}
           </h2>
           {me === null && !profileError ? (
@@ -263,14 +302,19 @@ export function Settings() {
               {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
             </p>
           ) : profileError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{profileError}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{profileError}</p>
           ) : (
             <>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-16 h-16 rounded-full text-white font-extrabold text-xl',
+                    cm.w(16),
+                    cm.h(16),
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.fontWeight('extrabold'),
+                    cm.textSize('xl'),
                   )}
                   style={{
                     background:
@@ -284,17 +328,32 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'rounded-full text-sm font-semibold border border-outline-variant hover:bg-surface-container-low',
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   {t('settings.startSelling', {}, { defaultValue: 'Start a listing →' })}
                 </Link>
               </div>
-              <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ gap: 'md' }),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'sm' }).gridColumns(2),
+                )}
+              >
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -306,14 +365,22 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-lg border border-outline-variant focus:outline-none focus:border-primary',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
                     )}
                   />
                 </label>
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.fieldHandle', {}, { defaultValue: 'Bidder handle' })}
@@ -325,14 +392,22 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-lg border border-outline-variant focus:outline-none focus:border-primary',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
                     )}
                   />
                 </label>
-                <label className={cm.cn(cm.stack(2), 'sm:col-span-2')}>
+                <label className={cm.cn(cm.stack(2), cm.when({ from: 'sm' }).columnSpan(2))}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -344,7 +419,11 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-lg border border-outline-variant focus:outline-none focus:border-primary',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
                     )}
                   />
                 </label>
@@ -355,10 +434,12 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg text-xs font-semibold',
+                    cm.cornerRadius('lg'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
                     profileStatus.kind === 'success'
-                      ? 'text-success bg-success/10'
-                      : 'text-error bg-error/10',
+                      ? cm.cn(cm.textColor('success'), cm.bgColor('success', 10))
+                      : cm.cn(cm.textColor('error'), cm.bgColor('error', 10)),
                   )}
                 >
                   {profileStatus.message}
@@ -370,7 +451,12 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('px', 6),
                   cm.sp('py', 3),
-                  'rounded-full self-start text-sm font-bold text-white disabled:opacity-60',
+                  cm.cornerRadius('full'),
+                  cm.alignSelf('start'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
                 style={{
                   background:
@@ -393,11 +479,20 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <header className={cm.flex({ align: 'center', justify: 'between' })}>
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('settings.paymentsHeading', {}, { defaultValue: 'Payment methods' })}
             </h2>
             <Link
@@ -405,7 +500,12 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full text-sm font-semibold border border-outline-variant hover:bg-surface-container-low',
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
               {t('settings.addCard', {}, { defaultValue: 'Manage billing →' })}
@@ -427,28 +527,39 @@ export function Settings() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {payments.map((p) => (
                 <li
                   key={p.id}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/40 bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 'md' })}>
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'w-10 h-10 rounded-md text-white font-bold text-xs uppercase',
+                        cm.w(10),
+                        cm.h(10),
+                        cm.cornerRadius('md'),
+                        cm.textColor('white'),
+                        cm.fontWeight('bold'),
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
                       )}
                       style={{ background: p.kind === 'visa' ? '#1a1f71' : '#eb001b' }}
                     >
                       {p.kind}
                     </span>
                     <div>
-                      <p className={cm.cn('font-bold tabular-nums')}>•••• {p.last4}</p>
+                      <p className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
+                        •••• {p.last4}
+                      </p>
                       <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>
                         {t('settings.expires', { exp: p.exp }, { defaultValue: 'Expires {{exp}}' })}
                       </p>
@@ -457,7 +568,14 @@ export function Settings() {
                   {p.primary ? (
                     <span
                       className={cm.cn(
-                        'px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white',
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white'),
                       )}
                       style={{ background: 'var(--color-accent)' }}
                     >
@@ -477,11 +595,20 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <header className={cm.flex({ align: 'center', justify: 'between' })}>
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('settings.shippingHeading', {}, { defaultValue: 'Shipping addresses' })}
             </h2>
           </header>
@@ -501,21 +628,40 @@ export function Settings() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-3')}>
+            <ul
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(3),
+              )}
+            >
               {addresses.map((a) => (
                 <li
                   key={a.id}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/40 bg-surface-container-low stack-y space-y-1',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low'),
+                    'stack-y',
+                    cm.spaceBetween(1, 'vertical'),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                    <span className={cm.cn('font-bold')}>{a.label}</span>
+                    <span className={cm.cn(cm.fontWeight('bold'))}>{a.label}</span>
                     {a.primary ? (
                       <span
                         className={cm.cn(
-                          'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest text-white',
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('white'),
                         )}
                         style={{ background: 'var(--color-accent)' }}
                       >
@@ -523,8 +669,10 @@ export function Settings() {
                       </span>
                     ) : null}
                   </div>
-                  <p className={cm.cn('text-sm text-on-surface-variant')}>{a.street}</p>
-                  <p className={cm.cn('text-sm text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                    {a.street}
+                  </p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {a.city}, {a.region} {a.postal}
                   </p>
                 </li>
@@ -539,10 +687,19 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -561,10 +718,19 @@ export function Settings() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h2>
           {notifyStatus.message ? (
@@ -574,16 +740,18 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg text-xs font-semibold',
+                cm.cornerRadius('lg'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
                 notifyStatus.kind === 'success'
-                  ? 'text-success bg-success/10'
-                  : 'text-error bg-error/10',
+                  ? cm.cn(cm.textColor('success'), cm.bgColor('success', 10))
+                  : cm.cn(cm.textColor('error'), cm.bgColor('error', 10)),
               )}
             >
               {notifyStatus.message}
             </p>
           ) : null}
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {(['outbid', 'ending', 'won', 'new_bid', 'sold', 'watchlist', 'system'] as const).map(
               (kind) => (
                 <li
@@ -594,7 +762,7 @@ export function Settings() {
                   )}
                 >
                   <div>
-                    <p className={cm.cn('font-semibold capitalize')}>
+                    <p className={cm.cn(cm.fontWeight('semibold'), cm.textTransform('capitalize'))}>
                       {t(`settings.notify.${kind}`, {}, { defaultValue: kind.replace('_', ' ') })}
                     </p>
                     <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>
@@ -605,12 +773,18 @@ export function Settings() {
                       )}
                     </p>
                   </div>
-                  <label className={cm.cn('inline-flex items-center cursor-pointer')}>
+                  <label
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.cursor('pointer'),
+                    )}
+                  >
                     <input
                       type="checkbox"
                       checked={Boolean(notifyPrefs.value[kind])}
                       onChange={() => toggleNotify(kind)}
-                      className={cm.cn('sr-only peer')}
+                      className={cm.cn(cm.srOnly, 'peer')}
                       aria-label={t(
                         `settings.notifyToggleLabel.${kind}`,
                         {},
@@ -619,7 +793,22 @@ export function Settings() {
                     />
                     <span
                       className={cm.cn(
-                        'relative w-11 h-6 rounded-full bg-outline-variant peer-checked:bg-primary transition-colors after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5',
+                        cm.position('relative'),
+                        cm.w(11),
+                        cm.h(6),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('outline-variant'),
+                        cm.when({ peer: 'checked' }).bgColor('primary'),
+                        cm.transition('colors'),
+                        cm.when({ part: 'after' }).position('absolute'),
+                        cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                        cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                        cm.when({ part: 'after' }).bgColor('white'),
+                        cm.when({ part: 'after' }).cornerRadius('full'),
+                        cm.when({ part: 'after' }).h(5),
+                        cm.when({ part: 'after' }).w(5),
+                        cm.when({ part: 'after' }).transition('all'),
+                        cm.when({ peer: 'checked', part: 'after' }).translateX(5),
                       )}
                     />
                   </label>
@@ -629,12 +818,16 @@ export function Settings() {
           </ul>
         </section>
       ) : null}
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.appearance.description',
               {},

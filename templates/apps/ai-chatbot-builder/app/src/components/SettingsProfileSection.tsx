@@ -37,7 +37,8 @@ function SettingsProfileSection({
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -45,17 +46,23 @@ function SettingsProfileSection({
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest rounded-3xl ambient-shadow relative overflow-hidden',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            'ambient-shadow',
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'start' }), 'gap-12')}>
-            <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.flex({ align: 'start' }), cm.gap(12))}>
+            <div className={cm.cn(cm.position('relative'))}>
               <img
                 className={cm.cn(
                   cm.w(32),
                   cm.h(32),
                   cm.roundedFull,
-                  'object-cover ring-4 ring-surface-container-high',
+                  cm.objectFit('cover'),
+                  cm.ring(4),
+                  cm.ringColor('surface-container-high'),
                 )}
                 alt={user?.name || 'Profile avatar'}
                 src={
@@ -63,8 +70,15 @@ function SettingsProfileSection({
                 }
               />
             </div>
-            <div className={cm.cn(cm.flex1, cm.grid({ cols: 2, gap: 'none' }), 'gap-x-8 gap-y-6')}>
-              <div className={cm.cn('col-span-1')}>
+            <div
+              className={cm.cn(
+                cm.flex1,
+                cm.grid({ cols: 2, gap: 'none' }),
+                cm.columnGap(8),
+                cm.rowGap(6),
+              )}
+            >
+              <div className={cm.cn(cm.columnSpan(1))}>
                 <label
                   htmlFor="settings-full-name"
                   className={cm.cn(
@@ -72,7 +86,10 @@ function SettingsProfileSection({
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
                     cm.sp('ml', 1),
-                    'block text-on-surface-variant uppercase tracking-wider',
+                    cm.display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('settingsProfile.fullName', {}, { defaultValue: 'Full Name' })}
@@ -82,7 +99,14 @@ function SettingsProfileSection({
                     cm.w('full'),
                     cm.sp('px', 5),
                     cm.fontWeight('medium'),
-                    'bg-surface-container-high border-none rounded-2xl py-3.5 text-on-surface focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('py', 3.5),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                    cm.transition('shadow'),
                   )}
                   id="settings-full-name"
                   type="text"
@@ -90,7 +114,7 @@ function SettingsProfileSection({
                   onChange={(e) => onNameChange(e.target.value)}
                 />
               </div>
-              <div className={cm.cn('col-span-1')}>
+              <div className={cm.cn(cm.columnSpan(1))}>
                 <label
                   htmlFor="settings-email"
                   className={cm.cn(
@@ -98,18 +122,28 @@ function SettingsProfileSection({
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
                     cm.sp('ml', 1),
-                    'block text-on-surface-variant uppercase tracking-wider',
+                    cm.display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('settingsProfile.emailAddress', {}, { defaultValue: 'Email Address' })}
                 </label>
-                <div className={cm.cn('relative')}>
+                <div className={cm.cn(cm.position('relative'))}>
                   <input
                     className={cm.cn(
                       cm.w('full'),
                       cm.sp('px', 5),
                       cm.fontWeight('medium'),
-                      'bg-surface-container-high border-none rounded-2xl py-3.5 text-on-surface focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                      cm.bgColor('surface-container-high'),
+                      cm.borderStyle('none'),
+                      cm.cornerRadius('2xl'),
+                      cm.sp('py', 3.5),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                      cm.transition('shadow'),
                     )}
                     id="settings-email"
                     type="email"
@@ -121,11 +155,18 @@ function SettingsProfileSection({
                       cm.flex({ align: 'center' }),
                       cm.roundedFull,
                       cm.sp('py', 1),
-                      'absolute right-4 top-1/2 -translate-y-1/2 gap-1.5 px-2.5 bg-tertiary/10 text-tertiary',
+                      cm.position('absolute'),
+                      cm.offset('right', 4),
+                      cm.offset('top', '1/2'),
+                      cm.translateY('-1/2'),
+                      cm.gap(1.5),
+                      cm.sp('px', 2.5),
+                      cm.bgColor('tertiary', 10),
+                      cm.textColor('tertiary'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[14px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       verified
@@ -133,7 +174,9 @@ function SettingsProfileSection({
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-tighter',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('tighter'),
                       )}
                     >
                       {t('settingsProfile.verified', {}, { defaultValue: 'Verified' })}
@@ -141,7 +184,7 @@ function SettingsProfileSection({
                   </div>
                 </div>
               </div>
-              <div className={cm.cn('col-span-2')}>
+              <div className={cm.cn(cm.columnSpan(2))}>
                 <label
                   htmlFor="settings-organization"
                   className={cm.cn(
@@ -149,7 +192,10 @@ function SettingsProfileSection({
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
                     cm.sp('ml', 1),
-                    'block text-on-surface-variant uppercase tracking-wider',
+                    cm.display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('form.organization', {}, { defaultValue: 'Organization' })}
@@ -159,7 +205,14 @@ function SettingsProfileSection({
                     cm.w('full'),
                     cm.sp('px', 5),
                     cm.fontWeight('medium'),
-                    'bg-surface-container-high border-none rounded-2xl py-3.5 text-on-surface focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('py', 3.5),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                    cm.transition('shadow'),
                   )}
                   id="settings-organization"
                   type="text"
@@ -167,7 +220,7 @@ function SettingsProfileSection({
                   onChange={(e) => onOrganizationChange(e.target.value)}
                 />
               </div>
-              <div className={cm.cn('col-span-1')}>
+              <div className={cm.cn(cm.columnSpan(1))}>
                 <label
                   htmlFor="settings-timezone"
                   className={cm.cn(
@@ -175,7 +228,10 @@ function SettingsProfileSection({
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
                     cm.sp('ml', 1),
-                    'block text-on-surface-variant uppercase tracking-widest',
+                    cm.display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('form.timezone', {}, { defaultValue: 'Timezone' })}
@@ -186,7 +242,14 @@ function SettingsProfileSection({
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('medium'),
-                    'bg-surface-container-high border-none rounded-xl text-on-surface focus:ring-2 focus:ring-primary/15 transition-all appearance-none',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('xl'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 15),
+                    cm.transition('all'),
+                    cm.appearance,
                   )}
                   id="settings-timezone"
                   value={timezone}
@@ -211,7 +274,7 @@ function SettingsProfileSection({
                   </option>
                 </select>
               </div>
-              <div className={cm.cn('col-span-1')}>
+              <div className={cm.cn(cm.columnSpan(1))}>
                 <label
                   htmlFor="settings-language"
                   className={cm.cn(
@@ -219,7 +282,10 @@ function SettingsProfileSection({
                     cm.fontWeight('bold'),
                     cm.sp('mb', 2),
                     cm.sp('ml', 1),
-                    'block text-on-surface-variant uppercase tracking-widest',
+                    cm.display('block'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
@@ -230,7 +296,14 @@ function SettingsProfileSection({
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.fontWeight('medium'),
-                    'bg-surface-container-high border-none rounded-xl text-on-surface focus:ring-2 focus:ring-primary/15 transition-all appearance-none',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('xl'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 15),
+                    cm.transition('all'),
+                    cm.appearance,
                   )}
                   data-mol-id="language-picker-select"
                   id="settings-language"

@@ -51,9 +51,15 @@ function formatRelative(iso: string | undefined): string {
 }
 
 const statusColor: Record<string, string> = {
-  ready: 'bg-emerald-500',
-  processing: 'bg-amber-500',
-  live: 'bg-red-500 animate-pulse',
+  get ready() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get processing() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get live() {
+    return getClassMap().cn(getClassMap().bgColor('red-500'), getClassMap().animation('pulse'))
+  },
 }
 
 const visibilityIcon: Record<string, string> = {
@@ -72,14 +78,31 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
     <Link
       to={`/recordings/${recording.id}`}
       className={cm.cn(
-        'group block rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden border border-outline-variant',
-        variant === 'list' && 'flex',
+        'group',
+        cm.display('block'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        variant === 'list' && cm.display('flex'),
       )}
     >
       <div
         className={cm.cn(
-          'relative overflow-hidden bg-gradient-to-br from-[var(--color-brand-deep-a)] via-[var(--color-brand-deep-b)] to-[var(--color-brand-gradient-from)]',
-          variant === 'grid' ? 'aspect-video w-full' : 'aspect-video w-56 flex-shrink-0',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--color-brand-deep-a' }),
+          cm.gradientVia({ var: '--color-brand-deep-b' }),
+          cm.gradientTo({ var: '--color-brand-gradient-from' }),
+          variant === 'grid'
+            ? cm.cn(cm.aspectRatio('video'), cm.w('full'))
+            : cm.cn(cm.aspectRatio('video'), cm.w(56), cm.flexShrink(0)),
         )}
       >
         {recording.thumbnail_url ? (
@@ -87,14 +110,22 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
             src={recording.thumbnail_url}
             alt={recording.title}
             className={cm.cn(
-              'absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.w('full'),
+              cm.h('full'),
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.when({ group: 'hover' }).scale(105),
             )}
           />
         ) : (
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'absolute inset-0 text-7xl',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.textSize('7xl'),
             )}
           >
             <span aria-hidden="true">{recording.posterEmoji ?? '🎬'}</span>
@@ -102,13 +133,22 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
         )}
         <div
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-90',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 60),
+            cm.gradientTo('transparent'),
+            cm.opacity(90),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
           <span
@@ -116,15 +156,28 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(14),
               cm.h(14),
-              'rounded-full bg-surface/95 text-[var(--color-brand-gradient-from)] shadow-xl',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 95),
+              cm.textColor({ var: '--color-brand-gradient-from' }),
+              cm.shadow('xl'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-3xl')}>play_arrow</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>play_arrow</span>
           </span>
         </div>
         <span
           className={cm.cn(
-            'absolute bottom-2 right-2 rounded-md bg-foreground/75 text-white text-[11px] font-mono font-semibold px-2 py-0.5',
+            cm.position('absolute'),
+            cm.offset('bottom', 2),
+            cm.offset('right', 2),
+            cm.cornerRadius('md'),
+            cm.bgColor('foreground', 75),
+            cm.textColor('white'),
+            cm.textSize({ px: 11 }),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.sp('px', 2),
+            cm.sp('py', 0.5),
           )}
         >
           {formatDuration(recording.duration_seconds)}
@@ -132,7 +185,19 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
         <span
           className={cm.cn(
             cm.flex({ align: 'center', gap: 1 }),
-            'absolute top-2 left-2 rounded-full bg-foreground/55 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1',
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('left', 2),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 55),
+            cm.backdropBlur('md'),
+            cm.textColor('white'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('px', 2),
+            cm.sp('py', 1),
           )}
         >
           <span
@@ -140,7 +205,7 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
               cm.w(2),
               cm.h(2),
               cm.roundedFull,
-              statusColor[status] ?? 'bg-border-secondary',
+              statusColor[status] ?? cm.bgColor('border-secondary'),
             )}
           />
           {t(`recording.status.${status}`, {}, { defaultValue: status })}
@@ -151,7 +216,9 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'text-on-surface line-clamp-2 leading-snug',
+            cm.textColor('on-surface'),
+            cm.lineClamp(2),
+            cm.lineHeight('snug'),
           )}
         >
           {recording.title}
@@ -160,11 +227,11 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 1 }))}>
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>visibility</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>visibility</span>
             {t(
               'recording.viewCount',
               { count: recording.view_count },
@@ -172,7 +239,7 @@ export function RecordingCard({ recording, variant = 'grid' }: RecordingCardProp
             )}
           </span>
           <span className={cm.cn(cm.flex({ align: 'center', gap: 1 }))}>
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
               {visibilityIcon[visibility] ?? 'lock'}
             </span>
             {formatRelative(recording.created_at)}

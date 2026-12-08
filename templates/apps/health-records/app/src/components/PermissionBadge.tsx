@@ -68,7 +68,12 @@ export function PermissionBadge({ variant, label, compact = false }: PermissionB
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.fontWeight('bold'),
-        'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+        cm.sp('px', 3),
+        cm.sp('py', 1),
+        cm.textSize({ px: 10 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
       )}
       style={{
         backgroundColor: VARIANT_BG[variant],
@@ -76,7 +81,7 @@ export function PermissionBadge({ variant, label, compact = false }: PermissionB
       }}
     >
       {!compact && (
-        <span className={cm.cn('material-symbols-outlined text-xs')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))} aria-hidden="true">
           {VARIANT_ICON[variant]}
         </span>
       )}

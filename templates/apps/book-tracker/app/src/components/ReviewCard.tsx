@@ -42,7 +42,7 @@ export function Stars({ rating }: { rating: number | null }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <span
           key={n}
-          className={cm.cn('material-symbols-outlined text-base')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
           style={{
             color: n <= rounded ? 'var(--color-achievement)' : 'var(--color-outline-variant)',
             fontVariationSettings: n <= rounded ? "'FILL' 1" : undefined,
@@ -72,7 +72,11 @@ export function ReviewCard({
       className={cm.cn(
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('p', compact ? 4 : 6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
     >
       <Link to={`/books/${bookId}`} className={cm.cn(cm.shrink0)} aria-label={title}>
@@ -83,26 +87,30 @@ export function ReviewCard({
           size={compact ? 'sm' : 'md'}
         />
       </Link>
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
         <Link to={`/books/${bookId}`}>
           <h3
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'text-on-surface hover:text-primary transition-colors',
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {title}
           </h3>
         </Link>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{author}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{author}</p>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 2))}>
           <Stars rating={rating} />
-          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {rating != null ? rating.toFixed(0) : ''}
           </span>
           {finishedAt ? (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'reviewCard.finishedOn',
                 { date: new Date(finishedAt).toLocaleDateString() },
@@ -116,7 +124,10 @@ export function ReviewCard({
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 3),
-              'text-on-surface-variant border-l-2 border-primary-container pl-3',
+              cm.textColor('on-surface-variant'),
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('primary-container'),
+              cm.sp('pl', 3),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >

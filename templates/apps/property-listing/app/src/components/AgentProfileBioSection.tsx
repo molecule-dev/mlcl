@@ -10,7 +10,11 @@ function AgentProfileBioSection({ agent }: { agent: PublicAgentProfile }) {
     <section
       className={cm.cn(
         cm.sp('p', 10),
-        'lg:col-span-7 bg-surface-container-lowest lg:p-12 rounded-lg ambient-shadow',
+        cm.when({ from: 'lg' }).columnSpan(7),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ from: 'lg' }).sp('p', 12),
+        cm.cornerRadius('lg'),
+        'ambient-shadow',
       )}
     >
       <h2
@@ -18,13 +22,20 @@ function AgentProfileBioSection({ agent }: { agent: PublicAgentProfile }) {
           cm.textSize('3xl'),
           cm.textPrimary,
           cm.sp('mb', 8),
-          'font-headline font-extrabold tracking-tight',
+          cm.fontFamily('headline'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
         )}
       >
         {t('agentProfileBioSection.heading', {}, { defaultValue: 'Biography' })}
       </h2>
       <div
-        className={cm.cn(cm.stack(6), cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}
+        className={cm.cn(
+          cm.stack(6),
+          cm.textSize('lg'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
       >
         {agent.bio ? (
           <p>{agent.bio}</p>

@@ -31,14 +31,20 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
         cm.flex({ direction: 'col', justify: 'between', gap: 4 }),
         cm.sp('mb', 8),
         cm.sp('p', 4),
-        'xl:flex-row xl:items-center bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_rgba(15,15,35,0.03)]',
+        cm.when({ from: 'xl' }).flexDirection('row'),
+        cm.when({ from: 'xl' }).alignItems('center'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow({ x: 0, y: 4, blur: 20, color: { rgb: [15, 15, 35], alpha: 0.03 } }),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
           cm.sp('pb', 2),
-          'overflow-x-auto xl:pb-0 hide-scrollbar',
+          cm.overflow('auto', 'x'),
+          cm.when({ from: 'xl' }).sp('pb', 0),
+          cm.hideScrollbar,
         )}
       >
         {FORMATS.map((f) => (
@@ -52,14 +58,22 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'py-1.5 bg-primary text-on-primary whitespace-nowrap',
+                    cm.sp('py', 1.5),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.whiteSpace('nowrap'),
                   )
                 : cm.cn(
                     cm.sp('px', 4),
                     cm.roundedFull,
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'py-1.5 bg-surface-container hover:bg-surface-container-highest text-on-surface-variant transition-colors whitespace-nowrap',
+                    cm.sp('py', 1.5),
+                    cm.bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
+                    cm.whiteSpace('nowrap'),
                   )
             }
           >
@@ -73,7 +87,9 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('modelFilterBar.polycountLabel', {}, { defaultValue: 'Polycount' })}
@@ -84,7 +100,9 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
               cm.h(1.5),
               cm.roundedFull,
               cm.cursorPointer,
-              'accent-primary bg-surface-variant appearance-none',
+              cm.accentColor('primary'),
+              cm.bgColor('surface-variant'),
+              cm.appearance,
             )}
             max={100}
             min={0}
@@ -94,19 +112,35 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
           />
         </div>
         <div
-          className={cm.cn(cm.h(6), cm.w('[1px]'), 'bg-outline-variant/50 hidden md:block')}
+          className={cm.cn(
+            cm.h(6),
+            cm.w('[1px]'),
+            cm.bgColor('outline-variant', 50),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
+          )}
         ></div>
-        <div className={cm.cn(cm.cursorPointer, 'relative group')}>
+        <div className={cm.cn(cm.cursorPointer, cm.position('relative'), 'group')}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 2 }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('px', 3),
-              'text-on-surface py-1.5 rounded-md hover:bg-surface-container transition-colors',
+              cm.textColor('on-surface'),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px] text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 18 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               sort
             </span>
             <select
@@ -116,7 +150,9 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.cursorPointer,
-                'bg-transparent text-on-surface focus:outline-none',
+                cm.bgColor('transparent'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             >
               {SORTS.map((s) => (
@@ -125,7 +161,13 @@ function ModelFilterBar({ format, onFormat, polycount, onPolycount, sort, onSort
                 </option>
               ))}
             </select>
-            <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               expand_more
             </span>
           </div>

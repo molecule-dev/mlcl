@@ -88,7 +88,7 @@ export function Notifications() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mb', 6),
-          'max-w-3xl',
+          cm.maxW('3xl'),
         )}
       >
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
@@ -105,7 +105,11 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline-variant rounded-md hover:bg-surface-container transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('notifications.markAllRead', {}, { defaultValue: 'Mark all as read' })}
@@ -113,17 +117,17 @@ export function Notifications() {
         )}
       </div>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('notifications.empty', {}, { defaultValue: 'No notifications.' })}
         </p>
       ) : (
-        <div className="max-w-3xl">
+        <div className={cm.maxW('3xl')}>
           <NotificationFeed
             items={items}
             ariaLabel={t('settings.notifications', {}, { defaultValue: 'Notifications' })}

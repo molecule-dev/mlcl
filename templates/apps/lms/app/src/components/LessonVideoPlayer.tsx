@@ -19,18 +19,32 @@ function LessonVideoPlayer({
     <div
       className={cm.cn(
         cm.sp('mb', 4),
-        'relative aspect-video rounded-xl overflow-hidden shadow-md border border-outline-variant/20 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900',
+        cm.position('relative'),
+        cm.aspectRatio('video'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow('md'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('slate-900'),
+        cm.gradientVia('slate-800'),
+        cm.gradientTo('slate-900'),
       )}
       data-mol-id="lesson-video-player"
     >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 3 }),
-          'absolute inset-0 text-white text-center px-8',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.textColor('white'),
+          cm.textAlign('center'),
+          cm.sp('px', 8),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-[64px] opacity-70')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 64 }), cm.opacity(70))}
           data-icon="play_circle"
         >
           play_circle
@@ -42,7 +56,7 @@ function LessonVideoPlayer({
             { defaultValue: 'No video for this lesson yet' },
           )}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'opacity-70 max-w-md')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.opacity(70), cm.maxW('md'))}>
           {t(
             'lessonVideoPlayer.placeholderDescription',
             {},
@@ -60,7 +74,13 @@ function LessonVideoPlayer({
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute bottom-4 right-4 bg-foreground/60 backdrop-blur-md rounded text-white',
+            cm.position('absolute'),
+            cm.offset('bottom', 4),
+            cm.offset('right', 4),
+            cm.bgColor('foreground', 60),
+            cm.backdropBlur('md'),
+            cm.cornerRadius('default'),
+            cm.textColor('white'),
           )}
         >
           {t('lessonVideoPlayer.duration', { duration }, { defaultValue: '{{duration}}' })}

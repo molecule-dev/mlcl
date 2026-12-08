@@ -99,63 +99,88 @@ export function MovementRow({ entry }: MovementRowProps) {
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'transition-colors hover:bg-background-secondary',
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).bgColor('background-secondary'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0), cm.flexFactor(1))}>
         <span
           className={cm.cn(
-            'inline-flex h-9 w-9 rounded-full',
+            cm.display('inline-flex'),
+            cm.h(9),
+            cm.w(9),
+            cm.cornerRadius('full'),
             cm.flex({ align: 'center', justify: 'center' }),
           )}
           style={{ backgroundColor: meta.bg, color: meta.fg }}
           aria-hidden="true"
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon={meta.icon}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon={meta.icon}>
             {meta.icon}
           </span>
         </span>
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {entry.productName}
           </p>
-          <p className={cm.cn('truncate text-[11px] text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textTruncate,
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             <span className={cm.cn(cm.fontWeight('semibold'))} style={{ color: meta.fg }}>
               {t(meta.labelKey, {}, { defaultValue: meta.labelDefault })}
             </span>
-            <span className={cm.cn('px-1.5')}>·</span>
+            <span className={cm.cn(cm.sp('px', 1.5))}>·</span>
             <span
-              className={cm.cn('font-mono tracking-wide')}
+              className={cm.cn(cm.fontFamily('mono'), cm.letterSpacing('wide'))}
               style={{ color: 'var(--color-sku)' }}
             >
               {entry.sku}
             </span>
             {entry.warehouse && (
               <>
-                <span className={cm.cn('px-1.5')}>·</span>
+                <span className={cm.cn(cm.sp('px', 1.5))}>·</span>
                 <span>{entry.warehouse}</span>
               </>
             )}
-            <span className={cm.cn('px-1.5')}>·</span>
-            <span className={cm.cn('italic')}>{entry.reason}</span>
+            <span className={cm.cn(cm.sp('px', 1.5))}>·</span>
+            <span className={cm.cn(cm.italic)}>{entry.reason}</span>
           </p>
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), 'shrink-0')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), cm.flexShrink(0))}
+      >
         <span
-          className={cm.cn('font-mono text-sm font-bold tabular-nums')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.tabularNumbers,
+          )}
           style={{ color: qtyColor }}
         >
           {sign}
           {entry.quantity}
         </span>
-        <span className={cm.cn('text-[10px] uppercase tracking-wider text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {formatRelative(entry.occurredAt)}
         </span>
       </div>

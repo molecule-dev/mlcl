@@ -26,6 +26,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as AppUi from '@molecule/app-ui'
+
 /** The tags `GET /api/tags` answers with — 50 pages at the page size of 8. */
 const TAGS = Array.from({ length: 400 }, (_unused, index) => ({
   id: `tag-${index}`,
@@ -50,20 +52,11 @@ const httpClient = vi.hoisted(() => ({
   delete: () => Promise.resolve({ data: {} }),
 }))
 
-/**
- * A ClassMap stub that answers BOTH call shapes the page uses: `cm.cn(...)` /
- * `cm.sp(4)` are called, while a few class names (`cm.textMuted`) are passed as
- * the value itself — so the stub must stringify to something inert as well.
- */
-const classMap = vi.hoisted(() => {
-  const stub = new Proxy(function classMapStub() {}, {
-    get: (_target, prop) => (prop === Symbol.toPrimitive ? () => 'stub' : stub),
-    apply: () => 'stub',
-  })
-  return stub
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
 })
-
-vi.mock('@molecule/app-ui', () => ({ getClassMap: () => classMap }))
 vi.mock('@molecule/app-react', () => ({
   useTranslation: () => ({
     t: (_key: string, values?: Record<string, unknown>, options?: { defaultValue?: string }) =>

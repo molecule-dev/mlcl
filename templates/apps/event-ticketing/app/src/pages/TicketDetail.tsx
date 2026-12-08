@@ -193,10 +193,18 @@ export function TicketDetail() {
   if (error || !ticket) {
     return (
       <div className={cm.cn(cm.sp('p', 8), cm.textCenter)} data-mol-id="page-ticket-detail">
-        <p role="alert" className={cm.cn('text-error font-bold')}>
+        <p role="alert" className={cm.cn(cm.textColor('error'), cm.fontWeight('bold'))}>
           {error ?? t('ticketDetail.notFound', {}, { defaultValue: 'Ticket not found.' })}
         </p>
-        <Link to="/my-tickets" className={cm.cn('inline-block mt-4 text-primary font-bold')}>
+        <Link
+          to="/my-tickets"
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.sp('mt', 4),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
+        >
           {t('common.back', {}, { defaultValue: 'Back' })}
         </Link>
       </div>
@@ -214,7 +222,13 @@ export function TicketDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-4xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('4xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-ticket-detail"
     >
       <header className={cm.stack(2)}>
@@ -222,17 +236,30 @@ export function TicketDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
           aria-label={t('ticketDetail.breadcrumbs', {}, { defaultValue: 'Breadcrumbs' })}
         >
-          <Link to="/my-tickets" className={cm.cn('font-bold text-primary hover:underline')}>
+          <Link
+            to="/my-tickets"
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('ticketDetail.crumbLibrary', {}, { defaultValue: 'My tickets' })}
           </Link>
           <span aria-hidden="true">/</span>
           <span data-mol-id="ticket-ref">{ticket.ref_code}</span>
         </nav>
-        <h1 className={cm.cn('text-3xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('ticketDetail.heading', {}, { defaultValue: 'Ticket details' })}
         </h1>
       </header>
@@ -262,7 +289,13 @@ export function TicketDetail() {
       />
 
       {/* Action row */}
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+        )}
+      >
         <button
           type="button"
           onClick={downloadWalletPass}
@@ -270,10 +303,19 @@ export function TicketDetail() {
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 4),
-            'rounded-2xl bg-foreground text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-md',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('foreground'),
+            cm.textColor('white'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
+            cm.shadow('md'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             wallet
           </span>
           {t('ticketDetail.walletPass', {}, { defaultValue: 'Download wallet pass' })}
@@ -285,10 +327,20 @@ export function TicketDetail() {
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 4),
-            'rounded-2xl bg-surface text-on-surface text-sm font-bold inline-flex items-center justify-center gap-2 border border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.textColor('on-surface'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             receipt_long
           </span>
           {t('ticketDetail.viewOrder', {}, { defaultValue: 'View order' })}
@@ -298,17 +350,36 @@ export function TicketDetail() {
       {/* Secondary actions */}
       <section
         className={cm.cn(
-          'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-4',
+          cm.sp('p', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          'stack-y',
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
         <header className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('ticketDetail.secondaryHeading', {}, { defaultValue: 'Send or refund' })}
           </h2>
         </header>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <div
-            className={cm.cn('p-5 rounded-xl border')}
+            className={cm.cn(cm.sp('p', 5), cm.cornerRadius('xl'), cm.borderWidth())}
             style={{
               borderStyle: 'dashed',
               borderColor: 'var(--color-border-secondary)',
@@ -316,15 +387,21 @@ export function TicketDetail() {
             }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
               aria-hidden="true"
             >
               swap_horiz
             </span>
-            <p className={cm.cn('mt-2 font-bold text-on-surface')}>
+            <p className={cm.cn(cm.sp('mt', 2), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {t('ticketDetail.transferTitle', {}, { defaultValue: 'Transfer ticket' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'mt-1 text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'ticketDetail.transferBody',
                 {},
@@ -332,7 +409,7 @@ export function TicketDetail() {
               )}
             </p>
             {transferOpen ? (
-              <div className={cm.cn('mt-4 stack-y space-y-2')}>
+              <div className={cm.cn(cm.sp('mt', 4), 'stack-y', cm.spaceBetween(2, 'vertical'))}>
                 <input
                   type="email"
                   data-mol-id="transfer-email"
@@ -344,7 +421,14 @@ export function TicketDetail() {
                   value={transferEmail}
                   onChange={(e) => setTransferEmail(e.target.value)}
                   className={cm.cn(
-                    'w-full px-3 py-2 rounded-lg bg-surface border border-outline-variant text-sm',
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
                   )}
                 />
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -354,7 +438,14 @@ export function TicketDetail() {
                     onClick={submitTransfer}
                     data-mol-id="transfer-submit"
                     className={cm.cn(
-                      'px-4 py-2 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50',
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       background:
@@ -369,21 +460,38 @@ export function TicketDetail() {
                     type="button"
                     onClick={() => setTransferOpen(false)}
                     className={cm.cn(
-                      'px-4 py-2 rounded-full border border-outline-variant text-xs font-bold',
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
                   </button>
                 </div>
                 {transferError ? (
-                  <p role="alert" className={cm.cn('text-xs font-bold text-error')}>
+                  <p
+                    role="alert"
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('error'),
+                    )}
+                  >
                     {transferError}
                   </p>
                 ) : null}
                 {transferSuccess ? (
                   <p
                     role="status"
-                    className={cm.cn('text-xs font-bold text-success')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('success'),
+                    )}
                     data-mol-id="transfer-success"
                   >
                     {transferSuccess}
@@ -397,25 +505,48 @@ export function TicketDetail() {
                 onClick={() => setTransferOpen(true)}
                 data-mol-id="transfer-open"
                 className={cm.cn(
-                  'mt-4 px-4 py-2 rounded-full border border-primary text-primary text-xs font-bold hover:bg-primary/10 disabled:opacity-50',
+                  cm.sp('mt', 4),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary'),
+                  cm.textColor('primary'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 10),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('ticketDetail.transferCta', {}, { defaultValue: 'Transfer ticket' })}
               </button>
             )}
           </div>
-          <div className={cm.cn('p-5 rounded-xl border border-outline-variant')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
+          >
             <span
-              className={cm.cn('material-symbols-outlined text-2xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
               style={{ color: 'var(--color-warning)' }}
               aria-hidden="true"
             >
               undo
             </span>
-            <p className={cm.cn('mt-2 font-bold text-on-surface')}>
+            <p className={cm.cn(cm.sp('mt', 2), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {t('ticketDetail.refundTitle', {}, { defaultValue: 'Request refund' })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'mt-1 text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'ticketDetail.refundBody',
                 {},
@@ -423,7 +554,7 @@ export function TicketDetail() {
               )}
             </p>
             {refundOpen ? (
-              <div className={cm.cn('mt-4 stack-y space-y-2')}>
+              <div className={cm.cn(cm.sp('mt', 4), 'stack-y', cm.spaceBetween(2, 'vertical'))}>
                 <textarea
                   rows={3}
                   data-mol-id="refund-reason"
@@ -435,7 +566,14 @@ export function TicketDetail() {
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                   className={cm.cn(
-                    'w-full px-3 py-2 rounded-lg bg-surface border border-outline-variant text-sm',
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textSize('sm'),
                   )}
                 />
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -445,7 +583,13 @@ export function TicketDetail() {
                     onClick={submitRefund}
                     data-mol-id="refund-submit"
                     className={cm.cn(
-                      'px-4 py-2 rounded-full text-white text-xs font-bold disabled:opacity-50',
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('full'),
+                      cm.textColor('white'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{ background: 'var(--color-warning)' }}
                   >
@@ -457,21 +601,38 @@ export function TicketDetail() {
                     type="button"
                     onClick={() => setRefundOpen(false)}
                     className={cm.cn(
-                      'px-4 py-2 rounded-full border border-outline-variant text-xs font-bold',
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
                   </button>
                 </div>
                 {refundError ? (
-                  <p role="alert" className={cm.cn('text-xs font-bold text-error')}>
+                  <p
+                    role="alert"
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('error'),
+                    )}
+                  >
                     {refundError}
                   </p>
                 ) : null}
                 {refundSuccess ? (
                   <p
                     role="status"
-                    className={cm.cn('text-xs font-bold text-success')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('success'),
+                    )}
                     data-mol-id="refund-success"
                   >
                     {refundSuccess}
@@ -484,11 +645,18 @@ export function TicketDetail() {
                 onClick={() => setRefundOpen(true)}
                 data-mol-id="refund-open"
                 className={cm.cn(
-                  'mt-4 text-xs font-bold text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1',
+                  cm.sp('mt', 4),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
                 )}
               >
                 {t('ticketDetail.refundCta', {}, { defaultValue: 'Request refund' })}
-                <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </button>

@@ -141,12 +141,18 @@ export function Dashboard() {
       <section>
         <h1
           className={cm.cn(
-            'text-4xl md:text-5xl font-bold tracking-tight font-headline text-on-surface mb-2',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
+            cm.sp('mb', 2),
           )}
         >
           {t('dashboard.heading', {}, { defaultValue: 'Overview' })}
         </h1>
-        <p className={cm.cn('text-on-surface-variant font-body')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.fontFamily('body'))}>
           {t(
             'dashboard.subheading',
             {},
@@ -158,7 +164,13 @@ export function Dashboard() {
             role="alert"
             className={cm.cn(
               cm.accentCard({ tone: 'warning' }),
-              'mt-4 rounded-lg bg-warning-light pr-4 py-3 text-sm text-warning',
+              cm.sp('mt', 4),
+              cm.cornerRadius('lg'),
+              cm.bgColor('warning-light'),
+              cm.sp('pr', 4),
+              cm.sp('py', 3),
+              cm.textSize('sm'),
+              cm.textColor('warning'),
             )}
           >
             {error}
@@ -202,17 +214,38 @@ export function Dashboard() {
       <section className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
         <article
           className={cm.cn(
-            'col-span-12 lg:col-span-4 rounded-xl bg-surface-container-lowest shadow-sm p-6 flex flex-col',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+            cm.display('flex'),
+            cm.flexDirection('col'),
           )}
         >
           <h3
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-6',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
+              cm.sp('mb', 6),
             )}
           >
             {t('dashboard.verdictBreakdown', {}, { defaultValue: 'Verdict Breakdown' })}
           </h3>
-          <div className={cm.cn('flex justify-center items-center h-48 relative')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.justifyContent('center'),
+              cm.alignItems('center'),
+              cm.h(48),
+              cm.position('relative'),
+            )}
+          >
             <DonutChart
               approvedPct={approvedPct}
               rejectedPct={rejectedPct}
@@ -221,16 +254,33 @@ export function Dashboard() {
             />
             <div
               className={cm.cn(
-                'absolute inset-0 flex flex-col items-center justify-center pointer-events-none',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.pointerEvents('none'),
               )}
             >
               <span
-                className={cm.cn('text-2xl font-bold text-on-surface font-headline tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('headline'),
+                  cm.tabularNumbers,
+                )}
               >
                 {totalDonut}
               </span>
               <span
-                className={cm.cn('text-[10px] text-on-surface-variant uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
               >
                 {t('nav.total', {}, { defaultValue: 'Total' })}
               </span>
@@ -238,23 +288,29 @@ export function Dashboard() {
           </div>
           <ul
             className={cm.cn(
-              'grid grid-cols-2 gap-3 mt-6 text-xs font-medium text-on-surface-variant',
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(3),
+              cm.sp('mt', 6),
+              cm.textSize('xs'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <DonutLegend
-              color="bg-emerald-500"
+              color={cm.bgColor('emerald-500')}
               label={t('dashboard.legend.approved', {}, { defaultValue: 'Approved' })}
             />
             <DonutLegend
-              color="bg-red-500"
+              color={cm.bgColor('red-500')}
               label={t('dashboard.legend.rejected', {}, { defaultValue: 'Rejected' })}
             />
             <DonutLegend
-              color="bg-purple-500"
+              color={cm.bgColor('purple-500')}
               label={t('dashboard.legend.escalated', {}, { defaultValue: 'Escalated' })}
             />
             <DonutLegend
-              color="bg-amber-500"
+              color={cm.bgColor('amber-500')}
               label={t('status.pending', {}, { defaultValue: 'Pending' })}
             />
           </ul>
@@ -262,7 +318,12 @@ export function Dashboard() {
 
         <article
           className={cm.cn(
-            'col-span-12 lg:col-span-8 rounded-xl bg-surface-container-lowest shadow-sm p-6',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
           )}
         >
           <header
@@ -270,7 +331,12 @@ export function Dashboard() {
           >
             <h3
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
               )}
             >
               {t('dashboard.weeklyVolume', {}, { defaultValue: '7-Day Volume' })}
@@ -278,21 +344,41 @@ export function Dashboard() {
             <Link
               to="/analytics"
               className={cm.cn(
-                'text-xs text-primary font-medium hover:underline flex items-center gap-1',
+                cm.textSize('xs'),
+                cm.textColor('primary'),
+                cm.fontWeight('medium'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
               )}
             >
               {t('dashboard.viewReport', {}, { defaultValue: 'View report' })}
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[14px]')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                 arrow_forward
               </span>
             </Link>
           </header>
           {volume === null ? (
-            <p className={cm.cn('text-sm text-on-surface-variant py-12 text-center')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+              )}
+            >
               {t('dashboard.volumeLoading', {}, { defaultValue: 'Loading volume…' })}
             </p>
           ) : volume.length === 0 ? (
-            <p className={cm.cn('text-sm text-on-surface-variant py-12 text-center')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+              )}
+            >
               {t(
                 'dashboard.volumeEmpty',
                 {},
@@ -300,19 +386,43 @@ export function Dashboard() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('h-48 flex items-end justify-between gap-3')}>
+            <div
+              className={cm.cn(
+                cm.h(48),
+                cm.display('flex'),
+                cm.alignItems('end'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+              )}
+            >
               {volume.map((bar) => {
                 const isMax = maxVolume > 0 && bar.value === maxVolume
                 return (
                   <div
                     key={bar.date}
-                    className={cm.cn('flex-1 flex flex-col items-center gap-2 h-full')}
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.h('full'),
+                    )}
                   >
-                    <div className={cm.cn('w-full flex-1 flex items-end')}>
+                    <div
+                      className={cm.cn(
+                        cm.w('full'),
+                        cm.flexFactor(1),
+                        cm.display('flex'),
+                        cm.alignItems('end'),
+                      )}
+                    >
                       <div
                         className={cm.cn(
-                          'w-full rounded-t-md transition-colors',
-                          isMax ? 'bg-primary' : 'bg-surface-container-high',
+                          cm.w('full'),
+                          cm.cornerRadius('md', 'top'),
+                          cm.transition('colors'),
+                          isMax ? cm.bgColor('primary') : cm.bgColor('surface-container-high'),
                         )}
                         role="img"
                         style={{ height: `${Math.max(2, bar.height * 100)}%` }}
@@ -330,8 +440,11 @@ export function Dashboard() {
                     </div>
                     <span
                       className={cm.cn(
-                        'text-[10px] uppercase tracking-widest font-bold',
-                        isMax ? 'text-primary' : 'text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        isMax ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {bar.label}
@@ -345,7 +458,12 @@ export function Dashboard() {
       </section>
 
       <section
-        className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
       >
         <header
           className={cm.cn(
@@ -356,7 +474,12 @@ export function Dashboard() {
         >
           <h3
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {t('dashboard.recentItems', {}, { defaultValue: 'Recent items' })}
@@ -364,48 +487,82 @@ export function Dashboard() {
           <Link
             to="/queue"
             className={cm.cn(
-              'bg-gradient-to-br from-primary to-primary-container text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider hover:shadow-md transition-shadow',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('white'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('lg'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
             )}
           >
             {t('dashboard.manageQueue', {}, { defaultValue: 'Manage queue' })}
           </Link>
         </header>
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn('w-full text-left border-collapse')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold',
+                  cm.bgColor('surface-container-low'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
                 )}
               >
-                <th className={cm.cn('py-3 px-4 w-12 text-center')}></th>
-                <th className={cm.cn('py-3 px-4 w-1/3')}>
+                <th
+                  className={cm.cn(
+                    cm.sp('py', 3),
+                    cm.sp('px', 4),
+                    cm.w(12),
+                    cm.textAlign('center'),
+                  )}
+                ></th>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4), cm.w('1/3'))}>
                   {t('queue.col.preview', {}, { defaultValue: 'Content preview' })}
                 </th>
-                <th className={cm.cn('py-3 px-4')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4))}>
                   {t('queue.col.source', {}, { defaultValue: 'Source' })}
                 </th>
-                <th className={cm.cn('py-3 px-4')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4))}>
                   {t('queue.col.verdict', {}, { defaultValue: 'Verdict' })}
                 </th>
-                <th className={cm.cn('py-3 px-4 text-center')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4), cm.textAlign('center'))}>
                   {t('queue.col.confidence', {}, { defaultValue: 'Confidence' })}
                 </th>
-                <th className={cm.cn('py-3 px-4 text-right')}>
+                <th className={cm.cn(cm.sp('py', 3), cm.sp('px', 4), cm.textAlign('right'))}>
                   {t('queue.col.time', {}, { defaultValue: 'Time' })}
                 </th>
               </tr>
             </thead>
             <tbody
               className={cm.cn(
-                'text-sm divide-y divide-surface-container text-on-surface bg-surface-container-lowest',
+                cm.textSize('sm'),
+                cm.divider('y'),
+                cm.dividerColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container-lowest'),
               )}
             >
               {recent === null && (
                 <tr>
                   <td
                     colSpan={6}
-                    className={cm.cn('px-6 py-10 text-center text-sm text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 10),
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('dashboard.recentLoading', {}, { defaultValue: 'Loading recent items…' })}
                   </td>
@@ -415,7 +572,13 @@ export function Dashboard() {
                 <tr>
                   <td
                     colSpan={6}
-                    className={cm.cn('px-6 py-10 text-center text-sm text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 10),
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('dashboard.recentEmpty', {}, { defaultValue: 'No items submitted yet.' })}
                   </td>
@@ -432,14 +595,26 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
-          'rounded-xl bg-surface-container-lowest shadow-sm p-6',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.sp('p', 6),
         )}
       >
         <div>
-          <h3 className={cm.cn('text-lg font-bold text-on-surface font-headline')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('headline'),
+            )}
+          >
             {t('dashboard.activeRules', {}, { defaultValue: 'Active rules' })}
           </h3>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.activeRulesBody',
               {},
@@ -447,7 +622,7 @@ export function Dashboard() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
           <VerdictBadge
             verdict="auto_moderated"
             label={t('dashboard.autoBadge', {}, { defaultValue: 'AUTO' })}
@@ -455,7 +630,12 @@ export function Dashboard() {
           <Link
             to="/rules"
             className={cm.cn(
-              'text-xs text-primary font-bold uppercase tracking-wider hover:underline',
+              cm.textSize('xs'),
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('dashboard.editRules', {}, { defaultValue: 'Edit rules' })}
@@ -486,7 +666,11 @@ function DonutChart({
     { length: pendingPct, color: '#f59e0b' },
   ]
   return (
-    <svg viewBox="0 0 36 36" className={cm.cn('w-40 h-40 -rotate-90')} aria-hidden="true">
+    <svg
+      viewBox="0 0 36 36"
+      className={cm.cn(cm.w(40), cm.h(40), cm.rotate(-90))}
+      aria-hidden="true"
+    >
       <circle
         cx="18"
         cy="18"
@@ -521,8 +705,11 @@ function DonutChart({
 function DonutLegend({ color, label }: { color: string; label: string }) {
   const cm = getClassMap()
   return (
-    <li className={cm.cn('flex items-center gap-2')}>
-      <span className={`w-3 h-3 rounded-full ${color}`} aria-hidden="true" />
+    <li className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
+      <span
+        className={[cm.w(3), cm.h(3), cm.cornerRadius('full'), color].join(' ')}
+        aria-hidden="true"
+      />
       <span>{label}</span>
     </li>
   )

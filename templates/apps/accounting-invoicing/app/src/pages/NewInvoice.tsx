@@ -200,7 +200,14 @@ export function NewInvoice() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <Link to="/invoices" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+      <Link
+        to="/invoices"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('nav.invoices', {}, { defaultValue: 'Invoices' })}
       </Link>
       <h1
@@ -212,7 +219,13 @@ export function NewInvoice() {
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <form
           onSubmit={onSubmit}
-          className={cm.cn('col-span-12 lg:col-span-8', cm.card(), cm.sp('p', 6), 'space-y-6')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.card(),
+            cm.sp('p', 6),
+            cm.spaceBetween(6, 'vertical'),
+          )}
         >
           <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
             <Field
@@ -253,12 +266,16 @@ export function NewInvoice() {
               <button
                 type="button"
                 onClick={addLine}
-                className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textPrimary,
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 + {t('newInvoice.addLine', {}, { defaultValue: 'Add line' })}
               </button>
             </header>
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {lines.map((l) => (
                 <li key={l.id} className={cm.cn(cm.grid({ cols: 12, gap: 'sm' }))}>
                   <input
@@ -269,7 +286,10 @@ export function NewInvoice() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'col-span-6 border border-outline-variant rounded-md',
+                      cm.columnSpan(6),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
                     )}
                   />
                   <input
@@ -280,7 +300,12 @@ export function NewInvoice() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'col-span-2 border border-outline-variant rounded-md tabular-nums text-right',
+                      cm.columnSpan(2),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.tabularNumbers,
+                      cm.textAlign('right'),
                     )}
                   />
                   <input
@@ -295,14 +320,24 @@ export function NewInvoice() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'col-span-3 border border-outline-variant rounded-md tabular-nums text-right',
+                      cm.columnSpan(3),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.tabularNumbers,
+                      cm.textAlign('right'),
                     )}
                   />
                   <button
                     type="button"
                     onClick={() => removeLine(l.id)}
                     disabled={lines.length === 1}
-                    className={cm.cn('col-span-1 text-error hover:underline disabled:opacity-30')}
+                    className={cm.cn(
+                      cm.columnSpan(1),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.when({ on: 'disabled' }).opacity(30),
+                    )}
                   >
                     ×
                   </button>
@@ -312,35 +347,42 @@ export function NewInvoice() {
           </section>
 
           <div className={cm.cn(cm.flex({ justify: 'end' }))}>
-            <dl className={cm.cn('w-64 space-y-1', cm.textSize('sm'))}>
+            <dl className={cm.cn(cm.w(64), cm.spaceBetween(1, 'vertical'), cm.textSize('sm'))}>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className={'text-on-surface-variant'}>
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
                 </dt>
-                <dd className="tabular-nums">{fmtUsd(subtotal)}</dd>
+                <dd className={cm.tabularNumbers}>{fmtUsd(subtotal)}</dd>
               </div>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className={'text-on-surface-variant'}>
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('form.tax', {}, { defaultValue: 'Tax' })}
                 </dt>
-                <dd className="tabular-nums">{fmtUsd(tax)}</dd>
+                <dd className={cm.tabularNumbers}>{fmtUsd(tax)}</dd>
               </div>
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'border-t border-outline pt-2',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline'),
+                  cm.sp('pt', 2),
                   cm.fontWeight('bold'),
                 )}
               >
                 <dt>{t('nav.total', {}, { defaultValue: 'Total' })}</dt>
-                <dd className="tabular-nums">{fmtUsd(total)}</dd>
+                <dd className={cm.tabularNumbers}>{fmtUsd(total)}</dd>
               </div>
             </dl>
           </div>
 
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('newInvoice.notes', {}, { defaultValue: 'Notes (optional)' })}
             </span>
@@ -351,13 +393,16 @@ export function NewInvoice() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
           </label>
 
           {submitError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{submitError}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{submitError}</p>
           ) : null}
 
           <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'end' }), cm.sp('pt', 2))}>
@@ -367,7 +412,10 @@ export function NewInvoice() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -382,7 +430,11 @@ export function NewInvoice() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-md hover:bg-surface-container disabled:opacity-50',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {savingDraft
@@ -396,7 +448,10 @@ export function NewInvoice() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -406,14 +461,22 @@ export function NewInvoice() {
           </div>
         </form>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-4')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {/* Issuer — the "From" block; the signed-in business is the issuer. */}
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newInvoice.issuerEyebrow', {}, { defaultValue: 'From' })}
@@ -422,7 +485,13 @@ export function NewInvoice() {
               <span
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-lg bg-primary-container text-primary font-bold flex items-center justify-center',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 aria-hidden="true"
               >
@@ -433,7 +502,7 @@ export function NewInvoice() {
                   {issuerName ||
                     t('newInvoice.issuerFallback', {}, { defaultValue: 'Your business' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'newInvoice.issuerCaption',
                     {},
@@ -445,7 +514,7 @@ export function NewInvoice() {
           </section>
 
           {/* Design's "Settings" card — currency + terms apply to this invoice. */}
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2
               className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}
             >
@@ -454,12 +523,12 @@ export function NewInvoice() {
                 {t('newInvoice.settingsHeading', {}, { defaultValue: 'Invoice settings' })}
               </span>
             </h2>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -471,7 +540,11 @@ export function NewInvoice() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md bg-surface',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               >
                 {CURRENCIES.map((c) => (
@@ -481,12 +554,12 @@ export function NewInvoice() {
                 ))}
               </select>
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -498,7 +571,11 @@ export function NewInvoice() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md bg-surface',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               >
                 {PAYMENT_TERMS.map((pt) => (
@@ -516,7 +593,7 @@ export function NewInvoice() {
                   setLateFee(e.target.checked)
                   persistDefault({ invoice_late_fee_enabled: e.target.checked })
                 }}
-                className={cm.cn('h-4 w-4')}
+                className={cm.cn(cm.h(4), cm.w(4))}
               />
               <span className={cm.textSize('sm')}>
                 {t('newInvoice.lateFeeLabel', {}, { defaultValue: 'Apply late fee' })}
@@ -530,13 +607,13 @@ export function NewInvoice() {
                   setRecurring(e.target.checked)
                   persistDefault({ invoice_recurring_enabled: e.target.checked })
                 }}
-                className={cm.cn('h-4 w-4')}
+                className={cm.cn(cm.h(4), cm.w(4))}
               />
               <span className={cm.textSize('sm')}>
                 {t('newInvoice.recurringLabel', {}, { defaultValue: 'Recurring invoice' })}
               </span>
             </label>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'newInvoice.settingsHint',
                 {},
@@ -546,7 +623,7 @@ export function NewInvoice() {
           </section>
 
           {/* Design's "Branding" card — how the issuer appears on the invoice. */}
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2
               className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}
             >
@@ -556,24 +633,43 @@ export function NewInvoice() {
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-md bg-surface-container border border-outline-variant',
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
                     cm.sp('p', 2),
-                    'rounded-md bg-primary text-on-primary font-bold flex items-center justify-center relative',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.fontWeight('bold'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.position('relative'),
                   )}
                   aria-hidden="true"
                 >
                   {(issuerName || 'Y').charAt(0).toUpperCase()}
                   <span
                     className={cm.cn(
-                      'absolute -bottom-1 -right-1 p-0.5 rounded-full bg-success text-on-success flex items-center justify-center',
+                      cm.position('absolute'),
+                      cm.offset('bottom', -1),
+                      cm.offset('right', -1),
+                      cm.sp('p', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('success'),
+                      'text-on-success',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-xs')}>check</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))}>check</span>
                   </span>
                 </span>
                 <div>
@@ -581,7 +677,7 @@ export function NewInvoice() {
                     {issuerName ||
                       t('newInvoice.issuerFallback', {}, { defaultValue: 'Your business' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'newInvoice.brandingCaption',
                       {},
@@ -594,7 +690,7 @@ export function NewInvoice() {
           </section>
 
           {/* Design's "Send options" card — what Send vs Draft actually do. */}
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
             <h2
               className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}
             >
@@ -603,7 +699,7 @@ export function NewInvoice() {
                 {t('newInvoice.sendOptionsHeading', {}, { defaultValue: 'Send options' })}
               </span>
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'newInvoice.sendExplain',
                 {},
@@ -627,11 +723,17 @@ function GlyphTile({ icon }: { icon: string }) {
     <span
       className={cm.cn(
         cm.sp('p', 1),
-        'rounded-md bg-surface-container flex items-center justify-center',
+        cm.cornerRadius('md'),
+        cm.bgColor('surface-container'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
       )}
       aria-hidden="true"
     >
-      <span className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}>
+      <span
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('on-surface-variant'))}
+      >
         {icon}
       </span>
     </span>
@@ -649,8 +751,15 @@ interface FieldProps {
 function Field({ label, value, onChange, type = 'text', required }: FieldProps) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -662,7 +771,10 @@ function Field({ label, value, onChange, type = 'text', required }: FieldProps) 
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>

@@ -88,7 +88,7 @@ export function Results() {
         className={cm.cn(
           cm.minH('screen'),
           cm.flex({ align: 'center', justify: 'center' }),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('results.loading', {}, { defaultValue: 'Tallying your score…' })}
@@ -107,8 +107,13 @@ export function Results() {
         )}
       >
         <div>
-          <p className={cm.cn('text-base font-bold mb-4')}>{error}</p>
-          <Link to="/discover" className={cm.cn('text-sm font-bold text-primary')}>
+          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
+            {error}
+          </p>
+          <Link
+            to="/discover"
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('primary'))}
+          >
             {t('results.backToDiscover', {}, { defaultValue: 'Back to Discover' })}
           </Link>
         </div>
@@ -118,7 +123,12 @@ export function Results() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'bg-warning-light/40 dark:bg-surface antialiased')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('warning-light', 40),
+        cm.when({ dark: true }).bgColor('surface'),
+        cm.antialiased,
+      )}
       data-testid="results"
     >
       <header
@@ -133,14 +143,25 @@ export function Results() {
         </Link>
         <Link
           to="/discover"
-          className={cm.cn('text-xs font-semibold text-on-surface-variant hover:text-primary')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+          )}
         >
           {t('results.exit', {}, { defaultValue: 'Back to Discover' })}
         </Link>
       </header>
 
       <main
-        className={cm.cn(cm.maxW('2xl'), 'mx-auto', cm.sp('px', 8), cm.sp('py', 6), cm.stack(8))}
+        className={cm.cn(
+          cm.maxW('2xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 8),
+          cm.sp('py', 6),
+          cm.stack(8),
+        )}
       >
         <ScoreBreakdownCard
           correct={data.totalCorrect}
@@ -152,7 +173,9 @@ export function Results() {
           quizTitle={data.quiz?.title ?? t('results.unknownQuiz', {}, { defaultValue: 'Quiz' })}
         />
 
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(3))}
+        >
           {[
             {
               glyph: 'replay',
@@ -179,21 +202,36 @@ export function Results() {
               data-testid={`results-cta-${card.glyph}`}
               className={cm.cn(
                 cm.sp('p', 5),
-                'group rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm hover:-translate-y-0.5 transition-transform',
+                'group',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('transform'),
               )}
             >
               <span
                 className={cm.cn(
-                  'inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary mb-3',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.sp('mb', 3),
                 )}
                 aria-hidden="true"
               >
                 <span className="material-symbols-outlined">{card.glyph}</span>
               </span>
-              <p className={cm.cn('font-extrabold text-base mb-1')}>
+              <p className={cm.cn(cm.fontWeight('extrabold'), cm.textSize('base'), cm.sp('mb', 1))}>
                 {t(`results.next.${card.glyph}.title`, {}, { defaultValue: card.title })}
               </p>
-              <p className={cm.cn('text-xs text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(`results.next.${card.glyph}.body`, {}, { defaultValue: card.body })}
               </p>
             </Link>
@@ -203,15 +241,26 @@ export function Results() {
         {data.recap.length > 0 ? (
           <section
             className={cm.cn(
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
               cm.sp('p', 6),
             )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight mb-4')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
+            >
               {t('results.recap.title', {}, { defaultValue: 'Question recap' })}
             </h2>
             <div
-              className={cm.cn('divide-y divide-outline-variant/30')}
+              className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}
               data-testid="results-recap"
             >
               {data.recap.map((row, idx) => (
@@ -221,19 +270,32 @@ export function Results() {
                 >
                   <span
                     className={cm.cn(
-                      'w-9 h-9 rounded-full flex items-center justify-center text-white shadow-md flex-shrink-0',
-                      row.is_correct ? 'bg-emerald-500' : 'bg-rose-500',
+                      cm.w(9),
+                      cm.h(9),
+                      cm.cornerRadius('full'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('white'),
+                      cm.shadow('md'),
+                      cm.flexShrink(0),
+                      row.is_correct ? cm.bgColor('emerald-500') : cm.bgColor('rose-500'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                       {row.is_correct ? 'check' : 'close'}
                     </span>
                   </span>
                   <div className={cm.flex1}>
                     <p
                       className={cm.cn(
-                        'text-[10px] uppercase tracking-widest font-black text-on-surface-variant mb-1',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('black'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mb', 1),
                       )}
                     >
                       {t(
@@ -242,18 +304,33 @@ export function Results() {
                         { defaultValue: 'Question {{number}}' },
                       )}
                     </p>
-                    <p className={cm.cn('font-bold text-sm md:text-base mb-2')}>{row.prompt}</p>
+                    <p
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textSize('sm'),
+                        cm.when({ from: 'md' }).textSize('base'),
+                        cm.sp('mb', 2),
+                      )}
+                    >
+                      {row.prompt}
+                    </p>
                     <div
-                      className={cm.cn(cm.flex({ align: 'center', gap: 3 }), 'text-xs flex-wrap')}
+                      className={cm.cn(
+                        cm.flex({ align: 'center', gap: 3 }),
+                        cm.textSize('xs'),
+                        cm.flexWrap('wrap'),
+                      )}
                     >
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 1 }),
-                          row.is_correct ? 'text-success' : 'text-error line-through',
+                          row.is_correct
+                            ? cm.textColor('success')
+                            : cm.cn(cm.textColor('error'), cm.textDecoration('line-through')),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[14px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                           aria-hidden="true"
                         >
                           {row.is_correct ? 'check_circle' : 'cancel'}
@@ -265,9 +342,16 @@ export function Results() {
                         )}
                       </span>
                       {!row.is_correct ? (
-                        <span className={cm.cn('inline-flex items-center gap-1 text-success')}>
+                        <span
+                          className={cm.cn(
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1),
+                            cm.textColor('success'),
+                          )}
+                        >
                           <span
-                            className={cm.cn('material-symbols-outlined text-[14px]')}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                             aria-hidden="true"
                           >
                             check_circle
@@ -282,7 +366,12 @@ export function Results() {
                     </div>
                     {row.explanation ? (
                       <p
-                        className={cm.cn('text-xs text-on-surface-variant mt-2 leading-relaxed')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('mt', 2),
+                          cm.lineHeight('relaxed'),
+                        )}
                         data-testid="recap-explanation"
                       >
                         {row.explanation}
@@ -291,7 +380,11 @@ export function Results() {
                   </div>
                   <span
                     className={cm.cn(
-                      'text-warning font-extrabold text-sm tabular-nums flex-shrink-0',
+                      cm.textColor('warning'),
+                      cm.fontWeight('extrabold'),
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                      cm.flexShrink(0),
                     )}
                   >
                     +{row.points_earned.toLocaleString()}

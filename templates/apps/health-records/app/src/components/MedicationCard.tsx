@@ -37,10 +37,30 @@ export interface MedicationCardProps {
 }
 
 const REFILL_BG: Record<RefillStatus, string> = {
-  fine: 'bg-success-container text-on-success-container',
-  due_soon: 'bg-warning-container text-on-warning-container',
-  overdue: 'bg-error-container text-on-error-container',
-  requested: 'bg-info-container text-on-info-container',
+  get fine() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get due_soon() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get requested() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
 }
 
 const REFILL_BORDER: Record<RefillStatus, string> = {
@@ -70,7 +90,12 @@ export function MedicationCard({
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: REFILL_BORDER[refillStatus] }}
     >
@@ -81,7 +106,7 @@ export function MedicationCard({
           cm.h(14),
           cm.w(14),
           cm.roundedFull,
-          'shadow-sm',
+          cm.shadow('sm'),
         )}
         style={{
           background:
@@ -90,15 +115,17 @@ export function MedicationCard({
         }}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>medication</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>medication</span>
       </div>
 
-      <div className={cm.cn(cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'xs' })}>
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}>{name}</p>
+          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.textTruncate)}>
+            {name}
+          </p>
           {hasInteraction && (
             <span
-              className={cm.cn('material-symbols-outlined text-base')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
               style={{ color: 'var(--color-clinical-abnormal)' }}
               aria-label={t(
                 'medicationCard.interactionWarning',
@@ -116,7 +143,11 @@ export function MedicationCard({
           )}
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
+          )}
           style={{ fontFamily: 'var(--mol-font-mono)' }}
         >
           {t(
@@ -127,7 +158,12 @@ export function MedicationCard({
         </p>
         {(prescriber || route) && (
           <p
-            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant truncate')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
           >
             {prescriber && route
               ? t(
@@ -144,7 +180,12 @@ export function MedicationCard({
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
             REFILL_BG[refillStatus],
           )}
         >
@@ -173,7 +214,7 @@ export function MedicationCard({
   )
 
   return id ? (
-    <Link to={`/medications/${id}`} className={cm.cn('block')}>
+    <Link to={`/medications/${id}`} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

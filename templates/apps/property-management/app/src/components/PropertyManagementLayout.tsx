@@ -73,10 +73,16 @@ export function PropertyManagementLayout() {
       cm.sp('py', 2),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'rounded-md transition-colors min-h-[40px]',
+      cm.cornerRadius('md'),
+      cm.transition('colors'),
+      cm.minH({ px: 40 }),
       isActive
         ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-        : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+        : cm.cn(
+            cm.textMuted,
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          ),
     )
 
   // ONE nav element for both breakpoints — the Sidebar and the Drawer receive
@@ -110,7 +116,7 @@ export function PropertyManagementLayout() {
   return (
     <ResponsiveAppShell
       sidebarWidth="md"
-      className="bg-background text-on-surface antialiased"
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
       dataMolId="property-management-layout"
     >
       {/* Mobile top bar (<768px, shell-mounted): the trigger renders itself;
@@ -121,7 +127,11 @@ export function PropertyManagementLayout() {
           <Link
             to={safeTarget('/dashboard')}
             data-mol-id="nav-app-home-mobile"
-            className={cm.cn('inline-flex min-h-[40px] items-center')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.minH({ px: 40 }),
+              cm.alignItems('center'),
+            )}
           >
             <BrandWordmark as="span" size="sm" />
           </Link>
@@ -140,13 +150,30 @@ export function PropertyManagementLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -155,7 +182,12 @@ export function PropertyManagementLayout() {
         <Link
           to={safeTarget('/dashboard')}
           data-mol-id="nav-app-home"
-          className={cm.cn(cm.sp('mb', 6), 'inline-flex min-h-[40px] items-center')}
+          className={cm.cn(
+            cm.sp('mb', 6),
+            cm.display('inline-flex'),
+            cm.minH({ px: 40 }),
+            cm.alignItems('center'),
+          )}
         >
           <BrandWordmark as="span" />
         </Link>
@@ -171,13 +203,30 @@ export function PropertyManagementLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>

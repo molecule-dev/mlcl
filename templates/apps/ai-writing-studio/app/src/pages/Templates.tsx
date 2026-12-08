@@ -77,15 +77,19 @@ export function Templates() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.stack(8))}>
+    <div className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}>
+      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
         <div
           className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
         >
           <div>
             <h1
               className={cm.cn(
-                'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
+                cm.textColor('on-background'),
               )}
             >
               {t('nav.templates', {}, { defaultValue: 'Templates' })}
@@ -109,7 +113,9 @@ export function Templates() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -132,10 +138,23 @@ export function Templates() {
                     cm.roundedFull,
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest border transition-colors',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     isActive
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary/30 hover:text-primary',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.borderColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface'),
+                          cm.textColor('on-surface-variant'),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                 >
                   {t(`templates.category.${cat}`, {}, { defaultValue: cat })}
@@ -158,12 +177,18 @@ export function Templates() {
             )}
           >
             <span
-              className="material-symbols-outlined text-4xl text-on-surface-variant"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('4xl'),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               auto_stories
             </span>
-            <p className={cm.cn(cm.textSize('lg'), cm.textMuted, 'font-serif italic')}>
+            <p
+              className={cm.cn(cm.textSize('lg'), cm.textMuted, cm.fontFamily('serif'), cm.italic)}
+            >
               {t(
                 'templates.empty',
                 {},
@@ -176,7 +201,12 @@ export function Templates() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {filtered.map((tpl) => {
               const preview = previewFromBody(String(tpl.body_template ?? ''))
@@ -187,21 +217,36 @@ export function Templates() {
                   to={`/documents/new?template=${encodeURIComponent(tpl.id)}`}
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'rounded-xl bg-surface border border-outline-variant overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all group',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.overflow('hidden'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
+                    'group',
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.sp('p', 5),
                       cm.h(40),
-                      'relative overflow-hidden border-b border-outline-variant bg-surface-container-low',
+                      cm.position('relative'),
+                      cm.overflow('hidden'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.textMuted,
-                        'font-serif italic leading-relaxed line-clamp-5',
+                        cm.fontFamily('serif'),
+                        cm.italic,
+                        cm.lineHeight('relaxed'),
+                        cm.lineClamp(5),
                       )}
                     >
                       {preview ||
@@ -213,7 +258,13 @@ export function Templates() {
                     </p>
                     <div
                       className={cm.cn(
-                        'absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface-container-low to-transparent',
+                        cm.position('absolute'),
+                        cm.inset(0, 'x'),
+                        cm.offset('bottom', 0),
+                        cm.h(12),
+                        cm.gradientDirection('t'),
+                        cm.gradientFrom('surface-container-low'),
+                        cm.gradientTo('transparent'),
                       )}
                     />
                     <span
@@ -223,7 +274,16 @@ export function Templates() {
                         cm.sp('py', 1),
                         cm.roundedFull,
                         cm.fontWeight('bold'),
-                        'absolute right-3 top-3 text-[10px] uppercase tracking-widest bg-secondary/15 text-secondary-dark border border-secondary/20',
+                        cm.position('absolute'),
+                        cm.offset('right', 3),
+                        cm.offset('top', 3),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('secondary', 15),
+                        cm.textColor('secondary-dark'),
+                        cm.borderWidth(),
+                        cm.borderColor('secondary', undefined, 20),
                       )}
                     >
                       {t(`templates.category.${category}`, {}, { defaultValue: category })}
@@ -238,7 +298,11 @@ export function Templates() {
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
                       <span
-                        className={cm.cn('material-symbols-outlined text-primary text-base')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textColor('primary'),
+                          cm.textSize('base'),
+                        )}
                         aria-hidden="true"
                       >
                         {iconFor(category)}
@@ -246,13 +310,17 @@ export function Templates() {
                       <h3
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'font-serif text-base text-on-surface group-hover:text-primary transition-colors',
+                          cm.fontFamily('serif'),
+                          cm.textSize('base'),
+                          cm.textColor('on-surface'),
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {tpl.name}
                       </h3>
                     </div>
-                    <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'leading-relaxed')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.lineHeight('relaxed'))}>
                       {tpl.description ||
                         t(
                           'templates.noDescription',

@@ -169,8 +169,8 @@ function KnowledgeBase() {
   )
 
   return (
-    <AppShell className="bg-surface text-on-surface antialiased">
-      <div className={cm.cn(cm.sp('p', 8), 'max-w-7xl', cm.mxAuto, cm.w('full'), cm.stack(8))}>
+    <AppShell className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.antialiased)}>
+      <div className={cm.cn(cm.sp('p', 8), cm.maxW('7xl'), cm.mxAuto, cm.w('full'), cm.stack(8))}>
         <KnowledgeBasePageHeader onAddSource={() => setAdding(true)} />
         <KnowledgeBaseStatsBar />
         {bots.length > 1 && (
@@ -178,7 +178,9 @@ function KnowledgeBase() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 4),
-              'gap-3 bg-surface-container-low rounded-2xl',
+              cm.gap(3),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
             )}
           >
             <label
@@ -193,7 +195,13 @@ function KnowledgeBase() {
               onChange={(e) => setSelectedBotId(e.target.value)}
               className={cm.cn(
                 cm.textSize('sm'),
-                'bg-surface-container-high border-none rounded-xl px-3 py-2 focus:ring-2 focus:ring-primary/40',
+                cm.bgColor('surface-container-high'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('xl'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
               )}
             >
               {bots.map((b) => (
@@ -204,8 +212,13 @@ function KnowledgeBase() {
             </select>
           </div>
         )}
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-12')}>
-          <div className={cm.cn(cm.stack(6), 'lg:col-span-8')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'xl' }),
+            cm.when({ from: 'lg' }).gridColumns(12),
+          )}
+        >
+          <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(8))}>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
               <KnowledgeBaseSourcesHeader />
               {selectedBotId && (
@@ -215,7 +228,11 @@ function KnowledgeBase() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'btn-gradient text-on-primary px-4 py-2 rounded-lg',
+                    'btn-gradient',
+                    cm.textColor('on-primary'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
                   )}
                 >
                   {adding
@@ -230,7 +247,9 @@ function KnowledgeBase() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'bg-surface-container-lowest rounded-2xl ambient-shadow',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  'ambient-shadow',
                 )}
                 aria-label={t(
                   'knowledgeBase.addFormLabel',
@@ -238,7 +257,7 @@ function KnowledgeBase() {
                   { defaultValue: 'Add knowledge document' },
                 )}
               >
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {selectedBotName
                     ? t(
                         'knowledgeBase.addingFor',
@@ -260,7 +279,11 @@ function KnowledgeBase() {
                   maxLength={500}
                   className={cm.cn(
                     cm.w('full'),
-                    'bg-surface-container-high border-none rounded-xl px-4 py-3',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
                   )}
                 />
                 <input
@@ -279,7 +302,11 @@ function KnowledgeBase() {
                   type="url"
                   className={cm.cn(
                     cm.w('full'),
-                    'bg-surface-container-high border-none rounded-xl px-4 py-3',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
                   )}
                 />
                 <textarea
@@ -298,11 +325,17 @@ function KnowledgeBase() {
                   maxLength={100000}
                   className={cm.cn(
                     cm.w('full'),
-                    'bg-surface-container-high border-none rounded-xl px-4 py-3 font-mono text-sm',
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
                   )}
                 />
                 {addError && (
-                  <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+                  <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                     {addError}
                   </p>
                 )}
@@ -311,7 +344,12 @@ function KnowledgeBase() {
                   disabled={submitting || !title.trim() || !content.trim()}
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'btn-gradient text-on-primary px-5 py-3 rounded-xl disabled:opacity-50',
+                    'btn-gradient',
+                    cm.textColor('on-primary'),
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {submitting
@@ -325,16 +363,30 @@ function KnowledgeBase() {
                 <div
                   key={i}
                   aria-hidden="true"
-                  className={cm.cn(cm.h(24), 'rounded-2xl bg-surface-container-low animate-pulse')}
+                  className={cm.cn(
+                    cm.h(24),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.animation('pulse'),
+                  )}
                 />
               ))}
             {fetchError && (
-              <p role="alert" className={cm.cn(cm.textSize('sm'), cm.sp('px', 2), 'text-error')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.textSize('sm'), cm.sp('px', 2), cm.textColor('error'))}
+              >
                 {fetchError}
               </p>
             )}
             {!loading && !docsLoading && bots.length === 0 && (
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('px', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('px', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'knowledgeBase.noBots',
                   {},
@@ -348,7 +400,13 @@ function KnowledgeBase() {
               bots.length > 0 &&
               docsReady &&
               docs.length === 0 && (
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('px', 2), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('px', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'knowledgeBase.emptyState',
                     {},
@@ -364,7 +422,7 @@ function KnowledgeBase() {
               />
             ))}
           </div>
-          <div className={cm.cn(cm.stack(6), 'lg:col-span-4')}>
+          <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(4))}>
             <KnowledgeBaseDataHealthWidget />
             <KnowledgeBaseModelInsightPanel />
             <KnowledgeBaseNeuralTopologyVisual />

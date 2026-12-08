@@ -117,7 +117,12 @@ export function Ballot() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('ballot.loading', {}, { defaultValue: 'Loading ballot…' })}
       </div>
@@ -127,14 +132,25 @@ export function Ballot() {
   if (loadError || !poll) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         <p>
           {loadError ?? t('ballot.notFound', {}, { defaultValue: 'This poll could not be found.' })}
         </p>
         <Link
           to="/dashboard"
-          className={cm.cn('mt-4 inline-block font-bold text-primary hover:underline')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
         </Link>
@@ -155,19 +171,45 @@ export function Ballot() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.maxW('xl'),
-            'w-full rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary text-center relative overflow-hidden shadow-md shadow-primary/20',
+            cm.w('full'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.textAlign('center'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
           data-test="ballot-thanks"
         >
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -right-16 -bottom-16 h-48 w-48 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('right', -16),
+              cm.offset('bottom', -16),
+              cm.h(48),
+              cm.w(48),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
           <span
             className={cm.cn(
-              'relative inline-grid h-20 w-20 place-items-center rounded-full bg-surface/15 material-symbols-outlined text-[44px]',
+              cm.position('relative'),
+              cm.display('inline-grid'),
+              cm.h(20),
+              cm.w(20),
+              cm.placeItems('center'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.iconGlyphFont,
+              cm.textSize({ px: 44 }),
             )}
             aria-hidden="true"
           >
@@ -177,12 +219,20 @@ export function Ballot() {
             className={cm.cn(
               cm.sp('mt', 6),
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight relative',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.position('relative'),
             )}
           >
             {t('ballot.thanks', {}, { defaultValue: 'Ballot submitted' })}
           </h2>
-          <p className={cm.cn(cm.sp('mt', 3), 'text-on-primary/80 relative')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.textColor('on-primary', 80),
+              cm.position('relative'),
+            )}
+          >
             {t('ballot.thanksBody', {}, { defaultValue: 'Your vote is sealed in the audit log.' })}
           </p>
           <Link
@@ -193,10 +243,18 @@ export function Ballot() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'relative inline-flex items-center gap-2 rounded-xl bg-surface/95 text-primary hover:bg-surface transition-colors',
+              cm.position('relative'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface', 95),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('surface'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               query_stats
             </span>
             {t('ballot.viewLive', {}, { defaultValue: 'See live results' })}
@@ -216,23 +274,39 @@ export function Ballot() {
         cm.flex({ direction: 'col', align: 'center' }),
       )}
     >
-      <div className={cm.cn(cm.maxW('xl'), 'w-full', cm.stack(8))}>
+      <div className={cm.cn(cm.maxW('xl'), cm.w('full'), cm.stack(8))}>
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('ballot.eyebrow', {}, { defaultValue: 'Cast your ballot' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
             data-test="ballot-title"
           >
             {poll.title}
           </h1>
           {poll.description ? (
-            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {poll.description}
             </p>
           ) : null}
@@ -241,7 +315,13 @@ export function Ballot() {
           >
             <PollStatusPill status={status} emphasis />
             <QuestionTypeBadge type={poll.type} size="md" />
-            <span className={cm.cn('text-xs font-mono text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('ballot.pollId', { id: poll.id }, { defaultValue: 'poll · {{id}}' })}
             </span>
           </div>
@@ -251,7 +331,13 @@ export function Ballot() {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl border border-warning/30 bg-warning/5 text-warning text-sm font-semibold',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('warning', undefined, 30),
+              cm.bgColor('warning', 5),
+              cm.textColor('warning'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
             )}
           >
             {poll.status === 'draft'
@@ -278,7 +364,13 @@ export function Ballot() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
+              cm.bgColor('error', 5),
+              cm.textColor('error'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
             )}
             data-test="ballot-error"
           >
@@ -290,13 +382,25 @@ export function Ballot() {
           onSubmit={handleSubmit}
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
             cm.stack(6),
           )}
         >
           {poll.type === 'open-text' ? (
             <fieldset className={cm.stack(3)}>
-              <legend className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <legend
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('ballot.openLegend', {}, { defaultValue: 'Your response' })}
               </legend>
               <textarea
@@ -313,14 +417,31 @@ export function Ballot() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('base'),
-                  'w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                  cm.w('full'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
                 )}
                 data-test="ballot-open-text"
               />
             </fieldset>
           ) : (
             <fieldset className={cm.stack(3)}>
-              <legend className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+              <legend
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {poll.type === 'multiple-choice'
                   ? t('ballot.multiOptions', {}, { defaultValue: 'Pick all that apply' })
                   : poll.type === 'ranked'
@@ -341,10 +462,25 @@ export function Ballot() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 4),
-                          'flex items-start gap-4 rounded-xl border-2 cursor-pointer transition-all min-h-[64px]',
+                          cm.display('flex'),
+                          cm.alignItems('start'),
+                          cm.gap(4),
+                          cm.cornerRadius('xl'),
+                          cm.borderWidth(2),
+                          cm.cursor('pointer'),
+                          cm.transition('all'),
+                          cm.minH({ px: 64 }),
                           isSelected
-                            ? 'border-primary bg-primary/5 shadow-sm shadow-primary/20'
-                            : 'border-outline-variant/40 hover:border-primary/50',
+                            ? cm.cn(
+                                cm.borderColor('primary'),
+                                cm.bgColor('primary', 5),
+                                cm.shadow('sm'),
+                                cm.shadowColor('primary', 20),
+                              )
+                            : cm.cn(
+                                cm.borderColor('outline-variant', undefined, 40),
+                                cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                              ),
                         )}
                       >
                         <input
@@ -362,25 +498,44 @@ export function Ballot() {
                               setSelected(i)
                             }
                           }}
-                          className="sr-only"
+                          className={cm.srOnly}
                           data-test={`ballot-option-${i}`}
                         />
                         <span
                           className={cm.cn(
-                            'mt-0.5 grid h-6 w-6 place-items-center transition-colors shrink-0',
-                            poll.type === 'multiple-choice' ? 'rounded-md' : 'rounded-full',
+                            cm.sp('mt', 0.5),
+                            cm.display('grid'),
+                            cm.h(6),
+                            cm.w(6),
+                            cm.placeItems('center'),
+                            cm.transition('colors'),
+                            cm.flexShrink(0),
+                            poll.type === 'multiple-choice'
+                              ? cm.cornerRadius('md')
+                              : cm.cornerRadius('full'),
                             isSelected
-                              ? 'bg-primary text-on-primary'
-                              : 'border-2 border-outline-variant/50',
+                              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                              : cm.cn(
+                                  cm.borderWidth(2),
+                                  cm.borderColor('outline-variant', undefined, 50),
+                                ),
                           )}
                           aria-hidden="true"
                         >
                           {isSelected ? (
-                            <span className="material-symbols-outlined text-[16px]">check</span>
+                            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                              check
+                            </span>
                           ) : null}
                         </span>
-                        <div className={cm.cn('flex-1')}>
-                          <p className={cm.cn('text-base font-extrabold text-on-surface')}>
+                        <div className={cm.cn(cm.flexFactor(1))}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize('base'),
+                              cm.fontWeight('extrabold'),
+                              cm.textColor('on-surface'),
+                            )}
+                          >
                             {o.label}
                           </p>
                         </div>
@@ -400,7 +555,15 @@ export function Ballot() {
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'w-full rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 disabled:opacity-40 transition-opacity',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.transition('opacity'),
             )}
             data-test="ballot-submit"
           >
@@ -409,7 +572,13 @@ export function Ballot() {
               : t('ballot.submit', {}, { defaultValue: 'Submit ballot' })}
           </button>
 
-          <p className={cm.cn('text-center text-xs text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textAlign('center'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'ballot.legal',
               {},

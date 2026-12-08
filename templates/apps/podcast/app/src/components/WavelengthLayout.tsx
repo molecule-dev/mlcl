@@ -77,7 +77,9 @@ export function WavelengthLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'min-h-[44px] rounded-full transition-colors',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
           isActive
             ? // The container pair, NOT bgPrimarySubtle + textPrimary — the
               // brand colour on a 10% tint of itself fails AA.
@@ -85,7 +87,7 @@ export function WavelengthLayout() {
             : cm.cn(cm.textMuted, cm.link),
         )}
       >
-        <span className="material-symbols-outlined text-base" aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           {item.icon}
         </span>
         <span>{item.label}</span>
@@ -105,7 +107,7 @@ export function WavelengthLayout() {
           brand={
             <Link
               to="/discover"
-              className={cm.cn(cm.flex({ align: 'center' }), 'min-w-0 truncate')}
+              className={cm.cn(cm.flex({ align: 'center' }), cm.minW(0), cm.textTruncate)}
             >
               <BrandWordmark as="span" size="sm" />
             </Link>
@@ -125,12 +127,12 @@ export function WavelengthLayout() {
           // inline-flex keeps the menu button hugging its content instead of
           // stretching across the footer row (the footer is a flex-col).
           footer={
-            <span className="inline-flex">
+            <span className={cm.display('inline-flex')}>
               <UserMenu />
             </span>
           }
         >
-          <Link to="/discover" className={cm.cn(cm.sp('mb', 6), 'block')}>
+          <Link to="/discover" className={cm.cn(cm.sp('mb', 6), cm.display('block'))}>
             <BrandWordmark as="span" />
           </Link>
           {nav}
@@ -142,13 +144,13 @@ export function WavelengthLayout() {
         */}
         <ResponsiveAppShell.Drawer
           navLabel={navLabel}
-          className="h-full"
+          className={cm.h('full')}
           header={<BrandWordmark as="span" size="sm" />}
         >
           {nav}
         </ResponsiveAppShell.Drawer>
 
-        <ResponsiveAppShell.Content className="w-full overflow-y-auto">
+        <ResponsiveAppShell.Content className={cm.cn(cm.w('full'), cm.overflow('auto', 'y'))}>
           <Outlet />
         </ResponsiveAppShell.Content>
       </ResponsiveAppShell>

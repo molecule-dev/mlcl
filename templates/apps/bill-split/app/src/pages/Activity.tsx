@@ -128,15 +128,24 @@ export function Activity() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('activity.eyebrow', {}, { defaultValue: 'Everything that happened' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('activity.title', {}, { defaultValue: 'Activity' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'activity.subtitle',
             {},
@@ -152,7 +161,9 @@ export function Activity() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -169,7 +180,10 @@ export function Activity() {
         data-mol-id="activity-pending-actions"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           cm.stack(3),
         )}
       >
@@ -183,11 +197,15 @@ export function Activity() {
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-8 w-8 rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+              cm.h(8),
+              cm.w(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor({ var: '--color-primary' }, 10),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>pending_actions</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>pending_actions</span>
           </span>
           {t('activity.pendingTitle', {}, { defaultValue: 'Pending Actions' })}
         </h2>
@@ -200,22 +218,32 @@ export function Activity() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface-container-low',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-8 w-8 shrink-0 rounded-full text-[11px] font-bold uppercase',
+                    cm.h(8),
+                    cm.w(8),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
                     friend.net_cents < 0
-                      ? 'bg-error-container text-on-error-container'
-                      : 'bg-primary-container text-on-primary-container',
+                      ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
+                      : cm.cn(
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
+                        ),
                   )}
                   aria-hidden="true"
                 >
                   {friend.name.slice(0, 2)}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), cm.flex1, 'min-w-0')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.flex1, cm.minW(0))}>
                   {friend.net_cents < 0
                     ? t(
                         'activity.pendingPay',
@@ -234,7 +262,9 @@ export function Activity() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary-dark hover:underline shrink-0',
+                    cm.textColor('primary-dark'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.flexShrink(0),
                   )}
                 >
                   {t('activity.pendingOpen', {}, { defaultValue: 'Open balances' })}
@@ -243,7 +273,7 @@ export function Activity() {
             ))}
           </ul>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'activity.pendingEmpty',
               {},
@@ -262,36 +292,58 @@ export function Activity() {
               cm.flex({ align: 'start', gap: 'md' }),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'rounded-2xl bg-surface border border-outline-variant/40',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-9 w-9 shrink-0 rounded-lg bg-primary-container text-on-primary-container',
+                cm.h(9),
+                cm.w(9),
+                cm.flexShrink(0),
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
               aria-hidden="true"
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 {KIND_ICONS[row.kind] ?? 'info'}
               </span>
             </span>
-            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+            <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
               <span className={cm.cn(cm.textSize('sm'))}>{describe(row, t)}</span>
               <Link
                 to={`/groups/${row.group_id}`}
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 1),
-                  'text-on-surface-variant hover:text-primary-dark hover:bg-surface-container-low',
-                  'inline-flex items-center px-1.5 py-1.5 -ml-1.5 -mt-1 rounded-lg w-fit',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary-dark'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.sp('px', 1.5),
+                  cm.sp('py', 1.5),
+                  cm.sp('ml', -1.5),
+                  cm.sp('mt', -1),
+                  cm.cornerRadius('lg'),
+                  cm.w('fit'),
                 )}
               >
                 {row.group_name}
               </Link>
             </div>
             <time
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant shrink-0 tabular-nums')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.flexShrink(0),
+                cm.tabularNumbers,
+              )}
             >
               {row.created_at ? formatDate(row.created_at) : ''}
             </time>
@@ -305,11 +357,19 @@ export function Activity() {
           className={cm.cn(
             cm.sp('p', 10),
             cm.textCenter,
-            'rounded-2xl bg-surface border border-dashed border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             notifications
@@ -317,7 +377,9 @@ export function Activity() {
           <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 3), cm.fontWeight('semibold'))}>
             {t('activity.emptyTitle', {}, { defaultValue: 'Quiet for now' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'activity.emptyBody',
               {},

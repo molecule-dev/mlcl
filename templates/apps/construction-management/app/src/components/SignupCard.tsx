@@ -16,8 +16,10 @@ export default function SignupCard() {
         cm.stack(12),
         cm.sp('p', 16),
         cm.w('full'),
-        'max-w-[540px]',
-        'bg-surface rounded-2xl custom-shadow',
+        cm.maxW({ px: 540 }),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        'custom-shadow',
       )}
     >
       <AuthHeader

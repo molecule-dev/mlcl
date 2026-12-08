@@ -29,14 +29,25 @@ export function StreakBadge({ days, active, status, className }: StreakBadgeProp
         cm.sp('py', 2),
         cm.roundedFull,
         isActive
-          ? 'border border-secondary/20 bg-secondary-fixed-dim/20'
-          : 'border border-outline-variant/30 bg-surface-container',
+          ? cm.cn(
+              cm.borderWidth(),
+              cm.borderColor('secondary', undefined, 20),
+              cm.bgColor('secondary-fixed-dim', 20),
+            )
+          : cm.cn(
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container'),
+            ),
         className,
       )}
       data-mol-id="streak-badge"
     >
       <span
-        className={cm.cn('material-symbols-outlined', isActive ? 'text-secondary' : 'text-outline')}
+        className={cm.cn(
+          'material-symbols-outlined',
+          isActive ? cm.textColor('secondary') : cm.textColor('outline'),
+        )}
         style={{ fontVariationSettings: "'FILL' 1" }}
         aria-hidden="true"
       >
@@ -46,8 +57,10 @@ export function StreakBadge({ days, active, status, className }: StreakBadgeProp
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.textSize('sm'),
-          'tabular-nums',
-          isActive ? 'text-on-secondary-container text-glow-secondary' : 'text-on-surface-variant',
+          cm.tabularNumbers,
+          isActive
+            ? [cm.textColor('on-secondary-container'), 'text-glow-secondary'].join(' ')
+            : cm.textColor('on-surface-variant'),
         )}
       >
         {t('streakBadge.days', { count: days }, { defaultValue: '{{count}} day streak' })}

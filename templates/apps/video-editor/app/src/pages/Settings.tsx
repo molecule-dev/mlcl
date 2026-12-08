@@ -347,7 +347,8 @@ export function Settings() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'text-[var(--video-text-primary)] tracking-tight',
+              cm.textColor({ var: '--video-text-primary' }),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('settings.heading', {}, { defaultValue: 'Account & studio settings' })}
@@ -356,7 +357,7 @@ export function Settings() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-[var(--video-text-muted-alt)]',
+              cm.textColor({ var: '--video-text-muted-alt' }),
             )}
           >
             {t(
@@ -370,7 +371,14 @@ export function Settings() {
           </p>
         </header>
 
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridTemplate([{ px: 220 }, { fr: 1 }]),
+            cm.gap(6),
+          )}
+        >
           <nav className={cm.cn(cm.stack(1))}>
             {NAV.map((item) => (
               <button
@@ -384,13 +392,26 @@ export function Settings() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md transition-colors text-left',
+                  cm.cornerRadius('md'),
+                  cm.transition('colors'),
+                  cm.textAlign('left'),
                   section === item.id
-                    ? 'bg-[var(--video-cta-from)]/15 text-[var(--video-link)] border-l-2 border-[var(--video-cta-from)]'
-                    : 'text-[var(--video-text-muted-alt)] hover:bg-[var(--video-panel-bg-alt)] hover:text-[var(--video-text-primary)]',
+                    ? cm.cn(
+                        cm.bgColor({ var: '--video-cta-from' }, 15),
+                        cm.textColor({ var: '--video-link' }),
+                        cm.borderWidth(2, 'left'),
+                        cm.borderColor({ var: '--video-cta-from' }),
+                      )
+                    : cm.cn(
+                        cm.textColor({ var: '--video-text-muted-alt' }),
+                        cm.when({ on: 'hover' }).bgColor({ var: '--video-panel-bg-alt' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--video-text-primary' }),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>{item.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  {item.icon}
+                </span>
                 <span className={cm.fontWeight('medium')}>
                   {t(item.label, {}, { defaultValue: item.defaultLabel })}
                 </span>
@@ -405,14 +426,17 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(5),
-                  'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor({ var: '--video-panel-bg' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
                 )}
               >
                 <h3
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--video-text-primary)]',
+                    cm.textColor({ var: '--video-text-primary' }),
                   )}
                 >
                   {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -420,7 +444,18 @@ export function Settings() {
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
                   <div
                     className={cm.cn(
-                      'w-16 h-16 rounded-full bg-gradient-to-br from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white flex items-center justify-center text-2xl font-bold',
+                      cm.w(16),
+                      cm.h(16),
+                      cm.cornerRadius('full'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom({ var: '--video-cta-from' }),
+                      cm.gradientTo({ var: '--video-cta-to' }),
+                      cm.textColor('white'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {(user?.name?.[0] ?? user?.email?.[0] ?? 'R').toUpperCase()}
@@ -431,7 +466,7 @@ export function Settings() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'text-[var(--video-text-primary)]',
+                        cm.textColor({ var: '--video-text-primary' }),
                       )}
                     >
                       {user?.name ?? user?.email ?? 'Editor'}
@@ -439,7 +474,11 @@ export function Settings() {
                     <p
                       data-mol-id="settings-email"
                       className={cm.cn(
-                        'font-mono text-[11px] uppercase tracking-widest text-[var(--video-link)]',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--video-link' }),
                       )}
                     >
                       {user?.email ?? '—'}
@@ -453,7 +492,8 @@ export function Settings() {
                       data-mol-id="profile-error"
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-[var(--video-error-text)] font-mono',
+                        cm.textColor({ var: '--video-error-text' }),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {profileError}
@@ -464,17 +504,29 @@ export function Settings() {
                       data-mol-id="profile-saved"
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-[var(--video-secondary)] font-mono',
+                        cm.textColor({ var: '--video-secondary' }),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {t('common.profileSavedPeriod', {}, { defaultValue: 'Profile saved.' })}
                     </p>
                   )}
-                  <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gridColumns(1),
+                      cm.when({ from: 'md' }).gridColumns(2),
+                      cm.gap(4),
+                    )}
+                  >
                     <label className={cm.stack(1)}>
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor({ var: '--video-text-dim' }),
                         )}
                       >
                         {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -488,14 +540,24 @@ export function Settings() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)] text-[var(--video-text-primary)] focus:border-[var(--video-cta-from)] outline-none',
+                          cm.cornerRadius('md'),
+                          cm.bgColor({ var: '--video-input-bg' }),
+                          cm.borderWidth(),
+                          cm.borderColor({ var: '--video-border-subtle' }),
+                          cm.textColor({ var: '--video-text-primary' }),
+                          cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                          cm.outline('none'),
                         )}
                       />
                     </label>
                     <label className={cm.stack(1)}>
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor({ var: '--video-text-dim' }),
                         )}
                       >
                         {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -509,7 +571,13 @@ export function Settings() {
                           cm.sp('px', 3),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)] text-[var(--video-text-primary)] focus:border-[var(--video-cta-from)] outline-none',
+                          cm.cornerRadius('md'),
+                          cm.bgColor({ var: '--video-input-bg' }),
+                          cm.borderWidth(),
+                          cm.borderColor({ var: '--video-border-subtle' }),
+                          cm.textColor({ var: '--video-text-primary' }),
+                          cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                          cm.outline('none'),
                         )}
                       />
                     </label>
@@ -524,7 +592,14 @@ export function Settings() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity disabled:opacity-50',
+                        cm.cornerRadius('lg'),
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom({ var: '--video-cta-from' }),
+                        cm.gradientTo({ var: '--video-cta-to' }),
+                        cm.textColor('white'),
+                        cm.when({ on: 'hover' }).opacity(90),
+                        cm.transition('opacity'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {profileSaving
@@ -540,7 +615,7 @@ export function Settings() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-[var(--video-text-primary)]',
+                        cm.textColor({ var: '--video-text-primary' }),
                       )}
                     >
                       {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -550,7 +625,8 @@ export function Settings() {
                         data-mol-id="password-success"
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'text-[var(--video-secondary)] font-mono',
+                          cm.textColor({ var: '--video-secondary' }),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {t(
@@ -574,7 +650,15 @@ export function Settings() {
                           cm.sp('px', 4),
                           cm.sp('py', 2),
                           cm.textSize('sm'),
-                          'self-start rounded-lg border border-[var(--video-border-subtle)] text-[var(--video-link)] hover:border-[var(--video-cta-from)]/40 transition-colors',
+                          cm.alignSelf('start'),
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderColor({ var: '--video-border-subtle' }),
+                          cm.textColor({ var: '--video-link' }),
+                          cm
+                            .when({ on: 'hover' })
+                            .borderColor({ var: '--video-cta-from' }, undefined, 40),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
@@ -587,7 +671,8 @@ export function Settings() {
                             data-mol-id="password-error"
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'text-[var(--video-error-text)] font-mono',
+                              cm.textColor({ var: '--video-error-text' }),
+                              cm.fontFamily('mono'),
                             )}
                           >
                             {pwError}
@@ -596,7 +681,11 @@ export function Settings() {
                         <label className={cm.stack(1)}>
                           <span
                             className={cm.cn(
-                              'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor({ var: '--video-text-dim' }),
                             )}
                           >
                             {t(
@@ -616,14 +705,24 @@ export function Settings() {
                               cm.sp('px', 3),
                               cm.sp('py', 2),
                               cm.textSize('sm'),
-                              'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)] text-[var(--video-text-primary)] focus:border-[var(--video-cta-from)] outline-none',
+                              cm.cornerRadius('md'),
+                              cm.bgColor({ var: '--video-input-bg' }),
+                              cm.borderWidth(),
+                              cm.borderColor({ var: '--video-border-subtle' }),
+                              cm.textColor({ var: '--video-text-primary' }),
+                              cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                              cm.outline('none'),
                             )}
                           />
                         </label>
                         <label className={cm.stack(1)}>
                           <span
                             className={cm.cn(
-                              'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor({ var: '--video-text-dim' }),
                             )}
                           >
                             {t('settings.password.new', {}, { defaultValue: 'New password' })}
@@ -639,7 +738,13 @@ export function Settings() {
                               cm.sp('px', 3),
                               cm.sp('py', 2),
                               cm.textSize('sm'),
-                              'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)] text-[var(--video-text-primary)] focus:border-[var(--video-cta-from)] outline-none',
+                              cm.cornerRadius('md'),
+                              cm.bgColor({ var: '--video-input-bg' }),
+                              cm.borderWidth(),
+                              cm.borderColor({ var: '--video-border-subtle' }),
+                              cm.textColor({ var: '--video-text-primary' }),
+                              cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                              cm.outline('none'),
                             )}
                           />
                         </label>
@@ -653,7 +758,13 @@ export function Settings() {
                               cm.sp('px', 4),
                               cm.sp('py', 2),
                               cm.textSize('sm'),
-                              'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 disabled:opacity-50',
+                              cm.cornerRadius('lg'),
+                              cm.gradientDirection('r'),
+                              cm.gradientFrom({ var: '--video-cta-from' }),
+                              cm.gradientTo({ var: '--video-cta-to' }),
+                              cm.textColor('white'),
+                              cm.when({ on: 'hover' }).opacity(90),
+                              cm.when({ on: 'disabled' }).opacity(50),
                             )}
                           >
                             {pwBusy
@@ -674,7 +785,8 @@ export function Settings() {
                               cm.sp('px', 3),
                               cm.sp('py', 2),
                               cm.textSize('sm'),
-                              'text-[var(--video-text-muted-alt)] hover:text-[var(--video-text-primary)]',
+                              cm.textColor({ var: '--video-text-muted-alt' }),
+                              cm.when({ on: 'hover' }).textColor({ var: '--video-text-primary' }),
                             )}
                           >
                             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -689,14 +801,15 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('pt', 4),
                     cm.stack(3),
-                    'border-t border-[var(--video-border-subtle)]',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor({ var: '--video-border-subtle' }),
                   )}
                 >
                   <h4
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-[var(--video-error-text)]',
+                      cm.textColor({ var: '--video-error-text' }),
                     )}
                   >
                     {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
@@ -711,14 +824,25 @@ export function Settings() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'self-start rounded-lg border border-[var(--video-error-text)]/40 text-[var(--video-error-text)] hover:bg-[var(--video-error-text)]/10 transition-colors',
+                        cm.alignSelf('start'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor({ var: '--video-error-text' }, undefined, 40),
+                        cm.textColor({ var: '--video-error-text' }),
+                        cm.when({ on: 'hover' }).bgColor({ var: '--video-error-text' }, 10),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
                     </button>
                   ) : (
                     <form onSubmit={handleDelete} className={cm.stack(3)}>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor({ var: '--video-text-muted-alt' }),
+                        )}
+                      >
                         {t(
                           'settings.danger.warning',
                           {},
@@ -734,7 +858,8 @@ export function Settings() {
                           data-mol-id="delete-error"
                           className={cm.cn(
                             cm.textSize('sm'),
-                            'text-[var(--video-error-text)] font-mono',
+                            cm.textColor({ var: '--video-error-text' }),
+                            cm.fontFamily('mono'),
                           )}
                         >
                           {deleteError}
@@ -744,7 +869,11 @@ export function Settings() {
                         <label className={cm.stack(1)}>
                           <span
                             className={cm.cn(
-                              'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor({ var: '--video-text-dim' }),
                             )}
                           >
                             {t(
@@ -763,7 +892,13 @@ export function Settings() {
                               cm.sp('px', 3),
                               cm.sp('py', 2),
                               cm.textSize('sm'),
-                              'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-error-text)]/40 text-[var(--video-text-primary)] focus:border-[var(--video-error-text)] outline-none',
+                              cm.cornerRadius('md'),
+                              cm.bgColor({ var: '--video-input-bg' }),
+                              cm.borderWidth(),
+                              cm.borderColor({ var: '--video-error-text' }, undefined, 40),
+                              cm.textColor({ var: '--video-text-primary' }),
+                              cm.when({ on: 'focus' }).borderColor({ var: '--video-error-text' }),
+                              cm.outline('none'),
                             )}
                           />
                         </label>
@@ -778,7 +913,12 @@ export function Settings() {
                             cm.sp('px', 4),
                             cm.sp('py', 2),
                             cm.textSize('sm'),
-                            'rounded-lg bg-[var(--video-danger)] text-white hover:bg-[var(--video-danger)] transition-colors disabled:opacity-50',
+                            cm.cornerRadius('lg'),
+                            cm.bgColor({ var: '--video-danger' }),
+                            cm.textColor('white'),
+                            cm.when({ on: 'hover' }).bgColor({ var: '--video-danger' }),
+                            cm.transition('colors'),
+                            cm.when({ on: 'disabled' }).opacity(50),
                           )}
                         >
                           {deleting
@@ -796,7 +936,8 @@ export function Settings() {
                             cm.sp('px', 3),
                             cm.sp('py', 2),
                             cm.textSize('sm'),
-                            'text-[var(--video-text-muted-alt)] hover:text-[var(--video-text-primary)]',
+                            cm.textColor({ var: '--video-text-muted-alt' }),
+                            cm.when({ on: 'hover' }).textColor({ var: '--video-text-primary' }),
                           )}
                         >
                           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -814,19 +955,27 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.stack(5),
-                    'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor({ var: '--video-panel-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--video-border-subtle' }),
                   )}
                 >
                   <h3
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('semibold'),
-                      'text-[var(--video-text-primary)]',
+                      cm.textColor({ var: '--video-text-primary' }),
                     )}
                   >
                     {t('settings.prefs.heading', {}, { defaultValue: 'Editor preferences' })}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--video-text-muted-alt' }),
+                    )}
+                  >
                     {t(
                       'settings.prefs.note',
                       {},
@@ -889,19 +1038,27 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.stack(3),
-                    'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor({ var: '--video-panel-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--video-border-subtle' }),
                   )}
                 >
                   <h3
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('semibold'),
-                      'text-[var(--video-text-primary)]',
+                      cm.textColor({ var: '--video-text-primary' }),
                     )}
                   >
                     {t('footer.language', {}, { defaultValue: 'Language' })}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--video-text-muted-alt' }),
+                    )}
+                  >
                     {t(
                       'common.chooseTheLanguage',
                       {},
@@ -914,19 +1071,27 @@ export function Settings() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.stack(3),
-                    'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor({ var: '--video-panel-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--video-border-subtle' }),
                   )}
                 >
                   <h3
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('semibold'),
-                      'text-[var(--video-text-primary)]',
+                      cm.textColor({ var: '--video-text-primary' }),
                     )}
                   >
                     {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                   </h3>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor({ var: '--video-text-muted-alt' }),
+                    )}
+                  >
                     {t(
                       'common.toggleLightDark',
                       {},
@@ -940,7 +1105,14 @@ export function Settings() {
 
             {section === 'storage' && (
               <div data-mol-id="settings-storage-panel" className={cm.cn(cm.stack(4))}>
-                <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(2),
+                    cm.when({ from: 'lg' }).gridColumns(4),
+                    cm.gap(4),
+                  )}
+                >
                   <StudioStatTile
                     label={t('settings.storage.used', {}, { defaultValue: 'Used' })}
                     value={formatGB(totalBytes)}
@@ -977,14 +1149,17 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(5),
-                  'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor({ var: '--video-panel-bg' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
                 )}
               >
                 <h3
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--video-text-primary)]',
+                    cm.textColor({ var: '--video-text-primary' }),
                   )}
                 >
                   {t('nav.subscription', {}, { defaultValue: 'Subscription' })}
@@ -993,13 +1168,22 @@ export function Settings() {
                   <p
                     role="alert"
                     data-mol-id="billing-error"
-                    className={cm.cn(cm.textSize('sm'), 'text-[var(--video-error-text)] font-mono')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor({ var: '--video-error-text' }),
+                      cm.fontFamily('mono'),
+                    )}
                   >
                     {billingError}
                   </p>
                 )}
                 {billingLoading ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-[var(--video-text-muted-alt)]')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor({ var: '--video-text-muted-alt' }),
+                    )}
+                  >
                     {t('settings.billing.loading', {}, { defaultValue: 'Loading billing…' })}
                   </p>
                 ) : (
@@ -1007,12 +1191,21 @@ export function Settings() {
                     <div
                       className={cm.cn(
                         cm.sp('p', 5),
-                        'rounded-lg bg-gradient-to-br from-[var(--video-cta-from)]/20 to-[var(--video-cta-to)]/15 border border-[var(--video-cta-from)]/40',
+                        cm.cornerRadius('lg'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom({ var: '--video-cta-from' }, 20),
+                        cm.gradientTo({ var: '--video-cta-to' }, 15),
+                        cm.borderWidth(),
+                        cm.borderColor({ var: '--video-cta-from' }, undefined, 40),
                       )}
                     >
                       <p
                         className={cm.cn(
-                          'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)]',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor({ var: '--video-link' }),
                         )}
                       >
                         {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
@@ -1023,7 +1216,7 @@ export function Settings() {
                           cm.textSize('2xl'),
                           cm.fontWeight('bold'),
                           cm.sp('mt', 1),
-                          'text-[var(--video-text-primary)]',
+                          cm.textColor({ var: '--video-text-primary' }),
                         )}
                       >
                         {currentPlanName}
@@ -1033,7 +1226,7 @@ export function Settings() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.sp('mt', 1),
-                          'text-[var(--video-text-muted-alt)]',
+                          cm.textColor({ var: '--video-text-muted-alt' }),
                         )}
                       >
                         {billing?.isFree
@@ -1060,7 +1253,15 @@ export function Settings() {
                             cm.sp('px', 4),
                             cm.sp('py', 2),
                             cm.textSize('sm'),
-                            'rounded-lg border border-[var(--video-border-subtle)] hover:border-[var(--video-error-text)]/40 text-[var(--video-error-text)] transition-colors disabled:opacity-50',
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(),
+                            cm.borderColor({ var: '--video-border-subtle' }),
+                            cm
+                              .when({ on: 'hover' })
+                              .borderColor({ var: '--video-error-text' }, undefined, 40),
+                            cm.textColor({ var: '--video-error-text' }),
+                            cm.transition('colors'),
+                            cm.when({ on: 'disabled' }).opacity(50),
                           )}
                         >
                           {t(
@@ -1077,13 +1278,19 @@ export function Settings() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-[var(--video-text-primary)]',
+                            cm.textColor({ var: '--video-text-primary' }),
                           )}
                         >
                           {t('settings.billing.upgrade', {}, { defaultValue: 'Available plans' })}
                         </h4>
                         <ul
-                          className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3')}
+                          className={cm.cn(
+                            cm.display('grid'),
+                            cm.gridColumns(1),
+                            cm.when({ from: 'md' }).gridColumns(2),
+                            cm.when({ from: 'lg' }).gridColumns(3),
+                            cm.gap(3),
+                          )}
                           data-mol-id="billing-tiers"
                         >
                           {tiers.map((tier) => {
@@ -1105,14 +1312,17 @@ export function Settings() {
                                 className={cm.cn(
                                   cm.sp('p', 4),
                                   cm.stack(2),
-                                  'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)]',
+                                  cm.cornerRadius('md'),
+                                  cm.bgColor({ var: '--video-input-bg' }),
+                                  cm.borderWidth(),
+                                  cm.borderColor({ var: '--video-border-subtle' }),
                                 )}
                               >
                                 <p
                                   className={cm.cn(
                                     cm.textSize('sm'),
                                     cm.fontWeight('semibold'),
-                                    'text-[var(--video-text-primary)]',
+                                    cm.textColor({ var: '--video-text-primary' }),
                                   )}
                                 >
                                   {tier.name ?? tierKey}
@@ -1120,7 +1330,8 @@ export function Settings() {
                                 <p
                                   className={cm.cn(
                                     cm.textSize('xs'),
-                                    'text-[var(--video-text-muted-alt)] font-mono',
+                                    cm.textColor({ var: '--video-text-muted-alt' }),
+                                    cm.fontFamily('mono'),
                                   )}
                                 >
                                   {monthly?.price ?? t('nav.free', {}, { defaultValue: 'Free' })}
@@ -1129,7 +1340,8 @@ export function Settings() {
                                   <p
                                     className={cm.cn(
                                       cm.textSize('xs'),
-                                      'text-[var(--video-text-dim)] font-mono',
+                                      cm.textColor({ var: '--video-text-dim' }),
+                                      cm.fontFamily('mono'),
                                     )}
                                   >
                                     {yearly.price}
@@ -1139,7 +1351,7 @@ export function Settings() {
                                   <ul
                                     className={cm.cn(
                                       cm.textSize('xs'),
-                                      'text-[var(--video-text-muted-alt)]',
+                                      cm.textColor({ var: '--video-text-muted-alt' }),
                                     )}
                                   >
                                     {tier.features.slice(0, 3).map((f) => (
@@ -1151,7 +1363,11 @@ export function Settings() {
                                   <span
                                     data-mol-id={`billing-current-${tierKey}`}
                                     className={cm.cn(
-                                      'font-mono text-[10px] uppercase tracking-widest text-[var(--video-secondary)]',
+                                      cm.fontFamily('mono'),
+                                      cm.textSize({ px: 10 }),
+                                      cm.textTransform('uppercase'),
+                                      cm.letterSpacing('widest'),
+                                      cm.textColor({ var: '--video-secondary' }),
                                     )}
                                   >
                                     {t('nav.current', {}, { defaultValue: 'Current' })}
@@ -1174,7 +1390,13 @@ export function Settings() {
                                           cm.sp('px', 3),
                                           cm.sp('py', 1),
                                           cm.textSize('xs'),
-                                          'rounded-md bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 disabled:opacity-50',
+                                          cm.cornerRadius('md'),
+                                          cm.gradientDirection('r'),
+                                          cm.gradientFrom({ var: '--video-cta-from' }),
+                                          cm.gradientTo({ var: '--video-cta-to' }),
+                                          cm.textColor('white'),
+                                          cm.when({ on: 'hover' }).opacity(90),
+                                          cm.when({ on: 'disabled' }).opacity(50),
                                         )}
                                       >
                                         {t(
@@ -1195,7 +1417,18 @@ export function Settings() {
                                           cm.sp('px', 3),
                                           cm.sp('py', 1),
                                           cm.textSize('xs'),
-                                          'rounded-md border border-[var(--video-cta-from)]/40 text-[var(--video-link)] hover:bg-[var(--video-cta-from)]/10 disabled:opacity-50',
+                                          cm.cornerRadius('md'),
+                                          cm.borderWidth(),
+                                          cm.borderColor(
+                                            { var: '--video-cta-from' },
+                                            undefined,
+                                            40,
+                                          ),
+                                          cm.textColor({ var: '--video-link' }),
+                                          cm
+                                            .when({ on: 'hover' })
+                                            .bgColor({ var: '--video-cta-from' }, 10),
+                                          cm.when({ on: 'disabled' }).opacity(50),
                                         )}
                                       >
                                         {t(
@@ -1236,7 +1469,10 @@ function Toggle({ label, hint, active = false }: ToggleProps) {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 4 }),
         cm.sp('p', 4),
-        'rounded-md bg-[var(--video-input-bg)] border border-[var(--video-border-subtle)]',
+        cm.cornerRadius('md'),
+        cm.bgColor({ var: '--video-input-bg' }),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--video-border-subtle' }),
       )}
     >
       <div className={cm.stack(0)}>
@@ -1244,25 +1480,41 @@ function Toggle({ label, hint, active = false }: ToggleProps) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-[var(--video-text-primary)]',
+            cm.textColor({ var: '--video-text-primary' }),
           )}
         >
           {label}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}>{hint}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--video-text-muted-alt' }))}>
+          {hint}
+        </p>
       </div>
       <span
         className={cm.cn(
-          'w-10 h-6 rounded-full relative transition-colors',
+          cm.w(10),
+          cm.h(6),
+          cm.cornerRadius('full'),
+          cm.position('relative'),
+          cm.transition('colors'),
           active
-            ? 'bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)]'
-            : 'bg-[var(--video-border-subtle)]',
+            ? cm.cn(
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--video-cta-from' }),
+                cm.gradientTo({ var: '--video-cta-to' }),
+              )
+            : cm.bgColor({ var: '--video-border-subtle' }),
         )}
       >
         <span
           className={cm.cn(
-            'absolute top-0.5 w-5 h-5 rounded-full bg-white transition-transform',
-            active ? 'translate-x-4' : 'translate-x-0.5',
+            cm.position('absolute'),
+            cm.offset('top', 0.5),
+            cm.w(5),
+            cm.h(5),
+            cm.cornerRadius('full'),
+            cm.bgColor('white'),
+            cm.transition('transform'),
+            active ? cm.translateX(4) : cm.translateX(0.5),
           )}
         />
       </span>

@@ -21,10 +21,17 @@ interface ApiSpace {
 }
 
 const ACCENTS = [
-  'from-primary to-primary',
-  'from-secondary to-secondary',
-  'from-primary to-secondary',
-  'from-secondary to-primary',
+  () =>
+    getClassMap().cn(getClassMap().gradientFrom('primary'), getClassMap().gradientTo('primary')),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('secondary'),
+      getClassMap().gradientTo('secondary'),
+    ),
+  () =>
+    getClassMap().cn(getClassMap().gradientFrom('primary'), getClassMap().gradientTo('secondary')),
+  () =>
+    getClassMap().cn(getClassMap().gradientFrom('secondary'), getClassMap().gradientTo('primary')),
 ] as const
 
 export function Spaces() {
@@ -86,17 +93,25 @@ export function Spaces() {
   }
 
   const decoratedSpaces = useMemo(() => {
-    return (spaces ?? []).map((s, i) => ({ ...s, accentClass: ACCENTS[i % ACCENTS.length]! }))
+    return (spaces ?? []).map((s, i) => ({ ...s, accentClass: ACCENTS[i % ACCENTS.length]()! }))
   }, [spaces])
 
   return (
     <div className={cm.stack(8)} data-testid="spaces-page">
-      <div className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div className={cm.stack(2)}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -106,11 +121,16 @@ export function Spaces() {
             )}
           </span>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('spaces.heading', {}, { defaultValue: 'Spaces' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
             {t(
               'spaces.subtitle',
               {},
@@ -130,10 +150,15 @@ export function Spaces() {
             cm.sp('px', 5),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'h-10 rounded-full bg-primary text-on-primary hover:bg-primary-hover transition-colors',
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add
           </span>
           {t('spaces.newSpace', {}, { defaultValue: 'New space' })}
@@ -145,7 +170,9 @@ export function Spaces() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-md bg-error/10 text-on-surface',
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('on-surface'),
           )}
           role="alert"
         >
@@ -154,7 +181,7 @@ export function Spaces() {
       ) : null}
 
       {spaces === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('spaces.loading', {}, { defaultValue: 'Loading spaces…' })}
         </p>
       ) : decoratedSpaces.length === 0 ? (
@@ -163,19 +190,32 @@ export function Spaces() {
             cm.sp('p', 12),
             cm.stack(2),
             cm.textCenter,
-            'rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[40px] text-on-surface-variant/60')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 40 }),
+              cm.textColor('on-surface-variant', 60),
+            )}
             aria-hidden="true"
           >
             workspaces
           </span>
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('spaces.empty.title', {}, { defaultValue: 'No spaces yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'spaces.empty.body',
               {},
@@ -184,32 +224,48 @@ export function Spaces() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid gap-6 md:grid-cols-2')} data-testid="spaces-grid">
+        <div
+          className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'md' }).gridColumns(2))}
+          data-testid="spaces-grid"
+        >
           {decoratedSpaces.map((s) => (
             <Link
               key={s.id}
               to={`/search?space_id=${encodeURIComponent(s.id)}`}
               data-testid={`space-card-${s.slug}`}
               className={cm.cn(
-                'group relative overflow-hidden rounded-2xl bg-surface-container-lowest border border-outline-variant/40 hover:-translate-y-0.5 hover:shadow-md transition-all',
+                'group',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('all'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.flex({ direction: 'col', gap: 'md' }),
-                  `bg-gradient-to-br ${s.accentClass} text-white`,
+                  [cm.gradientDirection('br'), s.accentClass, cm.textColor('white')].join(' '),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-10 w-10 rounded-lg bg-surface/20 backdrop-blur-md',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface', 20),
+                      cm.backdropBlur('md'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[22px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
                       {s.icon || 'workspaces'}
                     </span>
                   </span>
@@ -217,18 +273,33 @@ export function Spaces() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-black uppercase tracking-widest opacity-90',
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.opacity(90),
                       )}
                     >
                       {t('spaces.spaceLabel', {}, { defaultValue: 'Space' })}
                     </p>
-                    <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}>
+                    <h2
+                      className={cm.cn(
+                        cm.textSize('2xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {s.name}
                     </h2>
                   </div>
                 </div>
                 {s.description ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-white/90 leading-relaxed')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('white', 90),
+                      cm.lineHeight('relaxed'),
+                    )}
+                  >
                     {s.description}
                   </p>
                 ) : null}
@@ -239,7 +310,10 @@ export function Spaces() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -251,7 +325,10 @@ export function Spaces() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {s.visibility}
@@ -265,14 +342,26 @@ export function Spaces() {
 
       {showDialog ? (
         <div
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-space-dialog-title"
         >
           <div
             role="presentation"
-            className={cm.cn('absolute inset-0 bg-foreground/40 backdrop-blur-sm')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('foreground', 40),
+              cm.backdropBlur('sm'),
+            )}
             onClick={() => setShowDialog(false)}
           />
           <form
@@ -281,12 +370,24 @@ export function Spaces() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'relative w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-xl',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('xl'),
             )}
           >
             <h2
               id="new-space-dialog-title"
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('spaces.dialog.title', {}, { defaultValue: 'New space' })}
             </h2>
@@ -294,7 +395,10 @@ export function Spaces() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -307,7 +411,15 @@ export function Spaces() {
                 data-testid="new-space-name"
                 className={cm.cn(
                   cm.sp('px', 3),
-                  'h-10 rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40',
+                  cm.h(10),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
                 )}
               />
             </label>
@@ -315,7 +427,10 @@ export function Spaces() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.description', {}, { defaultValue: 'Description' })}
@@ -327,7 +442,15 @@ export function Spaces() {
                 data-testid="new-space-description"
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
+                  cm.resize('none'),
                 )}
               />
             </label>
@@ -339,7 +462,13 @@ export function Spaces() {
                   cm.sp('px', 4),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'h-9 rounded-md border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -352,7 +481,13 @@ export function Spaces() {
                   cm.sp('px', 4),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'h-9 rounded-md bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.transition('colors'),
                 )}
               >
                 {creating

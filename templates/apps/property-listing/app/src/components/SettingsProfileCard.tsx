@@ -33,7 +33,11 @@ function SettingsProfileCard({
   return (
     <div
       className={cm.cn(
-        'bg-surface-container-lowest rounded-xl shadow-sm border border-border',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
         cm.sp('p', 6),
       )}
       data-mol-id="settings_profile_card"
@@ -42,24 +46,27 @@ function SettingsProfileCard({
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'text-success',
+          cm.textColor('success'),
           cm.sp('mb', 6),
           cm.flex({ align: 'center', gap: 'md' }),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-primary-container')}>person</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary-container'))}>person</span>
 
         {t('settingsProfileCard.title', {}, { defaultValue: 'Profile Information' })}
       </h3>
       <div
-        className={cm.cn(cm.flex({ direction: 'col', align: 'start', gap: 'xl' }), 'md:flex-row')}
+        className={cm.cn(
+          cm.flex({ direction: 'col', align: 'start', gap: 'xl' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
       >
-        <div className={cm.cn('relative group')}>
+        <div className={cm.cn(cm.position('relative'), 'group')}>
           <input
             ref={photoInputRef}
             type="file"
             accept="image/*"
-            className={cm.cn('sr-only')}
+            className={cm.cn(cm.srOnly)}
             aria-hidden
             tabIndex={-1}
             onChange={() => {
@@ -71,14 +78,16 @@ function SettingsProfileCard({
               cm.w(32),
               cm.h(32),
               cm.roundedFull,
-              'overflow-hidden bg-surface-container-highest',
+              cm.overflow('hidden'),
+              cm.bgColor('surface-container-highest'),
               cm.flex({ align: 'center', justify: 'center' }),
-              'border-4 border-surface-container',
+              cm.borderWidth(4),
+              cm.borderColor('surface-container'),
             )}
           >
             <img
               alt={t('settingsProfileCard.avatarAlt', {}, { defaultValue: 'Avatar Placeholder' })}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               data-alt="Professional studio headshot of an agent, warm natural lighting, minimalist high-end aesthetic"
               src="https://picsum.photos/seed/SettingsProfileCard-1/1200/800"
             />
@@ -91,10 +100,16 @@ function SettingsProfileCard({
               { defaultValue: 'Change profile photo' },
             )}
             className={cm.cn(
-              'absolute bottom-0 right-0 bg-primary text-on-primary',
+              cm.position('absolute'),
+              cm.offset('bottom', 0),
+              cm.offset('right', 0),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
               cm.sp('p', 2),
               cm.roundedFull,
-              'shadow-lg hover:scale-105 transition-transform',
+              cm.shadow('lg'),
+              cm.when({ on: 'hover' }).scale(105),
+              cm.transition('transform'),
             )}
             onClick={() => photoInputRef.current?.click()}
           >
@@ -104,13 +119,15 @@ function SettingsProfileCard({
           </button>
         </div>
         <div className={cm.cn(cm.flex1, cm.grid({ cols: 2, gap: 'lg' }), cm.w('full'))}>
-          <div className={cm.cn('col-span-1')}>
+          <div className={cm.cn(cm.columnSpan(1))}>
             <label
               className={cm.cn(
-                'block',
+                cm.display('block'),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-outline',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('outline'),
                 cm.sp('mb', 2),
                 cm.sp('ml', 4),
               )}
@@ -120,23 +137,30 @@ function SettingsProfileCard({
             <input
               className={cm.cn(
                 cm.w('full'),
-                'bg-surface-container-lowest ghost-border rounded-xl',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
               )}
               type="text"
               value={firstName}
               onChange={(e) => onFirstNameChange(e.target.value)}
             />
           </div>
-          <div className={cm.cn('col-span-1')}>
+          <div className={cm.cn(cm.columnSpan(1))}>
             <label
               className={cm.cn(
-                'block',
+                cm.display('block'),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-outline',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('outline'),
                 cm.sp('mb', 2),
                 cm.sp('ml', 4),
               )}
@@ -146,23 +170,30 @@ function SettingsProfileCard({
             <input
               className={cm.cn(
                 cm.w('full'),
-                'bg-surface-container-lowest ghost-border rounded-xl',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
               )}
               type="text"
               value={lastName}
               onChange={(e) => onLastNameChange(e.target.value)}
             />
           </div>
-          <div className={cm.cn('col-span-2')}>
+          <div className={cm.cn(cm.columnSpan(2))}>
             <label
               className={cm.cn(
-                'block',
+                cm.display('block'),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-outline',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('outline'),
                 cm.sp('mb', 2),
                 cm.sp('ml', 4),
               )}
@@ -172,23 +203,30 @@ function SettingsProfileCard({
             <input
               className={cm.cn(
                 cm.w('full'),
-                'bg-surface-container-lowest ghost-border rounded-xl',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
               )}
               type="email"
               value={email}
               onChange={(e) => onEmailChange(e.target.value)}
             />
           </div>
-          <div className={cm.cn('col-span-2')}>
+          <div className={cm.cn(cm.columnSpan(2))}>
             <label
               className={cm.cn(
-                'block',
+                cm.display('block'),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-outline',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('outline'),
                 cm.sp('mb', 2),
                 cm.sp('ml', 4),
               )}
@@ -198,23 +236,30 @@ function SettingsProfileCard({
             <input
               className={cm.cn(
                 cm.w('full'),
-                'bg-surface-container-lowest ghost-border rounded-xl',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all',
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
               )}
               type="tel"
               value={phone}
               onChange={(e) => onPhoneChange(e.target.value)}
             />
           </div>
-          <div className={cm.cn('col-span-2')}>
+          <div className={cm.cn(cm.columnSpan(2))}>
             <label
               className={cm.cn(
-                'block',
+                cm.display('block'),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-outline',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('outline'),
                 cm.sp('mb', 2),
                 cm.sp('ml', 4),
               )}
@@ -224,10 +269,16 @@ function SettingsProfileCard({
             <textarea
               className={cm.cn(
                 cm.w('full'),
-                'bg-surface-container-lowest ghost-border rounded-xl',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'focus:ring-2 focus:ring-surface-tint focus:outline-none transition-all resize-none',
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
+                cm.resize('none'),
               )}
               rows={4}
               value={bio}

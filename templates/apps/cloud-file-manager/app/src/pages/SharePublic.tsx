@@ -112,7 +112,9 @@ export function SharePublic() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'min-h-screen bg-surface text-on-surface',
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
       )}
     >
       <section
@@ -121,14 +123,21 @@ export function SharePublic() {
           cm.sp('p', 10),
           cm.maxW('xl'),
           cm.w('full'),
-          'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-xl',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.shadow('xl'),
         )}
       >
         <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-primary',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t(
@@ -140,7 +149,7 @@ export function SharePublic() {
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('sharePublic.title', {}, { defaultValue: 'A file has been shared with you' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'sharePublic.subtitle',
               {},
@@ -152,7 +161,7 @@ export function SharePublic() {
         {loading && (
           <p
             data-mol-id="share-public-loading"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('sharePublic.loading', {}, { defaultValue: 'Resolving share link…' })}
           </p>
@@ -165,7 +174,9 @@ export function SharePublic() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -179,17 +190,18 @@ export function SharePublic() {
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
               <NimbusFileTypeIcon kind={kindFromMime(payload.file.mime_type)} size="lg" />
-              <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                 <span
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'truncate text-on-surface',
+                    cm.textTruncate,
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {payload.file.name}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {payload.file.mime_type ||
                     t('sharePublic.binary', {}, { defaultValue: 'binary' })}
                   {' · '}
@@ -212,7 +224,13 @@ export function SharePublic() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('tertiary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')}>download</span>
@@ -220,7 +238,7 @@ export function SharePublic() {
             </a>
 
             {payload.expires_at && (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'sharePublic.expires',
                   { date: new Date(payload.expires_at).toLocaleString() },
@@ -238,7 +256,8 @@ export function SharePublic() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t(

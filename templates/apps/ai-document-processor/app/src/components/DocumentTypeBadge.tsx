@@ -71,7 +71,7 @@ export function DocumentTypeBadge({
         cm.sp('py', 1),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'rounded-full',
+        cm.cornerRadius('full'),
       )}
       style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
     >

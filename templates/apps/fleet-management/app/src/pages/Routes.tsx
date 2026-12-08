@@ -25,10 +25,30 @@ const STATUSES = ['active', 'planned', 'completed', 'deviated', 'all'] as const
 type Filter = (typeof STATUSES)[number]
 
 const STATUS_COLOR: Record<Route['status'], string> = {
-  active: 'bg-info-container text-on-info-container',
-  planned: 'bg-surface-container text-on-surface',
-  completed: 'bg-success-container text-on-success-container',
-  deviated: 'bg-error-container text-on-error-container',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get planned() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get deviated() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 interface VehicleOption {
@@ -146,13 +166,23 @@ export function Routes() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('routes.heading', {}, { defaultValue: 'Routes' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'routes.subheading',
               { count: visible.length },
@@ -168,7 +198,9 @@ export function Routes() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('routes.dispatchLabel', {}, { defaultValue: 'New dispatch' })}
@@ -177,7 +209,12 @@ export function Routes() {
 
       {showAdd ? (
         <div
-          className={cm.cn('fixed inset-0 z-50', cm.flex({ align: 'center', justify: 'center' }))}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.flex({ align: 'center', justify: 'center' }),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-route-heading"
@@ -185,11 +222,18 @@ export function Routes() {
           <div
             aria-hidden="true"
             onClick={() => setShowAdd(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <form
             onSubmit={submitNew}
-            className={cm.cn(cm.card(), cm.sp('p', 6), 'relative max-w-md w-full', cm.stack(4))}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.stack(4),
+            )}
           >
             <h2 id="add-route-heading" className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('routes.add.heading', {}, { defaultValue: 'New dispatch' })}
@@ -206,7 +250,9 @@ export function Routes() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -221,7 +267,9 @@ export function Routes() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               >
@@ -243,7 +291,9 @@ export function Routes() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               >
@@ -266,13 +316,17 @@ export function Routes() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
             </label>
 
-            {submitError ? <p className={'text-error text-sm'}>{submitError}</p> : null}
+            {submitError ? (
+              <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{submitError}</p>
+            ) : null}
 
             <div className={cm.flex({ gap: 'sm', justify: 'end' })}>
               <button
@@ -282,7 +336,9 @@ export function Routes() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -295,7 +351,10 @@ export function Routes() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -309,7 +368,7 @@ export function Routes() {
 
       <nav
         aria-label={t('routes.filterLabel', {}, { defaultValue: 'Filter routes' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {STATUSES.map((s) => {
           const active = filter === s
@@ -323,10 +382,15 @@ export function Routes() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -342,7 +406,11 @@ export function Routes() {
 
       {/* Map placeholder */}
       <div
-        className={'rounded relative overflow-hidden'}
+        className={cm.cn(
+          cm.cornerRadius('default'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           aspectRatio: '21/8',
           backgroundColor: 'var(--color-map-bg)',
@@ -351,7 +419,13 @@ export function Routes() {
         }}
       >
         <p
-          className={cm.cn(cm.textSize('xs'), 'absolute top-3 left-3 font-mono')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.fontFamily('mono'),
+          )}
           style={{ color: '#cbd5e1' }}
         >
           {t(
@@ -363,31 +437,44 @@ export function Routes() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('routes.empty', {}, { defaultValue: 'No routes match.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((r) => (
             <li key={r.id}>
               <article
                 className={cm.cn(cm.card(), cm.sp('p', 4), cm.flex({ align: 'center', gap: 'md' }))}
               >
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {r.name}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
-                      'truncate',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
                       cm.sp('mt', 1),
                     )}
                   >
@@ -398,16 +485,24 @@ export function Routes() {
                     style={{ marginTop: '4px' }}
                   >
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'font-mono')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                      )}
                     >
                       {r.vehicle_plate}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      ·
+                    </span>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {r.driver}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      ·
+                    </span>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'routes.stopsSummary',
                         { completed: r.stops_completed, total: r.stops_count, miles: r.miles },
@@ -417,10 +512,16 @@ export function Routes() {
                   </div>
                 </div>
                 <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('routes.eta', {}, { defaultValue: 'ETA' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'font-mono')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {new Date(r.eta).toLocaleTimeString(undefined, {
                       hour: 'numeric',
                       minute: '2-digit',
@@ -432,7 +533,8 @@ export function Routes() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     STATUS_COLOR[r.status],
                   )}
                 >

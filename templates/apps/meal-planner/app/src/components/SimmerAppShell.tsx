@@ -44,10 +44,21 @@ function navItemClass(cm: ReturnType<typeof getClassMap>, active: boolean): stri
     cm.flex({ align: 'center', gap: 'sm' }),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'rounded-xl transition-colors duration-200 active:scale-95',
+    cm.cornerRadius('xl'),
+    cm.transition('colors'),
+    cm.duration(200),
+    cm.when({ on: 'active' }).scale(95),
     active
-      ? 'bg-primary text-white font-semibold shadow-sm'
-      : 'text-on-surface hover:bg-primary-container/50',
+      ? cm.cn(
+          cm.bgColor('primary'),
+          cm.textColor('white'),
+          cm.fontWeight('semibold'),
+          cm.shadow('sm'),
+        )
+      : cm.cn(
+          cm.textColor('on-surface'),
+          cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+        ),
   )
 }
 
@@ -66,7 +77,7 @@ function SimmerNavLinks({ items }: { items: NavItem[] }) {
   const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
 
   return (
-    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}>
       {items.map((item) => {
         const active = isActive(item.to)
         return (
@@ -101,13 +112,18 @@ function SimmerBrand() {
     <SafeLink
       to="/plan"
       data-mol-id="nav-brand"
-      className={cm.cn(cm.sp('px', 2), cm.sp('mb', 6), 'block')}
+      className={cm.cn(cm.sp('px', 2), cm.sp('mb', 6), cm.display('block'))}
     >
       <BrandWordmark as="span" />
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'block text-primary/70 font-medium tracking-wide uppercase mt-1',
+          cm.display('block'),
+          cm.textColor('primary', 70),
+          cm.fontWeight('medium'),
+          cm.letterSpacing('wide'),
+          cm.textTransform('uppercase'),
+          cm.sp('mt', 1),
         )}
       >
         {t('simmer.nav.tagline', {}, { defaultValue: 'Plan · Shop · Cook' })}
@@ -131,7 +147,10 @@ export function SimmerAppShell() {
   const navLabel = t('nav.primaryNavigation', {}, { defaultValue: 'Primary navigation' })
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.textColor('on-surface'), cm.antialiased)}
+    >
       {/* Mobile-only: carries the drawer trigger + brand; the desktop brand
           lives in the Sidebar and pages render their own headers. */}
       <ResponsiveAppShell.TopBar mobileOnly brand={<BrandWordmark as="span" />} />
@@ -153,7 +172,8 @@ export function SimmerAppShell() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 4),
-          'md:p-8 tabular-nums',
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.tabularNumbers,
         )}
       >
         <Outlet />

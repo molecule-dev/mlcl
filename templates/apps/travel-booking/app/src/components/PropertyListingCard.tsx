@@ -32,11 +32,51 @@ interface PropertyListing {
 }
 
 const BADGE_THEME: Record<string, { bg: string; text: string; label: string }> = {
-  editor_pick: { bg: 'bg-accent/95', text: 'text-on-accent', label: "Editor's pick" },
-  rare_find: { bg: 'bg-violet-600', text: 'text-white', label: 'Rare find' },
-  new: { bg: 'bg-emerald-700', text: 'text-white', label: 'New' },
-  travelers_choice: { bg: 'bg-teal-700', text: 'text-white', label: "Travelers' choice" },
-  guest_favorite: { bg: 'bg-rose-700', text: 'text-white', label: 'Guest favorite' },
+  editor_pick: {
+    get bg() {
+      return getClassMap().bgColor('accent', 95)
+    },
+    get text() {
+      return getClassMap().textColor('on-accent')
+    },
+    label: "Editor's pick",
+  },
+  rare_find: {
+    get bg() {
+      return getClassMap().bgColor('violet-600')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'Rare find',
+  },
+  new: {
+    get bg() {
+      return getClassMap().bgColor('emerald-700')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'New',
+  },
+  travelers_choice: {
+    get bg() {
+      return getClassMap().bgColor('teal-700')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: "Travelers' choice",
+  },
+  guest_favorite: {
+    get bg() {
+      return getClassMap().bgColor('rose-700')
+    },
+    get text() {
+      return getClassMap().textColor('white')
+    },
+    label: 'Guest favorite',
+  },
 }
 
 function fmtPrice(cents: number): string {
@@ -59,10 +99,26 @@ export function PropertyListingCard({
     <Link
       to={`/property/${property.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-2xl bg-surface shadow-sm hover:shadow-xl transition-all hover:-translate-y-0.5',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
     >
-      <div className={cm.cn('relative aspect-[4/3] overflow-hidden bg-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.aspectRatio([4, 3]),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-variant'),
+        )}
+      >
         {property.thumbnail_url ? (
           <img
             src={property.thumbnail_url}
@@ -74,17 +130,27 @@ export function PropertyListingCard({
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover transition-transform duration-500 group-hover:scale-105',
+              cm.objectFit('cover'),
+              cm.transition('transform'),
+              cm.duration(500),
+              cm.when({ group: 'hover' }).scale(105),
             )}
           />
         ) : null}
 
         {property.badges && property.badges.length > 0 ? (
-          <div className={cm.cn('absolute top-3 left-3', cm.flex({ direction: 'col', gap: 'xs' }))}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.flex({ direction: 'col', gap: 'xs' }),
+            )}
+          >
             {property.badges.slice(0, 2).map((b) => {
               const theme = BADGE_THEME[b] ?? {
-                bg: 'bg-primary',
-                text: 'text-on-primary',
+                bg: cm.bgColor('primary'),
+                text: cm.textColor('on-primary'),
                 label: b,
               }
               return (
@@ -95,7 +161,10 @@ export function PropertyListingCard({
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest rounded-full backdrop-blur-md',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.backdropBlur('md'),
                     theme.bg,
                     theme.text,
                   )}
@@ -120,7 +189,13 @@ export function PropertyListingCard({
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'absolute top-3 right-3 bg-surface/95 shadow-sm hover:scale-110 transition-transform',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.bgColor('surface', 95),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
             aria-label={t(
               'propertyListingCard.bookmarkAria',
@@ -129,7 +204,7 @@ export function PropertyListingCard({
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-accent')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
               style={{ fontVariationSettings: bookmarked ? "'FILL' 1" : "'FILL' 0" }}
               aria-hidden="true"
             >
@@ -145,7 +220,9 @@ export function PropertyListingCard({
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'leading-tight truncate font-headline',
+              cm.lineHeight('tight'),
+              cm.textTruncate,
+              cm.fontFamily('headline'),
             )}
           >
             {property.name}
@@ -156,11 +233,11 @@ export function PropertyListingCard({
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'shrink-0',
+                cm.flexShrink(0),
               )}
             >
               <span
-                className={'material-symbols-outlined text-base text-warning'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('warning'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -170,7 +247,7 @@ export function PropertyListingCard({
             </span>
           ) : null}
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {property.city}, {property.country}
         </p>
 
@@ -179,7 +256,8 @@ export function PropertyListingCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 3),
-              'text-on-surface-variant line-clamp-1',
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(1),
             )}
           >
             {property.amenities.slice(0, 3).join(' · ')}
@@ -188,16 +266,16 @@ export function PropertyListingCard({
 
         <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mt', 4))}>
           <p>
-            <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+            <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
               {fmtPrice(property.price_per_night_cents)}
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {' '}
               / {t('propertyListingCard.night', {}, { defaultValue: 'night' })}
             </span>
           </p>
           {typeof property.review_count === 'number' ? (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.countReviews',
                 { count: property.review_count },

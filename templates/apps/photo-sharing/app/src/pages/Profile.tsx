@@ -84,7 +84,13 @@ export function Profile() {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto)}>
         <p
-          className={'text-sm text-on-surface-variant italic py-12 text-center'}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.italic,
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           data-testid="profile-loading"
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -96,12 +102,28 @@ export function Profile() {
   if (error || !profile) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-4')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.spaceBetween(4, 'vertical'),
+        )}
       >
-        <p className={'text-sm text-error'} role="alert" data-testid="profile-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          role="alert"
+          data-testid="profile-error"
+        >
           {error ?? t('profile.notFound', {}, { defaultValue: 'Profile not found.' })}
         </p>
-        <Link to="/explore" className="text-primary hover:underline">
+        <Link
+          to="/explore"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('profile.backToExplore', {}, { defaultValue: 'Back to Explore' })}
         </Link>
       </div>
@@ -117,27 +139,84 @@ export function Profile() {
   const handleLabel = profile.username ?? profile.id.slice(0, 8)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <section
-        className={
-          'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-12 shadow-2xl shadow-on-surface/10'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 12),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
+        )}
         style={{ background: gradient, minHeight: '300px' }}
         data-testid="profile-hero"
       >
         <div
-          className={'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
         <div
-          className={'absolute right-12 top-12 w-24 h-24 rounded-full bg-foreground/10 blur-2xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(24),
+            cm.h(24),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 10),
+            cm.blur('2xl'),
+          )}
           aria-hidden="true"
         />
-        <div className={'relative z-10 flex flex-col md:flex-row items-start md:items-end gap-6'}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('start'),
+            cm.when({ from: 'md' }).alignItems('end'),
+            cm.gap(6),
+          )}
+        >
           <div
-            className={
-              'w-32 h-32 md:w-40 md:h-40 rounded-full shrink-0 flex items-center justify-center text-5xl md:text-6xl font-extrabold shadow-2xl shadow-black/30'
-            }
+            className={cm.cn(
+              cm.w(32),
+              cm.h(32),
+              cm.when({ from: 'md' }).w(40),
+              cm.when({ from: 'md' }).h(40),
+              cm.cornerRadius('full'),
+              cm.flexShrink(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 30),
+            )}
             style={{
               background: 'rgba(255,255,255,0.18)',
               backdropFilter: 'blur(8px)',
@@ -147,26 +226,54 @@ export function Profile() {
           >
             {initial}
           </div>
-          <div className={'flex-1 min-w-0'}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/80">
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
+              )}
+            >
               {t('profile.publicProfile', {}, { defaultValue: 'Public photographer profile' })}
             </p>
             <h1
-              className={
-                'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05] mt-1'
-              }
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.when({ from: 'lg' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+                cm.sp('mt', 1),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               data-testid="profile-name"
             >
               {displayName}
             </h1>
-            <p className={'text-sm font-mono text-white/85 mt-1'} data-testid="profile-handle">
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.textColor('white', 85),
+                cm.sp('mt', 1),
+              )}
+              data-testid="profile-handle"
+            >
               @{handleLabel}
               {profile.location ? ` · ${profile.location}` : ''}
             </p>
             {profile.bio && (
               <p
-                className={'text-base text-white/85 leading-relaxed mt-3 max-w-2xl'}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.textColor('white', 85),
+                  cm.lineHeight('relaxed'),
+                  cm.sp('mt', 3),
+                  cm.maxW('2xl'),
+                )}
                 data-testid="profile-bio"
               >
                 {profile.bio}
@@ -175,34 +282,42 @@ export function Profile() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
-                'mt-5 text-sm text-white/90 tabular-nums',
+                cm.sp('mt', 5),
+                cm.textSize('sm'),
+                cm.textColor('white', 90),
+                cm.tabularNumbers,
               )}
               data-testid="profile-stats"
             >
               <span>
-                <span className="font-extrabold">{profile.photo_count}</span>{' '}
+                <span className={cm.fontWeight('extrabold')}>{profile.photo_count}</span>{' '}
                 {t('profile.photos', {}, { defaultValue: 'photographs' })}
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                <span className="font-extrabold">{profile.album_count}</span>{' '}
+                <span className={cm.fontWeight('extrabold')}>{profile.album_count}</span>{' '}
                 {t('profile.albums', {}, { defaultValue: 'albums' })}
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                <span className="font-extrabold">
+                <span className={cm.fontWeight('extrabold')}>
                   {profile.favorites_received.toLocaleString()}
                 </span>{' '}
                 {t('profile.hearted', {}, { defaultValue: 'hearts' })}
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                <span className="font-extrabold">{profile.views_received.toLocaleString()}</span>{' '}
+                <span className={cm.fontWeight('extrabold')}>
+                  {profile.views_received.toLocaleString()}
+                </span>{' '}
                 {t('profile.views', {}, { defaultValue: 'views' })}
               </span>
             </div>
             {profile.joined_at && (
-              <p className={'text-xs text-white/70 mt-3'} data-testid="profile-joined">
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor('white', 70), cm.sp('mt', 3))}
+                data-testid="profile-joined"
+              >
                 {t(
                   'profile.joinedAt',
                   { date: new Date(profile.joined_at).toLocaleDateString(), app: APP_NAME },
@@ -214,9 +329,13 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={'space-y-4'} data-testid="profile-portfolio-section">
+      <section className={cm.spaceBetween(4, 'vertical')} data-testid="profile-portfolio-section">
         <h2
-          className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {t('profile.portfolioHeading', {}, { defaultValue: 'Portfolio' })}
@@ -232,9 +351,13 @@ export function Profile() {
       </section>
 
       {profile.albums.length > 0 && (
-        <section className={'space-y-4'} data-testid="profile-albums-section">
+        <section className={cm.spaceBetween(4, 'vertical')} data-testid="profile-albums-section">
           <h2
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t('profile.albumsHeading', {}, { defaultValue: 'Albums' })}

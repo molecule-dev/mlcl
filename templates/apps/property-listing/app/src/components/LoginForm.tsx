@@ -54,7 +54,9 @@ export function LoginForm() {
               cm.sp('p', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error}
@@ -66,7 +68,9 @@ export function LoginForm() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('ml', 4),
-              'block font-label text-on-surface-variant',
+              cm.display('block'),
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('login.emailLabel', {}, { defaultValue: 'Email Address' })}
@@ -76,11 +80,14 @@ export function LoginForm() {
               cm.flex({ align: 'center', gap: 'md' }),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'ghost-border bg-surface-container-low rounded-xl transition-all',
+              'ghost-border',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-outline')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('outline'))}
               data-icon="alternate_email"
             >
               alternate_email
@@ -88,7 +95,11 @@ export function LoginForm() {
             <input
               className={cm.cn(
                 cm.w('full'),
-                'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline-variant',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline-variant'),
               )}
               placeholder={t('login.emailPlaceholder', {}, { defaultValue: 'name@luxury.com' })}
               type="email"
@@ -104,13 +115,20 @@ export function LoginForm() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'block font-label text-on-surface-variant',
+                cm.display('block'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </label>
             <Link
-              className={cm.cn('text-secondary font-semibold text-sm hover:underline')}
+              className={cm.cn(
+                cm.textColor('secondary'),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               to="/forgot-password"
             >
               {t('login.forgot', {}, { defaultValue: 'Forgot Password?' })}
@@ -121,16 +139,23 @@ export function LoginForm() {
               cm.flex({ align: 'center', gap: 'md' }),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'ghost-border bg-surface-container-low rounded-xl transition-all',
+              'ghost-border',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.transition('all'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-outline')} data-icon="lock">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('outline'))} data-icon="lock">
               lock
             </span>
             <input
               className={cm.cn(
                 cm.w('full'),
-                'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline-variant',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline-variant'),
               )}
               placeholder={t('auth.passwordMask', {}, { defaultValue: '••••••••' })}
               type="password"
@@ -147,7 +172,17 @@ export function LoginForm() {
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary font-headline shadow-lg shadow-primary/10 hover:opacity-90 active:scale-[0.98] transition-all',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.fontFamily('headline'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 10),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
           )}
           type="submit"
           disabled={loading}

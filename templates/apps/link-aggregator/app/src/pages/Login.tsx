@@ -42,7 +42,10 @@ export function Login() {
   })
   const legalLinkClass = cm.cn(
     cm.fontWeight('bold'),
-    'text-primary hover:underline decoration-2 underline-offset-2',
+    cm.textColor('primary'),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+    cm.decorationThickness(2),
+    cm.underlineOffset(2),
   )
 
   const isLoggingIn = status === 'pending'
@@ -66,12 +69,13 @@ export function Login() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('login.welcome', {}, { defaultValue: 'Welcome back to the cairn.' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('login.subtitle', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}' })}
         </p>
       </div>
@@ -95,7 +99,11 @@ export function Login() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </Field>
@@ -108,7 +116,10 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary hover:underline',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
@@ -125,7 +136,11 @@ export function Login() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </Field>
@@ -133,7 +148,13 @@ export function Login() {
         {error && (
           <p
             role="alert"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-lg bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {error.message}
           </p>
@@ -147,7 +168,12 @@ export function Login() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors shadow-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
           {isLoggingIn
@@ -160,7 +186,7 @@ export function Login() {
       <OAuthButtons />
 
       <footer className={cm.cn(cm.textCenter, cm.textSize('sm'))}>
-        <span className="text-on-surface-variant">
+        <span className={cm.textColor('on-surface-variant')}>
           {t(
             'login.noAccount',
             { appName: APP_NAME },
@@ -171,7 +197,10 @@ export function Login() {
           to="/signup"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-primary hover:underline decoration-2 underline-offset-2',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(2),
           )}
         >
           {t('auth.signup.createYourAccount', {}, { defaultValue: 'Create your account' })}
@@ -182,7 +211,8 @@ export function Login() {
         className={cm.cn(
           cm.textCenter,
           cm.textSize('xs'),
-          'leading-relaxed text-on-surface-variant',
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(
@@ -212,10 +242,23 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 6),
-        'bg-gradient-to-br from-background via-primary/5 to-secondary/5 relative overflow-hidden',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('background'),
+        cm.gradientVia('primary', 5),
+        cm.gradientTo('secondary', 5),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={'absolute top-0 right-0 p-6 z-20'}>
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('right', 0),
+          cm.sp('p', 6),
+          cm.zIndex(20),
+        )}
+      >
         <ThemeToggle />
       </div>
       <div
@@ -223,7 +266,12 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -left-32 -top-32 bg-primary/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -32),
+          cm.offset('top', -32),
+          cm.bgColor('primary', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
@@ -231,7 +279,12 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-32 -bottom-32 bg-secondary/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -32),
+          cm.offset('bottom', -32),
+          cm.bgColor('secondary', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <main
@@ -240,7 +293,14 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           cm.maxW('md'),
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 8),
-          'relative z-10 rounded-3xl bg-surface-container-lowest/95 backdrop-blur-md shadow-xl border border-outline-variant/30',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest', 95),
+          cm.backdropBlur('md'),
+          cm.shadow('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {children}
@@ -263,7 +323,9 @@ export function BrandHeader() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
         )}
       >
         {t('brandHeader.tagline', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}' })}
@@ -297,7 +359,9 @@ export function Field({
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
@@ -308,12 +372,23 @@ export function Field({
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
-          'rounded-xl border border-outline-variant/40 bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-colors',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.when({ on: 'focus-within' }).ring(2),
+          cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+          cm.transition('colors'),
         )}
       >
         <span
           aria-hidden="true"
-          className={'material-symbols-outlined text-base text-on-surface-variant'}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {icon}
         </span>
@@ -327,17 +402,19 @@ export function Divider({ label }: { label: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-      <span className={'flex-1 h-px bg-outline-variant/40'} />
+      <span className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant', 40))} />
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.textSize('xs'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </span>
-      <span className={'flex-1 h-px bg-outline-variant/40'} />
+      <span className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant', 40))} />
     </div>
   )
 }

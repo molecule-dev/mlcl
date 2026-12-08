@@ -135,7 +135,13 @@ export function VersionHistory() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-surface-container text-on-surface rounded-xl border border-outline-variant/40 hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             {t('versionHistory.backToBoard', {}, { defaultValue: 'Back to canvas' })}
@@ -151,10 +157,17 @@ export function VersionHistory() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'bg-gradient-to-br from-primary to-primary-hover text-white rounded-xl shadow-md shadow-primary/30 disabled:opacity-50',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-hover'),
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>restart_alt</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>restart_alt</span>
             {restoring
               ? t('versionHistory.restoring', {}, { defaultValue: 'Restoring…' })
               : t('versionHistory.restore', {}, { defaultValue: 'Restore this version' })}
@@ -171,7 +184,9 @@ export function VersionHistory() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -185,7 +200,9 @@ export function VersionHistory() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-secondary-container/40 text-on-secondary-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('secondary-container', 40),
+              cm.textColor('on-secondary-container'),
             )}
           >
             {restoreStatus}
@@ -199,10 +216,17 @@ export function VersionHistory() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.stack(3),
-              'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 40 }), cm.textColor('primary'))}
+            >
               history
             </span>
             <p className={cm.cn(cm.fontWeight('semibold'))}>
@@ -224,7 +248,11 @@ export function VersionHistory() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'self-center bg-primary text-white rounded-xl text-sm',
+                cm.alignSelf('center'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.cornerRadius('xl'),
+                cm.textSize('sm'),
               )}
             >
               {t('versionHistory.empty.cta', {}, { defaultValue: 'Open canvas to take one' })}
@@ -235,21 +263,31 @@ export function VersionHistory() {
             <aside
               data-mol-id="version-timeline"
               className={cm.cn(
-                'col-span-4 self-start sticky top-24',
+                cm.columnSpan(4),
+                cm.alignSelf('start'),
+                cm.position('sticky'),
+                cm.offset('top', 24),
                 cm.sp('p', 5),
                 cm.stack(2),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('versionHistory.timelineEyebrow', {}, { defaultValue: 'Timeline' })}
               </span>
-              <ul className={cm.cn(cm.stack(2), 'relative')}>
+              <ul className={cm.cn(cm.stack(2), cm.position('relative'))}>
                 {versions.map((snap, idx) => {
                   const accent = accentForId(snap.created_by ?? snap.user_id ?? snap.id)
                   return (
@@ -261,10 +299,21 @@ export function VersionHistory() {
                         className={cm.cn(
                           cm.flex({ gap: 'sm' }),
                           cm.sp('p', 3),
-                          'w-full rounded-xl text-left transition-colors',
+                          cm.w('full'),
+                          cm.cornerRadius('xl'),
+                          cm.textAlign('left'),
+                          cm.transition('colors'),
                           activeId === snap.id
-                            ? 'bg-primary-fixed/40 border-l-4 border-primary'
-                            : 'hover:bg-surface-container-low border-l-4 border-transparent',
+                            ? cm.cn(
+                                cm.bgColor('primary-fixed', 40),
+                                cm.borderWidth(4, 'left'),
+                                cm.borderColor('primary'),
+                              )
+                            : cm.cn(
+                                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                                cm.borderWidth(4, 'left'),
+                                cm.borderColor('transparent'),
+                              ),
                         )}
                       >
                         <span
@@ -274,18 +323,20 @@ export function VersionHistory() {
                             cm.h(8),
                             cm.roundedFull,
                             cm.fontWeight('bold'),
-                            'shrink-0 text-white text-xs',
+                            cm.flexShrink(0),
+                            cm.textColor('white'),
+                            cm.textSize('xs'),
                           )}
                           style={{ backgroundColor: accent }}
                         >
                           {(snap.created_by ?? snap.user_id ?? '?').slice(0, 1).toUpperCase()}
                         </span>
-                        <div className={cm.cn(cm.flex1, cm.stack(0), 'min-w-0')}>
+                        <div className={cm.cn(cm.flex1, cm.stack(0), cm.minW(0))}>
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'text-on-surface',
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {formatTime(snap.created_at)}
@@ -293,7 +344,9 @@ export function VersionHistory() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant truncate block',
+                              cm.textColor('on-surface-variant'),
+                              cm.textTruncate,
+                              cm.display('block'),
                             )}
                           >
                             {snap.change_summary || `Snapshot #${versions.length - idx}`}
@@ -304,7 +357,13 @@ export function VersionHistory() {
                             className={cm.cn(
                               cm.sp('px', 2),
                               cm.fontWeight('bold'),
-                              'text-[10px] uppercase tracking-widest rounded-full bg-success-light text-success self-start',
+                              cm.textSize({ px: 10 }),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('success-light'),
+                              cm.textColor('success'),
+                              cm.alignSelf('start'),
                             )}
                           >
                             {t('versionHistory.latest', {}, { defaultValue: 'Latest' })}
@@ -318,24 +377,40 @@ export function VersionHistory() {
             </aside>
 
             {active && (
-              <section className={cm.cn('col-span-8', cm.stack(5))}>
+              <section className={cm.cn(cm.columnSpan(8), cm.stack(5))}>
                 <div
                   data-mol-id="version-detail"
                   className={cm.cn(
                     cm.sp('p', 8),
-                    'rounded-[2rem] bg-gradient-to-br from-primary to-primary-hover text-white relative overflow-hidden',
+                    cm.cornerRadius({ rem: 2 }),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-hover'),
+                    cm.textColor('white'),
+                    cm.position('relative'),
+                    cm.overflow('hidden'),
                   )}
                 >
                   <div className={cm.stack(3)}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-white/70',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 70),
                       )}
                     >
                       {formatTime(active.created_at)}
                     </span>
-                    <h2 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}>
+                    <h2
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.when({ from: 'md' }).textSize('4xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {active.change_summary ||
                         t(
                           'versionHistory.untitledSnapshot',
@@ -343,7 +418,12 @@ export function VersionHistory() {
                           { defaultValue: 'Untitled snapshot' },
                         )}
                     </h2>
-                    <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                    <div
+                      className={cm.cn(
+                        cm.flex({ align: 'center', gap: 'sm' }),
+                        cm.flexWrap('wrap'),
+                      )}
+                    >
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
@@ -351,10 +431,12 @@ export function VersionHistory() {
                           cm.sp('py', 1),
                           cm.roundedFull,
                           cm.fontWeight('bold'),
-                          'bg-surface/20 backdrop-blur-md text-xs',
+                          cm.bgColor('surface', 20),
+                          cm.backdropBlur('md'),
+                          cm.textSize('xs'),
                         )}
                       >
-                        <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                           dataset
                         </span>
                         {t(

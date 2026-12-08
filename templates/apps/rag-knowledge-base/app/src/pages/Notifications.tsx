@@ -173,17 +173,29 @@ export function Notifications() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
         <p
           data-testid="notifications-summary"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'notifications.subheading',
@@ -196,7 +208,7 @@ export function Notifications() {
         {error ? (
           <p
             data-testid="notifications-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
@@ -206,7 +218,7 @@ export function Notifications() {
       {items === null ? (
         <p
           data-testid="notifications-loading"
-          className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('notifications.loading', {}, { defaultValue: 'Loading notifications\u2026' })}
         </p>
@@ -217,17 +229,20 @@ export function Notifications() {
             cm.sp('py', 16),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 36 }}
             aria-hidden="true"
           >
             inbox
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('notifications.empty', {}, { defaultValue: 'No notifications right now.' })}
           </p>
         </div>
@@ -249,13 +264,27 @@ export function Notifications() {
                   cm.sp('p', 4),
                   cm.flex({ align: 'start', gap: 'sm' }),
                   cm.accentCard({ tone: 'custom' }),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
                 style={{ ['--mol-accent' as string]: color }}
               >
                 {unreadFlag ? (
                   <span
-                    className={'absolute right-3 top-3 w-2 h-2 rounded-full bg-primary'}
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('right', 3),
+                      cm.offset('top', 3),
+                      cm.w(2),
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                    )}
                     aria-hidden="true"
                   />
                 ) : null}
@@ -264,7 +293,8 @@ export function Notifications() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(10),
                     cm.h(10),
-                    'rounded-lg shrink-0',
+                    cm.cornerRadius('lg'),
+                    cm.flexShrink(0),
                   )}
                   style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
                 >
@@ -276,9 +306,21 @@ export function Notifications() {
                     {KIND_ICON[kind]}
                   </span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <div className={cm.flex({ align: 'baseline', gap: 'sm', wrap: 'wrap' })}>
-                    <span className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {n.title}
                     </span>
                     <span className={cm.accentCardLabel({ tone: 'custom' })}>
@@ -289,17 +331,24 @@ export function Notifications() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {n.body}
                     </p>
                   ) : null}
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmtRelative(n.created_at)}
                   </p>
                 </div>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'shrink-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexShrink(0))}>
                   {unreadFlag ? (
                     <button
                       type="button"
@@ -310,7 +359,15 @@ export function Notifications() {
                         cm.sp('px', 3),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded-full font-semibold border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors disabled:opacity-50',
+                        cm.cornerRadius('full'),
+                        cm.fontWeight('semibold'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {t('notifications.markRead', {}, { defaultValue: 'Mark read' })}
@@ -325,7 +382,14 @@ export function Notifications() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-full font-semibold border border-error/40 text-error hover:bg-error/10 transition-colors disabled:opacity-50',
+                      cm.cornerRadius('full'),
+                      cm.fontWeight('semibold'),
+                      cm.borderWidth(),
+                      cm.borderColor('error', undefined, 40),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error', 10),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {t('notifications.dismiss', {}, { defaultValue: 'Dismiss' })}

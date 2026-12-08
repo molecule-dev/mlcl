@@ -12,11 +12,23 @@ export default function SignupPrompt() {
     <>
       {/* Secondary Actions */}
       <div className={cm.textCenter}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('signupPrompt.leadin', { appName: APP_NAME }, { defaultValue: 'New to {{appName}}?' })}
 
           <Link
-            className={cm.cn('text-primary font-bold hover:underline underline-offset-4 ml-1')}
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
+              cm.sp('ml', 1),
+            )}
             to="/signup"
           >
             {t('signupPrompt.signUp', {}, { defaultValue: 'Sign up for free' })}

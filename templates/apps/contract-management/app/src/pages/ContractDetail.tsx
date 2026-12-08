@@ -42,17 +42,39 @@ interface ContractDoc {
 }
 
 const SIGNER_TONE: Record<Signer['status'], string> = {
-  pending: 'bg-surface-container text-on-surface-variant',
-  viewed: 'bg-info/15 text-info',
-  signed: 'bg-success/15 text-success',
-  declined: 'bg-error/15 text-error',
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get viewed() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get signed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get declined() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
 }
 
 const SIGNER_DOT: Record<Signer['status'], string> = {
-  pending: 'bg-outline',
-  viewed: 'bg-info',
-  signed: 'bg-success',
-  declined: 'bg-error',
+  get pending() {
+    return getClassMap().bgColor('outline')
+  },
+  get viewed() {
+    return getClassMap().bgColor('info')
+  },
+  get signed() {
+    return getClassMap().bgColor('success')
+  },
+  get declined() {
+    return getClassMap().bgColor('error')
+  },
 }
 
 const SIGNER_LABEL: Record<Signer['status'], string> = {
@@ -63,13 +85,14 @@ const SIGNER_LABEL: Record<Signer['status'], string> = {
 }
 
 const AUDIT_DOT_COLOR = (action: string): string => {
+  const cm = getClassMap()
   const a = action.toLowerCase()
-  if (a.includes('signed')) return 'bg-success'
-  if (a.includes('viewed')) return 'bg-info'
-  if (a.includes('sent')) return 'bg-warning'
-  if (a.includes('voided') || a.includes('declined')) return 'bg-error'
-  if (a.includes('expired')) return 'bg-error'
-  return 'bg-primary'
+  if (a.includes('signed')) return cm.bgColor('success')
+  if (a.includes('viewed')) return cm.bgColor('info')
+  if (a.includes('sent')) return cm.bgColor('warning')
+  if (a.includes('voided') || a.includes('declined')) return cm.bgColor('error')
+  if (a.includes('expired')) return cm.bgColor('error')
+  return cm.bgColor('primary')
 }
 
 function fmtUsd(cents: number | null): string {
@@ -175,13 +198,13 @@ export function ContractDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('contractDetail.loading', {}, { defaultValue: 'Loading\u2026' })}
       </div>
     )
   if (error || !contract)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('contractDetail.notFound', {}, { defaultValue: 'Contract not found.' })}
       </div>
     )
@@ -190,7 +213,7 @@ export function ContractDetail() {
   const totalSigners = contract.signers.length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <div
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }))}
       >
@@ -199,7 +222,8 @@ export function ContractDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('contractDetail.back', {}, { defaultValue: 'All contracts' })}
@@ -214,7 +238,11 @@ export function ContractDetail() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('contractDetail.downloadCta', {}, { defaultValue: 'Download PDF' })}
@@ -230,7 +258,13 @@ export function ContractDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('extrabold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary shadow-md transition-transform hover:-translate-y-0.5 disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {busy === 'send'
@@ -249,7 +283,13 @@ export function ContractDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('extrabold'),
                 cm.textSize('sm'),
-                'rounded-full bg-[var(--color-status-pending)] text-sidebar-bg shadow-md transition-transform hover:-translate-y-0.5 disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor({ var: '--color-status-pending' }),
+                cm.textColor('sidebar-bg'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {busy === 'sign'
@@ -267,7 +307,9 @@ export function ContractDetail() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-md bg-error/10 text-error',
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
           )}
         >
           {actionError}
@@ -277,33 +319,61 @@ export function ContractDetail() {
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sidebar-bg via-[var(--mol-color-primary-dark)] to-[var(--mol-color-primary)] text-white shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('sidebar-bg'),
+          cm.gradientVia({ var: '--mol-color-primary-dark' }),
+          cm.gradientTo({ var: '--mol-color-primary' }),
+          cm.textColor('white'),
+          cm.shadow('xl'),
         )}
       >
         <div
           aria-hidden="true"
-          className={
-            'pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[var(--color-status-pending)]/20 blur-3xl'
-          }
+          className={cm.cn(
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--color-status-pending' }, 20),
+            cm.blur('3xl'),
+          )}
         />
         <div
           aria-hidden="true"
-          className={
-            'pointer-events-none absolute -left-16 -bottom-24 h-72 w-72 rounded-full bg-surface/5 blur-3xl'
-          }
+          className={cm.cn(
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('left', -16),
+            cm.offset('bottom', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 5),
+            cm.blur('3xl'),
+          )}
         />
         <div
           className={cm.cn(
             cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
-          <div className={'min-w-0'}>
+          <div className={cm.minW(0)}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'font-mono uppercase tracking-widest text-[var(--color-status-pending)]',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--color-status-pending' }),
               )}
             >
               {contract.number} · {contract.type.toUpperCase()}
@@ -313,12 +383,12 @@ export function ContractDetail() {
                 cm.sp('mt', 2),
                 cm.textSize('4xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {contract.title}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-white/70')}>
+            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('white', 70))}>
               {t(
                 'contractDetail.with',
                 { name: contract.counterparty },
@@ -329,7 +399,14 @@ export function ContractDetail() {
           <ContractStatusPill status={contract.status} size="md" />
         </div>
 
-        <dl className={cm.cn(cm.sp('mt', 8), cm.grid({ cols: 4, gap: 'md' }), 'relative z-10')}>
+        <dl
+          className={cm.cn(
+            cm.sp('mt', 8),
+            cm.grid({ cols: 4, gap: 'md' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <HeroMeta
             label={t('contractDetail.amount', {}, { defaultValue: 'Value' })}
             value={fmtUsd(contract.amount_cents)}
@@ -352,37 +429,59 @@ export function ContractDetail() {
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <article
           className={cm.cn(
-            'col-span-12 lg:col-span-8',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
             cm.sp('p', 10),
-            'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.shadow('sm'),
           )}
         >
           <SafeHtml
             html={contract.body_html}
-            className="prose prose-sm max-w-none text-on-surface"
+            className={cm.cn(
+              cm.appStyle('prose'),
+              cm.appStyle('prose-sm'),
+              cm.maxW('none'),
+              cm.textColor('on-surface'),
+            )}
             style={{ fontFamily: 'var(--mol-font-serif, "Source Serif 4", Georgia, serif)' }}
           />
         </article>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-4')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
+              cm.shadow('sm'),
             )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('contractDetail.signersHeading', {}, { defaultValue: 'Signers' })}
             </h2>
-            <ul className={cm.cn(cm.sp('mt', 4), 'space-y-4')}>
+            <ul className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(4, 'vertical'))}>
               {contract.signers.length === 0 ? (
-                <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('contractDetail.noSigners', {}, { defaultValue: 'No signers yet.' })}
                 </li>
               ) : (
@@ -391,21 +490,21 @@ export function ContractDetail() {
                     key={s.id ?? s.email}
                     className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}
                   >
-                    <div className={'min-w-0'}>
+                    <div className={cm.minW(0)}>
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-[var(--mol-color-primary)]',
+                          cm.textColor({ var: '--mol-color-primary' }),
                         )}
                       >
                         {s.name}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {s.email}
                       </p>
                       {s.signed_at ? (
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t(
                             'contractDetail.signedAt',
                             { when: fmtDateTime(s.signed_at) },
@@ -419,14 +518,23 @@ export function ContractDetail() {
                         cm.sp('px', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('extrabold'),
-                        'inline-flex items-center gap-1 rounded-full uppercase tracking-widest py-0.5',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.cornerRadius('full'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('py', 0.5),
                         SIGNER_TONE[s.status],
                       )}
                     >
                       <span
                         aria-hidden="true"
                         className={cm.cn(
-                          'inline-block h-1.5 w-1.5 rounded-full',
+                          cm.display('inline-block'),
+                          cm.h(1.5),
+                          cm.w(1.5),
+                          cm.cornerRadius('full'),
                           SIGNER_DOT[s.status],
                         )}
                       />
@@ -445,49 +553,75 @@ export function ContractDetail() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
+              cm.shadow('sm'),
             )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('contractDetail.auditHeading', {}, { defaultValue: 'Audit log' })}
             </h2>
             {contract.audit_log.length === 0 ? (
-              <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 4),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('contractDetail.noAudit', {}, { defaultValue: 'No events recorded.' })}
               </p>
             ) : (
               <ol
                 className={cm.cn(
                   cm.sp('mt', 5),
-                  'relative space-y-5 border-l-2 border-outline-variant pl-5',
+                  cm.position('relative'),
+                  cm.spaceBetween(5, 'vertical'),
+                  cm.borderWidth(2, 'left'),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('pl', 5),
                 )}
               >
                 {contract.audit_log.map((ev) => (
-                  <li key={ev.id} className="relative">
+                  <li key={ev.id} className={cm.position('relative')}>
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'absolute -left-[27px] top-1 inline-block h-3 w-3 rounded-full ring-4 ring-surface-container-lowest',
+                        cm.position('absolute'),
+                        cm.offset('left', { px: -27 }),
+                        cm.offset('top', 1),
+                        cm.display('inline-block'),
+                        cm.h(3),
+                        cm.w(3),
+                        cm.cornerRadius('full'),
+                        cm.ring(4),
+                        cm.ringColor('surface-container-lowest'),
                         AUDIT_DOT_COLOR(ev.action),
                       )}
                     />
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-mono tabular-nums text-on-surface-variant',
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {fmtDateTime(ev.occurred_at)}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'mt-0.5')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 0.5))}>
                       <span className={cm.fontWeight('semibold')}>{ev.actor}</span>{' '}
-                      <span className="text-on-surface-variant">{ev.action}</span>
+                      <span className={cm.textColor('on-surface-variant')}>{ev.action}</span>
                     </p>
                   </li>
                 ))}
@@ -507,14 +641,20 @@ function HeroMeta({ label, value }: { label: string; value: string }) {
       className={cm.cn(
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-2xl bg-surface/10 backdrop-blur-md ring-1 ring-white/15',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface', 10),
+        cm.backdropBlur('md'),
+        cm.ring(1),
+        cm.ringColor('white', 15),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('extrabold'),
-          'uppercase tracking-widest text-white/70',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 70),
         )}
       >
         {label}
@@ -524,7 +664,7 @@ function HeroMeta({ label, value }: { label: string; value: string }) {
           cm.sp('mt', 1),
           cm.textSize('lg'),
           cm.fontWeight('extrabold'),
-          'tabular-nums',
+          cm.tabularNumbers,
         )}
       >
         {value}

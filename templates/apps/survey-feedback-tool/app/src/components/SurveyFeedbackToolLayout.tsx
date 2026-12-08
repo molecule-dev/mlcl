@@ -83,7 +83,7 @@ function SurveyFeedbackToolLayout({ children }: SurveyFeedbackToolLayoutProps) {
       cm.fontWeight('medium'),
       cm.roundedFull,
       // Rows are their own tap surface — clear the ~44px minimum target.
-      'min-h-[44px]',
+      cm.minH({ px: 44 }),
       isActive
         ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
         : cm.cn(cm.textMuted, cm.link),
@@ -128,7 +128,13 @@ function SurveyFeedbackToolLayout({ children }: SurveyFeedbackToolLayoutProps) {
 
   // Nudge the shared UserMenu trigger to a 36px+ tap target.
   const userMenu = (
-    <span className="inline-flex [&_button]:min-h-[36px] [&_button]:min-w-[36px]">
+    <span
+      className={cm.cn(
+        cm.display('inline-flex'),
+        cm.when({ descendants: 'button' }).minH({ px: 36 }),
+        cm.when({ descendants: 'button' }).minW({ px: 36 }),
+      )}
+    >
       <UserMenu />
     </span>
   )
@@ -147,13 +153,30 @@ function SurveyFeedbackToolLayout({ children }: SurveyFeedbackToolLayoutProps) {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               {userMenu}
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -167,7 +190,7 @@ function SurveyFeedbackToolLayout({ children }: SurveyFeedbackToolLayoutProps) {
       <ResponsiveAppShell.Drawer navLabel={navLabel} header={brand} footer={userMenu}>
         {nav}
       </ResponsiveAppShell.Drawer>
-      <ResponsiveAppShell.Content className="bg-surface-secondary">
+      <ResponsiveAppShell.Content className={cm.bgColor('surface-secondary')}>
         {children}
         <Footer />
       </ResponsiveAppShell.Content>

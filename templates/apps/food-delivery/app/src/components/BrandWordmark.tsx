@@ -38,24 +38,36 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const textSize = size === 'sm' ? 'text-xl' : size === 'lg' ? 'text-3xl' : 'text-2xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('xl') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn('flex flex-col min-w-0')}
+      className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}
     >
       <span
         className={cm.cn(
-          'font-black italic tracking-tighter leading-none [font-family:var(--font-headline)]',
+          cm.fontWeight('black'),
+          cm.italic,
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          '[font-family:var(--font-headline)]',
           textSize,
-          invert ? 'text-surface' : 'text-primary',
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
         aria-label={APP_NAME}
       >
         {APP_NAME}
       </span>
       {withTagline ? (
-        <span className={cm.cn('text-on-surface-variant text-sm max-w-xs mt-2')}>
+        <span
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.textSize('sm'),
+            cm.maxW('xs'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('landing.footerTagline', {}, { defaultValue: 'Hot, fresh, fast — at your door.' })}
         </span>
       ) : null}
@@ -63,7 +75,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

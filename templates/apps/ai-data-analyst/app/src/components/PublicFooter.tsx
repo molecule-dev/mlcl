@@ -20,7 +20,12 @@ export function PublicFooter() {
   return (
     <footer
       data-mol-id="public-footer"
-      className={'border-t border-outline-variant/40 relative z-10'}
+      className={cm.cn(
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.position('relative'),
+        cm.zIndex(10),
+      )}
     >
       <div
         className={cm.cn(
@@ -33,29 +38,43 @@ export function PublicFooter() {
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
           <BrandWordmark as="span" size="sm" footer />
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{APP_TAGLINE}</span>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>·</span>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {APP_TAGLINE}
+          </span>
         </div>
         <nav className={cm.cn(cm.flex({ align: 'center', gap: 5 }), cm.textSize('xs'))}>
           <Link
             to="/about"
-            className={'text-on-surface-variant hover:text-on-surface transition-colors'}
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           >
             {t('nav.about', {}, { defaultValue: 'About' })}
           </Link>
           <Link
             to="/pricing"
-            className={'text-on-surface-variant hover:text-on-surface transition-colors'}
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
           </Link>
           <LegalModalLinks
             appName={APP_NAME}
             loadContent={loadContent}
-            linkClassName={'text-on-surface-variant hover:text-on-surface transition-colors'}
+            linkClassName={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           />
         </nav>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'common.copyrightBuiltWithMolecule',
             { year: new Date().getFullYear(), app: APP_NAME },
@@ -66,7 +85,10 @@ export function PublicFooter() {
             href="https://molecule.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:underline font-medium"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.fontWeight('medium'),
+            )}
           >
             Molecule.dev
           </a>

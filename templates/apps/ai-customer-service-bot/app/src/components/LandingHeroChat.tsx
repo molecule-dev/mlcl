@@ -19,25 +19,53 @@ function LandingHeroChat() {
     <div
       className={cm.cn(
         cm.sp('p', 8),
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-[color:var(--color-primary-container)] to-[var(--color-hero-bot-bg)] text-on-primary shadow-ambient',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia({ var: '--color-primary-container' }),
+        cm.gradientTo({ var: '--color-hero-bot-bg' }),
+        cm.textColor('on-primary'),
+        'shadow-ambient',
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
           cm.roundedFull,
-          'absolute -top-20 -right-20 w-72 h-72 bg-surface/15 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -20),
+          cm.offset('right', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
           cm.roundedFull,
-          'absolute -bottom-24 -left-16 w-80 h-80 bg-secondary-container/25 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -24),
+          cm.offset('left', -16),
+          cm.w(80),
+          cm.h(80),
+          cm.bgColor('secondary-container', 25),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
 
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 6 }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 6 }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
           <span
             className={cm.cn(
@@ -46,7 +74,11 @@ function LandingHeroChat() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'bg-surface/20 backdrop-blur-md text-[10px] tracking-widest uppercase',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined', cm.textSize('base'))}>
@@ -54,7 +86,7 @@ function LandingHeroChat() {
             </span>
             {t('landingHeroChat.eyebrow', {}, { defaultValue: 'Live demo' })}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-white/70')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('white', 70))}>
             {t(
               'landingHeroChat.subhead',
               { appName: APP_NAME },
@@ -67,7 +99,11 @@ function LandingHeroChat() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 3 }),
             cm.sp('p', 5),
-            'rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 20),
           )}
         >
           {/* Customer */}
@@ -78,7 +114,16 @@ function LandingHeroChat() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.maxW('[80%]'),
-                'rounded-[16px_4px_16px_16px] bg-surface text-on-surface leading-relaxed shadow-sm',
+                cm.cornerRadii({
+                  'top-left': { px: 16 },
+                  'top-right': { px: 4 },
+                  'bottom-right': { px: 16 },
+                  'bottom-left': { px: 16 },
+                }),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
+                cm.shadow('sm'),
               )}
             >
               {t(
@@ -99,7 +144,18 @@ function LandingHeroChat() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.maxW('[85%]'),
-                'rounded-[4px_16px_16px_16px] bg-[color-mix(in_srgb,var(--color-hero-bot-bg)_80%,transparent)] backdrop-blur-sm border border-surface/15 text-white leading-relaxed',
+                cm.cornerRadii({
+                  'top-left': { px: 4 },
+                  'top-right': { px: 16 },
+                  'bottom-right': { px: 16 },
+                  'bottom-left': { px: 16 },
+                }),
+                cm.bgColor({ var: '--color-hero-bot-bg' }, 80),
+                cm.backdropBlur('sm'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 15),
+                cm.textColor('white'),
+                cm.lineHeight('relaxed'),
               )}
             >
               <div
@@ -107,7 +163,10 @@ function LandingHeroChat() {
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.sp('mb', 1),
                   cm.fontWeight('bold'),
-                  'text-[10px] tracking-widest uppercase text-white/80',
+                  cm.textSize({ px: 10 }),
+                  cm.letterSpacing('widest'),
+                  cm.textTransform('uppercase'),
+                  cm.textColor('white', 80),
                 )}
               >
                 <span className={cm.cn('material-symbols-outlined', cm.textSize('sm'))}>
@@ -137,7 +196,15 @@ function LandingHeroChat() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.maxW('[85%]'),
-                'rounded-[4px_16px_16px_16px] bg-background text-primary-hover leading-relaxed',
+                cm.cornerRadii({
+                  'top-left': { px: 4 },
+                  'top-right': { px: 16 },
+                  'bottom-right': { px: 16 },
+                  'bottom-left': { px: 16 },
+                }),
+                cm.bgColor('background'),
+                cm.textColor('primary-hover'),
+                cm.lineHeight('relaxed'),
                 cm.accentCard({ tone: 'info' }),
               )}
             >
@@ -171,7 +238,7 @@ function LandingHeroChat() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
-            'text-white/85',
+            cm.textColor('white', 85),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
@@ -187,7 +254,7 @@ function LandingHeroChat() {
               className={cm.cn(
                 'material-symbols-outlined',
                 cm.textSize('base'),
-                'text-[var(--color-star-accent)]',
+                cm.textColor({ var: '--color-star-accent' }),
               )}
             >
               star

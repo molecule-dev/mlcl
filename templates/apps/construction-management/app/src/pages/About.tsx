@@ -66,7 +66,12 @@ const FEATURES = [
 const NON_NEGOTIABLES = [
   {
     icon: 'bolt',
-    bg: 'bg-primary-container text-on-primary-container',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary-container'),
+        getClassMap().textColor('on-primary-container'),
+      )
+    },
     key: 'about.nonNegotiable.foremen.title',
     def: 'Zero Friction for the Foremen',
     bodyKey: 'about.nonNegotiable.foremen.body',
@@ -75,7 +80,12 @@ const NON_NEGOTIABLES = [
   },
   {
     icon: 'cloud_off',
-    bg: 'bg-secondary-container text-on-secondary-container',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary-container'),
+        getClassMap().textColor('on-secondary-container'),
+      )
+    },
     key: 'about.nonNegotiable.autonomy.title',
     def: 'Sub-Basement Autonomy',
     bodyKey: 'about.nonNegotiable.autonomy.body',
@@ -84,7 +94,12 @@ const NON_NEGOTIABLES = [
   },
   {
     icon: 'group_add',
-    bg: 'bg-tertiary-container text-on-tertiary-container',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container'),
+        getClassMap().textColor('on-tertiary-container'),
+      )
+    },
     key: 'about.nonNegotiable.seatTax.title',
     def: 'No Seat Taxes on Trade Subs',
     bodyKey: 'about.nonNegotiable.seatTax.body',
@@ -93,7 +108,12 @@ const NON_NEGOTIABLES = [
   },
   {
     icon: 'speed',
-    bg: 'bg-error-container text-on-error-container',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container'),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
     key: 'about.nonNegotiable.velocity.title',
     def: 'Sub-Second Drawing Velocity',
     bodyKey: 'about.nonNegotiable.velocity.body',
@@ -157,9 +177,18 @@ export function About() {
     document.title = t('about.pageTitle', {}, { defaultValue: 'About' })
   }, [t])
 
-  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight', 'wrap-anywhere')
+  const h2 = cm.cn(
+    cm.textSize('2xl'),
+    cm.fontWeight('bold'),
+    cm.letterSpacing('tight'),
+    cm.wordBreak('anywhere'),
+  )
   const h3 = cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))
-  const body = cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'leading-relaxed')
+  const body = cm.cn(
+    cm.textSize('sm'),
+    cm.textColor('on-surface-variant'),
+    cm.lineHeight('relaxed'),
+  )
 
   return (
     <ContentPageShell
@@ -180,9 +209,12 @@ export function About() {
       bare
       containerSize="lg"
     >
-      <div className="space-y-14">
+      <div className={cm.spaceBetween(14, 'vertical')}>
         {/* Why we refuse the seat tax — the origin story */}
-        <section data-mol-id="about-seat-tax-story" className={cm.cn('space-y-4 max-w-3xl')}>
+        <section
+          data-mol-id="about-seat-tax-story"
+          className={cm.cn(cm.spaceBetween(4, 'vertical'), cm.maxW('3xl'))}
+        >
           <h2 className={h2}>
             {t(
               'about.seatTaxStory.title',
@@ -213,7 +245,7 @@ export function About() {
         </section>
 
         {/* Four non-negotiables */}
-        <section data-mol-id="about-non-negotiables" className="space-y-6">
+        <section data-mol-id="about-non-negotiables" className={cm.spaceBetween(6, 'vertical')}>
           <h2 className={h2}>
             {t(
               'about.nonNegotiables.title',
@@ -221,13 +253,26 @@ export function About() {
               { defaultValue: 'Four Non-Negotiables for Our Software' },
             )}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {NON_NEGOTIABLES.map((n) => (
-              <div key={n.key} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-2')}>
+              <div
+                key={n.key}
+                className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(2, 'vertical'))}
+              >
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'inline-flex items-center justify-center w-10 h-10 rounded-lg',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
                     n.bg,
                   )}
                 >
@@ -246,20 +291,35 @@ export function About() {
         </section>
 
         {/* Capability pillars (e2e-asserted) */}
-        <section data-mol-id="about-features" className="space-y-6">
+        <section data-mol-id="about-features" className={cm.spaceBetween(6, 'vertical')}>
           <h2 className={h2}>
             {t('about.features.title', {}, { defaultValue: 'What the field gets on day one' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {FEATURES.map((f) => (
               <section
                 key={f.titleKey}
-                className={cm.cn(cm.card(), cm.sp('p', 6), 'flex gap-4 items-start')}
+                className={cm.cn(
+                  cm.card(),
+                  cm.sp('p', 6),
+                  cm.display('flex'),
+                  cm.gap(4),
+                  cm.alignItems('start'),
+                )}
               >
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'material-symbols-outlined brand-gradient text-on-primary rounded-lg p-2',
+                    cm.iconGlyphFont,
+                    'brand-gradient',
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('lg'),
+                    cm.sp('p', 2),
                   )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -270,7 +330,11 @@ export function About() {
                     {t(f.titleKey, {}, { defaultValue: f.titleDefault })}
                   </h3>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(f.bodyKey, {}, { defaultValue: f.bodyDefault })}
                   </p>
@@ -281,7 +345,7 @@ export function About() {
         </section>
 
         {/* Team */}
-        <section data-mol-id="about-team" className="space-y-6">
+        <section data-mol-id="about-team" className={cm.spaceBetween(6, 'vertical')}>
           <h2 className={h2}>
             {t(
               'about.team.title',
@@ -289,9 +353,17 @@ export function About() {
               { defaultValue: 'Run by Construction Veterans & Systems Engineers' },
             )}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {TEAM.map((m) => (
-              <div key={m.key} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-1')}>
+              <div
+                key={m.key}
+                className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(1, 'vertical'))}
+              >
                 <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                   {t(m.key, {}, { defaultValue: m.name })}
                 </h3>
@@ -299,7 +371,9 @@ export function About() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary uppercase tracking-wider',
+                    cm.textColor('primary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(m.roleKey, {}, { defaultValue: m.roleDef })}
@@ -313,7 +387,10 @@ export function About() {
         </section>
 
         {/* Where it is built */}
-        <section data-mol-id="about-where" className={cm.cn('space-y-3 max-w-3xl')}>
+        <section
+          data-mol-id="about-where"
+          className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.maxW('3xl'))}
+        >
           <h2 className={h2}>
             {t('about.where.title', {}, { defaultValue: 'Engineered Where Heavy Iron Operates' })}
           </h2>
@@ -334,17 +411,23 @@ export function About() {
           data-mol-id="about-cta"
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl text-center brand-gradient text-on-primary space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.textAlign('center'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t(
               'about.cta.title',
               {},
               { defaultValue: 'Ready to Run Your Jobsite With Industrial Precision?' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'max-w-2xl mx-auto')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.maxW('2xl'), cm.sp('mx', 'auto'))}>
             {t(
               'about.cta.body',
               {},
@@ -362,7 +445,14 @@ export function About() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-lg bg-surface text-on-surface hover:bg-surface-container transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('about.cta.start', {}, { defaultValue: 'Start your first jobsite' })}
@@ -375,9 +465,16 @@ export function About() {
           </Link>
         </section>
 
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('about.ctaLeadin', {}, { defaultValue: 'Ready to run your first job?' })}{' '}
-          <Link className={'text-primary font-semibold hover:underline'} to="/signup">
+          <Link
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+            to="/signup"
+          >
             {t('about.ctaLink', {}, { defaultValue: 'Create a free account' })}
           </Link>
         </p>

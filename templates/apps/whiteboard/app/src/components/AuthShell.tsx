@@ -44,13 +44,24 @@ export function AuthShell({
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'absolute top-0 left-0 right-0 z-30',
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.zIndex(30),
         )}
       >
         <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -64,7 +75,10 @@ export function AuthShell({
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 12),
-            'col-span-5 relative overflow-hidden text-white',
+            cm.columnSpan(5),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.textColor('white'),
           )}
           webStyle={{
             background:
@@ -76,7 +90,11 @@ export function AuthShell({
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -top-20 -right-20 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', -20),
+              cm.offset('right', -20),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           ></div>
           <div
@@ -84,11 +102,15 @@ export function AuthShell({
               cm.w(60),
               cm.h(60),
               cm.roundedFull,
-              'absolute -bottom-20 -left-20 bg-secondary/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('bottom', -20),
+              cm.offset('left', -20),
+              cm.bgColor('secondary', 30),
+              cm.blur('3xl'),
             )}
           ></div>
 
-          <div className={cm.cn(cm.stack(3), 'relative z-10')}>
+          <div className={cm.cn(cm.stack(3), cm.position('relative'), cm.zIndex(10))}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
@@ -96,15 +118,25 @@ export function AuthShell({
                 cm.sp('py', 1),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'w-fit text-[10px] uppercase tracking-widest bg-surface/15 backdrop-blur-md text-white/90',
+                cm.w('fit'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.textColor('white', 90),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')}>auto_awesome</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>auto_awesome</span>
               {APP_TAGLINE}
             </span>
             <h2
               className={cm.cn(
-                'text-4xl xl:text-5xl font-extrabold tracking-tighter leading-[0.95]',
+                cm.textSize('4xl'),
+                cm.when({ from: 'xl' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.lineHeight({ ratio: 0.95 }),
               )}
             >
               {t(
@@ -115,11 +147,11 @@ export function AuthShell({
             </h2>
           </div>
 
-          <div className={cm.cn('relative z-10', cm.sp('my', 12))}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.sp('my', 12))}>
             <svg
               viewBox="0 0 480 320"
               preserveAspectRatio="xMidYMid meet"
-              className={cm.cn(cm.w('full'), 'opacity-95')}
+              className={cm.cn(cm.w('full'), cm.opacity(95))}
             >
               <defs>
                 <pattern
@@ -233,12 +265,14 @@ export function AuthShell({
             </svg>
           </div>
 
-          <div className={cm.cn(cm.stack(2), 'relative z-10')}>
+          <div className={cm.cn(cm.stack(2), cm.position('relative'), cm.zIndex(10))}>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-white/85 leading-relaxed max-w-md',
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+                cm.maxW('md'),
               )}
             >
               {t(
@@ -253,7 +287,10 @@ export function AuthShell({
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-white/60',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 60),
               )}
             >
               {t(
@@ -267,7 +304,12 @@ export function AuthShell({
 
         <AuthShellCardColumn
           as="main"
-          className={cm.cn(cm.sp('px', 6), cm.sp('py', 24), 'col-span-12 lg:col-span-7')}
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('py', 24),
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+          )}
         >
           <div
             className={cm.cn(
@@ -276,14 +318,21 @@ export function AuthShell({
               cm.sp('p', 10),
               cm.maxW('md'),
               cm.w('full'),
-              'bg-surface-container-lowest rounded-3xl shadow-xl border border-outline-variant/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <div className={cm.cn(cm.stack(2))}>
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-primary',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {eyebrow}
@@ -291,7 +340,9 @@ export function AuthShell({
               <h1
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
@@ -300,7 +351,8 @@ export function AuthShell({
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {subheading}
@@ -317,13 +369,17 @@ export function AuthShell({
                   cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {bottomLink.prompt}
                 <Link
                   to={bottomLink.to}
-                  className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {bottomLink.cta}
                 </Link>
@@ -338,11 +394,17 @@ export function AuthShell({
               cm.maxW('md'),
               cm.w('full'),
               cm.fontWeight('semibold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <LegalModalLinks
-              linkClassName={cm.cn('hover:text-primary transition-colors')}
+              linkClassName={cm.cn(
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
               appName={APP_NAME}
               loadContent={loadContent}
               privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}

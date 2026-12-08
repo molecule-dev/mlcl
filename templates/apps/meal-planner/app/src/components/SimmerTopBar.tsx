@@ -27,7 +27,9 @@ export function SimmerTopBar({ title, eyebrow, actions }: SimmerTopBarProps) {
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'md:flex-row md:items-end md:justify-between',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
+        cm.when({ from: 'md' }).justifyContent('between'),
       )}
     >
       <div>
@@ -37,13 +39,21 @@ export function SimmerTopBar({ title, eyebrow, actions }: SimmerTopBarProps) {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant font-semibold',
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
             )}
           >
             {eyebrow}
           </div>
         ) : null}
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl text-on-surface tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {title}
         </h1>
       </div>

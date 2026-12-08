@@ -8,7 +8,13 @@ import ViewsStatCard from './ViewsStatCard.js'
 function DashboardStatsRow() {
   const cm = getClassMap()
   return (
-    <section className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'md:grid-cols-2 lg:grid-cols-4')}>
+    <section
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 6 }),
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
+    >
       {/* Stat Card 1 */}
       <StatCard />
       {/* Stat Card 2 */}

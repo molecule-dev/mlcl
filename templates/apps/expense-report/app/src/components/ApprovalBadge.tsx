@@ -17,11 +17,36 @@ interface ApprovalBadgeProps {
 }
 
 const STATUS_TONE: Record<ApprovalStatus, string> = {
-  draft: 'bg-surface-container-high text-on-surface-variant',
-  submitted: 'bg-[var(--color-status-pending-bg)] text-[var(--color-status-pending)]',
-  approved: 'bg-[var(--color-status-approved-bg)] text-[var(--color-status-approved)]',
-  rejected: 'bg-[var(--color-status-rejected-bg)] text-[var(--color-status-rejected)]',
-  reimbursed: 'bg-[var(--color-secondary-light)] text-[var(--color-status-reimbursed)]',
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get submitted() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-pending-bg' }),
+      getClassMap().textColor({ var: '--color-status-pending' }),
+    )
+  },
+  get approved() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-approved-bg' }),
+      getClassMap().textColor({ var: '--color-status-approved' }),
+    )
+  },
+  get rejected() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-rejected-bg' }),
+      getClassMap().textColor({ var: '--color-status-rejected' }),
+    )
+  },
+  get reimbursed() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-secondary-light' }),
+      getClassMap().textColor({ var: '--color-status-reimbursed' }),
+    )
+  },
 }
 
 const STATUS_ICON: Record<ApprovalStatus, string> = {
@@ -58,12 +83,17 @@ export function ApprovalBadge({ status, className }: ApprovalBadgeProps) {
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.sp('px', 3),
         cm.sp('py', 1),
-        'rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap',
+        cm.cornerRadius('full'),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.whiteSpace('nowrap'),
         STATUS_TONE[status],
         className ?? '',
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
         {STATUS_ICON[status]}
       </span>
       {t(STATUS_LABEL_KEY[status], {}, { defaultValue: STATUS_LABEL_DEFAULT[status] })}

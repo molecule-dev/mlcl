@@ -92,36 +92,68 @@ export function Landing() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-[var(--video-input-bg)] text-[var(--video-text-primary)] font-body',
+        cm.bgColor({ var: '--video-input-bg' }),
+        cm.textColor({ var: '--video-text-primary' }),
+        cm.fontFamily('body'),
       )}
     >
       <PublicNav />
 
       <main>
-        <section className={cm.cn(cm.sp('py', 20), cm.sp('px', 6), 'relative overflow-hidden')}>
-          <div aria-hidden className={cm.cn('absolute inset-0 pointer-events-none')}>
+        <section
+          className={cm.cn(
+            cm.sp('py', 20),
+            cm.sp('px', 6),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+          )}
+        >
+          <div
+            aria-hidden
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
+          >
             <div
               className={cm.cn(
-                'absolute -top-40 right-1/4 w-[600px] h-[600px] rounded-full bg-[var(--video-cta-from)]/20 blur-[140px]',
+                cm.position('absolute'),
+                cm.offset('top', -40),
+                cm.offset('right', '1/4'),
+                cm.w({ px: 600 }),
+                cm.h({ px: 600 }),
+                cm.cornerRadius('full'),
+                cm.bgColor({ var: '--video-cta-from' }, 20),
+                cm.blur({ px: 140 }),
               )}
             />
             <div
               className={cm.cn(
-                'absolute top-40 -left-40 w-[500px] h-[500px] rounded-full bg-[var(--video-link-hover)]/15 blur-[140px]',
+                cm.position('absolute'),
+                cm.offset('top', 40),
+                cm.offset('left', -40),
+                cm.w({ px: 500 }),
+                cm.h({ px: 500 }),
+                cm.cornerRadius('full'),
+                cm.bgColor({ var: '--video-link-hover' }, 15),
+                cm.blur({ px: 140 }),
               )}
             />
           </div>
           <div
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center' }),
-              'max-w-[1100px] mx-auto relative z-10',
+              cm.maxW({ px: 1100 }),
+              cm.sp('mx', 'auto'),
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 5),
-                'font-mono uppercase tracking-widest text-[var(--video-link)]',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--video-link' }),
               )}
             >
               {t('landing.eyebrow', {}, { defaultValue: '// browser-native cinema' })}
@@ -129,7 +161,20 @@ export function Landing() {
             <h1
               className={cm.cn(
                 cm.textCenter,
-                'font-black tracking-tighter text-5xl md:text-7xl lg:text-8xl leading-[0.95] max-w-[900px] pb-2 bg-clip-text text-transparent bg-gradient-to-r from-[var(--video-cta-from)] via-[var(--video-link)] to-[var(--video-cta-to)]',
+                cm.fontWeight('black'),
+                cm.letterSpacing('tighter'),
+                cm.textSize('5xl'),
+                cm.when({ from: 'md' }).textSize('7xl'),
+                cm.when({ from: 'lg' }).textSize('8xl'),
+                cm.lineHeight({ ratio: 0.95 }),
+                cm.maxW({ px: 900 }),
+                cm.sp('pb', 2),
+                cm.bgClip('text'),
+                cm.textColor('transparent'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--video-cta-from' }),
+                cm.gradientVia({ var: '--video-link' }),
+                cm.gradientTo({ var: '--video-cta-to' }),
               )}
             >
               <span>{t('landing.headline.start', {}, { defaultValue: 'Cut. Create.' })}</span>{' '}
@@ -142,7 +187,8 @@ export function Landing() {
                 cm.textSize('lg'),
                 cm.sp('mt', 6),
                 cm.textCenter,
-                'text-[var(--video-text-muted-alt)] max-w-[640px]',
+                cm.textColor({ var: '--video-text-muted-alt' }),
+                cm.maxW({ px: 640 }),
               )}
             >
               {t(
@@ -162,11 +208,17 @@ export function Landing() {
                   cm.sp('px', 6),
                   cm.sp('py', 3),
                   cm.flex({ align: 'center', gap: 2 }),
-                  'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity',
+                  cm.cornerRadius('lg'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom({ var: '--video-cta-from' }),
+                  cm.gradientTo({ var: '--video-cta-to' }),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
               >
                 <span>{t('landing.ctaPrimary', {}, { defaultValue: 'Open the studio' })}</span>
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                   arrow_forward
                 </span>
               </Link>
@@ -176,7 +228,12 @@ export function Landing() {
                   cm.fontWeight('medium'),
                   cm.sp('px', 6),
                   cm.sp('py', 3),
-                  'rounded-lg border border-[var(--video-border-subtle)] hover:border-[var(--video-cta-from)]/40 text-[var(--video-text-primary)] transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.when({ on: 'hover' }).borderColor({ var: '--video-cta-from' }, undefined, 40),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -186,7 +243,10 @@ export function Landing() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 6),
-                'font-mono uppercase tracking-widest text-[var(--video-text-dim)]',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--video-text-dim' }),
               )}
             >
               {APP_TAGLINE}
@@ -194,7 +254,14 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.sp('px', 6), cm.sp('pb', 20), 'max-w-[1100px] mx-auto')}>
+        <section
+          className={cm.cn(
+            cm.sp('px', 6),
+            cm.sp('pb', 20),
+            cm.maxW({ px: 1100 }),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           <TimelinePreview
             caption={t(
               'landing.timelineCaption',
@@ -211,16 +278,21 @@ export function Landing() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.sp('px', 6),
-            'bg-[var(--video-panel-bg)] border-y border-[var(--video-border-subtle)]',
+            cm.bgColor({ var: '--video-panel-bg' }),
+            cm.borderWidth(undefined, 'y'),
+            cm.borderColor({ var: '--video-border-subtle' }),
           )}
         >
-          <div className={cm.cn('max-w-[1100px] mx-auto')}>
+          <div className={cm.cn(cm.maxW({ px: 1100 }), cm.sp('mx', 'auto'))}>
             <div className={cm.cn(cm.textCenter, cm.sp('mb', 12))}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mb', 3),
-                  'font-mono uppercase tracking-widest text-[var(--video-link)]',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-link' }),
                 )}
               >
                 {t('landing.featuresEyebrow', {}, { defaultValue: '// the toolkit' })}
@@ -229,7 +301,8 @@ export function Landing() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-[var(--video-text-primary)]',
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--video-text-primary' }),
                 )}
               >
                 {t(
@@ -239,13 +312,27 @@ export function Landing() {
                 )}
               </h2>
             </div>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.gap(4),
+              )}
+            >
               {FEATURES.map((f) => (
                 <article
                   key={f.titleKey}
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'rounded-xl border border-[var(--video-border-subtle)] bg-[var(--video-input-bg)] hover:border-[var(--video-cta-from)]/40 transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--video-border-subtle' }),
+                    cm.bgColor({ var: '--video-input-bg' }),
+                    cm
+                      .when({ on: 'hover' })
+                      .borderColor({ var: '--video-cta-from' }, undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
                   <div
@@ -254,7 +341,11 @@ export function Landing() {
                       cm.h(10),
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.sp('mb', 4),
-                      'rounded-lg bg-gradient-to-br from-[var(--video-cta-from)]/25 to-[var(--video-cta-to)]/25 text-[var(--video-link)]',
+                      cm.cornerRadius('lg'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom({ var: '--video-cta-from' }, 25),
+                      cm.gradientTo({ var: '--video-cta-to' }, 25),
+                      cm.textColor({ var: '--video-link' }),
                     )}
                   >
                     <span className="material-symbols-outlined">{f.icon}</span>
@@ -264,7 +355,7 @@ export function Landing() {
                       cm.fontWeight('semibold'),
                       cm.textSize('lg'),
                       cm.sp('mb', 2),
-                      'text-[var(--video-text-primary)]',
+                      cm.textColor({ var: '--video-text-primary' }),
                     )}
                   >
                     {t(f.titleKey, {}, { defaultValue: f.defaultTitle })}
@@ -272,7 +363,8 @@ export function Landing() {
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-[var(--video-text-muted-alt)] leading-relaxed',
+                      cm.textColor({ var: '--video-text-muted-alt' }),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {t(f.bodyKey, {}, { defaultValue: f.defaultBody })}
@@ -284,7 +376,7 @@ export function Landing() {
         </section>
 
         <section className={cm.cn(cm.sp('py', 16), cm.sp('px', 6))}>
-          <div className={cm.cn('max-w-[1100px] mx-auto')}>
+          <div className={cm.cn(cm.maxW({ px: 1100 }), cm.sp('mx', 'auto'))}>
             <div
               className={cm.cn(
                 cm.flex({ align: 'end', justify: 'between', gap: 4 }),
@@ -296,7 +388,10 @@ export function Landing() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mb', 2),
-                    'font-mono uppercase tracking-widest text-[var(--video-link)]',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--video-link' }),
                   )}
                 >
                   {t('landing.gallerySection', {}, { defaultValue: '// from the showcase' })}
@@ -305,7 +400,8 @@ export function Landing() {
                   className={cm.cn(
                     cm.textSize('3xl'),
                     cm.fontWeight('bold'),
-                    'tracking-tight text-[var(--video-text-primary)]',
+                    cm.letterSpacing('tight'),
+                    cm.textColor({ var: '--video-text-primary' }),
                   )}
                 >
                   {t('landing.galleryTitle', {}, { defaultValue: 'Cuts our editors love' })}
@@ -313,14 +409,27 @@ export function Landing() {
               </div>
               <Link
                 to="/signup"
-                className={
-                  'font-mono text-[11px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)] transition-colors'
-                }
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-link' }),
+                  cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+                  cm.transition('colors'),
+                )}
               >
                 {t('landing.viewAll', {}, { defaultValue: 'See more →' })}
               </Link>
             </div>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.gap(4),
+              )}
+            >
               {SAMPLE_PROJECTS.map((p) => (
                 <ProjectThumbCard key={p.id} project={p} to="/signup" />
               ))}
@@ -333,36 +442,64 @@ export function Landing() {
         className={cm.cn(
           cm.sp('py', 10),
           cm.sp('px', 6),
-          'border-t border-[var(--video-border-subtle)] bg-[var(--video-input-bg)]',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor({ var: '--video-border-subtle' }),
+          cm.bgColor({ var: '--video-input-bg' }),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 4 }),
-            'max-w-[1100px] mx-auto',
+            cm.maxW({ px: 1100 }),
+            cm.sp('mx', 'auto'),
           )}
         >
           <BrandWordmark size="sm" as="span" footer />
           <div
             className={cm.cn(
               cm.flex({ gap: 6 }),
-              'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--video-text-muted-alt' }),
             )}
           >
-            <Link to="/login" className={'hover:text-[var(--video-link-hover)] transition-colors'}>
+            <Link
+              to="/login"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+                cm.transition('colors'),
+              )}
+            >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
-            <Link to="/signup" className={'hover:text-[var(--video-link-hover)] transition-colors'}>
+            <Link
+              to="/signup"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+                cm.transition('colors'),
+              )}
+            >
               {t('auth.login.signUp', {}, { defaultValue: 'Sign up' })}
             </Link>
             <Link
               to="/about"
-              className={cm.cn('hover:text-[var(--video-link-hover)] transition-colors')}
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+                cm.transition('colors'),
+              )}
             >
               {t('footer.about', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
             </Link>
           </div>
-          <p className={cm.cn('font-mono text-[10px] text-[var(--video-text-dim)]')}>
+          <p
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textColor({ var: '--video-text-dim' }),
+            )}
+          >
             {t(
               'landing.footer.copyright',
               { year: new Date().getFullYear(), appName: APP_NAME },
@@ -373,7 +510,10 @@ export function Landing() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('medium'),
+              )}
             >
               Molecule.dev
             </a>

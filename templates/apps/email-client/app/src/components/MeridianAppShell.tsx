@@ -92,7 +92,8 @@ export function MeridianAppShell({
         cm.flex({ align: 'center', gap: 'sm' }),
         // 44px — the fleet's minimum tap target; below sm only the 32px
         // mail tile renders, so the link itself carries the height.
-        'min-h-[44px] shrink-0',
+        cm.minH({ px: 44 }),
+        cm.flexShrink(0),
       )}
     >
       <span
@@ -100,7 +101,11 @@ export function MeridianAppShell({
           cm.w(8),
           cm.h(8),
           cm.flex({ align: 'center', justify: 'center' }),
-          'rounded-xl bg-gradient-to-br from-primary to-secondary text-white',
+          cm.cornerRadius('xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
         )}
       >
         <span
@@ -115,7 +120,10 @@ export function MeridianAppShell({
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'text-primary tracking-tight hidden sm:inline',
+          cm.textColor('primary'),
+          cm.letterSpacing('tight'),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('inline'),
         )}
       >
         {t('meridian.topBar.appName', {}, { defaultValue: APP_NAME })}
@@ -124,18 +132,27 @@ export function MeridianAppShell({
   )
 
   const searchPill = (
-    <div className={cm.cn(cm.flex({ align: 'center' }), 'min-w-0')}>
+    <div className={cm.cn(cm.flex({ align: 'center' }), cm.minW(0))}>
       <div
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.w('full'),
           cm.sp('px', 4),
-          'h-10 bg-surface-container-low rounded-full border border-transparent focus-within:border-primary/40 focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+          cm.h(10),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('full'),
+          cm.borderWidth(),
+          cm.borderColor('transparent'),
+          cm.when({ on: 'focus-within' }).borderColor('primary', undefined, 40),
+          cm.when({ on: 'focus-within' }).bgColor('surface'),
+          cm.when({ on: 'focus-within' }).ring(2),
+          cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+          cm.transition('all'),
         )}
         style={{ width: 'clamp(10rem, 30vw, 520px)' }}
       >
         <span
-          className={cm.cn(cm.sp('mr', 3), 'material-symbols-outlined text-on-surface-variant')}
+          className={cm.cn(cm.sp('mr', 3), cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
           aria-hidden="true"
         >
           search
@@ -146,7 +163,11 @@ export function MeridianAppShell({
             cm.flex1,
             cm.sp('p', 0),
             cm.textSize('sm'),
-            'bg-transparent border-none outline-none placeholder:text-on-surface-variant focus:ring-0',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.outline('none'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.when({ on: 'focus' }).ring(0),
           )}
           placeholder={t('meridian.topBar.searchPlaceholder', {}, { defaultValue: 'Search mail' })}
           value={query}
@@ -173,7 +194,13 @@ export function MeridianAppShell({
   const topBarActions = (
     <>
       {searchPill}
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu />
       </div>
       <Link
@@ -188,7 +215,15 @@ export function MeridianAppShell({
           cm.textSize('xs'),
           cm.sp('ml', 2),
           cm.cursorPointer,
-          'hidden md:inline-flex rounded-full bg-primary-100 text-primary-700 border border-primary-200 hover:bg-primary-200 transition-colors',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('inline-flex'),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-100'),
+          cm.textColor('primary-700'),
+          cm.borderWidth(),
+          cm.borderColor('primary-200'),
+          cm.when({ on: 'hover' }).bgColor('primary-200'),
+          cm.transition('colors'),
         )}
       >
         {initials}
@@ -227,7 +262,7 @@ export function MeridianAppShell({
           dataMolId="sidebar-drawer"
           header={brand}
           navLabel={t('meridian.sidebar.primaryNav', {}, { defaultValue: 'Mail navigation' })}
-          className="h-full"
+          className={cm.h('full')}
         >
           {mailSidebar}
         </ResponsiveAppShell.Drawer>
@@ -240,7 +275,12 @@ export function MeridianAppShell({
         internal scrolling panes.
       */}
       <div
-        className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0 h-[calc(100vh-3.5rem)]')}
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.flex1,
+          cm.minW(0),
+          cm.h('[calc(100vh-3.5rem)]'),
+        )}
       >
         {isDesktop && <ResponsiveAppShell.TopBar brand={brand} actions={topBarActions} />}
         <ResponsiveAppShell.Content

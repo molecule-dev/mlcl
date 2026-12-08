@@ -9,13 +9,17 @@ function WelcomeHeader({ name = 'Alex' }: { name?: string }) {
       <h2
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[2.75rem] font-headline text-tracking-tightest text-on-surface leading-tight',
+          cm.textSize({ rem: 2.75 }),
+          cm.fontFamily('headline'),
+          'text-tracking-tightest',
+          cm.textColor('on-surface'),
+          cm.lineHeight('tight'),
         )}
       >
         {t('welcomeHeader.greeting', {}, { defaultValue: 'Welcome back, ' })}
         <span className={cm.cn(cm.textPrimary, cm.fontWeight('medium'))}>{name}</span>
       </h2>
-      <p className={cm.cn(cm.sp('mt', 2), cm.textSize('lg'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('mt', 2), cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
         {t(
           'welcomeHeader.statusMessage',
           {},

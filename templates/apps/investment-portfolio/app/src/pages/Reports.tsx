@@ -50,9 +50,10 @@ function fmtPct(v: unknown): string {
 }
 
 function deltaClass(v: unknown): string {
+  const cm = getClassMap()
   const n = num(v)
-  if (n > 0) return 'text-success'
-  if (n < 0) return 'text-error'
+  if (n > 0) return cm.textColor('success')
+  if (n < 0) return cm.textColor('error')
   return ''
 }
 
@@ -86,11 +87,11 @@ export function Reports() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
-  if (error) return <div className={cm.cn(cm.sp('p', 8), 'text-error')}>{error}</div>
+  if (error) return <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>{error}</div>
 
   const performance = Array.isArray(data?.performance) ? data!.performance : []
   const attribution = Array.isArray(data?.attribution) ? data!.attribution : []
@@ -100,7 +101,7 @@ export function Reports() {
   const taxDocuments = Array.isArray(data?.tax_documents) ? data!.tax_documents : []
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('nav.reports', {}, { defaultValue: 'Reports' })}
       </h1>
@@ -109,36 +110,41 @@ export function Reports() {
         <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
           {t('reports.performanceHeading', {}, { defaultValue: 'Performance vs benchmark' })}
         </h2>
-        <div className="overflow-x-auto">
-          <table className={cm.cn('w-full', 'min-w-[420px]')}>
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.cn(cm.w('full'), cm.minW({ px: 420 }))}>
             <thead
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                   {t('reports.col.period', {}, { defaultValue: 'Period' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.portfolio', {}, { defaultValue: 'Portfolio' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.benchmark', {}, { defaultValue: 'S&P 500' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.alpha', {}, { defaultValue: 'Alpha' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {performance.length === 0 ? (
                 <tr>
                   <td
                     colSpan={4}
-                    className={cm.cn(cm.sp('py', 6), cm.textCenter, 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('py', 6),
+                      cm.textCenter,
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('reports.noPerformance', {}, { defaultValue: 'No performance data yet.' })}
                   </td>
@@ -154,7 +160,8 @@ export function Reports() {
                       <td
                         className={cm.cn(
                           cm.sp('py', 2),
-                          'text-right tabular-nums',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                           cm.fontWeight('semibold'),
                           deltaClass(portfolioPct),
                         )}
@@ -164,8 +171,9 @@ export function Reports() {
                       <td
                         className={cm.cn(
                           cm.sp('py', 2),
-                          'text-right tabular-nums',
-                          'text-on-surface-variant',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {fmtPct(benchmarkPct)}
@@ -173,7 +181,8 @@ export function Reports() {
                       <td
                         className={cm.cn(
                           cm.sp('py', 2),
-                          'text-right tabular-nums',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
                           cm.fontWeight('semibold'),
                           deltaClass(alpha),
                         )}
@@ -190,16 +199,23 @@ export function Reports() {
       </section>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.attributionHeading', {}, { defaultValue: 'Performance attribution (1Y)' })}
           </h2>
           {attribution.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('reports.noAttribution', {}, { defaultValue: 'No attribution data yet.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {attribution.map((a) => {
                 const pct = num(a.contribution_pct)
                 return (
@@ -212,15 +228,23 @@ export function Reports() {
                       )}
                     >
                       <span className={cm.fontWeight('medium')}>{a.factor}</span>
-                      <span className={cm.cn('tabular-nums', deltaClass(pct))}>
+                      <span className={cm.cn(cm.tabularNumbers, deltaClass(pct))}>
                         {fmtUsd(a.contribution_cents)} ({fmtPct(pct)})
                       </span>
                     </div>
-                    <div className={cm.cn('h-2 rounded-full bg-surface-container overflow-hidden')}>
+                    <div
+                      className={cm.cn(
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-container'),
+                        cm.overflow('hidden'),
+                      )}
+                    >
                       <div
                         className={cm.cn(
-                          'h-full rounded-full',
-                          pct >= 0 ? 'bg-success' : 'bg-error',
+                          cm.h('full'),
+                          cm.cornerRadius('full'),
+                          pct >= 0 ? cm.bgColor('success') : cm.bgColor('error'),
                         )}
                         style={{ width: `${Math.min(100, Math.abs(pct) * 10)}%` }}
                       />
@@ -232,42 +256,55 @@ export function Reports() {
           )}
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.taxHeading', {}, { defaultValue: 'Tax documents' })}
           </h2>
           {taxDocuments.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('reports.noTaxDocs', {}, { defaultValue: 'No tax documents yet.' })}
             </p>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {taxDocuments.map((d) => (
                 <li
                   key={`${d.year}-${d.type}`}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('py', 2),
-                    'border-b border-outline-variant last:border-b-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
                   <div>
                     <p className={cm.fontWeight('medium')}>
                       {d.year} {d.type}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {d.status}
                     </p>
                   </div>
                   {d.url ? (
                     <a
                       href={d.url}
-                      className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textPrimary,
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {t('common.download', {}, { defaultValue: 'Download' })}
                     </a>
                   ) : (
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('status.pending', {}, { defaultValue: 'Pending' })}
                     </span>
                   )}
@@ -278,59 +315,67 @@ export function Reports() {
         </section>
       </div>
 
-      <section className={cm.cn(cm.card(), 'overflow-x-auto')}>
+      <section className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
         <header
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'bg-surface-container border-b border-outline-variant',
+            cm.bgColor('surface-container'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('reports.gainsHeading', {}, { defaultValue: 'Realized & unrealized gains' })}
           </h2>
         </header>
-        <table className={cm.cn('w-full', 'min-w-[640px]')}>
+        <table className={cm.cn(cm.w('full'), cm.minW({ px: 640 }))}>
           <thead
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <tr>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), 'text-left')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), cm.textAlign('left'))}>
                 {t('reports.col.year', {}, { defaultValue: 'Year' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.short', {}, { defaultValue: 'Short-term' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.long', {}, { defaultValue: 'Long-term' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.unrealized', {}, { defaultValue: 'Unrealized' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.dividends', {}, { defaultValue: 'Dividends' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('nav.total', {}, { defaultValue: 'Total' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-outline-variant')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {realizedUnrealized.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
-                  className={cm.cn(cm.sp('py', 6), cm.textCenter, 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('py', 6),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'reports.noGains',
@@ -349,7 +394,8 @@ export function Reports() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       deltaClass(y.realized_short_cents),
                     )}
                   >
@@ -359,7 +405,8 @@ export function Reports() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       deltaClass(y.realized_long_cents),
                     )}
                   >
@@ -369,7 +416,8 @@ export function Reports() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       deltaClass(y.unrealized_cents),
                     )}
                   >
@@ -379,7 +427,9 @@ export function Reports() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'text-right tabular-nums text-success',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                      cm.textColor('success'),
                     )}
                   >
                     {fmtUsd(y.dividends_cents)}
@@ -388,7 +438,8 @@ export function Reports() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       cm.fontWeight('semibold'),
                       deltaClass(y.total_cents),
                     )}

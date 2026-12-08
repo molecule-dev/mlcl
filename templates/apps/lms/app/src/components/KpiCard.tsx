@@ -25,7 +25,13 @@ function KpiCard() {
       title={t('kpiCard.metricLabel', {}, { defaultValue: 'Active Courses' })}
       value={value}
       icon={
-        <span className={cm.cn(cm.sp('p', 2), 'bg-primary-container/30 rounded-lg')}>
+        <span
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.bgColor('primary-container', 30),
+            cm.cornerRadius('lg'),
+          )}
+        >
           <span
             className={cm.cn('material-symbols-outlined', cm.textPrimary)}
             data-icon="menu_book"

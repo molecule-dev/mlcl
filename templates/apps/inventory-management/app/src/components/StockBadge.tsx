@@ -103,7 +103,15 @@ export function StockBadge({
     <span
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
-        'inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] tabular-nums',
+        cm.display('inline-flex'),
+        cm.cornerRadius('full'),
+        cm.sp('px', 3),
+        cm.sp('py', 1),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing({ em: 0.16 }),
+        cm.tabularNumbers,
         className,
       )}
       style={{ backgroundColor: variant.bg, color: variant.text }}
@@ -111,12 +119,19 @@ export function StockBadge({
     >
       <span
         aria-hidden="true"
-        className={cm.cn('inline-block h-1.5 w-1.5 rounded-full')}
+        className={cm.cn(cm.display('inline-block'), cm.h(1.5), cm.w(1.5), cm.cornerRadius('full'))}
         style={{ backgroundColor: variant.dot }}
       />
       {label}
       {showQuantity && quantity != null && (
-        <span className={cm.cn('font-mono text-[10px] tracking-normal opacity-70')}>
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.letterSpacing('normal'),
+            cm.opacity(70),
+          )}
+        >
           {' '}
           · {quantity}
         </span>

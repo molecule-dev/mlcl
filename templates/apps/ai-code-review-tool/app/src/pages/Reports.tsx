@@ -167,7 +167,10 @@ export function Reports() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
             )}
           >
             {t(
@@ -181,12 +184,14 @@ export function Reports() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.reports', {}, { defaultValue: 'Reports' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'reports.subheading',
               {},
@@ -215,10 +220,18 @@ export function Reports() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-full uppercase tracking-widest font-mono transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontFamily('mono'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-white'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(`reports.range.${r}d`, {}, { defaultValue: `${r}d` })}
@@ -228,23 +241,46 @@ export function Reports() {
         </div>
       </header>
 
-      {error ? <p className={cm.cn(cm.sp('py', 6), cm.textCenter, 'text-error')}>{error}</p> : null}
+      {error ? (
+        <p className={cm.cn(cm.sp('py', 6), cm.textCenter, cm.textColor('error'))}>{error}</p>
+      ) : null}
 
       <SeverityBadgeRow counts={severityCounts} />
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 5),
             cm.stack(4),
-            'lg:col-span-2 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           <header className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('reports.trendHeading', { days: range }, { defaultValue: 'Code quality trend' })}
             </h2>
-            <span className={cm.cn('text-xs font-mono tabular-nums text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {avgScoreVal > 0 ? avgScoreVal.toFixed(1) : '—'}
             </span>
           </header>
@@ -263,7 +299,7 @@ export function Reports() {
           ) : (
             <svg
               viewBox="0 0 600 120"
-              className={cm.cn('w-full h-32')}
+              className={cm.cn(cm.w('full'), cm.h(32))}
               aria-label={t('reports.trendAria', {}, { defaultValue: 'Quality score trend chart' })}
             >
               <defs>
@@ -317,11 +353,22 @@ export function Reports() {
         />
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
           data-mol-id="reports-issue-distribution"
         >
@@ -330,7 +377,7 @@ export function Reports() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('reports.distributionHeading', {}, { defaultValue: 'Issue distribution' })}
@@ -346,12 +393,12 @@ export function Reports() {
                 const pct = total === 0 ? 0 : Math.round((row.count / total) * 100)
                 const bar =
                   row.severity === 'critical'
-                    ? 'bg-red-500'
+                    ? cm.bgColor('red-500')
                     : row.severity === 'changes_requested'
-                      ? 'bg-amber-500'
+                      ? cm.bgColor('amber-500')
                       : row.severity === 'suggestion'
-                        ? 'bg-violet-500'
-                        : 'bg-emerald-500'
+                        ? cm.bgColor('violet-500')
+                        : cm.bgColor('emerald-500')
                 return (
                   <li key={row.severity} className={cm.stack(1)}>
                     <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
@@ -373,18 +420,25 @@ export function Reports() {
                       </span>
                       <span
                         className={cm.cn(
-                          'text-[10px] font-mono tabular-nums text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {row.count} · {pct}%
                       </span>
                     </div>
                     <div
-                      className={cm.cn('h-1.5 rounded-full bg-surface-variant')}
+                      className={cm.cn(
+                        cm.h(1.5),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-variant'),
+                      )}
                       aria-hidden="true"
                     >
                       <div
-                        className={cm.cn('h-1.5 rounded-full', bar)}
+                        className={cm.cn(cm.h(1.5), cm.cornerRadius('full'), bar)}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -398,7 +452,11 @@ export function Reports() {
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           <h2
@@ -406,7 +464,7 @@ export function Reports() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('reports.topReposHeading', {}, { defaultValue: 'Top repositories by volume' })}
@@ -426,12 +484,25 @@ export function Reports() {
                   key={r.repository_id}
                   className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}
                 >
-                  <span className={cm.cn('font-mono text-sm text-on-surface flex-1 truncate')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                      cm.flexFactor(1),
+                      cm.textTruncate,
+                    )}
+                  >
                     {r.full_name}
                   </span>
                   <span
                     className={cm.cn(
-                      'text-xs font-mono tabular-nums text-on-surface-variant w-16 text-right',
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
+                      cm.w(16),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t('reports.prsCount', { count: r.prs }, { defaultValue: '{{count}} PRs' })}
@@ -445,7 +516,11 @@ export function Reports() {
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           <h2
@@ -453,7 +528,7 @@ export function Reports() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('reports.reviewersHeading', {}, { defaultValue: 'Reviewer performance' })}
@@ -472,18 +547,41 @@ export function Reports() {
                 <li key={r.author_login} className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
                   <span
                     className={cm.cn(
-                      'w-7 h-7 rounded-full bg-surface-variant inline-flex items-center justify-center text-[10px] font-bold uppercase text-on-surface',
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-variant'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.textColor('on-surface'),
                     )}
                     aria-hidden="true"
                   >
                     {r.author_login.slice(0, 2)}
                   </span>
-                  <span className={cm.cn('text-sm font-medium text-on-surface flex-1 truncate')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                      cm.flexFactor(1),
+                      cm.textTruncate,
+                    )}
+                  >
                     {r.author_login}
                   </span>
                   <span
                     className={cm.cn(
-                      'text-xs font-mono tabular-nums text-on-surface-variant w-20 text-right',
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
+                      cm.w(20),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t(
@@ -503,12 +601,17 @@ export function Reports() {
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <h2
             id="reports-scheduled-heading"
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           >
             {t('reports.scheduledHeading', {}, { defaultValue: 'Scheduled reports' })}
           </h2>
           <span
-            className={cm.cn('ml-auto text-xs font-mono text-on-surface-variant')}
+            className={cm.cn(
+              cm.sp('ml', 'auto'),
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+            )}
             data-mol-id="reports-scheduled-count"
           >
             {t(
@@ -518,43 +621,84 @@ export function Reports() {
             )}
           </span>
         </div>
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {SCHEDULED_REPORTS.map((report) => (
             <article
               key={report.key}
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.stack(3),
-                'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
               data-mol-id={`reports-schedule-${report.key}`}
             >
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
-                    'w-8 h-8 rounded-md bg-primary/10 inline-flex items-center justify-center shrink-0',
+                    cm.w(8),
+                    cm.h(8),
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary', 10),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[16px] text-primary">
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 16 }),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {report.icon}
                   </span>
                 </span>
-                <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t(`reports.schedule.${report.key}.title`, {}, { defaultValue: report.title })}
                 </h3>
               </div>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {t(`reports.schedule.${report.key}.body`, {}, { defaultValue: report.body })}
               </p>
               <div
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
-                  'text-[11px] font-mono text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                    aria-hidden="true"
+                  >
                     event
                   </span>
                   {t(
@@ -564,7 +708,10 @@ export function Reports() {
                   )}
                 </span>
                 <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                    aria-hidden="true"
+                  >
                     group
                   </span>
                   {t(
@@ -576,10 +723,31 @@ export function Reports() {
               </div>
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 self-start px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-widest font-mono bg-emerald-500/15 text-success',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.alignSelf('start'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('default'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('extrabold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontFamily('mono'),
+                  cm.bgColor('emerald-500', 15),
+                  cm.textColor('success'),
                 )}
               >
-                <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-success')} aria-hidden="true" />
+                <span
+                  className={cm.cn(
+                    cm.w(1.5),
+                    cm.h(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('success'),
+                  )}
+                  aria-hidden="true"
+                />
                 {t('reports.schedule.enabled', {}, { defaultValue: 'Enabled' })}
               </span>
             </article>

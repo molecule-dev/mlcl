@@ -86,11 +86,14 @@ function Settings() {
     <FinanceShell>
       <div
         className={cm.cn(
-          'bg-background text-on-surface selection:bg-primary-container selection:text-on-primary-container',
+          cm.bgColor('background'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'selection' }).bgColor('primary-container'),
+          cm.when({ part: 'selection' }).textColor('on-primary-container'),
         )}
       >
         {/* Main Viewport */}
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'relative')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.position('relative'))}>
           {/* Top Navigation */}
           <SettingsTopNavBar />
           {/* Content Canvas */}
@@ -99,7 +102,7 @@ function Settings() {
               cm.flex1,
               cm.sp('p', 8),
               cm.stack(8),
-              'max-w-7xl',
+              cm.maxW('7xl'),
               cm.w('full'),
               cm.mxAuto,
             )}
@@ -108,7 +111,13 @@ function Settings() {
             {/* Settings Grid Layout */}
             <div className={cm.grid({ cols: 12, gap: 'xl' })}>
               {/* Left Column */}
-              <div className={cm.cn(cm.stack(8), 'col-span-12 lg:col-span-7')}>
+              <div
+                className={cm.cn(
+                  cm.stack(8),
+                  cm.columnSpan(12),
+                  cm.when({ from: 'lg' }).columnSpan(7),
+                )}
+              >
                 {/* Profile Section */}
                 <ProfileIdentitySection
                   name={name}
@@ -122,7 +131,13 @@ function Settings() {
                 <SecurityAccessSection />
               </div>
               {/* Right Column */}
-              <div className={cm.cn(cm.stack(8), 'col-span-12 lg:col-span-5')}>
+              <div
+                className={cm.cn(
+                  cm.stack(8),
+                  cm.columnSpan(12),
+                  cm.when({ from: 'lg' }).columnSpan(5),
+                )}
+              >
                 {/* Appearance Section */}
                 <AppearanceSection />
                 <CommunicationsSection
@@ -142,12 +157,24 @@ function Settings() {
           {/* Footer Decoration */}
           <SettingsFooter />
         </div>
-        <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.appearance.description',
                 {},

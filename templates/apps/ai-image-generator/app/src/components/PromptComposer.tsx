@@ -60,7 +60,12 @@ export function PromptComposer({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', isHero ? 4 : 3),
-        'rounded-3xl border border-outline-variant/20 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[var(--shadow-composer-glow)]',
+        cm.cornerRadius('3xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.bgColor('surface-container-lowest', 80),
+        cm.backdropBlur('xl'),
+        cm.shadowColor({ var: '--shadow-composer-glow' }),
       )}
       onSubmit={(event) => {
         event.preventDefault()
@@ -86,7 +91,7 @@ export function PromptComposer({
         navigate(`/generate?${params.toString()}`)
       }}
     >
-      <label className="sr-only" htmlFor="prompt-composer-textarea">
+      <label className={cm.srOnly} htmlFor="prompt-composer-textarea">
         {t('prompt.label', {}, { defaultValue: 'Image prompt' })}
       </label>
       <textarea
@@ -103,17 +108,28 @@ export function PromptComposer({
         className={cm.cn(
           cm.w('full'),
           cm.fontWeight('medium'),
-          isHero ? 'text-lg' : 'text-base',
-          'bg-transparent border-none focus:ring-0 outline-none resize-none placeholder:text-on-surface-variant/60 text-on-surface px-2 py-1',
+          isHero ? cm.textSize('lg') : cm.textSize('base'),
+          cm.bgColor('transparent'),
+          cm.borderStyle('none'),
+          cm.when({ on: 'focus' }).ring(0),
+          cm.outline('none'),
+          cm.resize('none'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+          cm.textColor('on-surface'),
+          cm.sp('px', 2),
+          cm.sp('py', 1),
         )}
       />
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'flex-wrap pt-2 border-t border-outline-variant/15',
+          cm.flexWrap('wrap'),
+          cm.sp('pt', 2),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 15),
         )}
       >
-        <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
           {STYLE_PRESETS.map((preset) => {
             const active = preset.id === style
             return (
@@ -129,10 +145,19 @@ export function PromptComposer({
                   cm.textSize('xs'),
                   // 36px touch floor — py-1 alone leaves these 24px tall,
                   // well under a thumb-sized tap target on mobile.
-                  'min-h-9 rounded-full uppercase tracking-widest transition-colors',
+                  cm.minH(9),
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-primary/10 hover:text-primary',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 10),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      ),
                 )}
               >
                 {t(`prompt.styles.${preset.id}`, {}, { defaultValue: preset.label })}
@@ -147,7 +172,15 @@ export function PromptComposer({
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('bold'),
-            'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).shadowColor('primary', 50),
+            cm.transition('shadow'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>

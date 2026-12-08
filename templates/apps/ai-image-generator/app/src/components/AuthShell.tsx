@@ -35,17 +35,42 @@ export function AuthShell({ heading, subheading, children, footer }: AuthShellPr
       <AuthShellDecoration>
         <div
           className={cm.cn(
-            'absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] rounded-full bg-gradient-to-br from-primary/40 to-secondary/40 blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('top', '1/4'),
+            cm.offset('left', '1/4'),
+            cm.translateX('-1/2'),
+            cm.translateY('-1/2'),
+            cm.w({ px: 640 }),
+            cm.h({ px: 640 }),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 40),
+            cm.gradientTo('secondary', 40),
+            cm.blur({ px: 120 }),
           )}
         />
         <div
           className={cm.cn(
-            'absolute bottom-0 right-0 w-[480px] h-[480px] rounded-full bg-secondary/30 blur-[100px]',
+            cm.position('absolute'),
+            cm.offset('bottom', 0),
+            cm.offset('right', 0),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('secondary', 30),
+            cm.blur({ px: 100 }),
           )}
         />
         <div
           className={cm.cn(
-            'absolute top-10 right-1/3 w-72 h-72 rounded-full bg-primary-container/40 blur-[80px]',
+            cm.position('absolute'),
+            cm.offset('top', 10),
+            cm.offset('right', '1/3'),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-container', 40),
+            cm.blur({ px: 80 }),
           )}
         />
       </AuthShellDecoration>
@@ -58,7 +83,9 @@ export function AuthShell({ heading, subheading, children, footer }: AuthShellPr
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('brand.tagline', {}, { defaultValue: APP_TAGLINE })}

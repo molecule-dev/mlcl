@@ -17,12 +17,21 @@ function Landing() {
   const modelCount = null
   return (
     <div
-      className="bg-surface text-on-surface font-body antialiased selection:bg-primary-fixed selection:text-primary-fixed-dim"
+      className={cm.cn(
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('primary-fixed-dim'),
+      )}
       aria-label={t('landing.title', {}, { defaultValue: 'Showcase your 3D models' })}
     >
       {/* TopNavBar */}
       <TopNavBar />
-      <main className={cm.cn('pt-24 md:pt-32 pb-24')}>
+      <main
+        className={cm.cn(cm.sp('pt', 24), cm.when({ from: 'md' }).sp('pt', 32), cm.sp('pb', 24))}
+      >
         {/* Hero Section */}
         <section
           className={cm.cn(
@@ -30,7 +39,9 @@ function Landing() {
             cm.mxAuto,
             cm.sp('px', 6),
             cm.flex({ direction: 'col', align: 'center', gap: 16 }),
-            'md:px-8 lg:flex-row mb-32',
+            cm.when({ from: 'md' }).sp('px', 8),
+            cm.when({ from: 'lg' }).flexDirection('row'),
+            cm.sp('mb', 32),
           )}
         >
           <HeroCopy modelCount={modelCount} />

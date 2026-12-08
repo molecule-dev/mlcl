@@ -14,7 +14,8 @@ function ProfileFormActions({ onSave, onDiscard, saving }: ProfileFormActionsPro
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'end', gap: 4 }),
         cm.sp('pt', 6),
-        'border-t border-outline-variant/10',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <button
@@ -22,7 +23,10 @@ function ProfileFormActions({ onSave, onDiscard, saving }: ProfileFormActionsPro
           cm.sp('px', 5),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'py-2.5 text-on-surface-variant hover:text-on-surface transition-colors',
+          cm.sp('py', 2.5),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
         type="button"
         onClick={onDiscard}
@@ -35,7 +39,16 @@ function ProfileFormActions({ onSave, onDiscard, saving }: ProfileFormActionsPro
           cm.sp('px', 6),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'py-2.5 rounded-lg text-on-primary bg-gradient-to-r from-primary to-primary-container hover:opacity-90 transition-opacity shadow-[0_0_20px_rgba(124,58,237,0.3)] disabled:opacity-50',
+          cm.sp('py', 2.5),
+          cm.cornerRadius('lg'),
+          cm.textColor('on-primary'),
+          cm.gradientDirection('r'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.transition('opacity'),
+          cm.shadow({ x: 0, y: 0, blur: 20, color: { rgb: [124, 58, 237], alpha: 0.3 } }),
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
         type="button"
         onClick={onSave}

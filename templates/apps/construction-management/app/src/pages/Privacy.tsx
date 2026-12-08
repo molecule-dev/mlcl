@@ -34,14 +34,21 @@ export function Privacy() {
     )
   }, [t])
 
-  const h2 = cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tracking-tight')
-  const body = cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'leading-relaxed')
+  const h2 = cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.letterSpacing('tight'))
+  const body = cm.cn(
+    cm.textSize('sm'),
+    cm.textColor('on-surface-variant'),
+    cm.lineHeight('relaxed'),
+  )
   const chip = cm.cn(
     cm.sp('px', 2),
     cm.sp('py', 1),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'rounded-full border border-outline-variant bg-surface-container',
+    cm.cornerRadius('full'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.bgColor('surface-container'),
   )
   const card = cm.cn(cm.card(), cm.sp('p', 6))
 
@@ -117,7 +124,7 @@ export function Privacy() {
   const commitments = [
     {
       icon: 'architecture',
-      tone: 'text-primary',
+      tone: cm.textColor('primary'),
       key: 'privacyField.commit.vector.title',
       def: '100% Vector Ownership',
       bodyKey: 'privacyField.commit.vector.body',
@@ -126,7 +133,7 @@ export function Privacy() {
     },
     {
       icon: 'share_location',
-      tone: 'text-secondary',
+      tone: cm.textColor('secondary'),
       key: 'privacyField.commit.geofence.title',
       def: 'Strict Jobsite Geofences',
       bodyKey: 'privacyField.commit.geofence.body',
@@ -135,7 +142,7 @@ export function Privacy() {
     },
     {
       icon: 'no_photography',
-      tone: 'text-tertiary',
+      tone: cm.textColor('tertiary'),
       key: 'privacyField.commit.biometric.title',
       def: 'No Raw Biometric Storage',
       bodyKey: 'privacyField.commit.biometric.body',
@@ -144,7 +151,7 @@ export function Privacy() {
     },
     {
       icon: 'model_training',
-      tone: 'text-error',
+      tone: cm.textColor('error'),
       key: 'privacyField.commit.training.title',
       def: 'Zero Foundation AI Training',
       bodyKey: 'privacyField.commit.training.body',
@@ -173,9 +180,18 @@ export function Privacy() {
       bare
       containerSize="lg"
     >
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+      >
         {/* Left rail — section directory + commitments digest */}
-        <aside className={cm.cn('space-y-6 lg:sticky lg:top-8 lg:self-start')}>
+        <aside
+          className={cm.cn(
+            cm.spaceBetween(6, 'vertical'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 8),
+            cm.when({ from: 'lg' }).alignSelf('start'),
+          )}
+        >
           <nav
             aria-label={t('privacyField.directoryLabel', {}, { defaultValue: 'Section Directory' })}
             className={card}
@@ -183,16 +199,26 @@ export function Privacy() {
             <h2 className={cm.cn(h2, cm.sp('mb', 3), cm.textSize('base'))}>
               {t('privacyField.directory', {}, { defaultValue: 'Section Directory' })}
             </h2>
-            <ol className={cm.cn('space-y-1', cm.textSize('sm'))}>
+            <ol className={cm.cn(cm.spaceBetween(1, 'vertical'), cm.textSize('sm'))}>
               {articles.map((a) => (
                 <li key={a.id}>
                   <a
                     href={`#${a.id}`}
                     className={cm.cn(
-                      'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(2),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1.5),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
-                    <span className="truncate">
+                    <span className={cm.textTruncate}>
                       {a.num}. {t(a.key, {}, { defaultValue: a.def })}
                     </span>
                     <span aria-hidden="true">→</span>
@@ -206,14 +232,24 @@ export function Privacy() {
             <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
               {t('privacyField.commitments', {}, { defaultValue: 'Field Privacy Commitments' })}
             </h3>
-            <div className="space-y-4">
+            <div className={cm.spaceBetween(4, 'vertical')}>
               {commitments.map((c) => (
-                <div key={c.key} className={cm.cn('flex gap-3 items-start')}>
+                <div
+                  key={c.key}
+                  className={cm.cn(cm.display('flex'), cm.gap(3), cm.alignItems('start'))}
+                >
                   <span
                     aria-hidden="true"
                     className={cm.cn(
                       c.tone,
-                      'shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-container',
+                      cm.flexShrink(0),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.w(8),
+                      cm.h(8),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container'),
                     )}
                   >
                     <span className={cm.cn('material-symbols-outlined', cm.textSize('base'))}>
@@ -228,7 +264,7 @@ export function Privacy() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(c.bodyKey, {}, { defaultValue: c.bodyDef })}
@@ -241,9 +277,14 @@ export function Privacy() {
         </aside>
 
         {/* Main policy body */}
-        <div className={cm.cn('lg:col-span-2 space-y-10')}>
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(10, 'vertical'))}
+        >
           {/* 00 — preamble */}
-          <section id="privacy-preamble" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-preamble"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 00</span>
               <h2 className={h2}>
@@ -277,7 +318,10 @@ export function Privacy() {
           </section>
 
           {/* 01 — blueprint sovereignty */}
-          <section id="privacy-blueprint" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-blueprint"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 01</span>
               <h2 className={h2}>
@@ -301,7 +345,11 @@ export function Privacy() {
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg border border-outline-variant bg-primary-container text-on-primary-container',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
             >
               <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
@@ -325,7 +373,10 @@ export function Privacy() {
           </section>
 
           {/* 02 — telemetry & geolocation */}
-          <section id="privacy-geolocation" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-geolocation"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 02</span>
               <h2 className={h2}>
@@ -349,7 +400,10 @@ export function Privacy() {
           </section>
 
           {/* 03 — biometric */}
-          <section id="privacy-biometric" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-biometric"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 03</span>
               <h2 className={h2}>
@@ -373,7 +427,10 @@ export function Privacy() {
           </section>
 
           {/* 04 — drones & sensors */}
-          <section id="privacy-drone" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-drone"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 04</span>
               <h2 className={h2}>
@@ -397,7 +454,10 @@ export function Privacy() {
           </section>
 
           {/* 05 — offline encryption */}
-          <section id="privacy-offline" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-offline"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 05</span>
               <h2 className={h2}>
@@ -421,7 +481,10 @@ export function Privacy() {
           </section>
 
           {/* 06 — sharing matrix */}
-          <section id="privacy-sharing" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-sharing"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 06</span>
               <h2 className={h2}>
@@ -445,7 +508,10 @@ export function Privacy() {
           </section>
 
           {/* 07 — retainage */}
-          <section id="privacy-retainage" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-retainage"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 07</span>
               <h2 className={h2}>
@@ -469,7 +535,10 @@ export function Privacy() {
           </section>
 
           {/* 08 — data subject rights */}
-          <section id="privacy-rights" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-rights"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 08</span>
               <h2 className={h2}>
@@ -493,7 +562,10 @@ export function Privacy() {
           </section>
 
           {/* 09 — security SLA */}
-          <section id="privacy-security" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-security"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 09</span>
               <h2 className={h2}>
@@ -517,7 +589,10 @@ export function Privacy() {
           </section>
 
           {/* 10 — contact */}
-          <section id="privacy-contact" className="space-y-3 scroll-mt-8">
+          <section
+            id="privacy-contact"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>SECTION 10</span>
               <h2 className={h2}>
@@ -543,7 +618,7 @@ export function Privacy() {
           {/* Canonical bonded policy — same copy the footer modal shows */}
           <section
             data-mol-id="privacy-full-policy"
-            className={cm.cn(card, 'bg-surface-container-low')}
+            className={cm.cn(card, cm.bgColor('surface-container-low'))}
           >
             <h2 className={cm.cn(h2, cm.sp('mb', 3))}>
               {t('privacyField.fullPolicy', {}, { defaultValue: 'Full privacy policy' })}

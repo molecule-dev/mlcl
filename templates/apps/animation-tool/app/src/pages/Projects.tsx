@@ -186,7 +186,8 @@ export function Projects() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'font-headline tracking-tight',
+                cm.fontFamily('headline'),
+                cm.letterSpacing('tight'),
               )}
               style={{ color: 'var(--anim-text)' }}
             >
@@ -214,7 +215,10 @@ export function Projects() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg hover:opacity-90 transition-opacity disabled:opacity-60',
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{
               background:
@@ -222,7 +226,7 @@ export function Projects() {
               color: 'var(--color-on-primary)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
             <span>
               {creating
                 ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })
@@ -232,9 +236,12 @@ export function Projects() {
         </header>
 
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+            cm.flexWrap('wrap'),
+          )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -244,7 +251,13 @@ export function Projects() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'font-mono text-[10px] uppercase tracking-widest rounded-full border transition-colors',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                 )}
                 style={
                   filter === f.id
@@ -263,10 +276,16 @@ export function Projects() {
               </button>
             ))}
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'relative')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[16px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 16 }),
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.pointerEvents('none'),
               )}
               style={{ color: 'var(--anim-text-muted)' }}
             >
@@ -282,7 +301,10 @@ export function Projects() {
                 cm.sp('pr', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-72 rounded-full focus:outline-none transition-colors',
+                cm.w(72),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: 'var(--anim-surface)',
@@ -295,7 +317,12 @@ export function Projects() {
 
         {projects === null ? (
           <p
-            className={cm.cn(cm.textSize('xs'), 'font-mono uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--anim-text-secondary)' }}
           >
             {t('projects.loading', {}, { defaultValue: 'Loading projects…' })}
@@ -303,21 +330,27 @@ export function Projects() {
         ) : error ? (
           <p
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'font-mono')}
+            className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}
             style={{ color: 'var(--anim-danger)' }}
           >
             {error}
           </p>
         ) : filtered.length === 0 ? (
           <div
-            className={cm.cn(cm.sp('p', 12), cm.textCenter, 'rounded-xl border border-dashed')}
+            className={cm.cn(
+              cm.sp('p', 12),
+              cm.textCenter,
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+            )}
             style={{
               borderColor: 'var(--anim-border)',
               backgroundColor: 'color-mix(in srgb, var(--anim-surface) 40%, transparent)',
             }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}
               style={{ color: 'var(--anim-text-muted)' }}
             >
               animation
@@ -340,7 +373,15 @@ export function Projects() {
             </p>
           </div>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+              cm.gap(4),
+            )}
+          >
             {filtered.map((p) => (
               <ProjectCard key={p.id} project={p} />
             ))}
@@ -352,7 +393,10 @@ export function Projects() {
             cm.flex({ align: 'center', gap: 2 }),
             cm.textSize('xs'),
             cm.sp('pt', 4),
-            'border-t font-mono uppercase tracking-widest',
+            cm.borderWidth(undefined, 'top'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{ color: 'var(--anim-text-muted)', borderColor: 'var(--anim-border)' }}
         >

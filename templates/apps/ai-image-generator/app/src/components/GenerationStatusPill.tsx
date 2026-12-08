@@ -5,27 +5,65 @@ export type GenerationStatus =
   'queued' | 'generating' | 'complete' | 'failed' | 'upscaled' | 'nsfw_blocked'
 
 const STATUS_CONFIG: Record<GenerationStatus, { icon: string; label: string; tone: string }> = {
-  queued: { icon: 'schedule', label: 'Queued', tone: 'bg-on-surface/10 text-on-surface-variant' },
+  queued: {
+    icon: 'schedule',
+    label: 'Queued',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('on-surface', 10),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
+  },
   generating: {
     icon: 'progress_activity',
     label: 'Dreaming',
-    tone: 'bg-primary/15 text-primary',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 15),
+        getClassMap().textColor('primary'),
+      )
+    },
   },
   complete: {
     icon: 'check_circle',
     label: 'Complete',
-    tone: 'bg-success-container/40 text-success',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-container', 40),
+        getClassMap().textColor('success'),
+      )
+    },
   },
-  failed: { icon: 'error', label: 'Failed', tone: 'bg-error-container/30 text-error' },
+  failed: {
+    icon: 'error',
+    label: 'Failed',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container', 30),
+        getClassMap().textColor('error'),
+      )
+    },
+  },
   upscaled: {
     icon: 'high_quality',
     label: 'Upscaled',
-    tone: 'bg-info-container/30 text-info',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('info-container', 30),
+        getClassMap().textColor('info'),
+      )
+    },
   },
   nsfw_blocked: {
     icon: 'visibility_off',
     label: 'Blocked',
-    tone: 'bg-warning-container/30 text-warning',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container', 30),
+        getClassMap().textColor('warning'),
+      )
+    },
   },
 }
 
@@ -52,8 +90,14 @@ export function GenerationStatusPill({ status, label, size = 'md' }: GenerationS
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.fontWeight('bold'),
-        size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-xs',
-        'rounded-full uppercase tracking-widest border border-surface/10',
+        size === 'sm'
+          ? cm.cn(cm.sp('px', 2), cm.sp('py', 0.5), cm.textSize({ px: 10 }))
+          : cm.cn(cm.sp('px', 3), cm.sp('py', 1), cm.textSize('xs')),
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 10),
         cfg.tone,
         // Deliberately NOT `animate-pulse` while generating. Tailwind's pulse
         // animates opacity 1 → .5, and this pill is 10px bold text: at the
@@ -66,7 +110,7 @@ export function GenerationStatusPill({ status, label, size = 'md' }: GenerationS
       <span
         className={cm.cn(
           'material-symbols-outlined',
-          status === 'generating' ? 'animate-spin' : '',
+          status === 'generating' ? cm.animation('spin') : '',
         )}
         style={{ fontSize: size === 'sm' ? 12 : 14 }}
       >

@@ -28,7 +28,7 @@ export function AuthShell({ heading, subheading, children, footer }: AuthShellPr
   return (
     <AuthShellContainer
       layout="column"
-      className={cm.cn('bg-background text-foreground antialiased')}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('foreground'), cm.antialiased)}
     >
       <AmbientOrbs />
       <main
@@ -36,16 +36,24 @@ export function AuthShell({ heading, subheading, children, footer }: AuthShellPr
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('px', 4),
           cm.sp('py', 12),
-          'flex-1 relative z-10',
+          cm.flexFactor(1),
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 8))}>
           <BrandWordmark as="span" size="lg" />
         </Link>
         <AuthShellCard
-          outerClassName={cm.cn(cm.w('full'), 'max-w-[440px]')}
+          outerClassName={cm.cn(cm.w('full'), cm.maxW({ px: 440 }))}
           surfaceClassName={cm.cn(
-            'rounded-2xl bg-surface/70 backdrop-blur-xl border border-border shadow-2xl shadow-primary/10',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface', 70),
+            cm.backdropBlur('xl'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 10),
           )}
           className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col' }), cm.stack(6))}
         >
@@ -54,7 +62,12 @@ export function AuthShell({ heading, subheading, children, footer }: AuthShellPr
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight bg-gradient-to-r from-foreground to-secondary bg-clip-text text-transparent',
+                cm.letterSpacing('tight'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('foreground'),
+                cm.gradientTo('secondary'),
+                cm.bgClip('text'),
+                cm.textColor('transparent'),
               )}
             >
               {heading}
@@ -72,7 +85,7 @@ export function AuthShell({ heading, subheading, children, footer }: AuthShellPr
             cm.textSize('xs'),
             cm.textSubtle,
             cm.textCenter,
-            'tracking-wide',
+            cm.letterSpacing('wide'),
           )}
         >
           {t(

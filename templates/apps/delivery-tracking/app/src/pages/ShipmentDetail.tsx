@@ -50,11 +50,36 @@ interface Event {
 }
 
 const STATUS_COLOR: Record<Shipment['status'], string> = {
-  pending: 'bg-surface-container text-on-surface',
-  in_transit: 'bg-primary-container text-on-primary-container',
-  out_for_delivery: 'bg-warning-container text-on-warning-container',
-  delivered: 'bg-success-container text-on-success-container',
-  exception: 'bg-error-container text-on-error-container',
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get in_transit() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get out_for_delivery() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get delivered() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get exception() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const EVENT_DOT: Record<Event['status'], string> = {
@@ -160,7 +185,13 @@ export function ShipmentDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded-md inline-flex items-center justify-center min-h-10',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.minH(10),
               )}
             >
               {t('shipmentDetail.backLink', {}, { defaultValue: 'All shipments' })}
@@ -171,35 +202,54 @@ export function ShipmentDetail() {
     )
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!shipment)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('shipmentDetail.notFound', {}, { defaultValue: 'Shipment not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/shipments"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('shipmentDetail.backLink', {}, { defaultValue: 'All shipments' })}
       </Link>
 
-      <header className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
-        <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), 'gap-3 flex-wrap')}>
+      <header className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'start', justify: 'between' }),
+            cm.gap(3),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <div>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.fontWeight('medium'),
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('shipmentDetail.label', {}, { defaultValue: 'Tracking number' })}
@@ -209,12 +259,18 @@ export function ShipmentDetail() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'font-mono',
+                cm.fontFamily('mono'),
               )}
             >
               {shipment.tracking_number}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {shipment.carrier} · {shipment.service_level}
             </p>
           </div>
@@ -224,7 +280,7 @@ export function ShipmentDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'rounded-full',
+              cm.cornerRadius('full'),
               STATUS_COLOR[shipment.status],
             )}
           >
@@ -238,13 +294,14 @@ export function ShipmentDetail() {
       </header>
 
       <section className={cm.grid({ cols: 3, gap: 'md' })}>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('shipmentDetail.originHeading', {}, { defaultValue: 'Origin' })}
@@ -252,10 +309,12 @@ export function ShipmentDetail() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {shipment.origin_city}, {shipment.origin_state}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {shipment.origin_country}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'shipmentDetail.shippedOn',
               { date: new Date(shipment.shipped_at).toLocaleString() },
@@ -263,13 +322,14 @@ export function ShipmentDetail() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('shipmentDetail.destinationHeading', {}, { defaultValue: 'Destination' })}
@@ -277,20 +337,21 @@ export function ShipmentDetail() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {shipment.destination_city}, {shipment.destination_state}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {shipment.destination_address}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {shipment.destination_country}
           </p>
         </div>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
-              'uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('nav.customer', {}, { defaultValue: 'Customer' })}
@@ -298,10 +359,18 @@ export function ShipmentDetail() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {shipment.customer}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             {shipment.customer_email}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'shipmentDetail.weightLabel',
               { weight: shipment.weight_lb },
@@ -312,7 +381,11 @@ export function ShipmentDetail() {
       </section>
 
       <div
-        className={'rounded relative overflow-hidden'}
+        className={cm.cn(
+          cm.cornerRadius('default'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         data-mol-id="shipment-map"
         style={{
           aspectRatio: '21/8',
@@ -322,7 +395,13 @@ export function ShipmentDetail() {
         }}
       >
         <p
-          className={cm.cn(cm.textSize('xs'), 'absolute top-3 left-3 font-mono')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.fontFamily('mono'),
+          )}
           style={{ color: 'var(--mol-color-text-tertiary)' }}
         >
           {t(
@@ -384,7 +463,7 @@ export function ShipmentDetail() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.sp('py', 6),
               cm.textCenter,
             )}
@@ -399,11 +478,11 @@ export function ShipmentDetail() {
             )}
           </p>
         ) : (
-          <ol data-mol-id="shipment-timeline" className={'space-y-4'}>
+          <ol data-mol-id="shipment-timeline" className={cm.spaceBetween(4, 'vertical')}>
             {events.map((e) => (
               <li key={e.id} className={cm.flex({ align: 'start', gap: 'md' })}>
                 <span
-                  className={'shrink-0 mt-1.5'}
+                  className={cm.cn(cm.flexShrink(0), cm.sp('mt', 1.5))}
                   style={{
                     width: '12px',
                     height: '12px',
@@ -413,18 +492,31 @@ export function ShipmentDetail() {
                   aria-hidden="true"
                 />
                 <div className={cm.flex1}>
-                  <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), 'flex-wrap')}>
+                  <div
+                    className={cm.cn(
+                      cm.flex({ align: 'baseline', gap: 'sm' }),
+                      cm.flexWrap('wrap'),
+                    )}
+                  >
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                       {e.description}
                     </p>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'font-mono')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                      )}
                     >
                       {new Date(e.timestamp).toLocaleString()}
                     </span>
                   </div>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
                   >
                     {e.location}
                   </p>

@@ -127,7 +127,14 @@ export function PromptEditor() {
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
                 cm.textSize('xs'),
-                'font-mono uppercase tracking-wider text-on-surface bg-surface-container-high rounded hover:bg-surface-container-highest transition-colors',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container-high'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.transition('colors'),
               )}
               data-mol-id="prompt-preview"
               onClick={() => setPreviewOpen(true)}
@@ -143,13 +150,18 @@ export function PromptEditor() {
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
                 cm.flex({ align: 'center', gap: 2 }),
-                'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+                'btn-primary-gradient',
+                cm.cornerRadius('default'),
+                cm.textColor('on-primary-fixed'),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
               data-mol-id="prompt-publish"
               onClick={publish}
               type="button"
             >
-              <span className="material-symbols-outlined text-[16px]">save</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>save</span>
               {t('common.publish', {}, { defaultValue: 'Publish' })}
             </button>
           </>
@@ -166,7 +178,7 @@ export function PromptEditor() {
         <div className={cm.cn(cm.sp('mb', 4))}>
           {error && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-error font-mono')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontFamily('mono'))}
               data-mol-id="prompt-error"
               role="alert"
             >
@@ -175,7 +187,7 @@ export function PromptEditor() {
           )}
           {info && !error && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-success font-mono')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('success'), cm.fontFamily('mono'))}
               data-mol-id="prompt-info"
             >
               {info}
@@ -185,12 +197,15 @@ export function PromptEditor() {
       )}
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
-        <aside className="col-span-3" data-mol-id="prompt-variables">
+        <aside className={cm.columnSpan(3)} data-mol-id="prompt-variables">
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('promptEditor.variables', {}, { defaultValue: 'Variables' })}
@@ -200,7 +215,12 @@ export function PromptEditor() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('p', 3),
-                'text-tertiary leading-relaxed rounded border border-dashed border-outline-variant/30',
+                cm.textColor('tertiary'),
+                cm.lineHeight('relaxed'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               {t(
@@ -219,14 +239,31 @@ export function PromptEditor() {
                   key={name}
                   className={cm.cn(
                     cm.sp('p', 2),
-                    'bg-surface-container-lowest rounded border border-outline-variant/15',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
                   )}
                   data-mol-id="prompt-variable-chip"
                 >
-                  <div className={cm.cn(cm.textSize('xs'), 'font-mono text-primary mb-1')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('primary'),
+                      cm.sp('mb', 1),
+                    )}
+                  >
                     {`{${name}}`}
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-tertiary truncate font-mono')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('tertiary'),
+                      cm.textTruncate,
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {t(
                       'promptEditor.variableFromPrompt',
                       {},
@@ -239,24 +276,39 @@ export function PromptEditor() {
           )}
         </aside>
 
-        <section className="col-span-6">
+        <section className={cm.columnSpan(6)}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'bg-surface-container-highest rounded-t border border-b-0 border-outline-variant/15',
+              cm.bgColor('surface-container-highest'),
+              cm.cornerRadius('default', 'top'),
+              cm.borderWidth(),
+              cm.borderWidth(0, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-mono uppercase tracking-wider text-tertiary',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('tertiary'),
               )}
             >
               {t('promptEditor.systemPrompt', {}, { defaultValue: 'system_prompt.md' })}
             </span>
-            <span className="font-mono text-[10px] text-tertiary uppercase tracking-widest">
+            <span
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('tertiary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
+            >
               {t(
                 'promptEditor.charCount',
                 { count: prompt.length },
@@ -269,7 +321,18 @@ export function PromptEditor() {
               cm.w('full'),
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'h-[480px] bg-surface-container-lowest text-on-surface font-mono leading-relaxed rounded-b border border-outline-variant/15 focus:border-secondary focus:outline-none focus:ring-1 focus:ring-secondary',
+              cm.h({ px: 480 }),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.lineHeight('relaxed'),
+              cm.cornerRadius('default', 'bottom'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.when({ on: 'focus' }).borderColor('secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('secondary'),
             )}
             data-mol-id="prompt-textarea"
             onChange={(e) => setPrompt(e.target.value)}
@@ -280,7 +343,10 @@ export function PromptEditor() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.sp('mt', 4),
-                'bg-surface-container rounded border border-outline-variant/15',
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
               data-mol-id="prompt-preview-modal"
             >
@@ -290,7 +356,10 @@ export function PromptEditor() {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono uppercase text-tertiary tracking-wider',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.textColor('tertiary'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('promptEditor.previewTitle', {}, { defaultValue: 'Dry-run preview' })}
@@ -298,7 +367,11 @@ export function PromptEditor() {
                 <button
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-wider text-tertiary hover:text-on-surface',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('tertiary'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
                   )}
                   data-mol-id="prompt-preview-close"
                   onClick={() => setPreviewOpen(false)}
@@ -310,7 +383,9 @@ export function PromptEditor() {
               <pre
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-mono text-on-surface whitespace-pre-wrap',
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {prompt.slice(0, 2000)}
@@ -318,13 +393,16 @@ export function PromptEditor() {
             </div>
           )}
         </section>
-        <aside className="col-span-3">
+        <aside className={cm.columnSpan(3)}>
           <div data-mol-id="prompt-inference">
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 3),
-                'font-mono uppercase tracking-wider text-tertiary',
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('tertiary'),
               )}
             >
               {t('promptEditor.inferenceSetup', {}, { defaultValue: 'Inference Setup' })}
@@ -333,12 +411,15 @@ export function PromptEditor() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.sp('mb', 6),
-                'bg-surface-container-low rounded border border-outline-variant/15',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
               )}
             >
               <div className={cm.stack(3)}>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('agentBuilder.provider', {}, { defaultValue: 'Provider' })}
                   </span>
                   <span
@@ -346,33 +427,59 @@ export function PromptEditor() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'font-mono uppercase tracking-wider rounded border border-primary/40 text-primary bg-surface-container',
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('primary', undefined, 40),
+                      cm.textColor('primary'),
+                      cm.bgColor('surface-container'),
                     )}
                   >
                     {agent?.provider ?? 'openai'}
                   </span>
                 </div>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('form.model', {}, { defaultValue: 'Model' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface truncate')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {agent?.model ?? '—'}
                   </span>
                 </div>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('agentBuilder.temperatureLabel', {}, { defaultValue: 'Temperature' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {temperatureLabel}
                   </span>
                 </div>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('agentBuilder.maxTokensLabel', {}, { defaultValue: 'Max Tokens' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {maxTokensLabel}
                   </span>
                 </div>
@@ -384,7 +491,7 @@ export function PromptEditor() {
                     cm.sp('mb', 2),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'promptEditor.estimatedTokens',
                       {},
@@ -395,15 +502,29 @@ export function PromptEditor() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'font-mono text-secondary tabular-nums',
+                      cm.fontFamily('mono'),
+                      cm.textColor('secondary'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {estimatedTokens.toLocaleString()}
                   </span>
                 </div>
-                <div className="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+                <div
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.bgColor('surface-container-highest'),
+                    cm.h(1.5),
+                    cm.cornerRadius('full'),
+                    cm.overflow('hidden'),
+                  )}
+                >
                   <div
-                    className="h-full bg-secondary rounded-full"
+                    className={cm.cn(
+                      cm.h('full'),
+                      cm.bgColor('secondary'),
+                      cm.cornerRadius('full'),
+                    )}
                     style={{ width: `${meterPct}%` }}
                   />
                 </div>
@@ -414,7 +535,10 @@ export function PromptEditor() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mb', 3),
-              'font-mono uppercase tracking-wider text-tertiary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('promptEditor.versions', {}, { defaultValue: 'Versions' })}
@@ -426,10 +550,17 @@ export function PromptEditor() {
                 className={cm.cn(
                   cm.w('full'),
                   cm.sp('p', 3),
-                  'rounded border text-left transition-colors',
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.textAlign('left'),
+                  cm.transition('colors'),
                   idx === 0
-                    ? 'bg-primary/10 border-primary/40'
-                    : 'bg-surface-container-low border-outline-variant/15 hover:border-outline-variant/30',
+                    ? cm.cn(cm.bgColor('primary', 10), cm.borderColor('primary', undefined, 40))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.borderColor('outline-variant', undefined, 15),
+                        cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 30),
+                      ),
                 )}
                 data-mol-id="prompt-version"
                 onClick={() => loadVersion(version)}
@@ -445,21 +576,39 @@ export function PromptEditor() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'font-mono text-on-surface',
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {version.id}
                   </span>
                   {idx === 0 && (
-                    <span className="font-mono text-[10px] text-primary uppercase tracking-widest">
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textColor('primary'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                      )}
+                    >
                       {t('status.live', {}, { defaultValue: 'Live' })}
                     </span>
                   )}
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-tertiary line-clamp-2')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('tertiary'), cm.lineClamp(2))}>
                   {version.label}
                 </p>
-                <p className={'font-mono text-[10px] text-tertiary mt-2 uppercase tracking-widest'}>
+                <p
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('tertiary'),
+                    cm.sp('mt', 2),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
+                >
                   {version.ago}
                 </p>
               </button>

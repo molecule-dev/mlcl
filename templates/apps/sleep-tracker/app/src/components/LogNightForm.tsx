@@ -147,14 +147,20 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
   const inputCls = cm.cn(
     cm.sp('px', 3),
     cm.sp('py', 2),
-    'w-full rounded-xl border-2 border-outline-variant',
+    cm.w('full'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(2),
+    cm.borderColor('outline-variant'),
   )
 
   return (
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl shadow-md space-y-4',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('md'),
+        cm.spaceBetween(4, 'vertical'),
       )}
       aria-label={t('logNight.title', {}, { defaultValue: 'Log a night' })}
       data-testid="log-night-form"
@@ -171,7 +177,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-xl',
+            cm.cornerRadius('xl'),
           )}
           style={{
             backgroundColor: 'var(--color-badge-red-bg)',
@@ -182,8 +188,8 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
         </p>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <label className={cm.cn('block space-y-1')}>
+      <div className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(2))}>
+        <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('logNight.dateField', {}, { defaultValue: 'Night of' })}
           </span>
@@ -195,7 +201,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
             className={inputCls}
           />
         </label>
-        <label className={cm.cn('block space-y-1')}>
+        <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('logNight.interruptionsField', {}, { defaultValue: 'Wakings during the night' })}
           </span>
@@ -209,7 +215,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
             className={inputCls}
           />
         </label>
-        <label className={cm.cn('block space-y-1')}>
+        <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('logNight.bedtimeField', {}, { defaultValue: 'Bedtime' })}
           </span>
@@ -221,7 +227,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
             className={inputCls}
           />
         </label>
-        <label className={cm.cn('block space-y-1')}>
+        <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('logNight.wakeField', {}, { defaultValue: 'Wake time' })}
           </span>
@@ -244,7 +250,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
         </p>
       ) : null}
 
-      <label className={cm.cn('block space-y-1')}>
+      <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
         <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
           {t(
             'logNight.qualityField',
@@ -261,7 +267,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
           value={quality}
           onChange={(e) => setQuality(Number(e.target.value))}
           aria-valuetext={`${quality}/100`}
-          className="w-full"
+          className={cm.w('full')}
         />
       </label>
 
@@ -269,7 +275,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
         <legend className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
           {t('logNight.factorsField', {}, { defaultValue: 'Factors' })}
         </legend>
-        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.sp('mt', 2), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.sp('mt', 2), cm.flexWrap('wrap'))}>
           {FACTOR_OPTIONS.map((f) => {
             const active = factors.includes(f.value)
             return (
@@ -283,10 +289,16 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full min-h-10 transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.minH(10),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'border-2 border-outline-variant text-on-surface-variant',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.borderWidth(2),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
               >
                 {t(`logNight.factor.${f.value}`, {}, { defaultValue: f.defaultLabel })}
@@ -296,7 +308,7 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
         </div>
       </fieldset>
 
-      <label className={cm.cn('block space-y-1')}>
+      <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
         <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
           {t('logNight.notesField', {}, { defaultValue: 'Notes (optional)' })}
         </span>
@@ -320,7 +332,10 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full border-2 border-outline-variant min-h-10',
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('outline-variant'),
+              cm.minH(10),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -336,7 +351,12 @@ export function LogNightForm({ defaultDate, onCreated, onCancel }: LogNightFormP
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-on-primary shadow-md disabled:opacity-60 min-h-10',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.minH(10),
           )}
         >
           {busy

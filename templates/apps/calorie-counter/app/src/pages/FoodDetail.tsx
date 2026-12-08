@@ -199,17 +199,19 @@ export function FoodDetail() {
               onClick={() => navigate('/log')}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 arrow_back
               </span>
               {t('nosh.foodDetail.back', {}, { defaultValue: 'Back to results' })}
             </button>
           }
         />
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('nosh.foodDetail.loadingBody', {}, { defaultValue: 'Looking up details…' })}
         </p>
       </>
@@ -227,10 +229,12 @@ export function FoodDetail() {
               onClick={() => navigate('/log')}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 arrow_back
               </span>
               {t('nosh.foodDetail.back', {}, { defaultValue: 'Back to results' })}
@@ -238,7 +242,12 @@ export function FoodDetail() {
           }
         />
         <div
-          className={cm.cn(cm.sp('p', 4), 'rounded-lg bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
           role="alert"
         >
           {error ??
@@ -250,7 +259,11 @@ export function FoodDetail() {
         </div>
         <Link
           to="/log"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('nosh.foodDetail.backToLog', {}, { defaultValue: 'Return to your food log' })}
         </Link>
@@ -273,7 +286,7 @@ export function FoodDetail() {
       value: Math.round(fiber * servings * 10) / 10,
       unit: 'g',
       max: 28,
-      tone: 'bg-fiber',
+      tone: cm.bgColor('fiber'),
     },
     {
       key: 'sugar',
@@ -281,7 +294,7 @@ export function FoodDetail() {
       value: Math.round(sugar * servings * 10) / 10,
       unit: 'g',
       max: 50,
-      tone: 'bg-fat',
+      tone: cm.bgColor('fat'),
     },
     {
       key: 'sodium',
@@ -289,7 +302,7 @@ export function FoodDetail() {
       value: Math.round(sodium * servings),
       unit: 'mg',
       max: 2300,
-      tone: 'bg-warning',
+      tone: cm.bgColor('warning'),
     },
   ].filter((m) => m.value > 0)
 
@@ -303,10 +316,12 @@ export function FoodDetail() {
             onClick={() => navigate(-1)}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               arrow_back
             </span>
             {t('nosh.foodDetail.back', {}, { defaultValue: 'Back to results' })}
@@ -322,12 +337,18 @@ export function FoodDetail() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors shadow-sm disabled:opacity-50',
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('accent', 90),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-lg')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               add
@@ -344,7 +365,9 @@ export function FoodDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -356,7 +379,9 @@ export function FoodDetail() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
           role="status"
         >
@@ -364,23 +389,37 @@ export function FoodDetail() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         <section
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
             cm.accentCard({ tone: 'primary' }),
-            'lg:col-span-2 bg-surface rounded-2xl shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-14 h-14 rounded-2xl bg-primary-container text-primary',
+                cm.w(14),
+                cm.h(14),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-3xl')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>
                 restaurant
               </span>
             </span>
@@ -389,7 +428,7 @@ export function FoodDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {food.brand ??
@@ -402,54 +441,74 @@ export function FoodDetail() {
             </div>
           </div>
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }))}>
-            <span className={cm.cn('text-6xl font-extrabold text-on-surface tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+              )}
+            >
               {calories}
             </span>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant uppercase tracking-widest',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('nosh.foodDetail.kcal', {}, { defaultValue: 'kcal' })}
             </span>
           </div>
 
-          <div className={cm.cn('grid grid-cols-3 gap-4')}>
+          <div className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.gap(4))}>
             {[
               {
                 key: 'protein',
                 label: t('nosh.foodDetail.protein', {}, { defaultValue: 'Protein' }),
                 value: protein,
-                tone: 'text-protein bg-protein/10',
+                tone: cm.cn(cm.textColor('protein'), cm.bgColor('protein', 10)),
               },
               {
                 key: 'carbs',
                 label: t('nosh.foodDetail.carbs', {}, { defaultValue: 'Carbs' }),
                 value: carbs,
-                tone: 'text-carbs bg-carbs/10',
+                tone: cm.cn(cm.textColor('carbs'), cm.bgColor('carbs', 10)),
               },
               {
                 key: 'fat',
                 label: t('nosh.foodDetail.fat', {}, { defaultValue: 'Fat' }),
                 value: fat,
-                tone: 'text-fat bg-fat/10',
+                tone: cm.cn(cm.textColor('fat'), cm.bgColor('fat', 10)),
               },
             ].map((m) => (
-              <div key={m.key} className={cm.cn(cm.sp('p', 4), 'rounded-xl', m.tone)}>
+              <div key={m.key} className={cm.cn(cm.sp('p', 4), cm.cornerRadius('xl'), m.tone)}>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest opacity-80',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.opacity(80),
                   )}
                 >
                   {m.label}
                 </p>
-                <p className={cm.cn('text-3xl font-extrabold tabular-nums mt-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {m.value}
-                  <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'ml-1')}>
+                  <span
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.sp('ml', 1))}
+                  >
                     g
                   </span>
                 </p>
@@ -461,10 +520,16 @@ export function FoodDetail() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm border border-outline/30',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 30),
           )}
         >
-          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+          >
             {t('nosh.foodDetail.serving.title', {}, { defaultValue: 'Serving' })}
           </h3>
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
@@ -473,7 +538,9 @@ export function FoodDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nosh.foodDetail.serving.count', {}, { defaultValue: 'Servings' })}
@@ -487,7 +554,17 @@ export function FoodDetail() {
               onChange={(e) => setServings(Math.max(0.25, Number.parseFloat(e.target.value) || 1))}
               className={cm.cn(
                 cm.sp('p', 3),
-                'rounded-lg bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-on-surface tabular-nums',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.transition('all'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
               )}
             />
 
@@ -496,12 +573,14 @@ export function FoodDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nosh.foodDetail.serving.meal', {}, { defaultValue: 'Add to' })}
             </label>
-            <div className={cm.cn('grid grid-cols-2 gap-2')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
               {(['breakfast', 'lunch', 'dinner', 'snacks'] as const).map((m) => (
                 <button
                   key={m}
@@ -513,7 +592,15 @@ export function FoodDetail() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'rounded-lg bg-surface border border-outline hover:border-primary hover:text-primary transition-colors text-on-surface disabled:opacity-50',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t(
@@ -529,11 +616,28 @@ export function FoodDetail() {
       </div>
 
       {micros.length > 0 ? (
-        <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
+        >
+          <h3
+            className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+          >
             {t('nosh.foodDetail.micros.title', {}, { defaultValue: 'Micronutrients' })}
           </h3>
-          <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.columnGap(12),
+              cm.rowGap(4),
+            )}
+          >
             {micros.map((m) => {
               const pct = Math.min(100, Math.round((m.value / m.max) * 100))
               return (
@@ -546,16 +650,26 @@ export function FoodDetail() {
                       cm.sp('mb', 2),
                     )}
                   >
-                    <span className={cm.cn('text-on-surface')}>{m.label}</span>
-                    <span className={cm.cn('text-on-surface-variant tabular-nums')}>
+                    <span className={cm.cn(cm.textColor('on-surface'))}>{m.label}</span>
+                    <span className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}>
                       {m.value} {m.unit}{' '}
-                      <span className={cm.cn('text-on-surface-variant/70')}>
+                      <span className={cm.cn(cm.textColor('on-surface-variant', 70))}>
                         · {t('nosh.foodDetail.percentDv', { pct }, { defaultValue: '{{pct}}% DV' })}
                       </span>
                     </span>
                   </div>
-                  <div className={cm.cn('h-1.5 bg-outline/20 rounded-full overflow-hidden')}>
-                    <div className={`${m.tone} h-1.5 rounded-full`} style={{ width: `${pct}%` }} />
+                  <div
+                    className={cm.cn(
+                      cm.h(1.5),
+                      cm.bgColor('outline', 20),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
+                    )}
+                  >
+                    <div
+                      className={[m.tone, cm.h(1.5), cm.cornerRadius('full')].join(' ')}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </div>
               )
@@ -565,28 +679,40 @@ export function FoodDetail() {
       ) : null}
 
       {related !== null && related.length > 0 ? (
-        <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
+        >
           <h3
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('semibold'),
               cm.sp('mb', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-primary')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>
               explore
             </span>
             {t('nosh.foodDetail.related', {}, { defaultValue: 'You might also like' })}
           </h3>
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), 'overflow-x-auto pb-2')}>
+          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.overflow('auto', 'x'), cm.sp('pb', 2))}>
             {related.map((f) => (
               <article
                 key={f.id}
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
                   cm.sp('p', 3),
-                  'w-40 flex-shrink-0 bg-surface rounded-xl border border-outline/30',
+                  cm.w(40),
+                  cm.flexShrink(0),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 30),
                 )}
               >
                 <Link
@@ -594,12 +720,21 @@ export function FoodDetail() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'text-on-surface truncate hover:text-primary transition-colors',
+                    cm.textColor('on-surface'),
+                    cm.textTruncate,
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {f.name}
                 </Link>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {Math.round(num(f.calories))}{' '}
                   {t('nosh.foodDetail.kcalPerServing', {}, { defaultValue: 'kcal / serving' })}
                 </p>
@@ -617,10 +752,15 @@ export function FoodDetail() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-primary-container text-primary hover:bg-primary hover:text-on-primary transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('on-primary'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                     add
                   </span>
                   {t('nosh.foodDetail.relatedAddLabel', {}, { defaultValue: 'Add' })}

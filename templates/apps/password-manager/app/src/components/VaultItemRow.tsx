@@ -34,31 +34,112 @@ const CATEGORY_BADGE: Record<
   VaultCategoryId,
   { label: string; bg: string; text: string; dot: string }
 > = {
-  login: { label: 'Login', bg: 'bg-indigo-50', text: 'text-indigo-700', dot: 'bg-primary' },
-  card: { label: 'Credit Card', bg: 'bg-cyan-50', text: 'text-cyan-700', dot: 'bg-cyan-500' },
+  login: {
+    label: 'Login',
+    get bg() {
+      return getClassMap().bgColor('indigo-50')
+    },
+    get text() {
+      return getClassMap().textColor('indigo-700')
+    },
+    get dot() {
+      return getClassMap().bgColor('primary')
+    },
+  },
+  card: {
+    label: 'Credit Card',
+    get bg() {
+      return getClassMap().bgColor('cyan-50')
+    },
+    get text() {
+      return getClassMap().textColor('cyan-700')
+    },
+    get dot() {
+      return getClassMap().bgColor('cyan-500')
+    },
+  },
   identity: {
     label: 'Identity',
-    bg: 'bg-purple-50',
-    text: 'text-purple-700',
-    dot: 'bg-purple-600',
+    get bg() {
+      return getClassMap().bgColor('purple-50')
+    },
+    get text() {
+      return getClassMap().textColor('purple-700')
+    },
+    get dot() {
+      return getClassMap().bgColor('purple-600')
+    },
   },
   note: {
     label: 'Secure Note',
-    bg: 'bg-success-light',
-    text: 'text-success',
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
     dot: 'bg-emerald-500',
   },
-  api: { label: 'API Key', bg: 'bg-warning-light', text: 'text-warning', dot: 'bg-amber-500' },
-  wifi: { label: 'Wi-Fi', bg: 'bg-surface-secondary', text: 'text-foreground', dot: 'bg-gray-500' },
+  api: {
+    label: 'API Key',
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+    get dot() {
+      return getClassMap().bgColor('amber-500')
+    },
+  },
+  wifi: {
+    label: 'Wi-Fi',
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get text() {
+      return getClassMap().textColor('foreground')
+    },
+    get dot() {
+      return getClassMap().bgColor('gray-500')
+    },
+  },
 }
 
 const FAVICON_BG: Record<VaultCategoryId, string> = {
-  login: 'bg-surface-container text-on-surface',
-  card: 'bg-blue-50 text-blue-600',
-  identity: 'bg-purple-50 text-purple-600',
-  note: 'bg-success-light text-success',
-  api: 'bg-warning-light text-warning',
-  wifi: 'bg-surface-secondary text-foreground-secondary',
+  get login() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get card() {
+    return getClassMap().cn(getClassMap().bgColor('blue-50'), getClassMap().textColor('blue-600'))
+  },
+  get identity() {
+    return getClassMap().cn(
+      getClassMap().bgColor('purple-50'),
+      getClassMap().textColor('purple-600'),
+    )
+  },
+  get note() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get api() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get wifi() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground-secondary'),
+    )
+  },
 }
 
 /**
@@ -87,9 +168,25 @@ export function VaultItemRow({ item }: VaultItemRowProps) {
         cm.w('full'),
         cm.cursorPointer,
         item.weakHighlight
-          ? 'bg-error-light/40 hover:bg-error-light/70 border border-transparent hover:border-red-100'
-          : 'bg-transparent hover:bg-surface-container-lowest border border-transparent hover:border-surface-container hover:shadow-sm',
-        'rounded-xl transition-all group text-left',
+          ? cm.cn(
+              cm.bgColor('error-light', 40),
+              cm.when({ on: 'hover' }).bgColor('error-light', 70),
+              cm.borderWidth(),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'hover' }).borderColor('red-100'),
+            )
+          : cm.cn(
+              cm.bgColor('transparent'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'hover' }).borderColor('surface-container'),
+              cm.when({ on: 'hover' }).shadow('sm'),
+            ),
+        cm.cornerRadius('xl'),
+        cm.transition('all'),
+        'group',
+        cm.textAlign('left'),
       )}
     >
       <div
@@ -97,23 +194,31 @@ export function VaultItemRow({ item }: VaultItemRowProps) {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.fontWeight('bold'),
           cm.textSize('sm'),
-          'w-9 h-9 rounded-lg flex-shrink-0',
+          cm.w(9),
+          cm.h(9),
+          cm.cornerRadius('lg'),
+          cm.flexShrink(0),
           faviconBg,
         )}
         aria-hidden="true"
       >
         {item.icon ? (
-          <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{item.icon}</span>
         ) : (
           <span>{item.initials ?? item.name.slice(0, 1).toUpperCase()}</span>
         )}
       </div>
 
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
-        <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
+        <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
           {item.favorite && (
             <span
-              className="material-symbols-outlined text-[14px] text-warning flex-shrink-0"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 14 }),
+                cm.textColor('warning'),
+                cm.flexShrink(0),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-label={t('vaultItemRow.favorite', {}, { defaultValue: 'Favorite' })}
             >
@@ -124,13 +229,21 @@ export function VaultItemRow({ item }: VaultItemRowProps) {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-on-surface truncate',
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {item.name}
           </span>
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono truncate')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
+            cm.textTruncate,
+          )}
+        >
           {item.username}
         </span>
       </div>
@@ -141,29 +254,53 @@ export function VaultItemRow({ item }: VaultItemRowProps) {
           cm.sp('px', 2),
           cm.fontWeight('medium'),
           cm.textSize('xs'),
-          'hidden md:inline-flex rounded-md py-0.5',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('inline-flex'),
+          cm.cornerRadius('md'),
+          cm.sp('py', 0.5),
           badge.bg,
           badge.text,
         )}
       >
-        <span className={cm.cn('w-1.5 h-1.5 rounded-full', badge.dot)} aria-hidden="true" />
+        <span
+          className={cm.cn(cm.w(1.5), cm.h(1.5), cm.cornerRadius('full'), badge.dot)}
+          aria-hidden="true"
+        />
         {t(`vaultItemRow.category.${item.category}`, {}, { defaultValue: badge.label })}
       </span>
 
-      <div className={cm.cn('w-[100px] hidden md:flex justify-start')}>
+      <div
+        className={cm.cn(
+          cm.w({ px: 100 }),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.justifyContent('start'),
+        )}
+      >
         {item.strength !== null ? (
           <PasswordStrengthMeter segments={item.strength} width="sm" label="" />
         ) : (
-          <span className="text-[10px] text-on-surface-variant">
+          <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
             {t('vaultItemRow.strengthNotApplicable', {}, { defaultValue: 'N/A' })}
           </span>
         )}
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'w-6 hidden md:flex')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'center' }),
+          cm.w(6),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+        )}
+      >
         {item.shared && (
           <span
-            className="material-symbols-outlined text-[16px] text-on-surface-variant/60"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 16 }),
+              cm.textColor('on-surface-variant', 60),
+            )}
             aria-label={t('vaultItemRow.shared', {}, { defaultValue: 'Shared' })}
           >
             group
@@ -174,7 +311,11 @@ export function VaultItemRow({ item }: VaultItemRowProps) {
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'hidden md:inline-block text-on-surface-variant text-right w-20',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('inline-block'),
+          cm.textColor('on-surface-variant'),
+          cm.textAlign('right'),
+          cm.w(20),
         )}
       >
         {item.lastUsed}
@@ -182,7 +323,11 @@ export function VaultItemRow({ item }: VaultItemRowProps) {
 
       <span
         className={cm.cn(
-          'material-symbols-outlined text-[18px] text-on-surface-variant/40 group-hover:text-on-surface-variant transition-colors',
+          cm.iconGlyphFont,
+          cm.textSize({ px: 18 }),
+          cm.textColor('on-surface-variant', 40),
+          cm.when({ group: 'hover' }).textColor('on-surface-variant'),
+          cm.transition('colors'),
         )}
         aria-hidden="true"
       >

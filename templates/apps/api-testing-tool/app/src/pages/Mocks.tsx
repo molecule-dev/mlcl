@@ -189,19 +189,39 @@ export function Mocks() {
   const totalEndpoints = mocks?.length ?? 0
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-6')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('mocks.eyebrow', {}, { defaultValue: '$ pylon mock --serve' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('mocks.heading', {}, { defaultValue: 'Mock servers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'mocks.subheading',
               {},
@@ -217,7 +237,20 @@ export function Mocks() {
           onClick={handleNew}
           disabled={creating}
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-60',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -226,7 +259,7 @@ export function Mocks() {
           }}
           data-mol-id="mocks-new"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {creating
@@ -235,7 +268,15 @@ export function Mocks() {
         </button>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('mocks.metric.servers', {}, { defaultValue: 'Mocks' })}
           value={String(mocks?.length ?? 0)}
@@ -269,27 +310,36 @@ export function Mocks() {
 
       {mocks === null ? (
         <p
-          className={cm.cn('text-sm py-8 text-center')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('mocks.loading', {}, { defaultValue: 'Loading mocks…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm py-8 text-center')} style={{ color: 'var(--color-error)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
+          style={{ color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : mocks.length === 0 ? (
         <div
-          className={cm.cn('py-16 text-center')}
+          className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             cloud_off
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'mocks.empty',
               {},
@@ -298,7 +348,7 @@ export function Mocks() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid gap-5 grid-cols-1')}>
+        <div className={cm.cn(cm.display('grid'), cm.gap(5), cm.gridColumns(1))}>
           {mocks.map((mock) => {
             const editing = editingId === mock.id
             const publicUrl =
@@ -308,7 +358,7 @@ export function Mocks() {
             return (
               <article
                 key={mock.id}
-                className={cm.cn('rounded-2xl overflow-hidden')}
+                className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
                 style={{
                   backgroundColor: SURFACE_PANEL,
                   border: `1px solid ${PANEL_BORDER}`,
@@ -317,30 +367,61 @@ export function Mocks() {
               >
                 <header
                   className={cm.cn(
-                    'flex items-center justify-between px-6 py-4 border-b gap-3 flex-wrap',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.sp('px', 6),
+                    cm.sp('py', 4),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.gap(3),
+                    cm.flexWrap('wrap'),
                   )}
                   style={{ borderColor: PANEL_BORDER }}
                 >
-                  <div className={cm.cn('flex items-center gap-3 min-w-0 flex-1')}>
-                    <div className={cm.cn('flex flex-col min-w-0')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.minW(0),
+                      cm.flexFactor(1),
+                    )}
+                  >
+                    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
                       <h3
-                        className={cm.cn('text-lg font-extrabold tracking-tight truncate')}
+                        className={cm.cn(
+                          cm.textSize('lg'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tight'),
+                          cm.textTruncate,
+                        )}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {mock.name ?? ''}
                       </h3>
                       <p
-                        className={cm.cn('font-mono text-xs truncate')}
+                        className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textTruncate)}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         {mock.path_pattern ?? ''}
                       </p>
                     </div>
                   </div>
-                  <div className={cm.cn('flex items-center gap-3 flex-wrap')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.flexWrap('wrap'),
+                    )}
+                  >
                     <span
                       className={cm.cn(
-                        'font-mono text-[11px] font-extrabold uppercase tracking-widest',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
@@ -360,7 +441,18 @@ export function Mocks() {
                       onClick={() => togglePublic(mock)}
                       disabled={busyId === mock.id || !!busyId}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border transition-colors hover:opacity-80 disabled:opacity-50',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).opacity(80),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',
@@ -379,7 +471,18 @@ export function Mocks() {
                       onClick={() => (editing ? cancelEdit() : startEdit(mock))}
                       disabled={busyId === mock.id}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border transition-colors hover:opacity-80 disabled:opacity-50',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).opacity(80),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',
@@ -398,7 +501,18 @@ export function Mocks() {
                       onClick={() => remove(mock)}
                       disabled={busyId === mock.id || !!busyId}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border transition-colors hover:opacity-80 disabled:opacity-50',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).opacity(80),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         borderColor: 'color-mix(in srgb, var(--color-error) 35%, transparent)',
@@ -411,14 +525,25 @@ export function Mocks() {
                     </button>
                   </div>
                 </header>
-                <ul className={cm.cn('divide-y')} style={{ borderColor: PANEL_BORDER }}>
+                <ul className={cm.cn(cm.divider('y'))} style={{ borderColor: PANEL_BORDER }}>
                   <li
-                    className={cm.cn('flex items-center gap-4 px-6 py-3')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(4),
+                      cm.sp('px', 6),
+                      cm.sp('py', 3),
+                    )}
                     style={{ borderBottom: `1px solid ${PANEL_BORDER}` }}
                   >
                     <MethodBadge method={(mock.method as HttpMethod) ?? 'GET'} />
                     <span
-                      className={cm.cn('font-mono text-sm flex-1 truncate')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.flexFactor(1),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--color-text-primary)' }}
                     >
                       {mock.path_pattern ?? ''}
@@ -437,10 +562,23 @@ export function Mocks() {
                     />
                   </li>
                   {publicUrl ? (
-                    <li className={cm.cn('px-6 py-3 flex items-center gap-3 flex-wrap')}>
+                    <li
+                      className={cm.cn(
+                        cm.sp('px', 6),
+                        cm.sp('py', 3),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.flexWrap('wrap'),
+                      )}
+                    >
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] font-black uppercase tracking-widest',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
@@ -448,7 +586,14 @@ export function Mocks() {
                       </span>
                       <code
                         className={cm.cn(
-                          'font-mono text-xs px-2 py-1 rounded flex-1 min-w-0 truncate',
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 1),
+                          cm.cornerRadius('default'),
+                          cm.flexFactor(1),
+                          cm.minW(0),
+                          cm.textTruncate,
                         )}
                         style={{
                           color: 'var(--color-success)',
@@ -464,13 +609,26 @@ export function Mocks() {
                 </ul>
                 {editing && draft ? (
                   <div
-                    className={cm.cn('px-6 py-5 border-t flex flex-col gap-3')}
+                    className={cm.cn(
+                      cm.sp('px', 6),
+                      cm.sp('py', 5),
+                      cm.borderWidth(undefined, 'top'),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(3),
+                    )}
                     style={{ borderColor: PANEL_BORDER }}
                   >
-                    <label className={cm.cn('flex flex-col gap-1')}>
+                    <label
+                      className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                    >
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] font-black uppercase tracking-widest',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
@@ -480,7 +638,13 @@ export function Mocks() {
                         type="text"
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        className={cm.cn('font-mono text-sm rounded px-3 py-2')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('sm'),
+                          cm.cornerRadius('default'),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                        )}
                         style={{
                           backgroundColor:
                             'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -491,11 +655,24 @@ export function Mocks() {
                         data-mol-id={`mock-edit-name-${mock.id}`}
                       />
                     </label>
-                    <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-3')}>
-                      <label className={cm.cn('flex flex-col gap-1')}>
+                    <div
+                      className={cm.cn(
+                        cm.display('grid'),
+                        cm.gridColumns(1),
+                        cm.when({ from: 'md' }).gridColumns(3),
+                        cm.gap(3),
+                      )}
+                    >
+                      <label
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <span
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
@@ -504,7 +681,13 @@ export function Mocks() {
                         <select
                           value={draft.method}
                           onChange={(e) => setDraft({ ...draft, method: e.target.value })}
-                          className={cm.cn('font-mono text-sm rounded px-3 py-2')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.cornerRadius('default'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                          )}
                           style={{
                             backgroundColor:
                               'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -521,10 +704,21 @@ export function Mocks() {
                           ))}
                         </select>
                       </label>
-                      <label className={cm.cn('flex flex-col gap-1 md:col-span-2')}>
+                      <label
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.flexDirection('col'),
+                          cm.gap(1),
+                          cm.when({ from: 'md' }).columnSpan(2),
+                        )}
+                      >
                         <span
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
@@ -534,7 +728,13 @@ export function Mocks() {
                           type="text"
                           value={draft.path_pattern}
                           onChange={(e) => setDraft({ ...draft, path_pattern: e.target.value })}
-                          className={cm.cn('font-mono text-sm rounded px-3 py-2')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.cornerRadius('default'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                          )}
                           style={{
                             backgroundColor:
                               'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -546,11 +746,17 @@ export function Mocks() {
                         />
                       </label>
                     </div>
-                    <div className={cm.cn('grid grid-cols-2 gap-3')}>
-                      <label className={cm.cn('flex flex-col gap-1')}>
+                    <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
+                      <label
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <span
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
@@ -564,7 +770,13 @@ export function Mocks() {
                           onChange={(e) =>
                             setDraft({ ...draft, response_status: Number(e.target.value) })
                           }
-                          className={cm.cn('font-mono text-sm rounded px-3 py-2')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.cornerRadius('default'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                          )}
                           style={{
                             backgroundColor:
                               'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -575,10 +787,16 @@ export function Mocks() {
                           data-mol-id={`mock-edit-status-${mock.id}`}
                         />
                       </label>
-                      <label className={cm.cn('flex flex-col gap-1')}>
+                      <label
+                        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                      >
                         <span
                           className={cm.cn(
-                            'font-mono text-[10px] font-black uppercase tracking-widest',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
@@ -592,7 +810,13 @@ export function Mocks() {
                           onChange={(e) =>
                             setDraft({ ...draft, latency_ms: Number(e.target.value) })
                           }
-                          className={cm.cn('font-mono text-sm rounded px-3 py-2')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.cornerRadius('default'),
+                            cm.sp('px', 3),
+                            cm.sp('py', 2),
+                          )}
                           style={{
                             backgroundColor:
                               'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -604,10 +828,16 @@ export function Mocks() {
                         />
                       </label>
                     </div>
-                    <label className={cm.cn('flex flex-col gap-1')}>
+                    <label
+                      className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(1))}
+                    >
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] font-black uppercase tracking-widest',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
@@ -617,7 +847,13 @@ export function Mocks() {
                         value={draft.response_body}
                         onChange={(e) => setDraft({ ...draft, response_body: e.target.value })}
                         rows={6}
-                        className={cm.cn('font-mono text-xs rounded px-3 py-2')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.cornerRadius('default'),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                        )}
                         style={{
                           backgroundColor:
                             'color-mix(in srgb, var(--color-background) 60%, transparent)',
@@ -628,12 +864,20 @@ export function Mocks() {
                         data-mol-id={`mock-edit-body-${mock.id}`}
                       />
                     </label>
-                    <div className={cm.cn('flex justify-end gap-2')}>
+                    <div className={cm.cn(cm.display('flex'), cm.justifyContent('end'), cm.gap(2))}>
                       <button
                         type="button"
                         onClick={cancelEdit}
                         className={cm.cn(
-                          'px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border',
+                          cm.sp('px', 3),
+                          cm.sp('py', 1.5),
+                          cm.cornerRadius('md'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.borderWidth(),
                         )}
                         style={{
                           borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',
@@ -649,7 +893,15 @@ export function Mocks() {
                         onClick={saveEdit}
                         disabled={busyId === mock.id || !editingId}
                         className={cm.cn(
-                          'px-4 py-1.5 rounded-md font-mono text-[11px] font-extrabold uppercase tracking-widest disabled:opacity-60',
+                          cm.sp('px', 4),
+                          cm.sp('py', 1.5),
+                          cm.cornerRadius('md'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('extrabold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.when({ on: 'disabled' }).opacity(60),
                         )}
                         style={{
                           backgroundColor: 'var(--color-primary)',

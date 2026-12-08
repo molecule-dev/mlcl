@@ -18,21 +18,32 @@ function AssignmentFilterBar({
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
     cm.textPrimary,
-    'rounded-xl transition-all bg-surface-container-lowest shadow-sm',
+    cm.cornerRadius('xl'),
+    cm.transition('all'),
+    cm.bgColor('surface-container-lowest'),
+    cm.shadow('sm'),
   )
   const inactive = cm.cn(
     cm.sp('px', 5),
     cm.sp('py', 2),
     cm.textSize('sm'),
     cm.fontWeight('medium'),
-    'text-on-surface-variant hover:text-on-surface transition-all rounded-xl',
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
+    cm.transition('all'),
+    cm.cornerRadius('xl'),
   )
   return (
     <div
       className={cm.cn(
         cm.flex({ align: 'center' }),
         cm.w('fit'),
-        'gap-1 bg-surface-container-low p-1.5 rounded-2xl max-w-full overflow-x-auto',
+        cm.gap(1),
+        cm.bgColor('surface-container-low'),
+        cm.sp('p', 1.5),
+        cm.cornerRadius('2xl'),
+        cm.maxW('full'),
+        cm.overflow('auto', 'x'),
       )}
     >
       <button

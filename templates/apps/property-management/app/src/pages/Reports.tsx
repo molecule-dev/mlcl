@@ -112,10 +112,18 @@ export function Reports() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('nav.reports', {}, { defaultValue: 'Reports' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'reports.subheading',
               {},
@@ -131,7 +139,9 @@ export function Reports() {
             cm.sp('p', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant bg-surface-container-lowest rounded-2xl',
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -150,7 +160,12 @@ export function Reports() {
       ) : (
         <>
           <section
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
             data-testid="reports-kpis"
           >
             {KPIS.map((kpi) => (
@@ -160,14 +175,21 @@ export function Reports() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.flex({ direction: 'col', gap: 'sm' }),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`reports.kpi.${kpi.key}`, {}, { defaultValue: kpi.defaultLabel })}
@@ -178,16 +200,21 @@ export function Reports() {
                       cm.w(8),
                       cm.h(8),
                       cm.roundedFull,
-                      'bg-primary/10 text-primary',
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={'material-symbols-outlined text-sm'}>{kpi.icon}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>{kpi.icon}</span>
                   </span>
                 </div>
                 <span
                   className={cm.cn(
-                    'text-3xl font-extrabold tabular-nums tracking-tight text-on-surface',
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {kpi.value}
@@ -196,7 +223,13 @@ export function Reports() {
             ))}
           </section>
 
-          <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mb', 4), cm.fontWeight('bold'))}>
               {t('reports.breakdownHeading', {}, { defaultValue: 'Performance by property' })}
             </h2>
@@ -206,7 +239,7 @@ export function Reports() {
                   cm.sp('py', 12),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
                 data-testid="reports-empty"
               >
@@ -229,14 +262,23 @@ export function Reports() {
                       className={cm.cn(
                         cm.sp('p', 4),
                         cm.grid({ gap: 'md' }),
-                        'grid-cols-12 items-center bg-surface-container-low rounded-xl',
+                        cm.gridColumns(12),
+                        cm.alignItems('center'),
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('xl'),
                       )}
                     >
-                      <div className={'col-span-4 min-w-0'}>
-                        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface line-clamp-1')}>
+                      <div className={cm.cn(cm.columnSpan(4), cm.minW(0))}>
+                        <p
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                            cm.lineClamp(1),
+                          )}
+                        >
                           {p.name}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t(
                             'reports.unitsLabel',
                             { count: p.units_count },
@@ -244,7 +286,7 @@ export function Reports() {
                           )}
                         </p>
                       </div>
-                      <div className="col-span-4">
+                      <div className={cm.columnSpan(4)}>
                         <div
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'between' }),
@@ -254,7 +296,10 @@ export function Reports() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'font-bold uppercase tracking-widest text-on-surface-variant',
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {t('reports.occupancyLabel', {}, { defaultValue: 'Occupancy' })}
@@ -262,7 +307,9 @@ export function Reports() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'tabular-nums font-semibold text-on-surface',
+                              cm.tabularNumbers,
+                              cm.fontWeight('semibold'),
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {pct}%
@@ -272,44 +319,61 @@ export function Reports() {
                           className={cm.cn(
                             cm.h(2),
                             cm.roundedFull,
-                            'bg-surface-container overflow-hidden',
+                            cm.bgColor('surface-container'),
+                            cm.overflow('hidden'),
                           )}
                         >
                           <div
                             className={cm.cn(
                               cm.h('full'),
                               cm.roundedFull,
-                              'bg-gradient-to-r from-primary to-secondary',
+                              cm.gradientDirection('r'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('secondary'),
                             )}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
                       </div>
-                      <div className={cm.cn('col-span-2 text-right tabular-nums')}>
+                      <div
+                        className={cm.cn(
+                          cm.columnSpan(2),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         <p
                           className={cm.cn(
                             cm.textSize('lg'),
                             cm.fontWeight('bold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {fmtCurrency(p.revenue_cents)}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t('reports.monthlyRevenue', {}, { defaultValue: '/ mo' })}
                         </p>
                       </div>
-                      <div className={cm.cn('col-span-2 text-right tabular-nums')}>
+                      <div
+                        className={cm.cn(
+                          cm.columnSpan(2),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            p.arrears_cents > 0 ? 'text-error' : 'text-on-surface-variant',
+                            p.arrears_cents > 0
+                              ? cm.textColor('error')
+                              : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {p.arrears_cents > 0 ? fmtCurrency(p.arrears_cents) : '—'}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t('reports.arrears', {}, { defaultValue: 'arrears' })}
                         </p>
                       </div>

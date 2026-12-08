@@ -55,7 +55,13 @@ export function SignalinkLayout() {
           key={item.to}
           to={item.to}
           data-mol-id={`sidebar-nav-${item.to.slice(1)}`}
-          className={cm.cn('flex items-center gap-3 no-underline rounded-lg')}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.textDecoration('none'),
+            cm.cornerRadius('lg'),
+          )}
           style={({ isActive }) => ({
             padding: '9px 12px',
             fontSize: '13px',
@@ -83,7 +89,15 @@ export function SignalinkLayout() {
   )
 
   const brand = (
-    <Link to="/dashboard" className={cm.cn('inline-flex items-center gap-2 no-underline')}>
+    <Link
+      to="/dashboard"
+      className={cm.cn(
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.textDecoration('none'),
+      )}
+    >
       <BrandWordmark as="span" />
     </Link>
   )
@@ -129,19 +143,42 @@ export function SignalinkLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
         }
       >
-        <div className={cm.cn('inline-flex items-center gap-2', cm.sp('px', 3), cm.sp('py', 3))}>
+        <div
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 3),
+            cm.sp('py', 3),
+          )}
+        >
           {brand}
           {tagline}
         </div>
@@ -154,10 +191,19 @@ export function SignalinkLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
           </div>

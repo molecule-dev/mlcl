@@ -136,7 +136,8 @@ export function Sales() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'text-on-surface-variant hover:text-primary',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }}>
@@ -148,7 +149,9 @@ export function Sales() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('sales.eyebrow', {}, { defaultValue: 'Revenue' })}
@@ -158,7 +161,7 @@ export function Sales() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('sales.title', {}, { defaultValue: 'Sales & licenses' })}
@@ -167,12 +170,17 @@ export function Sales() {
 
       <CreatorStatGrid stats={stats} />
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
-        <div className={cm.cn('relative flex-1 min-w-[240px]')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
+        <div className={cm.cn(cm.position('relative'), cm.flexFactor(1), cm.minW({ px: 240 }))}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             search
@@ -194,13 +202,18 @@ export function Sales() {
               cm.sp('py', 3),
               cm.w('full'),
               cm.roundedFull,
-              'bg-bg-secondary border border-border placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+              cm.bgColor('bg-secondary'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
       </div>
 
-      <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -212,10 +225,20 @@ export function Sales() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'transition-colors',
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary shadow-sm shadow-primary/30'
-                : 'bg-bg-secondary text-on-surface-variant hover:bg-primary-light hover:text-primary',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('sm'),
+                    cm.shadowColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.bgColor('bg-secondary'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('primary-light'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {f.label}
@@ -224,7 +247,7 @@ export function Sales() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (

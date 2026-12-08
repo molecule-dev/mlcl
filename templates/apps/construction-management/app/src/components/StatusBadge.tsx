@@ -5,12 +5,42 @@ import { getClassMap } from '@molecule/app-ui'
 export type ChipTone = 'neutral' | 'info' | 'progress' | 'success' | 'warning' | 'danger'
 
 const TONE_CLASS: Record<ChipTone, string> = {
-  neutral: 'bg-surface-container-high text-on-surface-variant',
-  info: 'bg-secondary-container text-on-secondary-container',
-  progress: 'bg-primary-container text-on-primary-container',
-  success: 'bg-tertiary-container text-on-tertiary-container',
-  warning: 'bg-tertiary-container text-on-tertiary-container',
-  danger: 'bg-error-container text-on-error-container',
+  get neutral() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get danger() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 /** Tone lookup for punch-item severities. */
@@ -51,7 +81,10 @@ export function StatusBadge({
         cm.sp('py', 1),
         cm.textSize('xs'),
         cm.fontWeight('medium'),
-        'inline-flex items-center rounded-full whitespace-nowrap',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.cornerRadius('full'),
+        cm.whiteSpace('nowrap'),
         TONE_CLASS[tone] ?? TONE_CLASS.neutral,
       )}
     >

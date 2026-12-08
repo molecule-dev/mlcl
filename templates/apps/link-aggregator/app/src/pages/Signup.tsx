@@ -47,7 +47,10 @@ export function Signup() {
   })
   const legalLinkClass = cm.cn(
     cm.fontWeight('bold'),
-    'text-primary hover:underline decoration-2 underline-offset-2',
+    cm.textColor('primary'),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+    cm.decorationThickness(2),
+    cm.underlineOffset(2),
   )
 
   const submitting = status === 'pending'
@@ -76,7 +79,8 @@ export function Signup() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -85,7 +89,7 @@ export function Signup() {
             { defaultValue: 'Create your {{appName}} account.' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('signup.subtitle', {}, { defaultValue: 'Join a small, slow link-sharing community.' })}
         </p>
       </div>
@@ -101,7 +105,10 @@ export function Signup() {
               className={cm.cn(
                 cm.sp('py', 3),
                 cm.textSize('base'),
-                'flex-1 bg-transparent outline-none text-on-surface',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.outline('none'),
+                cm.textColor('on-surface'),
               )}
             />
           </Field>
@@ -114,7 +121,10 @@ export function Signup() {
               className={cm.cn(
                 cm.sp('py', 3),
                 cm.textSize('base'),
-                'flex-1 bg-transparent outline-none text-on-surface',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.outline('none'),
+                cm.textColor('on-surface'),
               )}
             />
           </Field>
@@ -132,7 +142,10 @@ export function Signup() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
             )}
           />
         </Field>
@@ -147,7 +160,10 @@ export function Signup() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
             )}
           />
         </Field>
@@ -164,7 +180,10 @@ export function Signup() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
             )}
           />
         </Field>
@@ -172,7 +191,13 @@ export function Signup() {
         {confirmPassword && password !== confirmPassword && (
           <p
             role="alert"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-lg bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {t('signup.mismatch', {}, { defaultValue: 'Passwords don\u2019t match.' })}
           </p>
@@ -181,7 +206,13 @@ export function Signup() {
         {error && (
           <p
             role="alert"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-lg bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {error.message}
           </p>
@@ -195,7 +226,12 @@ export function Signup() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors shadow-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
           {submitting
@@ -208,7 +244,7 @@ export function Signup() {
       <OAuthButtons />
 
       <footer className={cm.cn(cm.textCenter, cm.textSize('sm'))}>
-        <span className="text-on-surface-variant">
+        <span className={cm.textColor('on-surface-variant')}>
           {t(
             'auth.login.alreadyHaveAccount',
             {},
@@ -219,7 +255,10 @@ export function Signup() {
           to="/login"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-primary hover:underline decoration-2 underline-offset-2',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(2),
           )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -230,7 +269,8 @@ export function Signup() {
         className={cm.cn(
           cm.textCenter,
           cm.textSize('xs'),
-          'leading-relaxed text-on-surface-variant',
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(

@@ -172,16 +172,27 @@ export function Notes() {
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'row' }), 'min-h-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'row' }), cm.minH('full'))}>
       <aside
         className={cm.cn(
-          'w-[260px] shrink-0 hidden md:block border-r border-outline-variant/40 bg-surface-container-low/40 p-5',
+          cm.w({ px: 260 }),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low', 40),
+          cm.sp('p', 5),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-5')}>
+        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
           <h2
             className={cm.cn(
-              'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('notes.notebooksHeading', {}, { defaultValue: 'Notebooks' })}
@@ -193,16 +204,23 @@ export function Notes() {
             onClick={() => setNewNotebookOpen(true)}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-9 w-9 shrink-0 rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors',
+              cm.h(9),
+              cm.w(9),
+              cm.flexShrink(0),
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[20px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
               add
             </span>
           </button>
         </div>
 
-        <ul className={cm.cn('space-y-1')}>
+        <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
           {workspaces.map((ws) => (
             <li key={ws.id}>
               <button
@@ -212,31 +230,53 @@ export function Notes() {
                   cm.sp('px', 2.5),
                   cm.sp('py', 2),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'w-full rounded-lg text-sm font-semibold transition-colors',
+                  cm.w('full'),
+                  cm.cornerRadius('lg'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.transition('colors'),
                   activeWorkspaceId === ws.id
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-on-surface hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[18px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                   aria-hidden="true"
                 >
                   {ws.icon ?? 'auto_stories'}
                 </span>
-                <span className={cm.cn('flex-1 text-left truncate')}>{ws.name}</span>
+                <span className={cm.cn(cm.flexFactor(1), cm.textAlign('left'), cm.textTruncate)}>
+                  {ws.name}
+                </span>
               </button>
             </li>
           ))}
         </ul>
       </aside>
 
-      <div className={cm.cn('flex-1 min-w-0 px-6 py-10 lg:px-10')}>
-        <header className={cm.cn('mb-6 max-w-[820px]')}>
+      <div
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.minW(0),
+          cm.sp('px', 6),
+          cm.sp('py', 10),
+          cm.when({ from: 'lg' }).sp('px', 10),
+        )}
+      >
+        <header className={cm.cn(cm.sp('mb', 6), cm.maxW({ px: 820 }))}>
           <p
             className={cm.cn(
-              'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('notes.eyebrow', {}, { defaultValue: 'Notebook' })}
@@ -247,11 +287,13 @@ export function Notes() {
                 cm.w(11),
                 cm.h(11),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-xl bg-primary/10 text-primary',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[24px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 {activeWorkspace?.icon ?? 'folder'}
@@ -259,7 +301,11 @@ export function Notes() {
             </span>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
               style={{
                 fontFamily:
@@ -270,14 +316,29 @@ export function Notes() {
             </h1>
             <span
               className={cm.cn(
-                'ml-2 px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums bg-surface-container text-on-surface-variant',
+                cm.sp('ml', 2),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.tabularNumbers,
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface-variant'),
               )}
               data-testid="notes-count"
             >
               {visibleNotes.length}
             </span>
           </div>
-          <p className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant text-base max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('base'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'notes.subtitle',
               {},
@@ -294,7 +355,13 @@ export function Notes() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'mb-4 max-w-[820px] -mx-1 px-1 overflow-x-auto pb-1 md:hidden',
+            cm.sp('mb', 4),
+            cm.maxW({ px: 820 }),
+            cm.sp('mx', -1),
+            cm.sp('px', 1),
+            cm.overflow('auto', 'x'),
+            cm.sp('pb', 1),
+            cm.hiddenFrom('md'),
           )}
           data-testid="mobile-notebooks"
         >
@@ -306,16 +373,32 @@ export function Notes() {
               aria-pressed={activeWorkspaceId === ws.id}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'shrink-0 min-h-[36px] px-3 py-1.5 rounded-full border text-[13px] font-semibold transition-colors',
+                cm.flexShrink(0),
+                cm.minH({ px: 36 }),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.textSize({ px: 13 }),
+                cm.fontWeight('semibold'),
+                cm.transition('colors'),
                 activeWorkspaceId === ws.id
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-outline-variant/50 text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.borderColor('primary', undefined, 40),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline-variant', undefined, 50),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[15px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 15 }))} aria-hidden="true">
                 {ws.icon ?? 'auto_stories'}
               </span>
-              <span className="max-w-[160px] truncate">{ws.name}</span>
+              <span className={cm.cn(cm.maxW({ px: 160 }), cm.textTruncate)}>{ws.name}</span>
             </button>
           ))}
           <button
@@ -325,10 +408,19 @@ export function Notes() {
             onClick={() => setNewNotebookOpen(true)}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'shrink-0 min-h-[36px] w-9 rounded-full border border-dashed border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors',
+              cm.flexShrink(0),
+              cm.minH({ px: 36 }),
+              cm.w(9),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               add
             </span>
           </button>
@@ -337,7 +429,9 @@ export function Notes() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-            'gap-3 mb-6 max-w-[820px]',
+            cm.gap(3),
+            cm.sp('mb', 6),
+            cm.maxW({ px: 820 }),
           )}
         >
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -347,13 +441,21 @@ export function Notes() {
               aria-pressed={filter === 'all'}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'min-h-[36px] px-3.5 rounded-full text-[12px] font-bold transition-colors',
+                cm.minH({ px: 36 }),
+                cm.sp('px', 3.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
                 filter === 'all'
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')}>filter_list</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>filter_list</span>
               {t('notes.filterAll', {}, { defaultValue: 'All notes' })}
             </button>
             <button
@@ -361,10 +463,18 @@ export function Notes() {
               onClick={() => setFilter('pinned')}
               aria-pressed={filter === 'pinned'}
               className={cm.cn(
-                'min-h-[36px] px-3.5 rounded-full text-[12px] font-semibold transition-colors',
+                cm.minH({ px: 36 }),
+                cm.sp('px', 3.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('semibold'),
+                cm.transition('colors'),
                 filter === 'pinned'
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t('notes.filterPinned', {}, { defaultValue: 'Pinned' })}
@@ -379,11 +489,20 @@ export function Notes() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl text-sm font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               add
             </span>
             <span>{t('notes.newCta', {}, { defaultValue: 'New note' })}</span>
@@ -395,32 +514,46 @@ export function Notes() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl border border-error/40 bg-error/5 text-on-surface mb-4 max-w-[820px]',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 5),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 4),
+              cm.maxW({ px: 820 }),
             )}
           >
             {error}
           </div>
         ) : null}
 
-        <div className={cm.cn('space-y-3 max-w-[820px]')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.maxW({ px: 820 }))}>
           {loading ? (
-            <p className={cm.cn('text-on-surface-variant')}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : visibleNotes.length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl border border-dashed border-outline-variant text-center',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[36px] text-on-surface-variant')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 36 }),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 draw
               </span>
-              <p className={cm.cn('mt-2 text-on-surface-variant')}>
+              <p className={cm.cn(cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
                 {t(
                   'notes.empty',
                   {},

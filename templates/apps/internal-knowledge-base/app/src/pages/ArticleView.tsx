@@ -186,7 +186,12 @@ export function ArticleView() {
   if (loading && !article) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('articleView.loading', {}, { defaultValue: 'Opening this article…' })}
       </div>
@@ -199,10 +204,18 @@ export function ArticleView() {
         className={cm.cn(
           cm.sp('px', 8),
           cm.sp('py', 16),
-          'text-center text-on-surface-variant space-y-4',
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('article.notFound', {}, { defaultValue: 'Article not found' })}
         </p>
         <p>
@@ -214,7 +227,11 @@ export function ArticleView() {
         </p>
         <Link
           to="/spaces"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('spaceHome.backToSpaces', {}, { defaultValue: '← Back to spaces' })}
         </Link>
@@ -226,14 +243,24 @@ export function ArticleView() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
         <article
-          className={cm.cn('col-span-12 lg:col-span-9 mx-auto w-full max-w-[720px] space-y-6')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(9),
+            cm.sp('mx', 'auto'),
+            cm.w('full'),
+            cm.maxW({ px: 720 }),
+            cm.spaceBetween(6, 'vertical'),
+          )}
         >
-          <nav className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
-            <Link to="/spaces" className={cm.cn('hover:text-on-surface')}>
+          <nav className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            <Link to="/spaces" className={cm.cn(cm.when({ on: 'hover' }).textColor('on-surface'))}>
               {t('articleView.spaces', {}, { defaultValue: 'Spaces' })}
             </Link>
             <span className={cm.cn(cm.sp('px', 2))}>{'\u203a'}</span>
-            <Link to={`/spaces/${article.space_key}`} className={cm.cn('hover:text-on-surface')}>
+            <Link
+              to={`/spaces/${article.space_key}`}
+              className={cm.cn(cm.when({ on: 'hover' }).textColor('on-surface'))}
+            >
               {article.space_name}
             </Link>
             {article.section_path?.map((s, i) => (
@@ -244,11 +271,11 @@ export function ArticleView() {
             ))}
           </nav>
 
-          <header className={cm.cn('space-y-4')}>
+          <header className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <CairnArticleStatusPill status={article.status} size="md" />
               {article.read_minutes ? (
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'articleView.readTime',
                     { minutes: article.read_minutes },
@@ -256,7 +283,7 @@ export function ArticleView() {
                   )}
                 </span>
               ) : null}
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {'\u00b7 '}
                 {t(
                   'articleView.updated',
@@ -269,13 +296,20 @@ export function ArticleView() {
               className={cm.cn(
                 cm.textSize('4xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight leading-[1.1] text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.1 }),
+                cm.textColor('on-surface'),
               )}
             >
               {article.title}
             </h1>
             <p
-              className={cm.cn(cm.textSize('xl'), 'italic leading-relaxed text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.italic,
+                cm.lineHeight('relaxed'),
+                cm.textColor('on-surface-variant'),
+              )}
               style={{ fontFamily: 'Georgia, "Iowan Old Style", serif' }}
             >
               {article.excerpt}
@@ -284,7 +318,13 @@ export function ArticleView() {
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 rounded-full text-sm font-extrabold text-white shadow-sm',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('white'),
+                  cm.shadow('sm'),
                 )}
                 style={{ backgroundColor: 'var(--mol-color-primary)' }}
                 aria-hidden="true"
@@ -296,13 +336,13 @@ export function ArticleView() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('extrabold'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {article.author_name}
                 </p>
                 {article.author_role ? (
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {article.author_role}
                   </p>
                 ) : null}
@@ -318,10 +358,22 @@ export function ArticleView() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'ml-auto rounded-full border text-on-surface transition-colors disabled:opacity-50',
+                  cm.sp('ml', 'auto'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.textColor('on-surface'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                   bookmarked
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-outline hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 <span
@@ -342,7 +394,11 @@ export function ArticleView() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 {t('articleView.edit', {}, { defaultValue: 'Edit article' })}
@@ -353,45 +409,83 @@ export function ArticleView() {
           <SafeHtml
             html={article.body_html}
             className={cm.cn(
-              'prose prose-lg max-w-none text-on-surface',
-              'prose-headings:text-on-surface prose-headings:font-extrabold prose-headings:tracking-tight',
-              'prose-h2:mt-10 prose-h2:mb-4 prose-h2:text-2xl',
-              'prose-p:leading-[1.75] prose-p:text-on-surface',
-              'prose-li:text-on-surface prose-strong:text-on-surface',
-              'prose-em:text-on-surface-variant',
-              'prose-a:text-primary',
+              cm.appStyle('prose'),
+              cm.appStyle('prose-lg'),
+              cm.maxW('none'),
+              cm.textColor('on-surface'),
+              cm.appStyle('prose-headings-text-on-surface'),
+              cm.appStyle('prose-headings-font-extrabold'),
+              cm.appStyle('prose-headings-tracking-tight'),
+              cm.appStyle('prose-h2-mt-10'),
+              cm.appStyle('prose-h2-mb-4'),
+              cm.appStyle('prose-h2-text-2xl'),
+              cm.appStyle('prose-p-leading-175'),
+              cm.appStyle('prose-p-text-on-surface'),
+              cm.appStyle('prose-li-text-on-surface'),
+              cm.appStyle('prose-strong-text-on-surface'),
+              cm.appStyle('prose-em-text-on-surface-variant'),
+              cm.appStyle('prose-a-text-primary'),
             )}
             style={{ fontFamily: 'Georgia, "Iowan Old Style", serif', fontSize: '1.0625rem' }}
           />
         </article>
 
         {article.toc && article.toc.length > 0 ? (
-          <aside className={cm.cn('col-span-12 lg:col-span-3 lg:sticky lg:top-8 lg:self-start')}>
+          <aside
+            className={cm.cn(
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(3),
+              cm.when({ from: 'lg' }).position('sticky'),
+              cm.when({ from: 'lg' }).offset('top', 8),
+              cm.when({ from: 'lg' }).alignSelf('start'),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.ring(1),
+                cm.ringColor('outline-variant'),
               )}
             >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('extrabold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('articleView.tocHeading', {}, { defaultValue: 'On this page' })}
               </p>
-              <ul className={cm.cn(cm.sp('mt', 3), 'space-y-1 border-l-2 border-outline-variant')}>
+              <ul
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.spaceBetween(1, 'vertical'),
+                  cm.borderWidth(2, 'left'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 {article.toc.map((item) => (
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'block py-1 pl-3 -ml-px border-l-2 border-transparent text-on-surface-variant transition-colors hover:border-primary hover:text-primary',
-                        item.level === 2 ? 'pl-6' : '',
-                        item.level === 3 ? 'pl-9' : '',
+                        cm.display('block'),
+                        cm.sp('py', 1),
+                        cm.sp('pl', 3),
+                        cm.sp('ml', { px: -1 }),
+                        cm.borderWidth(2, 'left'),
+                        cm.borderColor('transparent'),
+                        cm.textColor('on-surface-variant'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        item.level === 2 ? cm.sp('pl', 6) : '',
+                        item.level === 3 ? cm.sp('pl', 9) : '',
                       )}
                     >
                       {item.label}

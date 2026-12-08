@@ -71,7 +71,13 @@ function QrPlaceholder({ slug }: { slug: string }) {
   }
   return (
     <div
-      className={cm.cn('grid w-full h-full p-2 bg-surface')}
+      className={cm.cn(
+        cm.display('grid'),
+        cm.w('full'),
+        cm.h('full'),
+        cm.sp('p', 2),
+        cm.bgColor('surface'),
+      )}
       style={{
         gridTemplateColumns: 'repeat(11, 1fr)',
         gridTemplateRows: 'repeat(11, 1fr)',
@@ -108,23 +114,44 @@ export function TicketStub({
   return (
     <article
       className={cm.cn(
-        'relative bg-surface rounded-2xl shadow-lg shadow-primary/10 border border-outline-variant/40 overflow-hidden',
+        cm.position('relative'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('lg'),
+        cm.shadowColor('primary', 10),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.overflow('hidden'),
       )}
     >
       {/* Top accent stripe */}
       <div
-        className={cm.cn('h-1.5 w-full')}
+        className={cm.cn(cm.h(1.5), cm.w('full'))}
         style={{ background: 'linear-gradient(90deg, var(--color-primary), var(--color-accent))' }}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-[1fr_240px] relative')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridTemplate([{ fr: 1 }, { px: 240 }]),
+          cm.position('relative'),
+        )}
+      >
         {/* Left — event details */}
         <div className={cm.cn(cm.sp('p', 6), cm.stack(4))}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
               className={cm.cn(
-                'px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest text-white',
+                cm.sp('px', 2.5),
+                cm.sp('py', 1),
+                cm.cornerRadius('md'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white'),
               )}
               style={{
                 background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
@@ -135,7 +162,13 @@ export function TicketStub({
             {badge ? (
               <span
                 className={cm.cn(
-                  'px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('md'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{
                   background: 'var(--color-error-light)',
@@ -148,7 +181,13 @@ export function TicketStub({
             {status && tone ? (
               <span
                 className={cm.cn(
-                  'px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{ background: tone.bg, color: tone.color }}
               >
@@ -156,46 +195,91 @@ export function TicketStub({
               </span>
             ) : null}
           </div>
-          <h3 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {eventName}
           </h3>
-          <dl className={cm.cn('grid grid-cols-2 gap-x-6 gap-y-3')}>
+          <dl
+            className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.columnGap(6), cm.rowGap(3))}
+          >
             <div>
               <dt
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('ticketStub.holder', {}, { defaultValue: 'Holder' })}
               </dt>
-              <dd className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {holderName}
               </dd>
             </div>
             <div>
               <dt
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('ticketStub.when', {}, { defaultValue: 'When' })}
               </dt>
-              <dd className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {whenLabel}
               </dd>
             </div>
-            <div className={cm.cn('col-span-2')}>
+            <div className={cm.cn(cm.columnSpan(2))}>
               <dt
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('ticketStub.venue', {}, { defaultValue: 'Venue' })}
               </dt>
-              <dd className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {venueName}
               </dd>
-              <dd className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-0.5')}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 0.5),
+                )}
+              >
                 {venueAddress}
               </dd>
             </div>
@@ -205,7 +289,16 @@ export function TicketStub({
         {/* Right — QR panel separated by dashed perforation */}
         <div
           className={cm.cn(
-            'relative md:border-l-0 md:border-t-0 border-t md:border-l flex flex-col items-center justify-center text-center',
+            cm.position('relative'),
+            cm.when({ from: 'md' }).borderWidth(0, 'left'),
+            cm.when({ from: 'md' }).borderWidth(0, 'top'),
+            cm.borderWidth(undefined, 'top'),
+            cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textAlign('center'),
           )}
           style={{
             borderStyle: 'dashed',
@@ -217,7 +310,11 @@ export function TicketStub({
         >
           {/* The actual dashed seam — top on mobile, left on desktop */}
           <div
-            className={cm.cn('absolute hidden md:block')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+            )}
             style={{
               left: 0,
               top: 0,
@@ -227,7 +324,7 @@ export function TicketStub({
             aria-hidden="true"
           />
           <div
-            className={cm.cn('absolute md:hidden')}
+            className={cm.cn(cm.position('absolute'), cm.hiddenFrom('md'))}
             style={{
               left: 0,
               right: 0,
@@ -238,28 +335,58 @@ export function TicketStub({
           />
           {/* Cutout circles */}
           <div
-            className={cm.cn('absolute hidden md:block w-5 h-5 rounded-full bg-background')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+              cm.w(5),
+              cm.h(5),
+              cm.cornerRadius('full'),
+              cm.bgColor('background'),
+            )}
             style={{ left: '-10px', top: '-10px' }}
             aria-hidden="true"
           />
           <div
-            className={cm.cn('absolute hidden md:block w-5 h-5 rounded-full bg-background')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('block'),
+              cm.w(5),
+              cm.h(5),
+              cm.cornerRadius('full'),
+              cm.bgColor('background'),
+            )}
             style={{ left: '-10px', bottom: '-10px' }}
             aria-hidden="true"
           />
 
-          <div className={cm.cn('w-44 h-44 rounded-xl bg-surface p-2 shadow-inner')}>
+          <div
+            className={cm.cn(
+              cm.w(44),
+              cm.h(44),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.sp('p', 2),
+              cm.shadow('inner'),
+            )}
+          >
             <QrPlaceholder slug={qrSlug ?? refCode} />
           </div>
           <p
             className={cm.cn(
-              'mt-3 text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.sp('mt', 3),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('ticketStub.ref', {}, { defaultValue: 'Ticket ref' })}
           </p>
           <p
-            className={cm.cn('text-sm font-bold')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
             style={{ fontFamily: '"JetBrains Mono", monospace' }}
           >
             {refCode}

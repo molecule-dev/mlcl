@@ -19,7 +19,16 @@ function FloatingHelpButton() {
         cm.w(14),
         cm.h(14),
         cm.roundedFull,
-        'fixed bottom-8 right-8 bg-on-background text-background shadow-2xl transition-transform hover:scale-110 active:scale-95 z-50',
+        cm.position('fixed'),
+        cm.offset('bottom', 8),
+        cm.offset('right', 8),
+        cm.bgColor('on-background'),
+        cm.textColor('background'),
+        cm.shadow('2xl'),
+        cm.transition('transform'),
+        cm.when({ on: 'hover' }).scale(110),
+        cm.when({ on: 'active' }).scale(95),
+        cm.zIndex(50),
       )}
       data-mol-id="fab-help"
       onClick={() => navigate('/tickets/new')}

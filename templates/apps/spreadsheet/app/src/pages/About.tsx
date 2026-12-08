@@ -54,7 +54,12 @@ export function About() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'bg-surface-container-low text-on-surface antialiased')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
     >
       <PublicNav />
       <main
@@ -64,7 +69,11 @@ export function About() {
         <p
           className={cm.cn(
             cm.sp('mb', 4),
-            'text-[11px] font-bold uppercase tracking-[0.3em] text-primary',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {t('about.eyebrow', {}, { defaultValue: 'About' })}
@@ -74,13 +83,13 @@ export function About() {
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 6),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('about.pageTitle', { name: APP_NAME }, { defaultValue: 'About {{name}}' })}
         </h1>
 
-        <div className={cm.cn(cm.stack(4), cm.textSize('lg'), 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.stack(4), cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           <p data-mol-id="about-intro">
             {t(
               'about.intro',
@@ -99,14 +108,15 @@ export function About() {
             cm.fontWeight('semibold'),
             cm.sp('mt', 12),
             cm.sp('mb', 3),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
         </h2>
         <p
           data-mol-id="about-mission"
-          className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'about.missionBody',
@@ -124,7 +134,8 @@ export function About() {
             cm.fontWeight('semibold'),
             cm.sp('mt', 12),
             cm.sp('mb', 6),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
@@ -135,7 +146,11 @@ export function About() {
               key={feat.icon}
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl border-t-4 border-primary shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(4, 'top'),
+                cm.borderColor('primary'),
+                cm.shadow('sm'),
               )}
             >
               <span
@@ -144,7 +159,9 @@ export function About() {
                   cm.w(11),
                   cm.h(11),
                   cm.sp('mb', 4),
-                  'rounded-lg bg-primary-fixed text-primary',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('primary'),
                 )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
@@ -156,12 +173,19 @@ export function About() {
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t(feat.titleKey, {}, { defaultValue: feat.titleDefault })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(feat.bodyKey, { name: APP_NAME }, { defaultValue: feat.bodyDefault })}
               </p>
             </li>
@@ -174,14 +198,15 @@ export function About() {
             cm.fontWeight('semibold'),
             cm.sp('mt', 12),
             cm.sp('mb', 3),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
         </h2>
         <p
           data-mol-id="about-contact"
-          className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'about.contactBody',

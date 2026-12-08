@@ -41,20 +41,38 @@ export function About() {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <LandingTopNavBar />
       <main
         data-mol-id="page-about"
         className={cm.cn(cm.maxW('3xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 16))}
       >
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
+          )}
+        >
           {t('about.eyebrow', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
         </p>
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('mt', 3),
-            'text-4xl md:text-5xl tracking-tight font-extrabold',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
           )}
         >
           {t('about.pageTitle', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}.' })}
@@ -64,7 +82,9 @@ export function About() {
           className={cm.cn(
             cm.sp('mt', 8),
             cm.stack(6),
-            'text-lg text-on-surface-variant leading-relaxed',
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           <p data-mol-id="about-intro">
@@ -84,14 +104,18 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 12),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
         </h2>
         <p
           data-mol-id="about-mission"
-          className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant leading-relaxed')}
+          className={cm.cn(
+            cm.sp('mt', 3),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
         >
           {t(
             'about.missionBody',
@@ -108,34 +132,54 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 12),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
         </h2>
         <div
           data-mol-id="about-features"
-          className={cm.cn(cm.sp('mt', 6), 'grid md:grid-cols-2 gap-6')}
+          className={cm.cn(
+            cm.sp('mt', 6),
+            cm.display('grid'),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(6),
+          )}
         >
           {FEATURES.map((f) => (
             <div
               key={f.key}
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/20',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
               )}
             >
               <span
                 className={cm.cn(
-                  'flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container/60 text-primary',
+                  cm.display('flex'),
+                  cm.h(12),
+                  cm.w(12),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('primary-container', 60),
+                  cm.textColor('primary'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                   {f.icon}
                 </span>
               </span>
               <h3
-                className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 5), 'text-lg tracking-tight')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.sp('mt', 5),
+                  cm.textSize('lg'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {t(`about.feature.${f.key}.title`, {}, { defaultValue: f.titleDefault })}
               </h3>
@@ -143,7 +187,8 @@ export function About() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 2),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(`about.feature.${f.key}.body`, {}, { defaultValue: f.bodyDefault })}
@@ -157,14 +202,18 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 12),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
         </h2>
         <p
           data-mol-id="about-contact"
-          className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant leading-relaxed')}
+          className={cm.cn(
+            cm.sp('mt', 3),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
         >
           {t(
             'about.contactBody',

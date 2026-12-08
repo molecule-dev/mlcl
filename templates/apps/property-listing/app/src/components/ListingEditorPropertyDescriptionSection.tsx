@@ -51,7 +51,8 @@ export default function ListingEditorPropertyDescriptionSection({
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'font-headline text-on-surface',
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('propertyDescriptionSection.title', {}, { defaultValue: 'Property Description' })}
@@ -61,7 +62,11 @@ export default function ListingEditorPropertyDescriptionSection({
             onClick={() => wrapSelection('**')}
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-lg hover:bg-surface-container-low text-foreground-tertiary hover:text-primary transition-colors',
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.textColor('foreground-tertiary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>
@@ -72,7 +77,11 @@ export default function ListingEditorPropertyDescriptionSection({
             onClick={() => wrapSelection('*')}
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-lg hover:bg-surface-container-low text-foreground-tertiary hover:text-primary transition-colors',
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.textColor('foreground-tertiary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>
@@ -83,7 +92,11 @@ export default function ListingEditorPropertyDescriptionSection({
             onClick={insertBullet}
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-lg hover:bg-surface-container-low text-foreground-tertiary hover:text-primary transition-colors',
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.textColor('foreground-tertiary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>
@@ -99,14 +112,18 @@ export default function ListingEditorPropertyDescriptionSection({
             }
             className={cm.cn(
               cm.sp('p', 2),
-              'rounded-lg hover:bg-surface-container-low text-foreground-tertiary hover:text-primary transition-colors',
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.textColor('foreground-tertiary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>link</span>
           </button>
         </div>
       </div>
-      <div className={cm.cn('relative')}>
+      <div className={cm.cn(cm.position('relative'))}>
         <textarea
           ref={textareaRef}
           className={cm.cn(
@@ -115,7 +132,14 @@ export default function ListingEditorPropertyDescriptionSection({
             cm.sp('px', 10),
             cm.fontWeight('medium'),
             cm.textSize('lg'),
-            'bg-surface-container-lowest border-0 rounded-2xl text-on-surface placeholder:text-foreground-tertiary leading-relaxed resize-none shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(0),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+            cm.lineHeight('relaxed'),
+            cm.resize('none'),
+            cm.shadow('sm'),
           )}
           placeholder={t(
             'propertyDescriptionSection.placeholder',
@@ -130,7 +154,13 @@ export default function ListingEditorPropertyDescriptionSection({
         <div
           className={cm.cn(
             cm.fontWeight('bold'),
-            'absolute bottom-4 right-6 text-[10px] text-foreground-tertiary uppercase tracking-widest',
+            cm.position('absolute'),
+            cm.offset('bottom', 4),
+            cm.offset('right', 6),
+            cm.textSize({ px: 10 }),
+            cm.textColor('foreground-tertiary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t(

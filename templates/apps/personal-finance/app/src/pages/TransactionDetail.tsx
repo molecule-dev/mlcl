@@ -107,17 +107,19 @@ function TransactionDetail() {
   if (loading) {
     return (
       <FinanceShell>
-        <div className={cm.cn('text-on-background bg-background antialiased')}>
+        <div
+          className={cm.cn(cm.textColor('on-background'), cm.bgColor('background'), cm.antialiased)}
+        >
           <TransactionDetailTopNavBar />
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('p', 12),
-              'max-w-6xl',
+              cm.maxW('6xl'),
               cm.mxAuto,
             )}
           >
-            <div className={cm.cn(cm.textSize('sm'), 'text-foreground-tertiary')}>
+            <div className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-tertiary'))}>
               {t('transactionDetail.loading', {}, { defaultValue: 'Loading transaction...' })}
             </div>
           </div>
@@ -129,18 +131,24 @@ function TransactionDetail() {
   if (error || !transaction) {
     return (
       <FinanceShell>
-        <div className={cm.cn('text-on-background bg-background antialiased')}>
+        <div
+          className={cm.cn(cm.textColor('on-background'), cm.bgColor('background'), cm.antialiased)}
+        >
           <TransactionDetailTopNavBar />
-          <div className={cm.cn(cm.sp('p', 12), 'max-w-6xl', cm.mxAuto)}>
+          <div className={cm.cn(cm.sp('p', 12), cm.maxW('6xl'), cm.mxAuto)}>
             <TransactionDetailBreadcrumb />
             <div
               className={cm.cn(
                 cm.sp('p', 10),
                 cm.textCenter,
-                'bg-surface-container-lowest rounded-[2rem] shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.shadow('sm'),
               )}
             >
-              <p className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-on-surface')}>
+              <p
+                className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+              >
                 {error ??
                   t('transactionDetail.notFound', {}, { defaultValue: 'Transaction not found' })}
               </p>
@@ -151,7 +159,9 @@ function TransactionDetail() {
                   cm.fontWeight('bold'),
                   cm.sp('py', 3),
                   cm.sp('px', 8),
-                  'bg-surface-container-high font-manrope rounded-2xl',
+                  cm.bgColor('surface-container-high'),
+                  'font-manrope',
+                  cm.cornerRadius('2xl'),
                 )}
               >
                 {t(
@@ -169,10 +179,12 @@ function TransactionDetail() {
 
   return (
     <FinanceShell>
-      <div className={cm.cn('text-on-background bg-background antialiased')}>
+      <div
+        className={cm.cn(cm.textColor('on-background'), cm.bgColor('background'), cm.antialiased)}
+      >
         <TransactionDetailTopNavBar />
         {/* Main Content Area */}
-        <div className={cm.cn(cm.sp('p', 12), 'max-w-6xl', cm.mxAuto)}>
+        <div className={cm.cn(cm.sp('p', 12), cm.maxW('6xl'), cm.mxAuto)}>
           <TransactionDetailBreadcrumb />
           {showDeleteConfirm && (
             <div
@@ -180,10 +192,15 @@ function TransactionDetail() {
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('mb', 8),
                 cm.sp('p', 6),
-                'bg-error-light border border-red-200 rounded-2xl',
+                cm.bgColor('error-light'),
+                cm.borderWidth(),
+                cm.borderColor('red-200'),
+                cm.cornerRadius('2xl'),
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-error')}>
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('error'))}
+              >
                 {t(
                   'transactionDetail.deleteConfirmMessage',
                   {},
@@ -201,7 +218,10 @@ function TransactionDetail() {
                     cm.fontWeight('bold'),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'text-foreground-secondary rounded-xl hover:bg-surface-secondary transition-colors',
+                    cm.textColor('foreground-secondary'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -214,7 +234,12 @@ function TransactionDetail() {
                     cm.fontWeight('bold'),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50',
+                    cm.textColor('white'),
+                    cm.bgColor('red-600'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('red-700'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {deleting
@@ -224,16 +249,22 @@ function TransactionDetail() {
               </div>
             </div>
           )}
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-12 items-start')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'xl' }),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.alignItems('start'),
+            )}
+          >
             {/* Left Column: Primary Details */}
-            <div className={cm.cn(cm.stack(8), 'lg:col-span-7')}>
+            <div className={cm.cn(cm.stack(8), cm.when({ from: 'lg' }).columnSpan(7))}>
               {/* Transaction Header Card */}
               <TransactionHeaderCard transaction={transaction} formatCurrency={formatCurrency} />
               {/* Details Card */}
               <TransactionDetailsCard transaction={transaction} />
             </div>
             {/* Right Column: Secondary Context & Actions */}
-            <div className={cm.cn(cm.stack(8), 'lg:col-span-5')}>
+            <div className={cm.cn(cm.stack(8), cm.when({ from: 'lg' }).columnSpan(5))}>
               {/* Action Buttons */}
               <TransactionActionButtons
                 onEdit={() => navigate('/transactions')}

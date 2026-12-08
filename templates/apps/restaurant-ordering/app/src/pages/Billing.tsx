@@ -146,11 +146,17 @@ export function Billing() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             arrow_back
@@ -161,14 +167,16 @@ export function Billing() {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.sp('mt', 2),
-            'font-extrabold tracking-tight font-display',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
           )}
         >
           {t('nav.planAndBilling', {}, { defaultValue: 'Plan & billing' })}
         </h1>
         <p
           data-testid="billing-current"
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
         >
           {status
             ? t(
@@ -183,7 +191,7 @@ export function Billing() {
       {error ? (
         <p
           data-testid="billing-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
@@ -191,20 +199,20 @@ export function Billing() {
       {message ? (
         <p
           data-testid="billing-success"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-primary')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('primary'))}
         >
           {message}
         </p>
       ) : null}
 
       {loading && tiers.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : tiers.length === 0 ? (
         <p
           data-testid="billing-empty"
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t(
             'billing.noPlans',
@@ -213,7 +221,13 @@ export function Billing() {
           )}
         </p>
       ) : (
-        <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+        <section
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+          )}
+        >
           {tiers.map((tier) => {
             const monthly = tier.prices.find((p) => p.period === 'month') ?? tier.prices[0]
             const yearly = tier.prices.find((p) => p.period === 'year')
@@ -227,10 +241,18 @@ export function Billing() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'rounded-2xl shadow-sm relative overflow-hidden',
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                   isCurrent
-                    ? 'bg-gradient-to-br from-primary to-primary-container text-on-primary'
-                    : 'bg-surface-container-lowest',
+                    ? cm.cn(
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('primary-container'),
+                        cm.textColor('on-primary'),
+                      )
+                    : cm.bgColor('surface-container-lowest'),
                 )}
               >
                 {isCurrent && (
@@ -241,14 +263,26 @@ export function Billing() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'absolute top-4 right-4 uppercase tracking-widest bg-surface/20 backdrop-blur-md text-on-primary',
+                      cm.position('absolute'),
+                      cm.offset('top', 4),
+                      cm.offset('right', 4),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface', 20),
+                      cm.backdropBlur('md'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t('nav.current', {}, { defaultValue: 'Current' })}
                   </span>
                 )}
                 <h3
-                  className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight font-display')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {tier.name}
                 </h3>
@@ -256,7 +290,10 @@ export function Billing() {
                   <span
                     className={cm.cn(
                       cm.textSize('4xl'),
-                      'font-extrabold tabular-nums tracking-tighter font-display',
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.letterSpacing('tighter'),
+                      cm.fontFamily('display'),
                     )}
                   >
                     {monthly?.price ?? '—'}
@@ -266,7 +303,7 @@ export function Billing() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      isCurrent ? 'opacity-80' : 'text-on-surface-variant',
+                      isCurrent ? cm.opacity(80) : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -284,7 +321,7 @@ export function Billing() {
                         className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }), cm.textSize('sm'))}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base mt-0.5')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.sp('mt', 0.5))}
                           aria-hidden="true"
                         >
                           check_circle
@@ -306,7 +343,7 @@ export function Billing() {
                     disabled={busy}
                     data-testid={`billing-cancel-${tier.key}`}
                     onConfirm={handleCancel}
-                    className="mt-2 w-full"
+                    className={cm.cn(cm.sp('mt', 2), cm.w('full'))}
                   />
                 ) : isCurrent ? (
                   <p
@@ -314,7 +351,7 @@ export function Billing() {
                       cm.textSize('xs'),
                       cm.sp('py', 3),
                       cm.textCenter,
-                      'opacity-80',
+                      cm.opacity(80),
                     )}
                   >
                     {t('billing.freePlanCopy', {}, { defaultValue: 'You are on the free plan.' })}
@@ -329,7 +366,12 @@ export function Billing() {
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'mt-2 transition-colors bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+                      cm.sp('mt', 2),
+                      cm.transition('colors'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {monthly?.stripePriceId

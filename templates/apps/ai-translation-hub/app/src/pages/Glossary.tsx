@@ -143,7 +143,7 @@ export function Glossary() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -164,10 +164,20 @@ export function Glossary() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 shadow-sm shadow-primary/30',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('glossary.addTerm', {}, { defaultValue: 'Add term' })}
@@ -182,16 +192,28 @@ export function Glossary() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface-container-lowest rounded-xl border border-surface-container/50 shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.shadow('sm'),
           )}
         >
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <label
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('glossary.field.source', {}, { defaultValue: 'Source term' })}
@@ -204,7 +226,14 @@ export function Glossary() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-serif-content text-base',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  'font-serif-content',
+                  cm.textSize('base'),
                 )}
               />
             </label>
@@ -213,7 +242,9 @@ export function Glossary() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('glossary.field.target', {}, { defaultValue: 'Target term' })}
@@ -226,7 +257,14 @@ export function Glossary() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-serif-content text-base',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  'font-serif-content',
+                  cm.textSize('base'),
                 )}
               />
             </label>
@@ -235,7 +273,9 @@ export function Glossary() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('glossary.field.sourceLang', {}, { defaultValue: 'Source language (e.g. EN)' })}
@@ -248,7 +288,14 @@ export function Glossary() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-mono uppercase',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
                 )}
               />
             </label>
@@ -257,7 +304,9 @@ export function Glossary() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('glossary.field.targetLang', {}, { defaultValue: 'Target language (e.g. ES)' })}
@@ -270,7 +319,14 @@ export function Glossary() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-mono uppercase',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
                 )}
               />
             </label>
@@ -280,7 +336,9 @@ export function Glossary() {
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('glossary.field.notes', {}, { defaultValue: 'Notes (optional)' })}
@@ -293,7 +351,13 @@ export function Glossary() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-serif-content',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
+                'font-serif-content',
               )}
             />
           </label>
@@ -307,7 +371,11 @@ export function Glossary() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full text-on-primary bg-primary hover:opacity-90 disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.textColor('on-primary'),
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {creating
@@ -325,7 +393,10 @@ export function Glossary() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -339,7 +410,10 @@ export function Glossary() {
           role="status"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl bg-primary-fixed/40 text-on-primary-fixed text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-fixed', 40),
+            cm.textColor('on-primary-fixed'),
+            cm.textSize('sm'),
           )}
         >
           {addStatus}
@@ -351,7 +425,10 @@ export function Glossary() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -359,7 +436,7 @@ export function Glossary() {
       )}
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('glossary.loading', {}, { defaultValue: 'Loading glossary…' })}
         </p>
       )}
@@ -368,13 +445,29 @@ export function Glossary() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-xl border border-surface-container/50',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('surface-container', undefined, 50),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative w-full md:w-72')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.position('relative'),
+            cm.w('full'),
+            cm.when({ from: 'md' }).w(72),
+          )}
+        >
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
             )}
             aria-hidden="true"
           >
@@ -388,7 +481,16 @@ export function Glossary() {
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-0 rounded-lg pl-10 pr-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/30 focus:outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.cornerRadius('lg'),
+              cm.sp('pl', 10),
+              cm.sp('pr', 4),
+              cm.sp('py', 2.5),
+              cm.textSize('sm'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
         </div>
@@ -401,10 +503,17 @@ export function Glossary() {
               cm.sp('py', 1),
               cm.fontWeight('medium'),
               cm.textSize('xs'),
-              'rounded-full inline-flex items-center min-h-[32px]',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 32 }),
               domain === ALL_DOMAIN
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t('glossary.allDomains', {}, { defaultValue: 'All domains' })}
@@ -419,10 +528,17 @@ export function Glossary() {
                 cm.sp('py', 1),
                 cm.fontWeight('medium'),
                 cm.textSize('xs'),
-                'rounded-full inline-flex items-center min-h-[32px]',
+                cm.cornerRadius('full'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 32 }),
                 domain === d
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`glossary.domain.${d}`, {}, { defaultValue: d })}
@@ -436,7 +552,12 @@ export function Glossary() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-xl border border-surface-container/50 text-on-surface-variant text-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.textColor('on-surface-variant'),
+            cm.textSize('sm'),
           )}
         >
           {t(
@@ -451,85 +572,161 @@ export function Glossary() {
       ) : (
         <div
           className={cm.cn(
-            'bg-surface-container-lowest rounded-xl border border-surface-container/50 overflow-hidden shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.overflow('hidden'),
+            cm.shadow('sm'),
           )}
         >
           {/* 6 columns won't fit a 390px phone — scroll horizontally instead of
               clipping cells. */}
-          <div className="overflow-x-auto">
-            <table className={cm.cn('w-full text-sm min-w-[640px]')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'), cm.minW({ px: 640 }))}>
               <thead>
-                <tr className={cm.cn('bg-surface-container-low text-on-surface-variant')}>
+                <tr
+                  className={cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   <th
                     className={cm.cn(
-                      'text-left px-5 py-3 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('glossary.col.source', {}, { defaultValue: 'Source term' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left px-5 py-3 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('glossary.col.target', {}, { defaultValue: 'Target term' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left px-5 py-3 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('glossary.col.pair', {}, { defaultValue: 'Locale' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left px-5 py-3 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('glossary.col.domain', {}, { defaultValue: 'Domain' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left px-5 py-3 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('nav.status', {}, { defaultValue: 'Status' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left px-5 py-3 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('form.notes', {}, { defaultValue: 'Notes' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-surface-container')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {filtered.map((g) => (
-                  <tr key={g.id} className={cm.cn('hover:bg-surface-container-low ')}>
-                    <td className={cm.cn('px-5 py-4 font-mono text-primary font-bold')}>
+                  <tr
+                    key={g.id}
+                    className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container-low'))}
+                  >
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 5),
+                        cm.sp('py', 4),
+                        cm.fontFamily('mono'),
+                        cm.textColor('primary'),
+                        cm.fontWeight('bold'),
+                      )}
+                    >
                       {g.source_term}
                     </td>
-                    <td className={cm.cn('px-5 py-4 font-serif-content')}>{g.target_term}</td>
-                    <td className={cm.cn('px-5 py-4')}>
+                    <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'font-serif-content')}>
+                      {g.target_term}
+                    </td>
+                    <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                       <LanguagePairBadge source={g.source_lang} target={g.target_lang} size="sm" />
                     </td>
                     <td
                       className={cm.cn(
-                        'px-5 py-4 text-on-surface-variant text-xs uppercase tracking-widest font-bold',
+                        cm.sp('px', 5),
+                        cm.sp('py', 4),
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
                       )}
                     >
                       {g.domain}
                     </td>
-                    <td className={cm.cn('px-5 py-4')}>
+                    <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                       {g.approved ? (
                         <span
                           className={cm.cn(
-                            'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-light text-success text-[10px] font-bold uppercase tracking-widest',
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('success-light'),
+                            cm.textColor('success'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                         >
                           <span
-                            className={cm.cn('material-symbols-outlined text-base')}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                             aria-hidden="true"
                           >
                             check_circle
@@ -539,7 +736,17 @@ export function Glossary() {
                       ) : (
                         <span
                           className={cm.cn(
-                            'inline-flex items-center px-2 py-0.5 rounded-full bg-warning-light text-warning text-[10px] font-bold uppercase tracking-widest',
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('warning-light'),
+                            cm.textColor('warning'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                         >
                           {t('status.pending', {}, { defaultValue: 'Pending' })}
@@ -548,7 +755,12 @@ export function Glossary() {
                     </td>
                     <td
                       className={cm.cn(
-                        'px-5 py-4 text-on-surface-variant text-xs leading-relaxed max-w-xs',
+                        cm.sp('px', 5),
+                        cm.sp('py', 4),
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('xs'),
+                        cm.lineHeight('relaxed'),
+                        cm.maxW('xs'),
                       )}
                     >
                       {g.notes ?? '—'}
@@ -559,7 +771,13 @@ export function Glossary() {
                   <tr>
                     <td
                       colSpan={6}
-                      className={cm.cn('px-5 py-12 text-center text-on-surface-variant text-sm')}
+                      className={cm.cn(
+                        cm.sp('px', 5),
+                        cm.sp('py', 12),
+                        cm.textAlign('center'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('sm'),
+                      )}
                     >
                       {t(
                         'glossary.emptyFiltered',

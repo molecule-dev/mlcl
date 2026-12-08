@@ -157,7 +157,8 @@ export function ExportQueue() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'text-[var(--video-text-primary)] tracking-tight',
+              cm.textColor({ var: '--video-text-primary' }),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('exportQueue.heading', {}, { defaultValue: 'Render queue' })}
@@ -167,7 +168,7 @@ export function ExportQueue() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-[var(--video-text-muted-alt)]',
+              cm.textColor({ var: '--video-text-muted-alt' }),
             )}
           >
             {loading
@@ -184,13 +185,24 @@ export function ExportQueue() {
           <p
             role="alert"
             data-mol-id="exports-error"
-            className={cm.cn(cm.textSize('sm'), 'text-[var(--video-error-text)] font-mono')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor({ var: '--video-error-text' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error}
           </p>
         )}
 
-        <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(4),
+          )}
+        >
           <StudioStatTile
             label={t('exportQueue.statActive', {}, { defaultValue: 'Active renders' })}
             value={String(activeJobs.length)}
@@ -223,23 +235,37 @@ export function ExportQueue() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.stack(4),
-            'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+            cm.cornerRadius('xl'),
+            cm.bgColor({ var: '--video-panel-bg' }),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--video-border-subtle' }),
           )}
         >
           <h3
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-[var(--video-text-primary)]',
+              cm.textColor({ var: '--video-text-primary' }),
             )}
           >
             {t('exportQueue.formTitle', {}, { defaultValue: 'Queue a new render' })}
           </h3>
-          <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(3),
+            )}
+          >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-text-muted-alt' }),
                 )}
               >
                 {t('exportQueue.formProject', {}, { defaultValue: 'Project' })}
@@ -251,7 +277,15 @@ export function ExportQueue() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md bg-[var(--video-input-bg)] text-[var(--video-text-primary)] border border-[var(--video-border-subtle)] focus:border-[var(--video-cta-from)] focus:outline-none transition-colors text-sm',
+                  cm.cornerRadius('md'),
+                  cm.bgColor({ var: '--video-input-bg' }),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
               >
                 {projects.length === 0 && (
@@ -269,7 +303,11 @@ export function ExportQueue() {
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-text-muted-alt' }),
                 )}
               >
                 {t('form.format', {}, { defaultValue: 'Format' })}
@@ -281,7 +319,15 @@ export function ExportQueue() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md bg-[var(--video-input-bg)] text-[var(--video-text-primary)] border border-[var(--video-border-subtle)] focus:border-[var(--video-cta-from)] focus:outline-none transition-colors text-sm',
+                  cm.cornerRadius('md'),
+                  cm.bgColor({ var: '--video-input-bg' }),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
               >
                 <option value="mp4">MP4</option>
@@ -292,7 +338,11 @@ export function ExportQueue() {
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-muted-alt)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-text-muted-alt' }),
                 )}
               >
                 {t('exportQueue.formResolution', {}, { defaultValue: 'Resolution' })}
@@ -306,7 +356,15 @@ export function ExportQueue() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md bg-[var(--video-input-bg)] text-[var(--video-text-primary)] border border-[var(--video-border-subtle)] focus:border-[var(--video-cta-from)] focus:outline-none transition-colors text-sm',
+                  cm.cornerRadius('md'),
+                  cm.bgColor({ var: '--video-input-bg' }),
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--video-border-subtle' }),
+                  cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
               >
                 <option value="480p">480p</option>
@@ -327,10 +385,17 @@ export function ExportQueue() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] text-white hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--video-cta-from' }),
+                cm.gradientTo({ var: '--video-cta-to' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>cloud_upload</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>cloud_upload</span>
               <span>
                 {creating
                   ? t('exportQueue.queuing', {}, { defaultValue: 'Queuing…' })
@@ -340,17 +405,27 @@ export function ExportQueue() {
           </div>
         </form>
 
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-          <div className={cm.cn('lg:col-span-1')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(1))}>
             <RenderJobCard jobs={activeJobs} hideViewAll />
           </div>
 
           <section
             className={cm.cn(
-              'lg:col-span-2',
+              cm.when({ from: 'lg' }).columnSpan(2),
               cm.sp('p', 5),
               cm.stack(4),
-              'rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)]',
+              cm.cornerRadius('xl'),
+              cm.bgColor({ var: '--video-panel-bg' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--video-border-subtle' }),
             )}
           >
             <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -358,14 +433,18 @@ export function ExportQueue() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--video-text-primary)]',
+                  cm.textColor({ var: '--video-text-primary' }),
                 )}
               >
                 {t('exportQueue.recentTitle', {}, { defaultValue: 'All exports' })}
               </h3>
               <span
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--video-link' }),
                 )}
               >
                 {t(
@@ -379,7 +458,10 @@ export function ExportQueue() {
             {exports.length === 0 ? (
               <p
                 data-mol-id="exports-empty"
-                className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)]')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor({ var: '--video-text-muted-alt' }),
+                )}
               >
                 {t(
                   'exportQueue.emptyAll',
@@ -399,7 +481,12 @@ export function ExportQueue() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.sp('pr', 4),
-                        'text-left font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                        cm.textAlign('left'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--video-text-dim' }),
                       )}
                     >
                       {t('exportQueue.col.filename', {}, { defaultValue: 'File' })}
@@ -408,7 +495,14 @@ export function ExportQueue() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.sp('px', 4),
-                        'text-left font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)] hidden md:table-cell',
+                        cm.textAlign('left'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--video-text-dim' }),
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('table-cell'),
                       )}
                     >
                       {t('exportQueue.col.preset', {}, { defaultValue: 'Preset' })}
@@ -417,7 +511,14 @@ export function ExportQueue() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.sp('px', 4),
-                        'text-left font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)] hidden md:table-cell',
+                        cm.textAlign('left'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--video-text-dim' }),
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('table-cell'),
                       )}
                     >
                       {t('status.queued', {}, { defaultValue: 'Queued' })}
@@ -426,7 +527,12 @@ export function ExportQueue() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.sp('px', 4),
-                        'text-left font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                        cm.textAlign('left'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--video-text-dim' }),
                       )}
                     >
                       {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -435,7 +541,12 @@ export function ExportQueue() {
                       className={cm.cn(
                         cm.sp('py', 2),
                         cm.sp('pl', 4),
-                        'text-right font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--video-text-dim' }),
                       )}
                     >
                       {t('nav.actions', {}, { defaultValue: 'Actions' })}
@@ -447,20 +558,25 @@ export function ExportQueue() {
                     <tr
                       key={row.id}
                       data-mol-id={`export-row-${row.id}`}
-                      className={cm.cn('hover:bg-[var(--video-input-bg)]/60 transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor({ var: '--video-input-bg' }, 60),
+                        cm.transition('colors'),
+                      )}
                     >
                       <td
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.sp('pr', 4),
-                          'border-t border-[var(--video-border-subtle)]',
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor({ var: '--video-border-subtle' }),
                         )}
                       >
                         <div className={cm.cn(cm.stack(0))}>
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'font-mono text-[var(--video-text-primary)]',
+                              cm.fontFamily('mono'),
+                              cm.textColor({ var: '--video-text-primary' }),
                             )}
                           >
                             {projectName(row.project_id)}.{row.format ?? 'mp4'}
@@ -468,7 +584,7 @@ export function ExportQueue() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-[var(--video-text-muted-alt)]',
+                              cm.textColor({ var: '--video-text-muted-alt' }),
                             )}
                           >
                             {row.id.slice(0, 8)}
@@ -480,7 +596,12 @@ export function ExportQueue() {
                           cm.sp('py', 3),
                           cm.sp('px', 4),
                           cm.textSize('xs'),
-                          'border-t border-[var(--video-border-subtle)] font-mono text-[var(--video-text-muted-alt)] hidden md:table-cell',
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor({ var: '--video-border-subtle' }),
+                          cm.fontFamily('mono'),
+                          cm.textColor({ var: '--video-text-muted-alt' }),
+                          cm.display('hidden'),
+                          cm.when({ from: 'md' }).display('table-cell'),
                         )}
                       >
                         {row.resolution ?? '1080p'} · {(row.format ?? 'mp4').toUpperCase()}
@@ -490,7 +611,12 @@ export function ExportQueue() {
                           cm.sp('py', 3),
                           cm.sp('px', 4),
                           cm.textSize('xs'),
-                          'border-t border-[var(--video-border-subtle)] font-mono text-[var(--video-text-muted-alt)] hidden md:table-cell',
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor({ var: '--video-border-subtle' }),
+                          cm.fontFamily('mono'),
+                          cm.textColor({ var: '--video-text-muted-alt' }),
+                          cm.display('hidden'),
+                          cm.when({ from: 'md' }).display('table-cell'),
                         )}
                       >
                         {timeAgo(row.created_at)}
@@ -499,7 +625,8 @@ export function ExportQueue() {
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.sp('px', 4),
-                          'border-t border-[var(--video-border-subtle)]',
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor({ var: '--video-border-subtle' }),
                         )}
                       >
                         <StatusPill
@@ -511,14 +638,22 @@ export function ExportQueue() {
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.sp('pl', 4),
-                          'border-t border-[var(--video-border-subtle)] text-right',
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor({ var: '--video-border-subtle' }),
+                          cm.textAlign('right'),
                         )}
                       >
                         <Link
                           to={`/export/${row.id}`}
                           data-mol-id={`export-view-${row.id}`}
                           className={cm.cn(
-                            'font-mono text-[10px] uppercase tracking-widest text-[var(--video-link)] hover:text-[var(--video-link-hover)] transition-colors',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor({ var: '--video-link' }),
+                            cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+                            cm.transition('colors'),
                           )}
                         >
                           {t('exportQueue.view', {}, { defaultValue: 'View →' })}

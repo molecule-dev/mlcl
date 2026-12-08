@@ -51,7 +51,12 @@ export function MindMappingLayout({ children }: MindMappingLayoutProps) {
         aria-label={notificationsLabel}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-11 h-11 rounded-xl text-on-surface-variant hover:bg-surface-container-low transition-colors',
+          cm.w(11),
+          cm.h(11),
+          cm.cornerRadius('xl'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+          cm.transition('colors'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -63,7 +68,10 @@ export function MindMappingLayout({ children }: MindMappingLayoutProps) {
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="bg-surface text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.antialiased)}
+    >
       {/* Mobile top bar (< md): trigger (shell-rendered) + brand + alerts +
           account. The desktop sidebar carries the brand, so the bar mounts
           nowhere else. */}
@@ -87,7 +95,17 @@ export function MindMappingLayout({ children }: MindMappingLayoutProps) {
       </ResponsiveAppShell.Drawer>
 
       <ResponsiveAppShell.Content>
-        <div className={cm.cn(cm.flex1, cm.stack(8), 'p-4 md:p-8 max-w-[1440px] w-full mx-auto')}>
+        <div
+          className={cm.cn(
+            cm.flex1,
+            cm.stack(8),
+            cm.sp('p', 4),
+            cm.when({ from: 'md' }).sp('p', 8),
+            cm.maxW({ px: 1440 }),
+            cm.w('full'),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           {children ?? <Outlet />}
         </div>
       </ResponsiveAppShell.Content>

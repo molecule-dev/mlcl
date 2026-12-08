@@ -32,12 +32,19 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-[var(--video-input-bg)] text-[var(--video-text-primary)] font-body relative overflow-hidden',
+        cm.bgColor({ var: '--video-input-bg' }),
+        cm.textColor({ var: '--video-text-primary' }),
+        cm.fontFamily('body'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div aria-hidden className={cm.cn('absolute inset-0 pointer-events-none')}>
+      <div
+        aria-hidden
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
+      >
         <svg
-          className={cm.cn('w-full h-full opacity-30')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.opacity(30))}
           preserveAspectRatio="xMidYMid slice"
           viewBox="0 0 1000 1000"
         >
@@ -86,12 +93,26 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
         </svg>
         <div
           className={cm.cn(
-            'absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full bg-[var(--video-cta-from)]/20 blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('top', -40),
+            cm.offset('right', -40),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--video-cta-from' }, 20),
+            cm.blur({ px: 120 }),
           )}
         />
         <div
           className={cm.cn(
-            'absolute -bottom-40 -left-40 w-[480px] h-[480px] rounded-full bg-[var(--video-link-hover)]/20 blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('bottom', -40),
+            cm.offset('left', -40),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--video-link-hover' }, 20),
+            cm.blur({ px: 120 }),
           )}
         />
       </div>
@@ -101,16 +122,21 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
           cm.flex1,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('px', 4),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[440px]')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }))}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 8))}>
             <BrandWordmark size="xl" as="span" />
             <p
               className={cm.cn(
                 cm.sp('mt', 3),
-                'font-mono text-[11px] uppercase tracking-widest text-[var(--video-text-dim)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--video-text-dim' }),
               )}
             >
               {t('rushesAuthShell.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -120,7 +146,19 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl bg-[var(--video-panel-bg)]/80 border border-[var(--video-border-subtle)] backdrop-blur-md shadow-[0_0_60px_-15px_color-mix(in_srgb,var(--video-cta-from)_45%,transparent)]',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--video-panel-bg' }, 80),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--video-border-subtle' }),
+              cm.backdropBlur('md'),
+              cm.shadow({
+                x: 0,
+                y: 0,
+                blur: 60,
+                spread: -15,
+                color: { var: '--video-cta-from' },
+                alpha: 45,
+              }),
             )}
           >
             <div className={cm.cn(cm.textCenter, cm.sp('mb', 6))}>
@@ -128,7 +166,8 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
                 className={cm.cn(
                   cm.textSize('2xl'),
                   cm.fontWeight('bold'),
-                  'text-[var(--video-text-primary)] tracking-tight',
+                  cm.textColor({ var: '--video-text-primary' }),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {heading}
@@ -137,7 +176,7 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
                 className={cm.cn(
                   cm.sp('mt', 1),
                   cm.textSize('sm'),
-                  'text-[var(--video-text-muted-alt)]',
+                  cm.textColor({ var: '--video-text-muted-alt' }),
                 )}
               >
                 {subheading}
@@ -152,7 +191,7 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
                 cm.textCenter,
                 cm.sp('mt', 6),
                 cm.textSize('sm'),
-                'text-[var(--video-text-muted-alt)]',
+                cm.textColor({ var: '--video-text-muted-alt' }),
               )}
             >
               {footer}
@@ -165,19 +204,42 @@ export function RushesAuthShell({ heading, subheading, children, footer }: Rushe
         className={cm.cn(
           cm.flex({ justify: 'center', gap: 6 }),
           cm.sp('py', 6),
-          'relative z-10 font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)]',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor({ var: '--video-text-dim' }),
         )}
       >
-        <Link to="/privacy" className={cm.cn('hover:text-[var(--video-link)] transition-colors')}>
+        <Link
+          to="/privacy"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor({ var: '--video-link' }),
+            cm.transition('colors'),
+          )}
+        >
           {t('rushesAuthShell.footer.privacy', {}, { defaultValue: 'Privacy' })}
         </Link>
-        <Link to="/terms" className={cm.cn('hover:text-[var(--video-link)] transition-colors')}>
+        <Link
+          to="/terms"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor({ var: '--video-link' }),
+            cm.transition('colors'),
+          )}
+        >
           {t('nav.terms', {}, { defaultValue: 'Terms' })}
         </Link>
-        <span className={cm.cn('hover:text-[var(--video-link)] transition-colors')}>
+        <span
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor({ var: '--video-link' }),
+            cm.transition('colors'),
+          )}
+        >
           {t('nav.status', {}, { defaultValue: 'Status' })}
         </span>
-        <span className={cm.cn('text-[var(--video-link)] font-bold')}>
+        <span className={cm.cn(cm.textColor({ var: '--video-link' }), cm.fontWeight('bold'))}>
           {t(
             'rushesAuthShell.footer.copyright',
             { appName: APP_NAME },

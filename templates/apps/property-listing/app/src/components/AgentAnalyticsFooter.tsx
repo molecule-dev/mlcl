@@ -15,14 +15,22 @@ export default function AgentAnalyticsFooter() {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('py', 6),
         cm.sp('px', 12),
-        'ml-64 bg-success-light w-[calc(100%-16rem)] mt-auto border-t border-emerald-900/5',
+        cm.sp('ml', 64),
+        cm.bgColor('success-light'),
+        cm.w('[calc(100%-16rem)]'),
+        cm.sp('mt', 'auto'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('emerald-900', undefined, 5),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'font-inter text-success/50 tracking-wide uppercase',
+          'font-inter',
+          cm.textColor('success', 50),
+          cm.letterSpacing('wide'),
+          cm.textTransform('uppercase'),
         )}
       >
         {t(
@@ -34,7 +42,14 @@ export default function AgentAnalyticsFooter() {
       <div className={cm.flex({ gap: 'xl' })}>
         <LegalModalLinks
           linkClassName={cm.cn(
-            'text-success/50 text-xs tracking-wide uppercase font-medium hover:text-success dark:hover:text-emerald-300 transition-colors',
+            cm.textColor('success', 50),
+            cm.textSize('xs'),
+            cm.letterSpacing('wide'),
+            cm.textTransform('uppercase'),
+            cm.fontWeight('medium'),
+            cm.when({ on: 'hover' }).textColor('success'),
+            cm.when({ dark: true, on: 'hover' }).textColor('emerald-300'),
+            cm.transition('colors'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}
@@ -43,7 +58,14 @@ export default function AgentAnalyticsFooter() {
         />
         <Link
           className={cm.cn(
-            'text-success/50 text-xs tracking-wide uppercase font-medium hover:text-success dark:hover:text-emerald-300 transition-colors',
+            cm.textColor('success', 50),
+            cm.textSize('xs'),
+            cm.letterSpacing('wide'),
+            cm.textTransform('uppercase'),
+            cm.fontWeight('medium'),
+            cm.when({ on: 'hover' }).textColor('success'),
+            cm.when({ dark: true, on: 'hover' }).textColor('emerald-300'),
+            cm.transition('colors'),
           )}
           to="/help"
         >

@@ -82,7 +82,11 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container border border-error/20',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {t(
@@ -100,7 +104,11 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container border border-error/20',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {confirmError.message}
@@ -115,13 +123,23 @@ export function ResetPassword() {
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
             cm.h(12),
             cm.fontWeight('bold'),
-            'rounded-xl bg-gradient-to-br from-primary to-primary-dark text-on-primary shadow-lg shadow-primary/30 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 transition-all',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('all'),
           )}
         >
           {isSubmitting
             ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
             : t('auth.resetPassword.button', {}, { defaultValue: 'Reset password' })}
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="check">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="check">
             check
           </span>
         </button>

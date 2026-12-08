@@ -124,7 +124,7 @@ export function Shared() {
             retryLabel={t('common.retry', {}, { defaultValue: 'Retry' })}
           />
         )}
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {TABS.map((tk) => (
             <button
               key={tk}
@@ -137,10 +137,22 @@ export function Shared() {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest transition-colors',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 tab === tk
-                  ? 'bg-primary text-on-primary shadow-md shadow-primary/30'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(
@@ -155,7 +167,11 @@ export function Shared() {
         {loading ? (
           <div
             data-testid="shared-loading"
-            className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant text-center')}
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
+            )}
           >
             {t('shared.loading', {}, { defaultValue: 'Loading…' })}
           </div>
@@ -166,18 +182,30 @@ export function Shared() {
               cm.flex({ direction: 'col', align: 'center' }),
               cm.sp('p', 12),
               cm.stack(2),
-              'bg-surface-container-low rounded-2xl text-center',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('2xl'),
+              cm.textAlign('center'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[32px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 32 }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               group
             </span>
-            <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {t('shared.empty.title', {}, { defaultValue: 'No shared decks yet' })}
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'shared.empty.body',
                 {},
@@ -191,7 +219,14 @@ export function Shared() {
         ) : (
           <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
             {visible.map((p) => (
-              <div key={p.id} className={cm.cn('col-span-12 sm:col-span-6 lg:col-span-4')}>
+              <div
+                key={p.id}
+                className={cm.cn(
+                  cm.columnSpan(12),
+                  cm.when({ from: 'sm' }).columnSpan(6),
+                  cm.when({ from: 'lg' }).columnSpan(4),
+                )}
+              >
                 <DeckCard deck={presentationToDeckProp(p, deckLabels)} />
               </div>
             ))}

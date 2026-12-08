@@ -157,23 +157,39 @@ export function Cart() {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-primary-dark mb-1',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+            cm.sp('mb', 1),
           )}
         >
           {t('cart.eyebrow', {}, { defaultValue: 'Your bushel' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ fontFamily: 'DM Sans, sans-serif' }}
         >
           {t('cart.heading', {}, { defaultValue: 'Your cart' })}
         </h1>
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
-        <section className={'lg:col-span-7 space-y-6'}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
+        <section
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(6, 'vertical'))}
+        >
           {error ? (
-            <p className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')} role="alert">
+            <p className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))} role="alert">
               {error}
             </p>
           ) : null}
@@ -185,11 +201,17 @@ export function Cart() {
             <div
               className={cm.cn(
                 cm.sp('py', 20),
-                'rounded-2xl bg-surface-container-lowest text-center',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className="material-symbols-outlined text-6xl text-on-surface-variant/40"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('6xl'),
+                  cm.textColor('on-surface-variant', 40),
+                )}
                 aria-hidden="true"
               >
                 shopping_basket
@@ -204,7 +226,14 @@ export function Cart() {
                   cm.sp('py', 3),
                   cm.sp('mt', 6),
                   cm.fontWeight('bold'),
-                  'inline-flex items-center gap-2 bg-primary text-on-primary rounded-full hover:shadow-lg transition-shadow',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('shadow'),
                 )}
               >
                 <span className="material-symbols-outlined" aria-hidden="true">
@@ -214,7 +243,7 @@ export function Cart() {
               </Link>
             </div>
           ) : (
-            <ul className={'space-y-3'}>
+            <ul className={cm.spaceBetween(3, 'vertical')}>
               {items.map((item) => (
                 <li
                   key={item.id}
@@ -223,47 +252,71 @@ export function Cart() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.flex({ align: 'start', gap: 'md' }),
-                    'bg-surface-container-lowest rounded-2xl shadow-sm',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
                     cm.accentCard({ tone: 'primary' }),
                   )}
                 >
                   <div
-                    className={
-                      'h-20 w-20 bg-surface-container rounded-xl flex-shrink-0 overflow-hidden'
-                    }
+                    className={cm.cn(
+                      cm.h(20),
+                      cm.w(20),
+                      cm.bgColor('surface-container'),
+                      cm.cornerRadius('xl'),
+                      cm.flexShrink(0),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     {item.thumbnail_url ? (
                       <img
                         src={item.thumbnail_url}
                         alt={item.name}
-                        className={'h-full w-full object-cover'}
+                        className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
                       />
                     ) : (
                       <div
-                        className={
-                          'h-full w-full flex items-center justify-center text-on-surface-variant/40'
-                        }
+                        className={cm.cn(
+                          cm.h('full'),
+                          cm.w('full'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.textColor('on-surface-variant', 40),
+                        )}
                       >
-                        <span className="material-symbols-outlined text-3xl">shopping_basket</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>
+                          shopping_basket
+                        </span>
                       </div>
                     )}
                   </div>
-                  <div className={'flex-1 min-w-0'}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {item.brand}
                     </p>
                     <h2
-                      className={cm.cn(cm.textSize('base'), 'font-extrabold tracking-tight mt-0.5')}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.sp('mt', 0.5),
+                      )}
                       style={{ fontFamily: 'DM Sans, sans-serif' }}
                     >
                       {item.name}
                     </h2>
-                    <p className={cm.cn(cm.textSize('xs'), cm.textMuted, 'mt-0.5')}>{item.size}</p>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.sp('mt', 0.5))}>
+                      {item.size}
+                    </p>
 
                     <div
                       className={cm.cn(
@@ -275,16 +328,24 @@ export function Cart() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.sp('px', 2),
-                          'border border-outline-variant rounded-full py-0.5',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('full'),
+                          cm.sp('py', 0.5),
                         )}
                       >
                         <button
                           type="button"
                           onClick={() => setItemQty(item.id, item.qty - 1)}
                           className={cm.cn(
-                            'inline-flex h-9 w-9 items-center justify-center',
+                            cm.display('inline-flex'),
+                            cm.h(9),
+                            cm.w(9),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
                             cm.fontWeight('bold'),
-                            'text-on-surface hover:text-primary',
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
                           )}
                           aria-label={t('cart.decrement', {}, { defaultValue: 'Decrement' })}
                         >
@@ -292,7 +353,12 @@ export function Cart() {
                         </button>
                         <span
                           data-test="qty"
-                          className={cm.cn(cm.fontWeight('bold'), 'tabular-nums w-6 text-center')}
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.tabularNumbers,
+                            cm.w(6),
+                            cm.textAlign('center'),
+                          )}
                         >
                           {item.qty}
                         </span>
@@ -300,9 +366,14 @@ export function Cart() {
                           type="button"
                           onClick={() => setItemQty(item.id, item.qty + 1)}
                           className={cm.cn(
-                            'inline-flex h-9 w-9 items-center justify-center',
+                            cm.display('inline-flex'),
+                            cm.h(9),
+                            cm.w(9),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
                             cm.fontWeight('bold'),
-                            'text-on-surface hover:text-primary',
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
                           )}
                           aria-label={t('cart.increment', {}, { defaultValue: 'Increment' })}
                         >
@@ -312,7 +383,9 @@ export function Cart() {
                       <span
                         className={cm.cn(
                           cm.textSize('lg'),
-                          'font-black tabular-nums text-primary-dark',
+                          cm.fontWeight('black'),
+                          cm.tabularNumbers,
+                          cm.textColor('primary-dark'),
                         )}
                         style={{ fontFamily: 'DM Sans, sans-serif' }}
                       >
@@ -320,11 +393,14 @@ export function Cart() {
                       </span>
                     </div>
 
-                    <label className={cm.cn(cm.sp('mt', 3), 'block')}>
+                    <label className={cm.cn(cm.sp('mt', 3), cm.display('block'))}>
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('cart.substitutionLabel', {}, { defaultValue: 'If unavailable' })}
@@ -343,7 +419,10 @@ export function Cart() {
                           cm.sp('mt', 1),
                           cm.w('full'),
                           cm.textSize('sm'),
-                          'border border-outline-variant rounded-lg bg-surface-container-lowest',
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('surface-container-lowest'),
                         )}
                       >
                         {SUBSTITUTION_OPTIONS.map((opt) => (
@@ -372,7 +451,9 @@ export function Cart() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 2),
-                        'text-on-surface-variant hover:text-error underline',
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.textDecoration('underline'),
                       )}
                     >
                       {t('cart.remove', {}, { defaultValue: 'Remove' })}
@@ -385,12 +466,21 @@ export function Cart() {
 
           {items.length > 0 && (
             <div
-              className={cm.cn(cm.sp('p', 5), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 5),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <h2
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-primary-dark mb-3',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary-dark'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('cart.slotHeading', {}, { defaultValue: 'Delivery slot' })}
@@ -404,7 +494,14 @@ export function Cart() {
                   )}
                 </p>
               ) : (
-                <div className={'grid grid-cols-1 sm:grid-cols-2 gap-2'}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.gap(2),
+                  )}
+                >
                   {slots.slice(0, 8).map((s) => {
                     const isActive = slotId === s.id
                     return (
@@ -414,10 +511,16 @@ export function Cart() {
                           cm.sp('px', 4),
                           cm.sp('py', 3),
                           cm.flex({ align: 'center', justify: 'between' }),
-                          'border-2 rounded-xl cursor-pointer transition-all',
+                          cm.borderWidth(2),
+                          cm.cornerRadius('xl'),
+                          cm.cursor('pointer'),
+                          cm.transition('all'),
                           isActive
-                            ? 'border-primary bg-primary/5'
-                            : 'border-outline-variant hover:border-primary/40',
+                            ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                            : cm.cn(
+                                cm.borderColor('outline-variant'),
+                                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                              ),
                         )}
                       >
                         <span className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -433,7 +536,7 @@ export function Cart() {
                                 properties: { slot_id: s.id, slot_label: s.label },
                               })
                             }}
-                            className="accent-primary"
+                            className={cm.accentColor('primary')}
                           />
                           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                             {s.label}
@@ -444,8 +547,8 @@ export function Cart() {
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
                             (s.fee_cents ?? deliveryFee) === 0
-                              ? 'text-success'
-                              : 'text-on-surface-variant',
+                              ? cm.textColor('success')
+                              : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {(s.fee_cents ?? deliveryFee) === 0
@@ -461,7 +564,7 @@ export function Cart() {
           )}
         </section>
 
-        <aside className={'lg:col-span-5'}>
+        <aside className={cm.when({ from: 'lg' }).columnSpan(5)}>
           <OrderSummaryCard
             itemCount={itemCount}
             subtotalCents={subtotal}

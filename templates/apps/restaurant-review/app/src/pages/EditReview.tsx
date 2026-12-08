@@ -73,7 +73,7 @@ export function EditReview() {
       <main
         className={cm.cn(cm.maxW('2xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto, cm.textCenter)}
       >
-        <p className={'text-on-surface-variant'}>
+        <p className={cm.textColor('on-surface-variant')}>
           {t('editReview.loading', {}, { defaultValue: 'Loading review…' })}
         </p>
       </main>
@@ -85,7 +85,7 @@ export function EditReview() {
       <main
         className={cm.cn(cm.maxW('2xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto, cm.textCenter)}
       >
-        <p className={'text-error'}>
+        <p className={cm.textColor('error')}>
           {error ?? t('editReview.notFound', {}, { defaultValue: 'Review not found.' })}
         </p>
       </main>

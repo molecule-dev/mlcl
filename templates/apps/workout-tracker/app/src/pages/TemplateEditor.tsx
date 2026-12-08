@@ -239,7 +239,13 @@ export function TemplateEditor() {
         }
         eyebrow={
           <>
-            <Link to="/templates" className={cm.cn('hover:text-primary transition-colors')}>
+            <Link
+              to="/templates"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
+            >
               ← {t('nav.templates', {}, { defaultValue: 'Templates' })}
             </Link>
             {routine ? (
@@ -269,7 +275,14 @@ export function TemplateEditor() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-light'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -287,7 +300,9 @@ export function TemplateEditor() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -299,7 +314,11 @@ export function TemplateEditor() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('forja.templateEditor.loading', {}, { defaultValue: 'Loading template…' })}
@@ -309,7 +328,12 @@ export function TemplateEditor() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
         >
           {t('forja.templateEditor.notFound', {}, { defaultValue: 'Template not found.' })}
@@ -321,28 +345,53 @@ export function TemplateEditor() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'md' }),
               cm.sp('p', 6),
-              'rounded-2xl bg-surface border border-outline/40 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.shadow('sm'),
             )}
           >
             <header>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-[0.22em] text-on-surface-variant',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.22 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('forja.templateEditor.metaEyebrow', {}, { defaultValue: 'Template settings' })}
               </span>
-              <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface mt-1')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t('forja.templateEditor.metaTitle', {}, { defaultValue: 'Identity · Notes' })}
               </h2>
             </header>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('form.name', {}, { defaultValue: 'Name' })}
@@ -353,7 +402,12 @@ export function TemplateEditor() {
                   onChange={(e) => setName(e.target.value)}
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                    cm.h(12),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </label>
@@ -361,7 +415,10 @@ export function TemplateEditor() {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(
@@ -378,15 +435,28 @@ export function TemplateEditor() {
                   onChange={(e) => setDuration(e.target.value)}
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                    cm.h(12),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </label>
-              <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'md:col-span-2')}>
+              <label
+                className={cm.cn(
+                  cm.flex({ direction: 'col', gap: 'xs' }),
+                  cm.when({ from: 'md' }).columnSpan(2),
+                )}
+              >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('form.notes', {}, { defaultValue: 'Notes' })}
@@ -397,7 +467,12 @@ export function TemplateEditor() {
                   onChange={(e) => setDescription(e.target.value)}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'min-h-[80px] rounded-lg border border-outline bg-surface text-on-surface',
+                    cm.minH({ px: 80 }),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </label>
@@ -413,7 +488,14 @@ export function TemplateEditor() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-light'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -428,7 +510,14 @@ export function TemplateEditor() {
 
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('forja.templateEditor.exercises.title', {}, { defaultValue: 'Exercise order' })}
               </h2>
             </div>
@@ -437,7 +526,11 @@ export function TemplateEditor() {
               className={cm.cn(
                 cm.flex({ gap: 'sm' }),
                 cm.sp('p', 4),
-                'flex-wrap rounded-xl bg-surface border border-outline/40',
+                cm.flexWrap('wrap'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 40),
               )}
             >
               <select
@@ -446,7 +539,14 @@ export function TemplateEditor() {
                 onChange={(e) => setPendingExerciseId(e.target.value)}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface flex-1 min-w-[160px]',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.flexFactor(1),
+                  cm.minW({ px: 160 }),
                 )}
               >
                 <option value="">
@@ -473,7 +573,13 @@ export function TemplateEditor() {
                 placeholder={t('forja.templateEditor.sets', {}, { defaultValue: 'Sets' })}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface w-24',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.w(24),
                 )}
               />
               <input
@@ -487,7 +593,13 @@ export function TemplateEditor() {
                 placeholder={t('forja.templateEditor.reps', {}, { defaultValue: 'Reps' })}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface w-24',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.w(24),
                 )}
               />
               <button
@@ -500,7 +612,14 @@ export function TemplateEditor() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-primary-container text-on-primary-container hover:bg-primary/20 transition-colors uppercase tracking-wide disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 20),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -514,7 +633,12 @@ export function TemplateEditor() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('p', 5),
-                  'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
                 )}
               >
                 {t(
@@ -525,7 +649,7 @@ export function TemplateEditor() {
               </p>
             ) : (
               <ol
-                className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}
+                className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}
                 data-testid="exercise-list"
               >
                 {routineExercises.map((row, i) => {
@@ -536,13 +660,24 @@ export function TemplateEditor() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.sp('p', 4),
-                          'rounded-xl bg-surface border border-outline/40 hover:border-primary/40 transition-colors',
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline', undefined, 40),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                          cm.transition('colors'),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'w-6 text-center font-black uppercase tracking-widest text-on-surface-variant tabular-nums',
+                            cm.w(6),
+                            cm.textAlign('center'),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {i + 1}
@@ -550,11 +685,18 @@ export function TemplateEditor() {
                         <div
                           className={cm.cn(
                             cm.flex({ direction: 'col', gap: 'xs' }),
-                            'flex-1 min-w-0',
+                            cm.flexFactor(1),
+                            cm.minW(0),
                           )}
                         >
                           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                            <h3 className={cm.cn('font-bold text-on-surface truncate')}>
+                            <h3
+                              className={cm.cn(
+                                cm.fontWeight('bold'),
+                                cm.textColor('on-surface'),
+                                cm.textTruncate,
+                              )}
+                            >
                               {ex?.name ??
                                 t('forja.templateEditor.unknown', {}, { defaultValue: 'Exercise' })}
                             </h3>
@@ -569,7 +711,10 @@ export function TemplateEditor() {
                             className={cm.cn(
                               cm.flex({ gap: 'sm' }),
                               cm.textSize('xs'),
-                              'text-on-surface-variant uppercase tracking-widest font-bold',
+                              cm.textColor('on-surface-variant'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.fontWeight('bold'),
                             )}
                           >
                             <span>
@@ -585,7 +730,13 @@ export function TemplateEditor() {
                           onClick={() => handleRemoveExercise(row.id)}
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'w-9 h-9 rounded-full text-on-surface-variant hover:bg-error-container/40 hover:text-error transition-colors',
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('full'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('error-container', 40),
+                            cm.when({ on: 'hover' }).textColor('error'),
+                            cm.transition('colors'),
                           )}
                         >
                           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>

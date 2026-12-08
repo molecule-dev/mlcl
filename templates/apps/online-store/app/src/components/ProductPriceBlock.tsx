@@ -11,7 +11,14 @@ function ProductPriceBlock({ price, originalPrice }: { price?: number; originalP
   const savings = displayOriginal - displayPrice
   return (
     <div className={cm.cn(cm.flex({ align: 'baseline', gap: 4 }), cm.sp('mb', 8))}>
-      <span className={cm.cn(cm.textSize('4xl'), cm.textPrimary, 'font-black tabular-nums')}>
+      <span
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.textPrimary,
+          cm.fontWeight('black'),
+          cm.tabularNumbers,
+        )}
+      >
         {t(
           'productPriceBlock.currentPrice',
           { amount: fmt(displayPrice) },
@@ -20,7 +27,14 @@ function ProductPriceBlock({ price, originalPrice }: { price?: number; originalP
       </span>
       {displayOriginal > displayPrice && (
         <>
-          <span className={cm.cn(cm.textSize('xl'), cm.textMuted, 'line-through tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.textMuted,
+              cm.textDecoration('line-through'),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'productPriceBlock.originalPrice',
               { amount: fmt(displayOriginal) },
@@ -33,7 +47,9 @@ function ProductPriceBlock({ price, originalPrice }: { price?: number; originalP
               cm.fontWeight('bold'),
               cm.sp('px', 2),
               cm.sp('py', 1),
-              'text-error bg-error-light rounded',
+              cm.textColor('error'),
+              cm.bgColor('error-light'),
+              cm.cornerRadius('default'),
             )}
           >
             {t(

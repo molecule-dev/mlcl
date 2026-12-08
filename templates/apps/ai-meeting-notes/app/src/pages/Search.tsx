@@ -106,14 +106,14 @@ export function Search() {
   }, [results, query])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('common.search', {}, { defaultValue: 'Search' })}
         </h1>
       </header>
 
-      <div className={cm.cn(cm.card(), cm.sp('p', 4), 'space-y-3')}>
+      <div className={cm.cn(cm.card(), cm.sp('p', 4), cm.spaceBetween(3, 'vertical'))}>
         <input
           type="search"
           value={query}
@@ -127,7 +127,10 @@ export function Search() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('base'),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
         <div className={cm.cn(cm.flex({ gap: 'sm', wrap: 'wrap' }))}>
@@ -143,11 +146,11 @@ export function Search() {
                 cm.fontWeight('medium'),
                 cm.roundedFull,
                 filter === f
-                  ? cm.cn('bg-primary text-on-primary')
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                   : cm.cn(
-                      'bg-surface-container',
-                      'text-on-surface-variant',
-                      'hover:bg-surface-container-high',
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                     ),
               )}
             >
@@ -158,7 +161,7 @@ export function Search() {
       </div>
 
       {!query.trim() ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('search.empty', {}, { defaultValue: 'Type to search transcripts.' })}
         </p>
       ) : error ? (
@@ -171,33 +174,36 @@ export function Search() {
           }}
         />
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.searchingEllipsis', {}, { defaultValue: 'Searching…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('search.noResults', { q: query }, { defaultValue: 'No results for “{{q}}”.' })}
         </p>
       ) : (
-        <ul className={'space-y-3'}>
+        <ul className={cm.spaceBetween(3, 'vertical')}>
           {filtered.map((r, i) => {
             const { parts } = highlight(r.text, query)
             return (
               <li
                 key={`${r.meeting_id}-${i}`}
-                className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}
+                className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}
               >
                 <header
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span>
                     <Link
                       to={`/meetings/${r.meeting_id}`}
-                      className={cm.cn(cm.fontWeight('semibold'), 'hover:underline')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {r.meeting_title}
                     </Link>{' '}
@@ -214,10 +220,11 @@ export function Search() {
                       <mark
                         key={j}
                         className={cm.cn(
-                          'bg-primary-container',
+                          cm.bgColor('primary-container'),
                           cm.textPrimary,
                           cm.fontWeight('semibold'),
-                          'rounded px-1',
+                          cm.cornerRadius('default'),
+                          cm.sp('px', 1),
                         )}
                       >
                         {p.text}

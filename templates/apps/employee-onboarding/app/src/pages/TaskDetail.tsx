@@ -134,7 +134,13 @@ export function TaskDetail() {
   if (error || !task) {
     return (
       <div data-mol-id="page-task-detail" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-        <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+        <nav
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <Link to="/checklist">
             {t('taskDetail.breadcrumbChecklist', {}, { defaultValue: 'Checklist' })}
           </Link>
@@ -169,7 +175,13 @@ export function TaskDetail() {
 
   return (
     <div data-mol-id="page-task-detail" className={cm.flex({ direction: 'col', gap: 'lg' })}>
-      <nav className="uppercase tracking-[0.18em] text-on-surface-variant">
+      <nav
+        className={cm.cn(
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         <Link to="/checklist">
           {t('taskDetail.breadcrumbChecklist', {}, { defaultValue: 'Checklist' })}
         </Link>
@@ -180,9 +192,14 @@ export function TaskDetail() {
       </nav>
 
       <header className={cm.flex({ direction: 'col', gap: 'sm' })}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <span
-            className="text-[10px] font-black uppercase tracking-[0.18em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+            )}
             style={{
               color: 'var(--mol-color-primary)',
               background: 'rgba(13, 148, 136, 0.10)',
@@ -194,7 +211,12 @@ export function TaskDetail() {
           </span>
           <span
             data-mol-id="task-status-badge"
-            className="text-[10px] font-black uppercase tracking-[0.18em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+            )}
             style={{
               color: status.color,
               background: status.bg,
@@ -205,17 +227,26 @@ export function TaskDetail() {
             {statusLabel}
           </span>
         </div>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight')}>{task.title}</h1>
-        {task.description && <p className={cm.cn(cm.textMuted, 'max-w-2xl')}>{task.description}</p>}
+        <h1 className={cm.cn(cm.fontWeight('bold'), cm.textSize('3xl'), cm.letterSpacing('tight'))}>
+          {task.title}
+        </h1>
+        {task.description && (
+          <p className={cm.cn(cm.textMuted, cm.maxW('2xl'))}>{task.description}</p>
+        )}
       </header>
 
-      <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
         <button
           type="button"
           data-mol-id="task-toggle-button"
           disabled={busy || !http}
           onClick={() => void onToggleStatus()}
-          className={cm.cn('font-bold uppercase tracking-[0.14em] transition-colors')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.14 }),
+            cm.transition('colors'),
+          )}
           style={{
             padding: '12px 20px',
             borderRadius: '999px',
@@ -236,7 +267,12 @@ export function TaskDetail() {
         </button>
         <Link
           to="/checklist"
-          className={cm.cn('font-bold uppercase tracking-[0.14em] transition-colors')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.14 }),
+            cm.transition('colors'),
+          )}
           style={{
             padding: '12px 20px',
             borderRadius: '999px',
@@ -253,7 +289,13 @@ export function TaskDetail() {
       <section
         aria-labelledby="task-attachments-title"
         data-mol-id="task-attachments"
-        className={cm.cn(cm.sp('p', 6), 'bg-surface border border-outline-variant rounded-2xl')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('2xl'),
+        )}
         style={{ maxWidth: '640px' }}
       >
         <h2
@@ -262,46 +304,88 @@ export function TaskDetail() {
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 4),
-            'flex items-center gap-2',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
         >
           <span
             className={cm.cn(
-              'w-9 h-9 flex items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0',
+              cm.w(9),
+              cm.h(9),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
+              cm.flexShrink(0),
             )}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[20px]">attach_file</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>attach_file</span>
           </span>
           {t('taskDetail.attachmentsHeading', {}, { defaultValue: 'Attachments' })}
         </h2>
         {task.attachments && task.attachments.length > 0 ? (
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             {task.attachments.map((a, i) => (
               <div
                 key={`${a.name}-${i}`}
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 3),
-                  'border border-outline-variant rounded-lg hover:border-primary transition-colors',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'w-10 h-10 flex items-center justify-center rounded bg-primary/10 text-primary shrink-0',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                    picture_as_pdf
+                  </span>
                 </span>
-                <span className={cm.cn('flex-1 min-w-0')}>
+                <span className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <span
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block truncate')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.display('block'),
+                      cm.textTruncate,
+                    )}
                   >
                     {a.name}
                   </span>
                   {a.size && (
-                    <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {a.size}
                     </span>
                   )}
@@ -317,7 +401,11 @@ export function TaskDetail() {
                       { name: a.name },
                       { defaultValue: 'Open {{name}}' },
                     )}
-                    className="material-symbols-outlined text-on-surface-variant hover:text-primary"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    )}
                   >
                     download
                   </a>
@@ -326,8 +414,8 @@ export function TaskDetail() {
             ))}
           </div>
         ) : (
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'taskDetail.attachmentsEmpty',
                 {},
@@ -340,7 +428,8 @@ export function TaskDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t(
@@ -364,12 +453,17 @@ export function TaskDetail() {
         }}
       >
         <p
-          className="text-[10px] font-black uppercase tracking-[0.18em]"
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+          )}
           style={{ color: 'var(--mol-color-secondary)' }}
         >
           {t('taskDetail.tipEyebrow', {}, { defaultValue: 'Quick tip' })}
         </p>
-        <p className={cm.cn(cm.sp('mt', 2), 'text-sm leading-relaxed')}>
+        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.lineHeight('relaxed'))}>
           {t(
             'taskDetail.tipBody',
             {},

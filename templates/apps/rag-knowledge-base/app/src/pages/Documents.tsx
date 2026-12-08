@@ -231,15 +231,27 @@ export function Documents() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('nav.library', {}, { defaultValue: 'Library' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('documents.heading', {}, { defaultValue: 'Indexed documents' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'documents.subheading',
             { appName: APP_NAME },
@@ -254,7 +266,7 @@ export function Documents() {
           type="file"
           accept={ACCEPT_TYPES}
           onChange={onFileChosen}
-          className="hidden"
+          className={cm.display('hidden')}
           data-testid="documents-file-input"
         />
         <button
@@ -267,7 +279,12 @@ export function Documents() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full text-white bg-primary hover:opacity-90 disabled:opacity-50 transition-opacity',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.transition('opacity'),
           )}
         >
           {uploading
@@ -283,7 +300,13 @@ export function Documents() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-full border border-outline-variant text-on-surface hover:border-primary hover:text-primary transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {composerOpen
@@ -293,7 +316,7 @@ export function Documents() {
         {uploadError ? (
           <span
             data-testid="documents-upload-error"
-            className={cm.cn(cm.textSize('xs'), 'text-error')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
           >
             {uploadError}
           </span>
@@ -307,7 +330,10 @@ export function Documents() {
           className={cm.cn(
             cm.stack(3),
             cm.sp('p', 4),
-            'rounded-2xl border border-outline-variant/40 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <input
@@ -323,7 +349,13 @@ export function Documents() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-md border border-outline-variant bg-transparent text-on-surface focus:border-primary focus:outline-none',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           <textarea
@@ -339,7 +371,15 @@ export function Documents() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-md border border-outline-variant bg-transparent text-on-surface focus:border-primary focus:outline-none font-mono text-sm',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
             )}
           />
           <button
@@ -351,7 +391,13 @@ export function Documents() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full text-white bg-primary disabled:opacity-50 hover:opacity-90 transition-opacity self-start',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.bgColor('primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.alignSelf('start'),
             )}
           >
             {uploading
@@ -361,7 +407,13 @@ export function Documents() {
         </form>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <EngramMetricTile
           label={t('documents.metric.total', {}, { defaultValue: 'Total docs' })}
           value={counts.total.toLocaleString()}
@@ -403,10 +455,23 @@ export function Documents() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'rounded-full font-bold uppercase tracking-widest transition-all',
+                  cm.cornerRadius('full'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('all'),
                   active
-                    ? 'bg-primary text-on-primary shadow-md shadow-primary/20'
-                    : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.shadow('md'),
+                        cm.shadowColor('primary', 20),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
                 style={{ fontSize: 11 }}
               >
@@ -419,11 +484,18 @@ export function Documents() {
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('px', 4),
-            'rounded-full bg-surface-container-low border border-outline-variant focus-within:border-primary transition-colors w-full sm:w-80',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.transition('colors'),
+            cm.w('full'),
+            cm.when({ from: 'sm' }).w(80),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant mr-2')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'), cm.sp('mr', 2))}
             style={{ fontSize: 18 }}
             aria-hidden="true"
           >
@@ -439,7 +511,10 @@ export function Documents() {
               cm.sp('py', 2),
               cm.fontWeight('medium'),
               cm.textSize('sm'),
-              'bg-transparent border-none focus:ring-0 outline-none',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.outline('none'),
             )}
           />
         </div>
@@ -452,10 +527,12 @@ export function Documents() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
-          <span className={cm.cn(cm.textSize('sm'), 'font-semibold')}>{loadError}</span>
+          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{loadError}</span>
           <button
             type="button"
             onClick={() => {
@@ -467,7 +544,10 @@ export function Documents() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary shrink-0',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.flexShrink(0),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -478,7 +558,7 @@ export function Documents() {
       {loading ? (
         <p
           data-testid="documents-loading"
-          className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('documents.loading', {}, { defaultValue: 'Loading documents…' })}
         </p>
@@ -497,18 +577,18 @@ export function Documents() {
               cm.w(16),
               cm.h(16),
               cm.roundedFull,
-              'bg-surface-container-low',
+              cm.bgColor('surface-container-low'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               style={{ fontSize: 36 }}
               aria-hidden="true"
             >
               inbox
             </span>
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {docs.length === 0
               ? t(
                   'documents.emptyAll',
@@ -523,7 +603,12 @@ export function Documents() {
       ) : (
         <section
           data-testid="documents-grid"
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {filtered.map((d) => (
             <DocumentCard

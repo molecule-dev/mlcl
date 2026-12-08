@@ -41,7 +41,7 @@ const STATE_COLOR: Record<NodeDef['state'], string> = {
   transition: 'var(--anim-accent)',
 }
 
-function deriveStateClass(name: string, isInitial: boolean): NodeDef['state'] {
+function deriveNodeState(name: string, isInitial: boolean): NodeDef['state'] {
   if (isInitial) return 'idle'
   if (/active|press|click|on/i.test(name)) return 'active'
   return 'transition'
@@ -58,7 +58,7 @@ function layoutNodes(states: ApiState[]): NodeDef[] {
       label: s.name,
       x: 60 + col * 180,
       y: 60 + row * 110,
-      state: deriveStateClass(s.name, s.is_initial),
+      state: deriveNodeState(s.name, s.is_initial),
     }
   })
 }
@@ -191,7 +191,11 @@ export function StateMachine() {
         <div
           className={cm.cn(
             cm.flex({ gap: 1 }),
-            'rounded-full p-1 bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+            cm.cornerRadius('full'),
+            cm.sp('p', 1),
+            cm.bgColor({ var: '--anim-surface' }),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--anim-border' }),
           )}
         >
           {(['timeline', 'states'] as const).map((v) => (
@@ -205,10 +209,22 @@ export function StateMachine() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full font-mono uppercase tracking-widest transition-all',
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
                 view === v
-                  ? 'bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white'
-                  : 'text-[var(--anim-text-secondary)] hover:text-[var(--anim-primary)]',
+                  ? cm.cn(
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom({ var: '--anim-primary' }),
+                      cm.gradientTo({ var: '--anim-secondary' }),
+                      cm.textColor('white'),
+                    )
+                  : cm.cn(
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                    ),
               )}
             >
               {v}
@@ -221,19 +237,34 @@ export function StateMachine() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'lg:flex-row h-full min-h-0 lg:overflow-hidden',
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.h('full'),
+          cm.minH(0),
+          cm.when({ from: 'lg' }).overflow('hidden'),
         )}
       >
         <aside
           className={cm.cn(
             cm.sp('p', 4),
             cm.stack(4),
-            'w-full lg:w-[260px] lg:shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--anim-border)] bg-[var(--anim-surface)]/60 lg:overflow-y-auto',
+            cm.w('full'),
+            cm.when({ from: 'lg' }).w({ px: 260 }),
+            cm.when({ from: 'lg' }).flexShrink(0),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.when({ from: 'lg' }).borderWidth(0, 'bottom'),
+            cm.when({ from: 'lg' }).borderWidth(undefined, 'right'),
+            cm.borderColor({ var: '--anim-border' }),
+            cm.bgColor({ var: '--anim-surface' }, 60),
+            cm.when({ from: 'lg' }).overflow('auto', 'y'),
           )}
         >
           <h3
             className={cm.cn(
-              'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-secondary)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--anim-text-secondary' }),
             )}
           >
             {t('stateMachine.states', {}, { defaultValue: 'States' })}
@@ -242,7 +273,10 @@ export function StateMachine() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+                cm.textColor({ var: '--anim-text-secondary' }),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('stateMachine.loading', {}, { defaultValue: 'Loading states…' })}
@@ -250,12 +284,16 @@ export function StateMachine() {
           ) : statesError ? (
             <p
               role="alert"
-              className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor({ var: '--anim-danger' }),
+                cm.fontFamily('mono'),
+              )}
             >
               {statesError}
             </p>
           ) : nodes.length === 0 ? (
-            <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}>
               {t('stateMachine.empty', {}, { defaultValue: 'No states yet — add the first.' })}
             </p>
           ) : (
@@ -271,14 +309,24 @@ export function StateMachine() {
                       cm.flex({ align: 'center', gap: 2 }),
                       cm.sp('px', 2),
                       cm.sp('py', 2),
-                      'rounded-md transition-colors',
+                      cm.cornerRadius('md'),
+                      cm.transition('colors'),
                       selectedNode === n.id
-                        ? 'bg-[color-mix(in_srgb,var(--anim-primary)_15%,transparent)] text-[var(--anim-primary)] border-l-2 border-[var(--anim-primary)]'
-                        : 'text-[var(--anim-text-secondary)] hover:bg-[var(--anim-surface-elevated)] hover:text-[var(--anim-text)]',
+                        ? cm.cn(
+                            cm.bgColor({ var: '--anim-primary' }, 15),
+                            cm.textColor({ var: '--anim-primary' }),
+                            cm.borderWidth(2, 'left'),
+                            cm.borderColor({ var: '--anim-primary' }),
+                          )
+                        : cm.cn(
+                            cm.textColor({ var: '--anim-text-secondary' }),
+                            cm.when({ on: 'hover' }).bgColor({ var: '--anim-surface-elevated' }),
+                            cm.when({ on: 'hover' }).textColor({ var: '--anim-text' }),
+                          ),
                     )}
                   >
                     <span
-                      className={cm.cn('w-2 h-2 rounded-full')}
+                      className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                       style={{ background: STATE_COLOR[n.state] }}
                     />
                     <span className={cm.cn(cm.textSize('sm'))}>{n.label}</span>
@@ -298,10 +346,18 @@ export function StateMachine() {
               cm.flex({ align: 'center', justify: 'center', gap: 1 }),
               cm.sp('py', 2),
               cm.textSize('xs'),
-              'rounded-md border border-dashed border-[var(--anim-border)] text-[var(--anim-text-secondary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] hover:text-[var(--anim-primary)] transition-colors disabled:opacity-50',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor({ var: '--anim-border' }),
+              cm.textColor({ var: '--anim-text-secondary' }),
+              cm.when({ on: 'hover' }).borderColor({ var: '--anim-primary' }, undefined, 40),
+              cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>add</span>
             {creating
               ? t('common.addingEllipsis', {}, { defaultValue: 'Adding…' })
               : t('stateMachine.add', {}, { defaultValue: 'Add state' })}
@@ -311,7 +367,11 @@ export function StateMachine() {
             <>
               <h3
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-secondary)]',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--anim-text-secondary' }),
                 )}
               >
                 {t('stateMachine.triggers', {}, { defaultValue: 'Triggers' })}
@@ -321,17 +381,23 @@ export function StateMachine() {
                   <li
                     key={e.id}
                     className={cm.cn(
-                      'flex items-center gap-2 text-[var(--anim-text-secondary)] font-mono',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.fontFamily('mono'),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-[14px] text-[var(--anim-accent)]',
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 14 }),
+                        cm.textColor({ var: '--anim-accent' }),
                       )}
                     >
                       bolt
                     </span>
-                    <span className={cm.cn('truncate')}>{e.trigger}</span>
+                    <span className={cm.cn(cm.textTruncate)}>{e.trigger}</span>
                   </li>
                 ))}
               </ul>
@@ -341,7 +407,12 @@ export function StateMachine() {
 
         <section
           className={cm.cn(
-            'flex-1 relative bg-[var(--anim-background)] min-h-[340px] lg:min-h-0 overflow-auto',
+            cm.flexFactor(1),
+            cm.position('relative'),
+            cm.bgColor({ var: '--anim-background' }),
+            cm.minH({ px: 340 }),
+            cm.when({ from: 'lg' }).minH(0),
+            cm.overflow('auto'),
           )}
           style={{
             backgroundImage:
@@ -350,8 +421,19 @@ export function StateMachine() {
           }}
         >
           {nodes.length === 0 ? (
-            <div className={cm.cn('absolute inset-0 flex items-center justify-center text-center')}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-text-secondary)]')}>
+            <div
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textAlign('center'),
+              )}
+            >
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor({ var: '--anim-text-secondary' }))}
+              >
                 {t(
                   'stateMachine.canvasEmpty',
                   {},
@@ -372,7 +454,12 @@ export function StateMachine() {
           ) : (
             <svg
               viewBox={`0 0 ${Math.max(600, nodes.length * 180)} ${Math.max(320, nodes.length * 60)}`}
-              className={cm.cn('w-full h-full block min-h-[400px]')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.h('full'),
+                cm.display('block'),
+                cm.minH({ px: 400 }),
+              )}
               aria-label={t('stateMachine.graphLabel', {}, { defaultValue: 'State machine graph' })}
             >
               <defs>
@@ -461,12 +548,24 @@ export function StateMachine() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.stack(4),
-            'w-full lg:w-[300px] lg:shrink-0 border-t lg:border-t-0 lg:border-l border-[var(--anim-border)] bg-[var(--anim-surface)]/60 lg:overflow-y-auto',
+            cm.w('full'),
+            cm.when({ from: 'lg' }).w({ px: 300 }),
+            cm.when({ from: 'lg' }).flexShrink(0),
+            cm.borderWidth(undefined, 'top'),
+            cm.when({ from: 'lg' }).borderWidth(0, 'top'),
+            cm.when({ from: 'lg' }).borderWidth(undefined, 'left'),
+            cm.borderColor({ var: '--anim-border' }),
+            cm.bgColor({ var: '--anim-surface' }, 60),
+            cm.when({ from: 'lg' }).overflow('auto', 'y'),
           )}
         >
           <h3
             className={cm.cn(
-              'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-secondary)]',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--anim-text-secondary' }),
             )}
           >
             {t('stateMachine.inspector', {}, { defaultValue: 'Inspector' })}
@@ -475,14 +574,14 @@ export function StateMachine() {
             <>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
                 <span
-                  className={cm.cn('w-3 h-3 rounded-full')}
+                  className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('full'))}
                   style={{ background: STATE_COLOR[selected.state] }}
                 />
                 <h4
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--anim-text)]',
+                    cm.textColor({ var: '--anim-text' }),
                   )}
                 >
                   {selected.label}
@@ -493,32 +592,69 @@ export function StateMachine() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.stack(2),
-                  'rounded-lg bg-[var(--anim-background)] border border-[var(--anim-border)] text-xs',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor({ var: '--anim-background' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
+                  cm.textSize('xs'),
                 )}
               >
                 <div
                   className={cm.cn(
-                    'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--anim-primary' }),
                   )}
                 >
                   {t('stateMachine.metadata', {}, { defaultValue: 'Metadata' })}
                 </div>
-                <div className={cm.cn('flex items-center justify-between')}>
-                  <span className={cm.cn('text-[var(--anim-text-secondary)] font-mono')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {t('stateMachine.initial', {}, { defaultValue: 'Initial' })}
                   </span>
-                  <span className={cm.cn('text-[var(--anim-text)] font-mono')}>
+                  <span
+                    className={cm.cn(cm.textColor({ var: '--anim-text' }), cm.fontFamily('mono'))}
+                  >
                     {selectedState.is_initial
                       ? t('common.yes', {}, { defaultValue: 'yes' })
                       : t('common.no', {}, { defaultValue: 'no' })}
                   </span>
                 </div>
-                <div className={cm.cn('flex items-center justify-between')}>
-                  <span className={cm.cn('text-[var(--anim-text-secondary)] font-mono')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {t('stateMachine.animation', {}, { defaultValue: 'Animation' })}
                   </span>
                   <span
-                    className={cm.cn('text-[var(--anim-text)] font-mono truncate max-w-[140px]')}
+                    className={cm.cn(
+                      cm.textColor({ var: '--anim-text' }),
+                      cm.fontFamily('mono'),
+                      cm.textTruncate,
+                      cm.maxW({ px: 140 }),
+                    )}
                   >
                     {selectedState.animation_id ?? '—'}
                   </span>
@@ -528,29 +664,59 @@ export function StateMachine() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.stack(2),
-                  'rounded-lg bg-[var(--anim-background)] border border-[var(--anim-border)] text-xs',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor({ var: '--anim-background' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
+                  cm.textSize('xs'),
                 )}
               >
                 <div
                   className={cm.cn(
-                    'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--anim-primary' }),
                   )}
                 >
                   {t('stateMachine.transitions', {}, { defaultValue: 'Transitions out' })}
                 </div>
                 {edges.filter((e) => e.from === selected.id).length === 0 ? (
-                  <p className={cm.cn('text-[var(--anim-text-secondary)] text-xs')}>
+                  <p
+                    className={cm.cn(
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.textSize('xs'),
+                    )}
+                  >
                     {t('stateMachine.noTransitions', {}, { defaultValue: 'None defined.' })}
                   </p>
                 ) : (
                   edges
                     .filter((e) => e.from === selected.id)
                     .map((e) => (
-                      <div key={e.id} className={cm.cn('flex items-center justify-between')}>
-                        <span className={cm.cn('text-[var(--anim-text)] font-mono')}>
+                      <div
+                        key={e.id}
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('between'),
+                        )}
+                      >
+                        <span
+                          className={cm.cn(
+                            cm.textColor({ var: '--anim-text' }),
+                            cm.fontFamily('mono'),
+                          )}
+                        >
                           → {nodes.find((n) => n.id === e.to)?.label ?? e.to}
                         </span>
-                        <span className={cm.cn('text-[var(--anim-text-secondary)] font-mono')}>
+                        <span
+                          className={cm.cn(
+                            cm.textColor({ var: '--anim-text-secondary' }),
+                            cm.fontFamily('mono'),
+                          )}
+                        >
                           {e.trigger}
                         </span>
                       </div>
@@ -559,7 +725,7 @@ export function StateMachine() {
               </div>
             </>
           ) : (
-            <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}>
               {t('stateMachine.selectPrompt', {}, { defaultValue: 'Select a state to inspect.' })}
             </p>
           )}

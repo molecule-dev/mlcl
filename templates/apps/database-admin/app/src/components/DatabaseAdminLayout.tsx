@@ -68,8 +68,13 @@ function UserMenuPanel() {
 }
 
 /** Focus-visible ring shared by the mobile chrome's interactive elements. */
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 export function DatabaseAdminLayout({
   topAction,
@@ -137,21 +142,52 @@ export function DatabaseAdminLayout({
     <div
       data-mol-id="database-admin-layout"
       className={cm.cn(
-        'h-screen overflow-hidden antialiased flex flex-col font-body bg-background text-text',
+        cm.h('screen'),
+        cm.overflow('hidden'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.fontFamily('body'),
+        cm.bgColor('background'),
+        'text-text',
       )}
     >
       {/* Top nav */}
       <nav
         className={cm.cn(
-          'z-20 flex h-10 w-full shrink-0 items-center justify-between border-b border-border bg-surface2 px-4',
+          cm.zIndex(20),
+          cm.display('flex'),
+          cm.h(10),
+          cm.w('full'),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          'bg-surface2',
+          cm.sp('px', 4),
         )}
       >
-        <div className={cm.cn('mx-auto flex max-w-xl flex-1 items-center')}>
-          <div className={cm.cn('relative w-full')}>
+        <div
+          className={cm.cn(
+            cm.sp('mx', 'auto'),
+            cm.display('flex'),
+            cm.maxW('xl'),
+            cm.flexFactor(1),
+            cm.alignItems('center'),
+          )}
+        >
+          <div className={cm.cn(cm.position('relative'), cm.w('full'))}>
             <span
               aria-hidden="true"
               className={cm.cn(
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textSize('sm'),
+                'text-muted',
               )}
             >
               search
@@ -165,15 +201,37 @@ export function DatabaseAdminLayout({
                 { defaultValue: 'Command palette' },
               )}
               className={cm.cn(
-                'h-7 w-full rounded-md border border-border bg-surface pl-9 pr-3 py-1 font-body text-sm text-text',
-                'placeholder:font-mono placeholder:text-xs placeholder:text-muted/60',
-                'transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.h(7),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('pl', 9),
+                cm.sp('pr', 3),
+                cm.sp('py', 1),
+                cm.fontFamily('body'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ part: 'placeholder' }).fontFamily('mono'),
+                cm.when({ part: 'placeholder' }).textSize('xs'),
+                'placeholder:text-muted/60',
+                cm.transition('colors'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </div>
         </div>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'font-mono text-xs text-muted')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            'text-muted',
+          )}
         >
           {topAction ??
             (onNewConnectionPage ? null : (
@@ -181,11 +239,25 @@ export function DatabaseAdminLayout({
                 to="/connections/new"
                 data-mol-id="layout-new-connection"
                 className={cm.cn(
-                  'inline-flex h-7 items-center gap-1 rounded bg-primary px-3 py-1 font-headline font-bold text-on-primary',
-                  'transition-colors hover:bg-primary/90',
+                  cm.display('inline-flex'),
+                  cm.h(7),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('primary'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.fontFamily('headline'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-primary'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
                 )}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                <span
+                  aria-hidden="true"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                >
                   add
                 </span>
                 {t('databaseAdminLayout.newConnection', {}, { defaultValue: 'New connection' })}
@@ -194,20 +266,43 @@ export function DatabaseAdminLayout({
         </div>
       </nav>
 
-      <div className={cm.cn('flex flex-1 overflow-hidden')}>
+      <div className={cm.cn(cm.display('flex'), cm.flexFactor(1), cm.overflow('hidden'))}>
         {/* Sidebar */}
         <aside
           className={cm.cn(
-            'flex h-full w-[280px] shrink-0 flex-col border-r border-border bg-background',
+            cm.display('flex'),
+            cm.h('full'),
+            cm.w({ px: 280 }),
+            cm.flexShrink(0),
+            cm.flexDirection('col'),
+            cm.borderWidth(undefined, 'right'),
+            cm.borderColor('border'),
+            cm.bgColor('background'),
           )}
         >
-          <div className={cm.cn('border-b border-border/50 p-4')}>
-            <Link to="/connections" className={cm.cn('inline-flex items-baseline')}>
+          <div
+            className={cm.cn(
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('border', undefined, 50),
+              cm.sp('p', 4),
+            )}
+          >
+            <Link
+              to="/connections"
+              className={cm.cn(cm.display('inline-flex'), cm.alignItems('baseline'))}
+            >
               <QuarryBrandMark size="md" />
             </Link>
           </div>
 
-          <div className={cm.cn('flex flex-col py-4 gap-1')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.sp('py', 4),
+              cm.gap(1),
+            )}
+          >
             {links.map((link) => {
               const active = link.match(pathname)
               return (
@@ -215,15 +310,36 @@ export function DatabaseAdminLayout({
                   key={link.to}
                   to={link.to}
                   className={cm.cn(
-                    'flex items-center gap-3 border-l-2 px-4 py-2 font-mono text-xs uppercase tracking-widest transition-colors',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.borderWidth(2, 'left'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     active
-                      ? 'border-primary bg-primary/10 font-bold text-primary'
-                      : 'border-transparent text-muted hover:bg-surface2 hover:text-text',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary', 10),
+                          cm.fontWeight('bold'),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('transparent'),
+                          'text-muted hover:bg-surface2 hover:text-text',
+                        ),
                   )}
                   data-mol-id={`nav-${link.to.slice(1)}`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+                  <span
+                    aria-hidden="true"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  >
                     {link.icon}
                   </span>
                   {link.label}
@@ -233,14 +349,29 @@ export function DatabaseAdminLayout({
           </div>
 
           {sidebarExtra ? (
-            <div className={cm.cn('flex-1 overflow-y-auto px-4 py-2 custom-scrollbar')}>
+            <div
+              className={cm.cn(
+                cm.flexFactor(1),
+                cm.overflow('auto', 'y'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                'custom-scrollbar',
+              )}
+            >
               {sidebarExtra}
             </div>
           ) : (
-            <div className={cm.cn('flex-1')} />
+            <div className={cm.cn(cm.flexFactor(1))} />
           )}
 
-          <div className={cm.cn('mt-auto border-t border-border p-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 'auto'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+              cm.sp('p', 2),
+            )}
+          >
             <SidebarUserCard
               secondaryLine={t('databaseAdminLayout.adminRole', {}, { defaultValue: 'Admin role' })}
             >
@@ -250,7 +381,16 @@ export function DatabaseAdminLayout({
         </aside>
 
         {/* Main */}
-        <main className={cm.cn('flex h-full flex-1 flex-col overflow-hidden bg-background')}>
+        <main
+          className={cm.cn(
+            cm.display('flex'),
+            cm.h('full'),
+            cm.flexFactor(1),
+            cm.flexDirection('col'),
+            cm.overflow('hidden'),
+            cm.bgColor('background'),
+          )}
+        >
           {children}
         </main>
       </div>
@@ -258,18 +398,38 @@ export function DatabaseAdminLayout({
       {/* Status bar */}
       <footer
         className={cm.cn(
-          'flex h-6 w-full shrink-0 items-center justify-between border-t border-border bg-background px-3 font-mono text-[10px] leading-tight text-accent',
+          cm.display('flex'),
+          cm.h(6),
+          cm.w('full'),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('border'),
+          cm.bgColor('background'),
+          cm.sp('px', 3),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.lineHeight('tight'),
+          'text-accent',
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-muted min-w-0')}>
-          <span className={cm.cn('truncate')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-muted', cm.minW(0))}>
+          <span className={cm.cn(cm.textTruncate)}>
             {t('databaseAdminLayout.user', {}, { defaultValue: 'User' })}: {userEmail}
           </span>
-          <span className={cm.cn('shrink-0')}>
+          <span className={cm.cn(cm.flexShrink(0))}>
             v1.0.4 | {t('databaseAdminLayout.ready', {}, { defaultValue: 'Ready' })} | UTF-8
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-muted shrink-0 pl-3')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            'text-muted',
+            cm.flexShrink(0),
+            cm.sp('pl', 3),
+          )}
+        >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
             <StatusDot tone="connected" size={5} />
             <span>{t('settings.online', {}, { defaultValue: 'Online' })}</span>
@@ -345,14 +505,32 @@ function MobileShell({
   return (
     <div
       data-mol-id="database-admin-layout"
-      className={cm.cn('flex min-h-screen flex-col antialiased font-body bg-background text-text')}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.minH('screen'),
+        cm.flexDirection('col'),
+        cm.antialiased,
+        cm.fontFamily('body'),
+        cm.bgColor('background'),
+        'text-text',
+      )}
     >
       {/* Sticky top bar */}
       <header
         data-mol-id="mobile-topbar"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'sticky top-0 z-40 h-12 w-full shrink-0 items-center border-b border-border bg-surface2 px-2',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.h(12),
+          cm.w('full'),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          'bg-surface2',
+          cm.sp('px', 2),
         )}
       >
         <button
@@ -364,28 +542,57 @@ function MobileShell({
           onClick={() => setDrawerOpen(true)}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-11 w-11 shrink-0 rounded-md text-muted hover:bg-surface hover:text-text',
-            FOCUS_RING,
+            cm.h(11),
+            cm.w(11),
+            cm.flexShrink(0),
+            cm.cornerRadius('md'),
+            'text-muted',
+            cm.when({ on: 'hover' }).bgColor('surface'),
+            'hover:text-text',
+            FOCUS_RING(),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[22px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
             menu
           </span>
         </button>
-        <Link to="/connections" className={cm.cn('inline-flex shrink-0 items-baseline px-1')}>
+        <Link
+          to="/connections"
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.flexShrink(0),
+            cm.alignItems('baseline'),
+            cm.sp('px', 1),
+          )}
+        >
           <QuarryBrandMark size="sm" />
         </Link>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'end', gap: 'xs' }),
-            'ml-auto min-w-0 flex-1',
+            cm.sp('ml', 'auto'),
+            cm.minW(0),
+            cm.flexFactor(1),
           )}
         >
-          <div className={cm.cn('relative w-full min-w-0 max-w-[180px]')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w('full'),
+              cm.minW(0),
+              cm.maxW({ px: 180 }),
+            )}
+          >
             <span
               aria-hidden="true"
               className={cm.cn(
-                'material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 2),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textSize('sm'),
+                'text-muted',
               )}
             >
               search
@@ -399,14 +606,28 @@ function MobileShell({
                 { defaultValue: 'Command palette' },
               )}
               className={cm.cn(
-                'h-8 w-full rounded-md border border-border bg-surface pl-8 pr-2 font-body text-xs text-text',
-                'placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.h(8),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('pl', 8),
+                cm.sp('pr', 2),
+                cm.fontFamily('body'),
+                cm.textSize('xs'),
+                'text-text',
+                'placeholder:text-muted/60',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </div>
           {/* Page-supplied actions are desktop-sized; keep them on one line
               so they cannot wrap out of the h-12 bar. */}
-          <span className={cm.cn('shrink-0 whitespace-nowrap')}>
+          <span className={cm.cn(cm.flexShrink(0), cm.whiteSpace('nowrap'))}>
             {topAction ??
               (showNewConnection ? (
                 <Link
@@ -419,12 +640,22 @@ function MobileShell({
                   )}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 rounded bg-primary font-headline font-bold text-on-primary',
-                    'transition-colors hover:bg-primary/90',
-                    FOCUS_RING,
+                    cm.h(9),
+                    cm.w(9),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary'),
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-primary'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    FOCUS_RING(),
                   )}
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+                  <span
+                    aria-hidden="true"
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  >
                     add
                   </span>
                 </Link>
@@ -434,20 +665,44 @@ function MobileShell({
       </header>
 
       {/* Main */}
-      <main className={cm.cn('flex min-h-0 w-full flex-1 flex-col bg-background')}>{children}</main>
+      <main
+        className={cm.cn(
+          cm.display('flex'),
+          cm.minH(0),
+          cm.w('full'),
+          cm.flexFactor(1),
+          cm.flexDirection('col'),
+          cm.bgColor('background'),
+        )}
+      >
+        {children}
+      </main>
 
       {/* Status bar — the ⌘ hints and the user email are desktop chrome;
           on a phone they clipped the bar, so only the essentials remain. */}
       <footer
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'h-7 w-full shrink-0 items-center border-t border-border bg-background px-3 font-mono text-[10px] leading-tight text-accent',
+          cm.h(7),
+          cm.w('full'),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('border'),
+          cm.bgColor('background'),
+          cm.sp('px', 3),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.lineHeight('tight'),
+          'text-accent',
         )}
       >
-        <span className={cm.cn('shrink-0 text-muted')}>
+        <span className={cm.cn(cm.flexShrink(0), 'text-muted')}>
           v1.0.4 | {t('databaseAdminLayout.ready', {}, { defaultValue: 'Ready' })}
         </span>
-        <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0 text-muted')}>
+        <span
+          className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0), 'text-muted')}
+        >
           <StatusDot tone="connected" size={5} />
           <span>{t('settings.online', {}, { defaultValue: 'Online' })}</span>
         </span>
@@ -455,7 +710,7 @@ function MobileShell({
 
       {/* Nav drawer */}
       {drawerOpen ? (
-        <div className={cm.cn('fixed inset-0 z-50')}>
+        <div className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50))}>
           {/* Backdrop: click to dismiss (not tab-reachable — Escape and the
               × button are the keyboard paths). */}
           <button
@@ -463,7 +718,14 @@ function MobileShell({
             tabIndex={-1}
             aria-label={t('mobileNav.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
             onClick={() => setDrawerOpen(false)}
-            className={cm.cn('absolute inset-0 h-full w-full cursor-default bg-black/50')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 50),
+            )}
           />
           <div
             id="quarry-nav-drawer"
@@ -473,13 +735,24 @@ function MobileShell({
             data-mol-id="mobile-nav-drawer"
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-border bg-background shadow-xl',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.w(72),
+              cm.maxW({ vw: 85 }),
+              cm.overflow('auto', 'y'),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('border'),
+              cm.bgColor('background'),
+              cm.shadow('xl'),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
-                'border-b border-border/50 p-3',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border', undefined, 50),
+                cm.sp('p', 3),
               )}
             >
               <QuarryBrandMark size="md" />
@@ -489,18 +762,24 @@ function MobileShell({
                 onClick={() => setDrawerOpen(false)}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-11 w-11 rounded-md text-muted hover:bg-surface2 hover:text-text',
-                  FOCUS_RING,
+                  cm.h(11),
+                  cm.w(11),
+                  cm.cornerRadius('md'),
+                  'text-muted hover:bg-surface2 hover:text-text',
+                  FOCUS_RING(),
                 )}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[22px]">
+                <span
+                  aria-hidden="true"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}
+                >
                   close
                 </span>
               </button>
             </div>
             <nav
               aria-label={t('mobileNav.mainNavigation', {}, { defaultValue: 'Main navigation' })}
-              className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'p-2')}
+              className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('p', 2))}
             >
               {links.map((link) => {
                 const active = link.match(pathname)
@@ -512,14 +791,33 @@ function MobileShell({
                     aria-current={active ? 'page' : undefined}
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'min-h-[44px] items-center rounded-md border-l-2 px-3 font-mono text-xs uppercase tracking-widest',
+                      cm.minH({ px: 44 }),
+                      cm.alignItems('center'),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(2, 'left'),
+                      cm.sp('px', 3),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       active
-                        ? 'border-primary bg-primary/10 font-bold text-primary'
-                        : 'border-transparent text-muted hover:bg-surface2 hover:text-text',
-                      FOCUS_RING,
+                        ? cm.cn(
+                            cm.borderColor('primary'),
+                            cm.bgColor('primary', 10),
+                            cm.fontWeight('bold'),
+                            cm.textColor('primary'),
+                          )
+                        : cm.cn(
+                            cm.borderColor('transparent'),
+                            'text-muted hover:bg-surface2 hover:text-text',
+                          ),
+                      FOCUS_RING(),
                     )}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
+                    <span
+                      aria-hidden="true"
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                    >
                       {link.icon}
                     </span>
                     {link.label}
@@ -529,11 +827,22 @@ function MobileShell({
             </nav>
             <div
               className={cm.cn(
-                'mt-auto border-t border-border p-3',
+                cm.sp('mt', 'auto'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('border'),
+                cm.sp('p', 3),
                 cm.flex({ direction: 'col', gap: 'sm' }),
               )}
             >
-              <span className={cm.cn('truncate font-mono text-xs text-muted')} title={userEmail}>
+              <span
+                className={cm.cn(
+                  cm.textTruncate,
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  'text-muted',
+                )}
+                title={userEmail}
+              >
                 {userEmail}
               </span>
               <button
@@ -542,11 +851,22 @@ function MobileShell({
                 onClick={() => void onSignOut()}
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'min-h-[44px] w-full items-center rounded-md px-3 text-left text-sm text-muted hover:bg-surface2 hover:text-error',
-                  FOCUS_RING,
+                  cm.minH({ px: 44 }),
+                  cm.w('full'),
+                  cm.alignItems('center'),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.textAlign('left'),
+                  cm.textSize('sm'),
+                  'text-muted hover:bg-surface2',
+                  cm.when({ on: 'hover' }).textColor('error'),
+                  FOCUS_RING(),
                 )}
               >
-                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
+                <span
+                  aria-hidden="true"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                >
                   logout
                 </span>
                 {t('settings.logOut', {}, { defaultValue: 'Sign out' })}

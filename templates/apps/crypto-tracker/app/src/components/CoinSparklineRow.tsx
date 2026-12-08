@@ -34,12 +34,21 @@ export function CoinSparklineRow({
   const positive = coin.change_24h_pct >= 0
   return (
     <tr
-      className={cm.cn('hover:bg-surface-container/60 transition-colors duration-150')}
+      className={cm.cn(
+        cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+        cm.transition('colors'),
+        cm.duration(150),
+      )}
       data-mol-id={`coin-row-${coin.symbol}`}
     >
       {showRank ? (
         <td
-          className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), 'tabular-nums text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('px', 4),
+            cm.sp('py', 4),
+            cm.tabularNumbers,
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {coin.rank ?? '—'}
         </td>
@@ -50,7 +59,8 @@ export function CoinSparklineRow({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.fontWeight('semibold'),
-            'hover:text-primary transition-colors',
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span
@@ -60,7 +70,11 @@ export function CoinSparklineRow({
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
               cm.textSize('xs'),
-              'bg-primary-container text-on-primary-container font-extrabold uppercase tabular-nums',
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.tabularNumbers,
             )}
             aria-hidden="true"
           >
@@ -72,7 +86,11 @@ export function CoinSparklineRow({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('ml', 2),
-                'uppercase font-mono tabular-nums text-on-surface-variant tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface-variant'),
+                cm.letterSpacing('wider'),
               )}
             >
               {coin.symbol}
@@ -84,21 +102,23 @@ export function CoinSparklineRow({
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 4),
-          'text-right tabular-nums',
+          cm.textAlign('right'),
+          cm.tabularNumbers,
           cm.fontWeight('semibold'),
         )}
       >
         {fmtUsd(coin.price_usd, priceFractionDigits(coin.price_usd))}
       </td>
-      <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), 'text-right')}>
+      <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), cm.textAlign('right'))}>
         <span
           className={cm.cn(
             cm.sp('px', 2),
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'py-0.5 tabular-nums',
-            positive ? 'bg-success/15' : 'bg-error/15',
+            cm.sp('py', 0.5),
+            cm.tabularNumbers,
+            positive ? cm.bgColor('success', 15) : cm.bgColor('error', 15),
             deltaClass(coin.change_24h_pct),
           )}
         >
@@ -109,7 +129,9 @@ export function CoinSparklineRow({
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 4),
-          'text-right tabular-nums text-on-surface-variant',
+          cm.textAlign('right'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface-variant'),
         )}
       >
         {fmtUsd(coin.market_cap_usd)}
@@ -119,7 +141,9 @@ export function CoinSparklineRow({
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 4),
-            'text-right tabular-nums text-on-surface-variant',
+            cm.textAlign('right'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface-variant'),
           )}
         >
           {fmtUsd(coin.volume_24h_usd)}
@@ -133,6 +157,7 @@ export function CoinSparklineRow({
 }
 
 function Sparkline({ points, positive }: { points: number[]; positive: boolean }) {
+  const cm = getClassMap()
   if (points.length < 2) return null
   const max = Math.max(...points)
   const min = Math.min(...points)
@@ -147,7 +172,13 @@ function Sparkline({ points, positive }: { points: number[]; positive: boolean }
     })
     .join(' ')
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="block">
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden="true"
+      className={cm.display('block')}
+    >
       <path
         d={path}
         fill="none"

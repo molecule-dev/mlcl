@@ -189,10 +189,19 @@ export function Decks() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'bg-gradient-to-br from-primary to-secondary text-white rounded-xl shadow-md shadow-primary/30 hover:scale-[1.01] transition-transform disabled:opacity-50',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
           {t('decks.newDeck', {}, { defaultValue: 'New deck' })}
         </button>
       }
@@ -202,7 +211,13 @@ export function Decks() {
           <div
             role="alert"
             data-testid="decks-error"
-            className={cm.cn('col-span-12', cm.sp('p', 4), 'rounded-xl bg-error/10 text-error')}
+            className={cm.cn(
+              cm.columnSpan(12),
+              cm.sp('p', 4),
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {error}
           </div>
@@ -214,7 +229,8 @@ export function Decks() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('p', 12),
-              'col-span-12 text-on-surface-variant',
+              cm.columnSpan(12),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('decks.loading', {}, { defaultValue: 'Loading decks…' })}
@@ -226,16 +242,35 @@ export function Decks() {
               cm.flex({ direction: 'col', align: 'center' }),
               cm.sp('p', 12),
               cm.stack(3),
-              'col-span-12 bg-surface-container-lowest rounded-2xl border border-outline-variant/30 text-center',
+              cm.columnSpan(12),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textAlign('center'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 40 }), cm.textColor('primary'))}
+            >
               co_present
             </span>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('decks.empty.title', {}, { defaultValue: 'Your studio is empty' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+              )}
+            >
               {t(
                 'decks.empty.body',
                 {},
@@ -256,10 +291,15 @@ export function Decks() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'bg-primary text-on-primary rounded-xl shadow-md shadow-primary/30 disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('xl'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
               {t('decks.newDeck', {}, { defaultValue: 'New deck' })}
             </button>
           </div>
@@ -272,7 +312,11 @@ export function Decks() {
                 cm.flex({ direction: 'col' }),
                 cm.sp('p', 6),
                 cm.stack(4),
-                'lg:col-span-4 bg-surface-container-lowest rounded-2xl border border-outline-variant/30',
+                cm.when({ from: 'lg' }).columnSpan(4),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -280,7 +324,10 @@ export function Decks() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-primary',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('decks.activity.eyebrow', {}, { defaultValue: 'Stage activity' })}
@@ -289,7 +336,8 @@ export function Decks() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      'text-on-surface tracking-tight',
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {t('decks.activity.title', {}, { defaultValue: 'Recent edits' })}
@@ -300,7 +348,8 @@ export function Decks() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'text-primary hover:underline',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -311,7 +360,7 @@ export function Decks() {
                   <ActivityFeedItem key={item.id} item={item} />
                 ))}
                 {ACTIVITY.length === 0 && (
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'decks.activity.empty',
                       {},
@@ -322,13 +371,16 @@ export function Decks() {
               </div>
             </aside>
 
-            <section className={cm.cn(cm.stack(4), 'col-span-12')}>
+            <section className={cm.cn(cm.stack(4), cm.columnSpan(12))}>
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <div className={cm.stack(1)}>
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('decks.grid.eyebrow', {}, { defaultValue: 'All decks' })}
@@ -337,7 +389,8 @@ export function Decks() {
                     className={cm.cn(
                       cm.textSize('xl'),
                       cm.fontWeight('bold'),
-                      'text-on-surface tracking-tight',
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {t(
@@ -350,7 +403,14 @@ export function Decks() {
               </div>
               <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
                 {decks.map((p) => (
-                  <div key={p.id} className={cm.cn('col-span-12 sm:col-span-6 lg:col-span-4')}>
+                  <div
+                    key={p.id}
+                    className={cm.cn(
+                      cm.columnSpan(12),
+                      cm.when({ from: 'sm' }).columnSpan(6),
+                      cm.when({ from: 'lg' }).columnSpan(4),
+                    )}
+                  >
                     <DeckCard deck={presentationToDeckProp(p, deckLabels)} />
                   </div>
                 ))}

@@ -25,7 +25,11 @@ function ReportsFilterBar({ activeTab, onTabChange }: ReportsFilterBarProps) {
       <div
         className={cm.cn(
           cm.sp('p', 1),
-          'inline-flex bg-surface-container-low rounded-xl max-w-full overflow-x-auto',
+          cm.display('inline-flex'),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.maxW('full'),
+          cm.overflow('auto', 'x'),
         )}
         data-mol-id="date-tabs"
       >
@@ -36,10 +40,21 @@ function ReportsFilterBar({ activeTab, onTabChange }: ReportsFilterBarProps) {
               cm.sp('px', 6),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg transition-all whitespace-nowrap shrink-0',
+              cm.cornerRadius('lg'),
+              cm.transition('all'),
+              cm.whiteSpace('nowrap'),
+              cm.flexShrink(0),
               activeTab === range.key
-                ? cm.cn(cm.fontWeight('bold'), cm.textPrimary, 'bg-surface shadow-sm')
-                : cm.cn(cm.fontWeight('semibold'), 'hover:bg-surface-container-high'),
+                ? cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textPrimary,
+                    cm.bgColor('surface'),
+                    cm.shadow('sm'),
+                  )
+                : cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  ),
             )}
             data-mol-id={`tab-${range.key}`}
             aria-pressed={activeTab === range.key}

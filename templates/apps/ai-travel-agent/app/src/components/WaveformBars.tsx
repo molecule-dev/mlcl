@@ -28,14 +28,14 @@ export function WaveformBars({
 }: WaveformBarsProps) {
   const cm = getClassMap()
   const heights = variant === 'tall' ? HEIGHTS_TALL : HEIGHTS_INLINE
-  const trackHeight = variant === 'tall' ? 'h-24' : 'h-12'
+  const trackHeight = variant === 'tall' ? cm.h(24) : cm.h(12)
   return (
     <div
       aria-hidden="true"
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
         trackHeight,
-        active ? 'animate-pulse' : '',
+        active ? cm.animation('pulse') : '',
         className ?? '',
       )}
     >
@@ -45,7 +45,12 @@ export function WaveformBars({
           <span
             key={i}
             style={{ height: `${h}px`, width: '3px' }}
-            className={cm.cn(cm.roundedFull, 'bg-gradient-to-t from-primary to-secondary')}
+            className={cm.cn(
+              cm.roundedFull,
+              cm.gradientDirection('t'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+            )}
           />
         )
       })}

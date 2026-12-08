@@ -231,7 +231,16 @@ function Settings() {
     <>
       <SettingsTopNavBar onSave={handleSave} loading={loading} />
       <SettingsSideNavBar />
-      <main className={cm.cn(cm.sp('px', 8), 'max-w-4xl', 'lg:ml-[240px] pt-32 pb-24 md:px-16')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.maxW('4xl'),
+          cm.when({ from: 'lg' }).sp('ml', { px: 240 }),
+          cm.sp('pt', 32),
+          cm.sp('pb', 24),
+          cm.when({ from: 'md' }).sp('px', 16),
+        )}
+      >
         <SettingsPageHeader />
         {message && (
           <div
@@ -239,10 +248,10 @@ function Settings() {
             className={cm.cn(
               cm.sp('mb', 8),
               cm.sp('p', 4),
-              'rounded-lg',
+              cm.cornerRadius('lg'),
               message.type === 'success'
-                ? 'bg-success-container text-on-success-container'
-                : 'bg-error-container text-on-error-container',
+                ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
             )}
             role="alert"
           >
@@ -268,18 +277,28 @@ function Settings() {
             data-mol-id="settings-language-section"
             className={cm.cn(
               cm.grid({ cols: 1, gap: 'none' }),
-              'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+              cm.when({ from: 'md' }).gridColumns(12),
+              cm.alignItems('start'),
+              cm.columnGap(10),
+              cm.rowGap(6),
             )}
           >
-            <div className={cm.cn('md:col-span-4')}>
-              <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'font-headline')}>
+            <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(4))}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('semibold'),
+                  cm.fontFamily('headline'),
+                )}
+              >
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h3>
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 2),
-                  'text-on-surface-variant font-label',
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('label'),
                 )}
               >
                 {t(
@@ -292,18 +311,33 @@ function Settings() {
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'md:col-span-8 bg-surface-container-lowest rounded-xl editorial-shadow',
+                cm.when({ from: 'md' }).columnSpan(8),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('xl'),
+                'editorial-shadow',
               )}
             >
               <LanguagePicker />
             </div>
           </section>
-          <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+            )}
+          >
             <div className={cm.sp('mb', 6)}>
-              <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.toggleLightDark',
                   {},

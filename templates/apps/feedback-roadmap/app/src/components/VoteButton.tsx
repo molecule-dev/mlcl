@@ -34,10 +34,13 @@ export function VoteButton({
   const pillClass = cm.cn(
     cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'xs' }),
     cm.fontWeight('bold'),
-    'rounded-lg border transition-colors select-none',
-    size === 'lg' ? 'w-16 py-2' : 'w-12 py-1.5',
-    voted ? 'border-transparent' : 'border-outline-variant/50',
-    disabled && 'opacity-60 cursor-not-allowed',
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.transition('colors'),
+    cm.userSelect('none'),
+    size === 'lg' ? cm.cn(cm.w(16), cm.sp('py', 2)) : cm.cn(cm.w(12), cm.sp('py', 1.5)),
+    voted ? cm.borderColor('transparent') : cm.borderColor('outline-variant', undefined, 50),
+    disabled && cm.cn(cm.opacity(60), cm.cursor('not-allowed')),
   )
   const pillStyle = voted
     ? {
@@ -98,7 +101,14 @@ export function VoteButton({
       aria-label={label}
       disabled={disabled}
       onClick={() => onVote()}
-      className={cm.cn(pillClass, !disabled && 'hover:border-primary/50 cursor-pointer')}
+      className={cm.cn(
+        pillClass,
+        !disabled &&
+          cm.cn(
+            cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+            cm.cursor('pointer'),
+          ),
+      )}
       style={pillStyle}
     >
       {inner}

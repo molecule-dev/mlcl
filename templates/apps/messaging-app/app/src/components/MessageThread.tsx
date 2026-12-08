@@ -40,14 +40,25 @@ export function MessageThread({
 
   if (messages.length === 0) {
     return (
-      <div className={cm.cn('rounded-2xl bg-surface-container-low p-12 text-center')}>
+      <div
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+          cm.sp('p', 12),
+          cm.textAlign('center'),
+        )}
+      >
         <span
-          className="material-symbols-outlined text-5xl text-on-surface-variant/40"
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('5xl'),
+            cm.textColor('on-surface-variant', 40),
+          )}
           aria-hidden="true"
         >
           forum
         </span>
-        <p className={'text-sm text-on-surface-variant mt-3'}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 3))}>
           {t('messageThread.empty', {}, { defaultValue: 'Pick a conversation to start reading.' })}
         </p>
       </div>
@@ -55,22 +66,45 @@ export function MessageThread({
   }
 
   return (
-    <div className={'rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden'}>
+    <div
+      className={cm.cn(
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+      )}
+    >
       {headerLabel && (
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
-            'px-5 py-3 border-b border-outline-variant/40',
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <p className={'text-sm font-bold text-on-surface'}>{headerLabel}</p>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
+            {headerLabel}
+          </p>
           {showEncryptionBanner && (
             <span
-              className={
-                'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-success text-[10px] font-bold'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2.5),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('emerald-500', 10),
+                cm.textColor('success'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+              )}
             >
-              <span className={'material-symbols-outlined text-xs'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))} aria-hidden="true">
                 lock
               </span>
               {t('common.endToEndEncrypted', {}, { defaultValue: 'End-to-end encrypted' })}
@@ -80,41 +114,80 @@ export function MessageThread({
       )}
 
       <div
-        className={cm.cn('px-5 py-5 space-y-3')}
+        className={cm.cn(cm.sp('px', 5), cm.sp('py', 5), cm.spaceBetween(3, 'vertical'))}
         style={{ background: 'var(--color-bg-sidebar)' }}
       >
         {messages.map((m) => (
-          <div key={m.id} className={cm.cn('flex', m.self ? 'justify-end' : 'justify-start')}>
-            <div className="max-w-[78%]">
+          <div
+            key={m.id}
+            className={cm.cn(
+              cm.display('flex'),
+              m.self ? cm.justifyContent('end') : cm.justifyContent('start'),
+            )}
+          >
+            <div className={cm.maxW({ percent: 78 })}>
               {!m.self && (
-                <p className={'text-[11px] font-semibold text-primary px-1 mb-0.5'}>
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
+                    cm.sp('px', 1),
+                    cm.sp('mb', 0.5),
+                  )}
+                >
                   {m.sender_name}
                 </p>
               )}
               <div
                 className={cm.cn(
-                  'px-4 py-2.5 text-sm leading-relaxed shadow-sm',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                  cm.shadow('sm'),
                   m.self
-                    ? 'bg-primary text-white rounded-[18px] rounded-br-[4px]'
-                    : 'bg-surface text-on-surface rounded-[18px] rounded-bl-[4px]',
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
+                        cm.cornerRadius({ px: 18 }),
+                        cm.cornerRadius({ px: 4 }, 'bottom-right'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.textColor('on-surface'),
+                        cm.cornerRadius({ px: 18 }),
+                        cm.cornerRadius({ px: 4 }, 'bottom-left'),
+                      ),
                 )}
               >
                 {m.body}
               </div>
               <div
                 className={cm.cn(
-                  'flex items-center gap-1.5 mt-1 px-1',
-                  m.self ? 'justify-end' : 'justify-start',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
+                  cm.sp('mt', 1),
+                  cm.sp('px', 1),
+                  m.self ? cm.justifyContent('end') : cm.justifyContent('start'),
                 )}
               >
-                <span className="text-[10px] text-on-surface-variant tabular-nums">
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {fmtTime(m.sent_at)}
                 </span>
                 {m.self && (
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[14px]',
-                      m.read ? 'text-primary' : 'text-foreground-tertiary',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 14 }),
+                      m.read ? cm.textColor('primary') : cm.textColor('foreground-tertiary'),
                     )}
                     aria-label={
                       m.read
@@ -127,14 +200,37 @@ export function MessageThread({
                 )}
                 {m.reactions.length > 0 && (
                   <span
-                    className={
-                      'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-surface border border-outline-variant text-[11px]'
-                    }
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(0.5),
+                      cm.sp('px', 1.5),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textSize({ px: 11 }),
+                    )}
                   >
                     {m.reactions.map((r) => (
-                      <span key={r.emoji} className={'inline-flex items-center gap-0.5'}>
+                      <span
+                        key={r.emoji}
+                        className={cm.cn(
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(0.5),
+                        )}
+                      >
                         <span aria-hidden="true">{r.emoji}</span>
-                        <span className="font-medium text-on-surface-variant">{r.count}</span>
+                        <span
+                          className={cm.cn(
+                            cm.fontWeight('medium'),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
+                          {r.count}
+                        </span>
                       </span>
                     ))}
                   </span>

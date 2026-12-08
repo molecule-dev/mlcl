@@ -110,12 +110,16 @@ export function TimelinePreview({
       data-mol-id="timeline-preview"
       className={cm.cn(
         cm.sp('p', 4),
-        'rounded-xl bg-[var(--video-timeline-bg)] border border-[var(--video-border-subtle)] overflow-hidden',
+        cm.cornerRadius('xl'),
+        cm.bgColor({ var: '--video-timeline-bg' }),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--video-border-subtle' }),
+        cm.overflow('hidden'),
       )}
     >
       <svg
         viewBox={`0 0 ${totalWidth} ${28 + tracks.length * trackHeight + 16}`}
-        className={cm.cn('w-full h-auto block')}
+        className={cm.cn(cm.w('full'), cm.h('auto'), cm.display('block'))}
         role="img"
         aria-label={caption ?? 'Timeline preview'}
       >
@@ -224,7 +228,13 @@ export function TimelinePreview({
       {caption && (
         <figcaption
           className={cm.cn(
-            'mt-2 font-mono text-[10px] uppercase tracking-widest text-[var(--video-text-dim)] text-center',
+            cm.sp('mt', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--video-text-dim' }),
+            cm.textAlign('center'),
           )}
         >
           {caption}

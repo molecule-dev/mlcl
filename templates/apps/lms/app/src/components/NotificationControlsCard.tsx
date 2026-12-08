@@ -26,7 +26,11 @@ function NotificationControlsCard({
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <h3
@@ -35,7 +39,7 @@ function NotificationControlsCard({
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
           cm.flex({ align: 'center', gap: 2 }),
-          'font-headline',
+          cm.fontFamily('headline'),
         )}
       >
         <span
@@ -52,7 +56,9 @@ function NotificationControlsCard({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 2),
-            'hover:bg-surface-secondary rounded-xl transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.cornerRadius('xl'),
+            cm.transition('colors'),
           )}
         >
           <div>
@@ -67,11 +73,17 @@ function NotificationControlsCard({
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.cursorPointer, cm.flex({ align: 'center' }), 'relative')}>
+          <div
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.flex({ align: 'center' }),
+              cm.position('relative'),
+            )}
+          >
             <input
               checked={notifyEmail}
               onChange={(e) => setNotifyEmail(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               type="checkbox"
               aria-label={t(
                 'notificationControlsCard.emailDigestLabel',
@@ -84,7 +96,22 @@ function NotificationControlsCard({
                 cm.w(11),
                 cm.h(6),
                 cm.roundedFull,
-                "bg-border peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).borderColor('border-secondary'),
+                cm.when({ part: 'after' }).borderWidth(),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(5),
+                cm.when({ part: 'after' }).w(5),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </div>
@@ -93,7 +120,9 @@ function NotificationControlsCard({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 2),
-            'hover:bg-surface-secondary rounded-xl transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.cornerRadius('xl'),
+            cm.transition('colors'),
           )}
         >
           <div>
@@ -112,11 +141,17 @@ function NotificationControlsCard({
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.cursorPointer, cm.flex({ align: 'center' }), 'relative')}>
+          <div
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.flex({ align: 'center' }),
+              cm.position('relative'),
+            )}
+          >
             <input
               checked={notifyCourseUpdates}
               onChange={(e) => setNotifyCourseUpdates(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               type="checkbox"
               aria-label={t(
                 'notificationControlsCard.courseUpdatesLabel',
@@ -129,7 +164,22 @@ function NotificationControlsCard({
                 cm.w(11),
                 cm.h(6),
                 cm.roundedFull,
-                "bg-border peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).borderColor('border-secondary'),
+                cm.when({ part: 'after' }).borderWidth(),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(5),
+                cm.when({ part: 'after' }).w(5),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </div>
@@ -138,7 +188,9 @@ function NotificationControlsCard({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 2),
-            'hover:bg-surface-secondary rounded-xl transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.cornerRadius('xl'),
+            cm.transition('colors'),
           )}
         >
           <div>
@@ -157,11 +209,17 @@ function NotificationControlsCard({
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.cursorPointer, cm.flex({ align: 'center' }), 'relative')}>
+          <div
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.flex({ align: 'center' }),
+              cm.position('relative'),
+            )}
+          >
             <input
               checked={notifyAssignments}
               onChange={(e) => setNotifyAssignments(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               type="checkbox"
               aria-label={t(
                 'notificationControlsCard.assignmentRemindersLabel',
@@ -174,7 +232,22 @@ function NotificationControlsCard({
                 cm.w(11),
                 cm.h(6),
                 cm.roundedFull,
-                "bg-border peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).borderColor('border-secondary'),
+                cm.when({ part: 'after' }).borderWidth(),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(5),
+                cm.when({ part: 'after' }).w(5),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </div>
@@ -183,7 +256,9 @@ function NotificationControlsCard({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 2),
-            'hover:bg-surface-secondary rounded-xl transition-colors',
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.cornerRadius('xl'),
+            cm.transition('colors'),
           )}
         >
           <div>
@@ -202,11 +277,17 @@ function NotificationControlsCard({
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.cursorPointer, cm.flex({ align: 'center' }), 'relative')}>
+          <div
+            className={cm.cn(
+              cm.cursorPointer,
+              cm.flex({ align: 'center' }),
+              cm.position('relative'),
+            )}
+          >
             <input
               checked={notifyDiscussions}
               onChange={(e) => setNotifyDiscussions(e.target.checked)}
-              className={cm.cn('sr-only peer')}
+              className={cm.cn(cm.srOnly, 'peer')}
               type="checkbox"
               aria-label={t(
                 'notificationControlsCard.discussionActivityLabel',
@@ -219,7 +300,22 @@ function NotificationControlsCard({
                 cm.w(11),
                 cm.h(6),
                 cm.roundedFull,
-                "bg-border peer peer-checked:after:translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:border-border-secondary after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary",
+                cm.bgColor('border'),
+                'peer',
+                cm.when({ peer: 'checked', part: 'after' }).translateX('full'),
+                cm.when({ peer: 'checked', part: 'after' }).borderColor('surface'),
+                cm.when({ part: 'after' }).content(''),
+                cm.when({ part: 'after' }).position('absolute'),
+                cm.when({ part: 'after' }).offset('top', { px: 2 }),
+                cm.when({ part: 'after' }).offset('left', { px: 2 }),
+                cm.when({ part: 'after' }).bgColor('surface'),
+                cm.when({ part: 'after' }).borderColor('border-secondary'),
+                cm.when({ part: 'after' }).borderWidth(),
+                cm.when({ part: 'after' }).cornerRadius('full'),
+                cm.when({ part: 'after' }).h(5),
+                cm.when({ part: 'after' }).w(5),
+                cm.when({ part: 'after' }).transition('all'),
+                cm.when({ peer: 'checked' }).bgColor('primary'),
               )}
             ></div>
           </div>

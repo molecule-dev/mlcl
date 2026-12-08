@@ -44,7 +44,13 @@ export default function SearchPageTopAppBar({
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 6),
         cm.h(16),
-        'fixed top-0 w-full z-50 bg-surface shadow-sm dark:shadow-none',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.w('full'),
+        cm.zIndex(50),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
       )}
       data-mol-id="nav-main"
     >
@@ -52,7 +58,10 @@ export default function SearchPageTopAppBar({
         <span
           className={cm.cn(
             cm.textSize('2xl'),
-            'font-extrabold text-success tracking-tighter font-headline',
+            cm.fontWeight('extrabold'),
+            cm.textColor('success'),
+            cm.letterSpacing('tighter'),
+            cm.fontFamily('headline'),
           )}
         >
           {t('nav.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -64,15 +73,26 @@ export default function SearchPageTopAppBar({
             cm.roundedFull,
             cm.sp('px', 4),
             cm.w(96),
-            'hidden lg:flex bg-surface-container-low py-1.5 group focus-within:ring-1 ring-primary-container transition-all',
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.bgColor('surface-container-low'),
+            cm.sp('py', 1.5),
+            'group',
+            cm.when({ on: 'focus-within' }).ring(1),
+            cm.ringColor('primary-container'),
+            cm.transition('all'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-outline')}>search</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('outline'))}>search</span>
           <input
             className={cm.cn(
               cm.textSize('sm'),
               cm.w('full'),
-              'bg-transparent border-none focus:ring-0 placeholder:text-outline-variant font-body',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
+              cm.fontFamily('body'),
             )}
             placeholder={t(
               'search.placeholder',
@@ -86,14 +106,23 @@ export default function SearchPageTopAppBar({
         </div>
       </div>
       <nav className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'hidden md:flex')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+          )}
+        >
           <Link
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
               cm.textSize('sm'),
-              'text-emerald-700 dark:text-success border-b-2 border-emerald-700',
+              cm.textColor('emerald-700'),
+              cm.when({ dark: true }).textColor('success'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('emerald-700'),
             )}
             data-mol-id="nav-search"
             to="/"
@@ -105,7 +134,11 @@ export default function SearchPageTopAppBar({
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'text-foreground-secondary hover:bg-surface-secondary dark:hover:bg-emerald-900/50 transition-colors rounded-lg',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900', 50),
+              cm.transition('colors'),
+              cm.cornerRadius('lg'),
             )}
             data-mol-id="nav-saved"
             to="/saved"
@@ -117,7 +150,11 @@ export default function SearchPageTopAppBar({
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'text-foreground-secondary hover:bg-surface-secondary dark:hover:bg-emerald-900/50 transition-colors rounded-lg',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900', 50),
+              cm.transition('colors'),
+              cm.cornerRadius('lg'),
             )}
             data-mol-id="nav-pricing"
             to="/pricing"
@@ -130,7 +167,11 @@ export default function SearchPageTopAppBar({
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'text-foreground-secondary hover:bg-surface-secondary dark:hover:bg-emerald-900/50 transition-colors rounded-lg',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900', 50),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
               )}
               data-mol-id="nav-dashboard"
               to="/admin/dashboard"
@@ -149,19 +190,26 @@ export default function SearchPageTopAppBar({
                   cm.roundedFull,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'hidden md:block bg-primary text-on-primary hover:bg-primary-container transition-all active:scale-95',
+                  cm.display('hidden'),
+                  cm.when({ from: 'md' }).display('block'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('all'),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
                 data-mol-id="btn-list-property"
                 onClick={() => navigate('/admin/listings/new')}
               >
                 {t('action.listProperty', {}, { defaultValue: 'List Property' })}
               </button>
-              <div className={cm.cn('relative')} ref={notificationsRef}>
+              <div className={cm.cn(cm.position('relative'))} ref={notificationsRef}>
                 <button
                   className={cm.cn(
                     cm.sp('p', 2),
                     cm.roundedFull,
-                    'text-foreground-secondary hover:bg-surface-secondary',
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
                   )}
                   data-mol-id="btn-notifications"
                   onClick={() => setNotificationsOpen((v) => !v)}
@@ -174,16 +222,23 @@ export default function SearchPageTopAppBar({
                       cm.sp('mt', 2),
                       cm.sp('p', 4),
                       cm.w(80),
-                      'absolute right-0 bg-surface shadow-lg rounded-lg border border-outline-variant z-50',
+                      cm.position('absolute'),
+                      cm.offset('right', 0),
+                      cm.bgColor('surface'),
+                      cm.shadow('lg'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.zIndex(50),
                     )}
                   >
-                    <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                       {t('notifications.empty', {}, { defaultValue: 'No new notifications' })}
                     </p>
                   </div>
                 )}
               </div>
-              <div className={cm.cn('relative')} ref={profileRef}>
+              <div className={cm.cn(cm.position('relative'))} ref={profileRef}>
                 <button
                   type="button"
                   className={cm.cn(
@@ -191,7 +246,10 @@ export default function SearchPageTopAppBar({
                     cm.cursorPointer,
                     cm.w(10),
                     cm.h(10),
-                    'overflow-hidden bg-surface-container-highest border border-outline-variant',
+                    cm.overflow('hidden'),
+                    cm.bgColor('surface-container-highest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
                   )}
                   data-mol-id="btn-profile"
                   onClick={() => setProfileOpen((v) => !v)}
@@ -209,7 +267,14 @@ export default function SearchPageTopAppBar({
                       cm.sp('mt', 2),
                       cm.sp('py', 2),
                       cm.w(48),
-                      'absolute right-0 bg-surface shadow-lg rounded-lg border border-outline-variant z-50',
+                      cm.position('absolute'),
+                      cm.offset('right', 0),
+                      cm.bgColor('surface'),
+                      cm.shadow('lg'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.zIndex(50),
                     )}
                   >
                     <button
@@ -222,7 +287,10 @@ export default function SearchPageTopAppBar({
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.w('full'),
-                        'text-left text-foreground hover:bg-surface-secondary dark:hover:bg-emerald-900',
+                        cm.textAlign('left'),
+                        cm.textColor('foreground'),
+                        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                        cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900'),
                       )}
                     >
                       {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -237,12 +305,15 @@ export default function SearchPageTopAppBar({
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.w('full'),
-                        'text-left text-foreground hover:bg-surface-secondary dark:hover:bg-emerald-900',
+                        cm.textAlign('left'),
+                        cm.textColor('foreground'),
+                        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                        cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900'),
                       )}
                     >
                       {t('nav.settings', {}, { defaultValue: 'Settings' })}
                     </button>
-                    <hr className={cm.cn(cm.sp('my', 1), 'border-outline-variant')} />
+                    <hr className={cm.cn(cm.sp('my', 1), cm.borderColor('outline-variant'))} />
                     <button
                       onClick={async () => {
                         setProfileOpen(false)
@@ -257,7 +328,10 @@ export default function SearchPageTopAppBar({
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.w('full'),
-                        'text-left text-error hover:bg-surface-secondary dark:hover:bg-emerald-900',
+                        cm.textAlign('left'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                        cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900'),
                       )}
                     >
                       {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -274,7 +348,11 @@ export default function SearchPageTopAppBar({
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-foreground-secondary hover:bg-surface-secondary dark:hover:bg-emerald-900/50 transition-colors rounded-lg',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.when({ dark: true, on: 'hover' }).bgColor('emerald-900', 50),
+                  cm.transition('colors'),
+                  cm.cornerRadius('lg'),
                 )}
                 data-mol-id="nav-login"
                 to="/login"
@@ -289,7 +367,11 @@ export default function SearchPageTopAppBar({
                   cm.roundedFull,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary hover:bg-primary-container transition-all active:scale-95',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('all'),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
                 data-mol-id="nav-signup"
                 onClick={() => navigate('/signup')}

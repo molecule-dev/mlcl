@@ -72,7 +72,9 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
           cm.flex({ direction: 'col' }),
           cm.sp('p', 8),
           cm.h('full'),
-          'bg-surface-container-lowest rounded-[2rem] ambient-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius({ rem: 2 }),
+          'ambient-shadow',
         )}
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 10))}>
@@ -82,12 +84,12 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
-                'font-headline',
+                cm.fontFamily('headline'),
               )}
             >
               {t('botDeployShareLinkCard.title', {}, { defaultValue: 'Share Link' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant/60')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant', 60))}>
               {t(
                 'botDeployShareLinkCard.subtitle',
                 {},
@@ -101,7 +103,8 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
               cm.w(12),
               cm.h(12),
               cm.textPrimary,
-              'bg-surface-container-high rounded-2xl',
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('2xl'),
             )}
           >
             <span
@@ -117,7 +120,7 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
             cm.flex({ direction: 'col', justify: 'center', align: 'center' }),
             cm.flex1,
             cm.sp('mb', 8),
-            'gap-8',
+            cm.gap(8),
           )}
         >
           <button
@@ -131,7 +134,10 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
             className={cm.cn(
               cm.sp('p', 6),
               cm.cursorPointer,
-              'bg-surface-container-high rounded-[2.5rem] relative group',
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius({ rem: 2.5 }),
+              cm.position('relative'),
+              'group',
             )}
             onClick={() => handleDownloadQr('png')}
           >
@@ -141,7 +147,9 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 cm.sp('p', 4),
                 cm.w(48),
                 cm.h(48),
-                'bg-surface rounded-[2rem] shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.shadow('sm'),
               )}
             >
               {/* Mock QR Code */}
@@ -150,7 +158,10 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                   cm.grid({ cols: 8, gap: 1 }),
                   cm.w('full'),
                   cm.h('full'),
-                  'grid-rows-8 opacity-80 group-hover:opacity-100 transition-opacity',
+                  cm.gridRows(8),
+                  cm.opacity(80),
+                  cm.when({ group: 'hover' }).opacity(100),
+                  cm.transition('opacity'),
                 )}
                 aria-hidden="true"
               >
@@ -174,7 +185,11 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                   return (
                     <div
                       key={i}
-                      className={filled ? 'bg-on-surface rounded-[1px]' : 'bg-transparent'}
+                      className={
+                        filled
+                          ? cm.cn(cm.bgColor('on-surface'), cm.cornerRadius({ px: 1 }))
+                          : cm.bgColor('transparent')
+                      }
                     />
                   )
                 })}
@@ -186,7 +201,16 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 cm.w(12),
                 cm.h(12),
                 cm.roundedFull,
-                'absolute -top-3 -right-3 bg-tertiary text-white shadow-lg transform rotate-12 group-hover:rotate-0 transition-transform',
+                cm.position('absolute'),
+                cm.offset('top', -3),
+                cm.offset('right', -3),
+                cm.bgColor('tertiary'),
+                cm.textColor('white'),
+                cm.shadow('lg'),
+                '',
+                cm.rotate(12),
+                cm.when({ group: 'hover' }).rotate(0),
+                cm.transition('transform'),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')}>qr_code_2</span>
@@ -198,7 +222,9 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
-                'text-on-surface-variant/50 uppercase tracking-widest',
+                cm.textColor('on-surface-variant', 50),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t(
@@ -207,7 +233,7 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 { defaultValue: 'Download QR for print' },
               )}
             </p>
-            <div className={cm.cn(cm.flex(), 'gap-4')}>
+            <div className={cm.cn(cm.flex(), cm.gap(4))}>
               <button
                 type="button"
                 data-mol-id="qr-download-png"
@@ -215,7 +241,7 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
                   cm.textPrimary,
-                  'hover:underline',
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
                 onClick={() => handleDownloadQr('png')}
               >
@@ -228,7 +254,7 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
                   cm.textPrimary,
-                  'hover:underline',
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
                 onClick={() => handleDownloadQr('svg')}
               >
@@ -242,7 +268,9 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 4),
-              'gap-3 bg-surface-container-high rounded-2xl',
+              cm.gap(3),
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('2xl'),
             )}
           >
             <span
@@ -251,7 +279,8 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.flex1,
-                'text-on-surface truncate',
+                cm.textColor('on-surface'),
+                cm.textTruncate,
               )}
             >
               {url}
@@ -267,7 +296,12 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.textPrimary,
-                'bg-surface rounded-lg hover:bg-primary hover:text-white transition-all shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('primary'),
+                cm.when({ on: 'hover' }).textColor('white'),
+                cm.transition('all'),
+                cm.shadow('sm'),
               )}
               onClick={handleCopyUrl}
             >
@@ -280,11 +314,12 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('p', 4),
-              'bg-surface-container-high rounded-2xl',
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('2xl'),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
-              <span className={cm.cn('material-symbols-outlined text-on-surface-variant/60')}>
+            <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant', 60))}>
                 lock
               </span>
               <div>
@@ -292,7 +327,8 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-on-surface leading-none',
+                    cm.textColor('on-surface'),
+                    cm.lineHeight('none'),
                   )}
                 >
                   {t(
@@ -304,7 +340,10 @@ function BotDeployShareLinkCard({ shareUrl, botId }: BotDeployShareLinkCardProps
                 <p
                   className={cm.cn(
                     cm.sp('mt', 1),
-                    'text-[10px] text-on-surface-variant/60 uppercase tracking-tight',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant', 60),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t(

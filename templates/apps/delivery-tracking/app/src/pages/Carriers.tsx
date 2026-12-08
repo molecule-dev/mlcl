@@ -19,9 +19,24 @@ interface Carrier {
 }
 
 const STATUS_COLOR: Record<Carrier['api_status'], string> = {
-  connected: 'bg-success-container text-on-success-container',
-  degraded: 'bg-warning-container text-on-warning-container',
-  disconnected: 'bg-error-container text-on-error-container',
+  get connected() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get degraded() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get disconnected() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 export function Carriers() {
@@ -97,13 +112,23 @@ export function Carriers() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('carriers.heading', {}, { defaultValue: 'Carriers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'carriers.subheading',
               { count: list.length },
@@ -120,7 +145,9 @@ export function Carriers() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('carriers.connectLabel', {}, { defaultValue: 'Connect carrier' })}
@@ -132,17 +159,33 @@ export function Carriers() {
           role="dialog"
           aria-modal="true"
           data-mol-id="dialog-connect-carrier"
-          className={cm.cn(cm.overlay, cm.flex({ align: 'center', justify: 'center' }), 'z-50')}
+          className={cm.cn(
+            cm.overlay,
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.zIndex(50),
+          )}
         >
           <form
             onSubmit={submitNew}
-            className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('md'), 'w-full space-y-4')}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <header>
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
                 {t('carriers.newDialog.heading', {}, { defaultValue: 'Connect a carrier' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'carriers.newDialog.subheading',
                   {},
@@ -183,7 +226,7 @@ export function Carriers() {
               placeholder="https://api.example.com"
             />
             {submitError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{submitError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{submitError}</p>
             ) : null}
             <footer className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pt', 2))}>
               <button
@@ -197,7 +240,9 @@ export function Carriers() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md border border-outline-variant',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -211,7 +256,10 @@ export function Carriers() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -224,14 +272,21 @@ export function Carriers() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <div className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'space-y-3')}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'carriers.empty',
               {},
@@ -250,14 +305,20 @@ export function Carriers() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md inline-flex items-center justify-center min-h-10',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.minH(10),
             )}
           >
             {t('carriers.emptyCta', {}, { defaultValue: 'Connect carrier' })}
           </button>
         </div>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {list.map((c) => (
             <li key={c.id}>
               <Link
@@ -266,9 +327,9 @@ export function Carriers() {
                   cm.card(),
                   cm.sp('p', 5),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container',
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                   // Stats wrap below the identity row on narrow screens.
-                  'flex-wrap',
+                  cm.flexWrap('wrap'),
                 )}
               >
                 <div
@@ -276,7 +337,10 @@ export function Carriers() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(12),
                     cm.w(12),
-                    'rounded shrink-0 bg-primary-container text-on-primary-container',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
@@ -287,11 +351,15 @@ export function Carriers() {
                       .join('')}
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p
+                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textTruncate)}
+                  >
                     {c.name}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{c.region}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                    {c.region}
+                  </p>
                 </div>
                 <Stat
                   label={t('carriers.col.shipments', {}, { defaultValue: 'Shipments (30d)' })}
@@ -312,7 +380,8 @@ export function Carriers() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     STATUS_COLOR[c.api_status],
                   )}
                 >
@@ -341,12 +410,12 @@ function Stat({
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.shrink0, cm.textCenter)} style={{ width: '100px' }}>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{label}</p>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{label}</p>
       <p
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
@@ -372,14 +441,16 @@ function CarrierField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
+    <label className={cm.display('block')}>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant uppercase tracking-wider',
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
           cm.sp('mb', 1),
-          'block',
+          cm.display('block'),
         )}
       >
         {label}
@@ -396,7 +467,12 @@ function CarrierField({
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'border border-outline-variant rounded-md w-full bg-surface text-on-surface',
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.w('full'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       />
     </label>

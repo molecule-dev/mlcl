@@ -70,27 +70,41 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
                 cm.sp('p', 6),
-                'rounded-2xl border border-secondary/30 bg-secondary/10 text-center',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('secondary', undefined, 30),
+                cm.bgColor('secondary', 10),
+                cm.textAlign('center'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-12 w-12 rounded-full bg-secondary text-white',
+                  cm.h(12),
+                  cm.w(12),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('white'),
                 )}
               >
                 <span className="material-symbols-outlined" data-icon="mark_email_read">
                   mark_email_read
                 </span>
               </span>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'forgotPassword.successHeadline',
                   { email },
                   { defaultValue: 'Reset link on its way to {{email}}' },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'forgotPassword.successBody',
                   {},
@@ -108,11 +122,16 @@ export function ForgotPassword() {
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.h(12),
                 cm.fontWeight('bold'),
-                'rounded-xl border border-outline-variant text-on-surface hover:bg-background-secondary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                cm.transition('colors'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                 data-icon="arrow_back"
               >
                 arrow_back
@@ -140,7 +159,11 @@ export function ForgotPassword() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-lg bg-error-container text-on-error-container border border-error/20',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 20),
                 )}
               >
                 {requestError.message}
@@ -155,25 +178,45 @@ export function ForgotPassword() {
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.h(12),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/30 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 transition-all',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.textColor('white'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.transition('all'),
               )}
             >
               {isSubmitting
                 ? t('common.sendingLinkEllipsis', {}, { defaultValue: 'Sending link…' })
                 : t('auth.forgotPassword.sendResetLink', {}, { defaultValue: 'Send reset link' })}
-              <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="send">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="send">
                 send
               </span>
             </button>
           </form>
         )}
 
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant text-center')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
+          )}
+        >
           {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
           <button
             type="button"
             onClick={openTerms}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('nav.terms', {}, { defaultValue: 'Terms' })}
           </button>{' '}
@@ -181,7 +224,11 @@ export function ForgotPassword() {
           <button
             type="button"
             onClick={openPrivacy}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
           </button>

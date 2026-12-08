@@ -98,7 +98,11 @@ export function AddTransaction() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto)}>
       <Link
         to="/transactions"
-        className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
       </Link>
@@ -108,7 +112,10 @@ export function AddTransaction() {
         {t('addTransaction.heading', {}, { defaultValue: 'Add transaction' })}
       </h1>
 
-      <form onSubmit={onSubmit} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <form
+        onSubmit={onSubmit}
+        className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
+      >
         <Field
           label={t('form.date', {}, { defaultValue: 'Date' })}
           name="date"
@@ -117,9 +124,14 @@ export function AddTransaction() {
           onChange={setDate}
         />
 
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('settings.account', {}, { defaultValue: 'Account' })}
           </span>
@@ -130,7 +142,10 @@ export function AddTransaction() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             <option value="">
@@ -158,9 +173,14 @@ export function AddTransaction() {
           placeholder={t('addTransaction.payeePlaceholder', {}, { defaultValue: 'Whole Foods' })}
         />
 
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('form.category', {}, { defaultValue: 'Category' })}
           </span>
@@ -171,7 +191,10 @@ export function AddTransaction() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             <option value="">
@@ -185,9 +208,14 @@ export function AddTransaction() {
           </select>
         </label>
 
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('form.type', {}, { defaultValue: 'Type' })}
           </span>
@@ -198,7 +226,10 @@ export function AddTransaction() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             <option value="outflow">
@@ -226,7 +257,7 @@ export function AddTransaction() {
         />
 
         {error ? (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {error}
           </p>
         ) : null}
@@ -238,7 +269,10 @@ export function AddTransaction() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -250,7 +284,10 @@ export function AddTransaction() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -275,8 +312,15 @@ interface FieldProps {
 function Field({ label, name, value, onChange, type = 'text', placeholder }: FieldProps) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -288,7 +332,10 @@ function Field({ label, name, value, onChange, type = 'text', placeholder }: Fie
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>

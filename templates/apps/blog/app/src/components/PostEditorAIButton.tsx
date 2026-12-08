@@ -10,12 +10,20 @@ function PostEditorAIButton({ onClick, disabled }: PostEditorAIButtonProps) {
   return (
     <button
       className={cm.cn(
-        'fixed bottom-12 right-12',
+        cm.position('fixed'),
+        cm.offset('bottom', 12),
+        cm.offset('right', 12),
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('px', 6),
         cm.sp('py', 4),
         cm.roundedFull,
-        'bg-surface-container-highest shadow-xl hover:shadow-2xl transition-all duration-300 group z-50',
+        cm.bgColor('surface-container-highest'),
+        cm.shadow('xl'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.transition('all'),
+        cm.duration(300),
+        'group',
+        cm.zIndex(50),
       )}
       id="button-ai-summarize"
       onClick={onClick}
@@ -26,10 +34,10 @@ function PostEditorAIButton({ onClick, disabled }: PostEditorAIButtonProps) {
       </span>
       <span
         className={cm.cn(
-          'font-label',
+          cm.fontFamily('label'),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {t('postEditorAIButton.aiSummarize', {}, { defaultValue: 'AI Assist' })}

@@ -100,17 +100,29 @@ export function DesignLegalPage({
       subtitle={t(introKey, {}, { defaultValue: introDefault })}
       containerSize="lg"
     >
-      <div className={cm.cn('max-w-4xl mx-auto space-y-10 py-4')}>
+      <div
+        className={cm.cn(
+          cm.maxW('4xl'),
+          cm.sp('mx', 'auto'),
+          cm.spaceBetween(10, 'vertical'),
+          cm.sp('py', 4),
+        )}
+      >
         {children}
 
         {/* The bonded legal document — same copy as the footer modal */}
         <section
           data-mol-id={`${kind}-full-policy`}
-          className={cm.cn('rounded-2xl p-6')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
           style={card}
         >
           <h2
-            className={cm.cn('text-lg font-bold tracking-tight mb-4')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mb', 4),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t(
@@ -119,26 +131,38 @@ export function DesignLegalPage({
               { defaultValue: 'Full legal policy' },
             )}
           </h2>
-          <div className={cm.cn('prose max-w-none')} dangerouslySetInnerHTML={{ __html: html }} />
+          <div
+            className={cm.cn(cm.appStyle('prose'), cm.maxW('none'))}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
         </section>
 
         {/* Closing CTA */}
         <section
           data-mol-id={`${kind}-cta`}
-          className={cm.cn('rounded-2xl p-8 text-center')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 8), cm.textAlign('center'))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 35%, transparent)',
           }}
         >
           <h2
-            className={cm.cn('text-2xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t(ctaKey, {}, { defaultValue: ctaDefault })}
           </h2>
           <p
-            className={cm.cn('text-sm mt-2 max-w-2xl mx-auto')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.maxW('2xl'),
+              cm.sp('mx', 'auto'),
+            )}
             style={{ color: 'color-mix(in srgb, var(--color-text) 62%, transparent)' }}
           >
             {t(ctaBodyKey, {}, { defaultValue: ctaBodyDefault })}
@@ -147,12 +171,24 @@ export function DesignLegalPage({
             to="/signup"
             data-mol-id={`${kind}-cta-start`}
             className={cm.cn(
-              'inline-flex items-center gap-2 mt-5 px-6 py-3 rounded-md font-mono text-sm font-bold uppercase tracking-widest hover:opacity-90',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('mt', 5),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
             style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary)' }}
           >
             {t('legal.ctaStart', {}, { defaultValue: 'Start 14-day free trial' })}
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>

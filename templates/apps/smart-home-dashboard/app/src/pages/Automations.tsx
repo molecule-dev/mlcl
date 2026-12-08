@@ -117,15 +117,21 @@ export function Automations() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('automations.eyebrow', {}, { defaultValue: 'Routines' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('automations.heading', {}, { defaultValue: 'Automations' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'automations.subheading',
               {},
@@ -137,7 +143,8 @@ export function Automations() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
-            'bg-surface-container-lowest rounded-full',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('full'),
           )}
         >
           {(['all', 'on', 'off'] as const).map((opt) => (
@@ -152,9 +159,15 @@ export function Automations() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 filter === opt
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface',
-                'min-h-[36px] uppercase tracking-widest transition-all',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
+                cm.minH({ px: 36 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
               )}
               aria-pressed={filter === opt}
             >
@@ -170,7 +183,12 @@ export function Automations() {
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.sp('ml', 2),
-              'min-h-[36px] bg-primary-container text-on-primary-container uppercase tracking-widest hover:bg-primary/20',
+              cm.minH({ px: 36 }),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).bgColor('primary', 20),
             )}
           >
             {t('automations.newAutomation', {}, { defaultValue: '+ New' })}
@@ -181,7 +199,7 @@ export function Automations() {
       {loading && !hasFetched ? (
         <p
           data-testid="automations-loading"
-          className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('automations.loading', {}, { defaultValue: 'Loading automations…' })}
         </p>
@@ -200,7 +218,9 @@ export function Automations() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {automations.length === 0

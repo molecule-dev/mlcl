@@ -130,7 +130,9 @@ export function Onboarding() {
       className={cm.cn(
         cm.minH('screen'),
         cm.flex({ direction: 'col' }),
-        'bg-background text-on-surface antialiased',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <header
@@ -138,7 +140,8 @@ export function Onboarding() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'border-b border-primary-container',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('primary-container'),
         )}
       >
         <BrandWordmark as="span" />
@@ -148,8 +151,12 @@ export function Onboarding() {
               key={s}
               aria-hidden="true"
               className={cm.cn(
-                'h-2 rounded-full transition-all',
-                i <= stepIndex ? 'w-8 bg-primary' : 'w-2 bg-outline/40',
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                i <= stepIndex
+                  ? cm.cn(cm.w(8), cm.bgColor('primary'))
+                  : cm.cn(cm.w(2), cm.bgColor('outline', 40)),
               )}
             />
           ))}
@@ -161,15 +168,25 @@ export function Onboarding() {
           cm.flex({ direction: 'col', align: 'center' }),
           cm.sp('px', 6),
           cm.sp('py', 12),
-          'flex-1 max-w-2xl mx-auto w-full',
+          cm.flexFactor(1),
+          cm.maxW('2xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
         )}
       >
         {step === 'welcome' ? (
-          <div className={cm.cn('text-center')}>
-            <div className={cm.cn('text-7xl mb-6')} aria-hidden="true">
+          <div className={cm.cn(cm.textAlign('center'))}>
+            <div className={cm.cn(cm.textSize('7xl'), cm.sp('mb', 6))} aria-hidden="true">
               🌿
             </div>
-            <h1 className={cm.cn(cm.fontWeight('bold'), 'text-4xl tracking-tight text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('4xl'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'nosh.onboarding.welcome.heading',
                 { app: APP_NAME },
@@ -177,7 +194,13 @@ export function Onboarding() {
               )}
             </h1>
             <p
-              className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-md mx-auto mt-3')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+                cm.sp('mx', 'auto'),
+                cm.sp('mt', 3),
+              )}
             >
               {t(
                 'nosh.onboarding.welcome.body',
@@ -192,16 +215,27 @@ export function Onboarding() {
         ) : null}
 
         {step === 'goal' ? (
-          <div className={cm.cn('w-full')}>
+          <div className={cm.cn(cm.w('full'))}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-3xl text-center text-on-surface tracking-tight',
+                cm.textSize('3xl'),
+                cm.textAlign('center'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('nosh.onboarding.goal.heading', {}, { defaultValue: "What's your goal?" })}
             </h2>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4 mt-8')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.gap(4),
+                cm.sp('mt', 8),
+              )}
+            >
               {GOALS.map((g) => (
                 <button
                   key={g.key}
@@ -211,13 +245,24 @@ export function Onboarding() {
                     cm.sp('p', 6),
                     cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
                     cm.fontWeight('semibold'),
-                    'rounded-2xl border-2 transition-colors',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(2),
+                    cm.transition('colors'),
                     goal === g.key
-                      ? 'border-primary bg-primary-container text-on-primary-container'
-                      : 'border-outline bg-surface text-on-surface hover:border-primary/50',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline'),
+                          cm.bgColor('surface'),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                        ),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-3xl')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}>
                     {g.icon}
                   </span>
                   {t(`nosh.onboarding.goal.${g.key}`, {}, { defaultValue: g.label })}
@@ -228,11 +273,14 @@ export function Onboarding() {
         ) : null}
 
         {step === 'activity' ? (
-          <div className={cm.cn('w-full')}>
+          <div className={cm.cn(cm.w('full'))}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-3xl text-center text-on-surface tracking-tight',
+                cm.textSize('3xl'),
+                cm.textAlign('center'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('nosh.onboarding.activity.heading', {}, { defaultValue: 'How active are you?' })}
@@ -246,23 +294,30 @@ export function Onboarding() {
                   className={cm.cn(
                     cm.sp('p', 5),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'text-left rounded-2xl border-2 transition-colors',
+                    cm.textAlign('left'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(2),
+                    cm.transition('colors'),
                     activity === a.key
-                      ? 'border-primary bg-primary-container'
-                      : 'border-outline bg-surface hover:border-primary/50',
+                      ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container'))
+                      : cm.cn(
+                          cm.borderColor('outline'),
+                          cm.bgColor('surface'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                        ),
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-3xl text-primary')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
                   >
                     {a.icon}
                   </span>
                   <div>
-                    <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                    <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                       {t(`nosh.onboarding.activity.${a.key}.label`, {}, { defaultValue: a.label })}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(`nosh.onboarding.activity.${a.key}.body`, {}, { defaultValue: a.body })}
                     </p>
                   </div>
@@ -273,18 +328,31 @@ export function Onboarding() {
         ) : null}
 
         {step === 'macros' ? (
-          <div className={cm.cn('w-full text-center')}>
-            <div className={cm.cn('text-6xl mb-4')} aria-hidden="true">
+          <div className={cm.cn(cm.w('full'), cm.textAlign('center'))}>
+            <div className={cm.cn(cm.textSize('6xl'), cm.sp('mb', 4))} aria-hidden="true">
               🎯
             </div>
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-3xl text-on-surface tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('3xl'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t(
                 'nosh.onboarding.macros.heading',
                 {},
                 { defaultValue: "Here's your daily target" },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant mt-3')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 3),
+              )}
+            >
               {t(
                 'nosh.onboarding.macros.body',
                 {},
@@ -295,11 +363,22 @@ export function Onboarding() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.sp('mt', 8),
-                'bg-gradient-to-br from-primary-container to-surface rounded-3xl border border-primary/20 shadow-sm',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary-container'),
+                cm.gradientTo('surface'),
+                cm.cornerRadius('3xl'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 20),
+                cm.shadow('sm'),
               )}
             >
               <p
-                className={cm.cn('text-6xl font-extrabold text-primary tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('6xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('primary'),
+                  cm.tabularNumbers,
+                )}
                 data-testid="onboarding-calories"
               >
                 {targets.calories.toLocaleString()}
@@ -308,23 +387,30 @@ export function Onboarding() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant mt-1',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
                 )}
               >
                 {t('nosh.onboarding.macros.kcal', {}, { defaultValue: 'kcal per day' })}
               </p>
-              <div className={cm.cn('grid grid-cols-3 gap-4 mt-6')}>
+              <div
+                className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.gap(4), cm.sp('mt', 6))}
+              >
                 {[
-                  { key: 'protein', value: targets.protein, tone: 'text-protein' },
-                  { key: 'carbs', value: targets.carbs, tone: 'text-carbs' },
-                  { key: 'fat', value: targets.fat, tone: 'text-fat' },
+                  { key: 'protein', value: targets.protein, tone: cm.textColor('protein') },
+                  { key: 'carbs', value: targets.carbs, tone: cm.textColor('carbs') },
+                  { key: 'fat', value: targets.fat, tone: cm.textColor('fat') },
                 ].map((m) => (
                   <div key={m.key}>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -334,7 +420,13 @@ export function Onboarding() {
                       )}
                     </p>
                     <p
-                      className={cm.cn('text-3xl font-extrabold tabular-nums mt-1', m.tone)}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 1),
+                        m.tone,
+                      )}
                       data-testid={`onboarding-${m.key}`}
                     >
                       {m.value}g
@@ -344,7 +436,7 @@ export function Onboarding() {
               </div>
             </div>
             {error ? (
-              <p className={cm.cn(cm.sp('mt', 4), 'text-error')} role="alert">
+              <p className={cm.cn(cm.sp('mt', 4), cm.textColor('error'))} role="alert">
                 {error}
               </p>
             ) : null}
@@ -357,7 +449,9 @@ export function Onboarding() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'border-t border-primary-container bg-surface',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('primary-container'),
+          cm.bgColor('surface'),
         )}
       >
         <button
@@ -368,7 +462,10 @@ export function Onboarding() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant hover:text-primary disabled:opacity-40 transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.when({ on: 'disabled' }).opacity(40),
+            cm.transition('colors'),
           )}
         >
           {t('nosh.onboarding.back', {}, { defaultValue: 'Back' })}
@@ -382,7 +479,13 @@ export function Onboarding() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'bg-accent text-on-accent rounded-full hover:bg-accent/90 disabled:opacity-60 transition-colors shadow-sm',
+            cm.bgColor('accent'),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
           {step === 'macros'

@@ -138,7 +138,13 @@ export function Documents() {
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('documents.eyebrow', {}, { defaultValue: 'Document library' })}
           </p>
@@ -146,12 +152,20 @@ export function Documents() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('documents.heading', {}, { defaultValue: 'Documents' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'documents.subheading',
               {},
@@ -167,10 +181,19 @@ export function Documents() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {composing ? 'close' : 'upload'}
           </span>
           {composing
@@ -183,13 +206,26 @@ export function Documents() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('documents.compose.heading', {}, { defaultValue: 'Add a document' })}
           </h2>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'documents.compose.note',
               {},
@@ -199,7 +235,14 @@ export function Documents() {
               },
             )}
           </p>
-          <div className={cm.cn(cm.sp('mt', 4), 'grid gap-4 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <DocField
               label={t('form.name', {}, { defaultValue: 'Name' })}
               value={draft.name}
@@ -229,7 +272,11 @@ export function Documents() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('documents.field.category', {}, { defaultValue: 'Category' })}
@@ -240,7 +287,15 @@ export function Documents() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 <option value="Policy">Policy</option>
@@ -253,7 +308,11 @@ export function Documents() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.type', {}, { defaultValue: 'Type' })}
@@ -264,7 +323,15 @@ export function Documents() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 <option value="pdf">PDF</option>
@@ -275,7 +342,14 @@ export function Documents() {
             </label>
           </div>
           {submitError ? (
-            <p className={cm.cn(cm.sp('mt', 3), 'text-error text-sm font-semibold')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textColor('error'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+              )}
+            >
               {submitError}
             </p>
           ) : null}
@@ -289,7 +363,14 @@ export function Documents() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -304,19 +385,39 @@ export function Documents() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ align: 'center', wrap: 'wrap', gap: 'md' }),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'flex flex-1 items-center gap-3 rounded-full bg-surface-container-low border border-outline-variant/20 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all min-w-[14rem]',
+            cm.display('flex'),
+            cm.flexFactor(1),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.minW({ rem: 14 }),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-[18px] text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 18 }),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             search
           </span>
@@ -332,7 +433,12 @@ export function Documents() {
             className={cm.cn(
               cm.fontWeight('medium'),
               cm.textSize('sm'),
-              'flex-1 bg-transparent border-none outline-none text-on-surface placeholder:text-on-surface-variant/70',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
             )}
           />
         </div>
@@ -347,10 +453,19 @@ export function Documents() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full text-[10px] font-black uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(`documents.filter.${f.key.toLowerCase()}`, {}, { defaultValue: f.defaultLabel })}
@@ -362,44 +477,64 @@ export function Documents() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
             {t('documents.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} onRetry={load} />
         ) : filtered.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('documents.empty', {}, { defaultValue: 'No documents match.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {filtered.map((d) => (
               <li
                 key={d.id}
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container-low transition-colors',
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'h-10 w-10 grid place-items-center rounded-lg bg-surface-container-low text-[24px] material-symbols-outlined shrink-0',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.display('grid'),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textSize({ px: 24 }),
+                    cm.iconGlyphFont,
+                    cm.flexShrink(0),
                   )}
                   style={{ color: TYPE_COLOR[d.type] }}
                   aria-hidden="true"
                 >
                   {TYPE_ICON[d.type]}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface truncate')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {d.name}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {d.size_label} · {d.uploader_name} ·{' '}
                     {new Date(d.uploaded_at).toLocaleDateString()}
                   </p>
@@ -408,13 +543,24 @@ export function Documents() {
                   className={cm.cn(
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'rounded-full bg-primary/10 text-primary-dark text-[10px] font-black uppercase tracking-widest',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary-dark'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {d.category}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'hidden md:inline text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('inline'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {d.shared_with}
                 </span>
@@ -424,11 +570,19 @@ export function Documents() {
                   rel={d.url ? 'noreferrer noopener' : undefined}
                   aria-label={t('documents.openAria', {}, { defaultValue: 'Open document' })}
                   className={cm.cn(
-                    'h-9 w-9 grid place-items-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.display('grid'),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     aria-hidden="true"
                   >
                     open_in_new
@@ -456,7 +610,11 @@ function DocField({ label, value, onChange, placeholder }: DocFieldProps) {
     <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
       <span
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -469,7 +627,15 @@ function DocField({ label, value, onChange, placeholder }: DocFieldProps) {
         className={cm.cn(
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-low'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.outline('none'),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface'),
         )}
       />
     </label>

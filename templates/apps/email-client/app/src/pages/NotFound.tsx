@@ -16,19 +16,45 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 6),
-        'relative bg-gradient-to-br from-primary/5 via-surface to-secondary/5 text-on-surface overflow-hidden',
+        cm.position('relative'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary', 5),
+        cm.gradientVia('surface'),
+        cm.gradientTo('secondary', 5),
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
       )}
     >
       <div
-        className={
-          'absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('right', -40),
+          cm.w({ px: 480 }),
+          cm.h({ px: 480 }),
+          cm.cornerRadius('full'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 20),
+          cm.gradientTo('secondary', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={
-          'absolute -bottom-40 -left-40 w-[480px] h-[480px] rounded-full bg-gradient-to-br from-secondary/20 to-primary/20 blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('left', -40),
+          cm.w({ px: 480 }),
+          cm.h({ px: 480 }),
+          cm.cornerRadius('full'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('secondary', 20),
+          cm.gradientTo('primary', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
         aria-hidden="true"
       />
 
@@ -37,7 +63,8 @@ export function NotFound() {
           cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
           cm.maxW('md'),
           cm.textCenter,
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div
@@ -46,12 +73,18 @@ export function NotFound() {
             cm.h(20),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('mb', 2),
-            'rounded-3xl bg-gradient-to-br from-primary to-secondary text-white shadow-xl shadow-primary/20',
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 20),
           )}
           aria-hidden="true"
         >
           <span
-            className="material-symbols-outlined text-5xl"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             mark_email_unread
@@ -62,13 +95,23 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('meridian.notFound.eyebrow', {}, { defaultValue: 'Error 404' })}
         </p>
 
-        <h1 className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tight leading-[0.95]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 0.95 }),
+          )}
+        >
           {t('meridian.notFound.title', {}, { defaultValue: 'This thread was archived.' })}
         </h1>
 
@@ -76,7 +119,8 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('lg'),
             cm.sp('mt', 2),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -101,7 +145,19 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-shadow',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).shadow('xl'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 30),
+              cm.transition('shadow'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -115,7 +171,16 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'inline-flex items-center gap-2 rounded-full border border-outline-variant text-on-surface bg-surface hover:bg-surface-container-low transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}

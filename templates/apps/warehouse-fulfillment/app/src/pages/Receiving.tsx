@@ -119,18 +119,34 @@ export function Receiving() {
   return (
     <div className={cm.stack(8)} data-testid="receiving-page">
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('receiving.eyebrow', {}, { defaultValue: 'Inbound goods' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('receiving.title', {}, { defaultValue: 'Receiving dock' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'receiving.subtitle',
               { count: rows.length },
@@ -147,7 +163,12 @@ export function Receiving() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-on-primary shadow shadow-primary/30 hover:opacity-95',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow(),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
           )}
         >
           {showForm
@@ -162,14 +183,23 @@ export function Receiving() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ gap: 'sm' }),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest items-end flex-wrap',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.alignItems('end'),
+            cm.flexWrap('wrap'),
           )}
           data-testid="receiving-new-form"
         >
-          <label className={cm.cn(cm.stack(1), 'min-w-[160px]')}>
+          <label className={cm.cn(cm.stack(1), cm.minW({ px: 160 }))}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('receiving.supplier', {}, { defaultValue: 'Supplier' })}
@@ -182,14 +212,23 @@ export function Receiving() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface w-full',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.w('full'),
               )}
             />
           </label>
           <label className={cm.stack(1)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('receiving.po', {}, { defaultValue: 'PO #' })}
@@ -201,7 +240,12 @@ export function Receiving() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface w-32',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.w(32),
               )}
               placeholder={t('receiving.poPlaceholder', {}, { defaultValue: 'auto' })}
             />
@@ -209,7 +253,11 @@ export function Receiving() {
           <label className={cm.stack(1)}>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('receiving.units', {}, { defaultValue: 'Units' })}
@@ -222,7 +270,12 @@ export function Receiving() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface w-24',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.w(24),
               )}
             />
           </label>
@@ -235,7 +288,11 @@ export function Receiving() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-primary text-on-primary hover:opacity-95 disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('receiving.create', {}, { defaultValue: 'Schedule ASN' })}
@@ -243,7 +300,14 @@ export function Receiving() {
         </form>
       )}
 
-      <section className={cm.cn('grid grid-cols-2 sm:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <FulfillmentKpiCard
           label={t('receiving.kpis.expected', {}, { defaultValue: 'Expected' })}
           value={String(rows.filter((s) => s.status === 'expected').length)}
@@ -266,19 +330,23 @@ export function Receiving() {
 
       <article
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-testid="receiving-table"
       >
-        <div className={cm.cn('divide-y divide-outline-variant/50')}>
+        <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
           {loading && (
-            <p className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-sm')}>
+            <p className={cm.cn(cm.sp('p', 6), cm.textMuted, cm.textSize('sm'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           )}
           {!loading && rows.length === 0 && (
             <p
-              className={cm.cn(cm.sp('p', 6), cm.textMuted, 'text-sm')}
+              className={cm.cn(cm.sp('p', 6), cm.textMuted, cm.textSize('sm'))}
               data-testid="receiving-empty"
             >
               {t('receiving.empty', {}, { defaultValue: 'No receipts yet.' })}
@@ -294,13 +362,20 @@ export function Receiving() {
                     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                     cm.sp('px', 6),
                     cm.sp('py', 4),
-                    'flex-wrap',
+                    cm.flexWrap('wrap'),
                   )}
                   data-testid="receipt-row"
                 >
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                     <span
-                      className={cm.cn('font-mono text-sm font-bold rounded px-3 py-1')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.cornerRadius('default'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 1),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-background-secondary)',
                         color: 'var(--color-text)',
@@ -314,12 +389,17 @@ export function Receiving() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {row.supplier ?? '—'}
                       </p>
-                      <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {t(
                           'receiving.row.units',
                           { units: Number(row.expected_units ?? 0) },
@@ -328,7 +408,9 @@ export function Receiving() {
                       </p>
                     </div>
                   </div>
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
+                  <div
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}
+                  >
                     {row.status !== 'received' && (
                       <button
                         type="button"
@@ -337,7 +419,12 @@ export function Receiving() {
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 1),
-                          'rounded-lg border border-outline-variant text-xs font-bold hover:bg-background-secondary',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.when({ on: 'hover' }).bgColor('background-secondary'),
                         )}
                       >
                         {t('receiving.markReceived', {}, { defaultValue: 'Mark received' })}
@@ -345,12 +432,21 @@ export function Receiving() {
                     )}
                     <span
                       className={cm.cn(
-                        'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.cornerRadius('full'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 1),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing({ em: 0.16 }),
                       )}
                       style={{ backgroundColor: meta.bg, color: meta.color }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[12px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                         data-icon={meta.icon}
                       >
                         {meta.icon}

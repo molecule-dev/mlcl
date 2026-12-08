@@ -63,21 +63,38 @@ export default function DeviceSettingsSection() {
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 10), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
       data-testid="device-settings"
     >
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), 'md:flex-row')}>
-        <div className={cm.cn(cm.w('full'), cm.stack(2), 'md:w-1/3')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xl' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
+        <div className={cm.cn(cm.w('full'), cm.stack(2), cm.when({ from: 'md' }).w('1/3'))}>
           <h3
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'text-on-background tracking-tight',
+              cm.textColor('on-background'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('settings.devices', {}, { defaultValue: 'Devices' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'deviceSettings.description',
               {},
@@ -85,10 +102,10 @@ export default function DeviceSettingsSection() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.w('full'), cm.stack(2), 'md:w-2/3')}>
+        <div className={cm.cn(cm.w('full'), cm.stack(2), cm.when({ from: 'md' }).w('2/3'))}>
           {loading ? (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               role="status"
               data-testid="device-loading"
             >
@@ -102,7 +119,8 @@ export default function DeviceSettingsSection() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <div
@@ -112,19 +130,22 @@ export default function DeviceSettingsSection() {
                       <span
                         className={cm.cn(
                           cm.textSize('xl'),
-                          'material-symbols-outlined text-on-surface-variant',
+                          cm.iconGlyphFont,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         devices
                       </span>
-                      <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-background')}>
+                      <span
+                        className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-background'))}
+                      >
                         {device.name ||
                           device.platform ||
                           t('deviceSettings.unknownDevice', {}, { defaultValue: 'Unknown device' })}
                       </span>
                       {device.isCurrent && (
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                           data-testid="device-current"
                         >
                           {t('settings.thisDevice', {}, { defaultValue: 'This device' })}
@@ -133,7 +154,9 @@ export default function DeviceSettingsSection() {
                     </span>
                     <span className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
                       {device.platform && (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {device.platform}
                         </span>
                       )}
@@ -150,7 +173,11 @@ export default function DeviceSettingsSection() {
                                 cm.sp('py', 1.5),
                                 cm.textSize('sm'),
                                 cm.fontWeight('semibold'),
-                                'rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors disabled:opacity-50',
+                                cm.cornerRadius('lg'),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                                cm.transition('colors'),
+                                cm.when({ on: 'disabled' }).opacity(50),
                               )}
                             >
                               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -166,7 +193,12 @@ export default function DeviceSettingsSection() {
                                 cm.sp('py', 1.5),
                                 cm.textSize('sm'),
                                 cm.fontWeight('semibold'),
-                                'rounded-lg bg-error text-on-error hover:bg-error/90 transition-colors disabled:opacity-50',
+                                cm.cornerRadius('lg'),
+                                cm.bgColor('error'),
+                                cm.textColor('on-error'),
+                                cm.when({ on: 'hover' }).bgColor('error', 90),
+                                cm.transition('colors'),
+                                cm.when({ on: 'disabled' }).opacity(50),
                               )}
                             >
                               {revokingId === device.id
@@ -185,7 +217,10 @@ export default function DeviceSettingsSection() {
                               cm.sp('py', 1.5),
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'rounded-lg text-error hover:bg-error-container/40 transition-colors',
+                              cm.cornerRadius('lg'),
+                              cm.textColor('error'),
+                              cm.when({ on: 'hover' }).bgColor('error-container', 40),
+                              cm.transition('colors'),
                             )}
                           >
                             {t('settings.signOutDevice', {}, { defaultValue: 'Sign out' })}
@@ -198,7 +233,7 @@ export default function DeviceSettingsSection() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 2),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                       data-testid="device-revoke-warning"
                     >
@@ -217,7 +252,7 @@ export default function DeviceSettingsSection() {
             </ul>
           ) : (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               data-testid="device-empty"
             >
               {t('settings.noDevices', {}, { defaultValue: 'No devices found.' })}

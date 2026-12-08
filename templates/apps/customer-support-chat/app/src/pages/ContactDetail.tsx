@@ -96,7 +96,10 @@ function ContactDetailBody({
             cm.flex({ align: 'center', gap: 1 }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-primary-dark uppercase tracking-widest hover:underline',
+            cm.textColor('primary-dark'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -110,14 +113,16 @@ function ContactDetailBody({
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded bg-[var(--color-status-error-bg)] text-[var(--color-status-error-text)]',
+              cm.cornerRadius('default'),
+              cm.bgColor({ var: '--color-status-error-bg' }),
+              cm.textColor({ var: '--color-status-error-text' }),
             )}
           >
             {error}
           </div>
         )}
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('contactDetail.loading', {}, { defaultValue: 'Loading contact…' })}
           </p>
         ) : contact ? (
@@ -130,7 +135,8 @@ function ContactDetailBody({
                 cm.roundedFull,
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'bg-primary/15 text-primary-dark',
+                cm.bgColor('primary', 15),
+                cm.textColor('primary-dark'),
               )}
             >
               {initialsFor(contact.name, contact.email)}
@@ -139,12 +145,14 @@ function ContactDetailBody({
               <h1
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {displayName}
               </h1>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {contact.email || ''}
                 {contact.email && contact.company ? ' · ' : ''}
                 {contact.company || ''}
@@ -154,7 +162,7 @@ function ContactDetailBody({
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 2 }),
                     cm.sp('mt', 1),
-                    'flex-wrap',
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   {tags.map((tag) => (
@@ -168,7 +176,9 @@ function ContactDetailBody({
       </header>
 
       {contact && (
-        <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}>
+        <section
+          className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
+        >
           <KpiStatCard
             label={t('contactDetail.kpi.conversations', {}, { defaultValue: 'Conversations' })}
             value={String(contact.total_conversations ?? conversations.length)}
@@ -207,14 +217,19 @@ function ContactDetailBody({
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 6),
-          'bg-surface rounded-xl border border-[color:var(--color-border)]',
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+        <h2
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.textColor('on-surface'))}
+        >
           {t('contactDetail.history', {}, { defaultValue: 'Conversation history' })}
         </h2>
         {conversations.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'contactDetail.noHistory',
               {},
@@ -225,7 +240,8 @@ function ContactDetailBody({
           <ul
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'divide-y divide-[color:var(--color-border-secondary)]',
+              cm.divider('y'),
+              cm.dividerColor({ var: '--color-border-secondary' }),
             )}
           >
             {conversations.map((entry) => (
@@ -236,14 +252,16 @@ function ContactDetailBody({
                     cm.flex({ align: 'center', justify: 'between', gap: 3 }),
                     cm.sp('py', 3),
                     cm.sp('px', 1),
-                    'hover:bg-surface-secondary rounded-md transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                    cm.cornerRadius('md'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-                    <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                       {entry.subject || 'Conversation'}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {entry.status} · {relativeTime(entry.last_message_at || entry.created_at)}
                     </span>
                   </div>

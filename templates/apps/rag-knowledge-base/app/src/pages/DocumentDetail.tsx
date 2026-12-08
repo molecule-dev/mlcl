@@ -122,7 +122,7 @@ export function DocumentDetail() {
     return (
       <p
         data-testid="documentDetail-loading"
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
       >
         {t('documentDetail.loading', {}, { defaultValue: 'Loading document\u2026' })}
       </p>
@@ -142,7 +142,7 @@ export function DocumentDetail() {
           cm.textCenter,
         )}
       >
-        <p className={cm.cn(cm.textSize('lg'), 'font-bold text-error')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('error'))}>
           {error || t('documentDetail.notFound', {}, { defaultValue: 'Document not found.' })}
         </p>
         <Link
@@ -150,7 +150,9 @@ export function DocumentDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'font-semibold text-primary hover:underline',
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span
@@ -186,7 +188,10 @@ export function DocumentDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'font-semibold text-on-surface-variant hover:text-primary transition-colors',
+          cm.fontWeight('semibold'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         <span
@@ -204,7 +209,12 @@ export function DocumentDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.accentCard({ tone: 'custom' }),
-          'rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm overflow-hidden',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
         style={{ ['--mol-accent' as string]: fileColor }}
       >
@@ -237,14 +247,25 @@ export function DocumentDetail() {
             </span>
             <h1
               data-testid="documentDetail-title"
-              className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {doc.title}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant font-mono')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
+              )}
+            >
               {sourceLabel}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'documentDetail.uploaded',
                 { when: new Date(doc.created_at).toLocaleString() },
@@ -261,7 +282,11 @@ export function DocumentDetail() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded-full font-bold uppercase tracking-widest shrink-0',
+              cm.cornerRadius('full'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.flexShrink(0),
             )}
             style={{
               background: `color-mix(in srgb, ${statusColor} 15%, transparent)`,
@@ -270,7 +295,7 @@ export function DocumentDetail() {
             }}
           >
             <span
-              className={cm.cn('w-2 h-2 rounded-full')}
+              className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
               style={{ background: statusColor }}
               aria-hidden="true"
             />
@@ -279,7 +304,13 @@ export function DocumentDetail() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <EngramMetricTile
           label={t('documentDetail.metric.chunks', {}, { defaultValue: 'Chunks' })}
           value={totalChunks.toLocaleString()}
@@ -308,13 +339,17 @@ export function DocumentDetail() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('documentDetail.chunks.heading', {}, { defaultValue: 'Indexed chunks' })}
           </h2>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest font-bold text-on-surface-variant font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             {t('documentDetail.fts', {}, { defaultValue: 'PostgreSQL FTS retriever' })}
@@ -323,7 +358,7 @@ export function DocumentDetail() {
         {chunks.length === 0 ? (
           <p
             data-testid="documentDetail-chunks-empty"
-            className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}
           >
             {t(
               'documentDetail.chunks.empty',
@@ -337,17 +372,26 @@ export function DocumentDetail() {
         ) : (
           <div
             className={cm.cn(
-              'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm overflow-hidden',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.shadow('sm'),
+              cm.overflow('hidden'),
             )}
           >
-            <table className={cm.cn('w-full text-left')}>
-              <thead className={cm.cn('bg-surface-container')}>
+            <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
+              <thead className={cm.cn(cm.bgColor('surface-container'))}>
                 <tr>
                   <th
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('documentDetail.col.index', {}, { defaultValue: '#' })}
@@ -356,7 +400,11 @@ export function DocumentDetail() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('documentDetail.col.heading', {}, { defaultValue: 'Heading' })}
@@ -365,7 +413,11 @@ export function DocumentDetail() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('documentDetail.col.content', {}, { defaultValue: 'Content preview' })}
@@ -374,7 +426,12 @@ export function DocumentDetail() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-center',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('center'),
                     )}
                   >
                     {t('documentDetail.col.tokens', {}, { defaultValue: 'Tokens' })}
@@ -383,20 +440,25 @@ export function DocumentDetail() {
               </thead>
               <tbody
                 data-testid="documentDetail-chunks"
-                className={cm.cn('divide-y divide-surface-container')}
+                className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}
               >
                 {chunks.map((c) => (
                   <tr
                     key={c.id}
                     data-testid={`documentDetail-chunk-${c.chunk_index}`}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'tabular-nums font-bold text-on-surface-variant',
+                        cm.tabularNumbers,
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {c.chunk_index + 1}
@@ -406,7 +468,8 @@ export function DocumentDetail() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('xs'),
-                        'font-mono text-on-surface-variant',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {c.heading ?? '\u2014'}
@@ -416,7 +479,11 @@ export function DocumentDetail() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'font-mono text-on-surface line-clamp-3 leading-relaxed whitespace-pre-line',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface'),
+                        cm.lineClamp(3),
+                        cm.lineHeight('relaxed'),
+                        cm.whiteSpace('pre-line'),
                       )}
                       style={{
                         background: 'color-mix(in srgb, var(--color-primary) 4%, transparent)',
@@ -429,7 +496,9 @@ export function DocumentDetail() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'tabular-nums text-center font-semibold',
+                        cm.tabularNumbers,
+                        cm.textAlign('center'),
+                        cm.fontWeight('semibold'),
                       )}
                     >
                       {c.token_count ?? 0}

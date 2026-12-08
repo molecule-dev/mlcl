@@ -122,25 +122,58 @@ export function Certificate() {
   }
 
   return (
-    <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <Header />
-      <main className={cm.cn(cm.sp('px', 6), cm.sp('py', 12), 'max-w-5xl mx-auto w-full flex-1')}>
-        <div className={cm.cn('mb-10 text-center')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.maxW('5xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.flexFactor(1),
+        )}
+      >
+        <div className={cm.cn(cm.sp('mb', 10), cm.textAlign('center'))}>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 3),
             )}
           >
             {t('certificate.eyebrow', {}, { defaultValue: 'Achievement unlocked' })}
           </p>
           <h1
             className={cm.cn(
-              'text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface mb-3',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 3),
             )}
           >
             {t('certificate.title', {}, { defaultValue: 'Congratulations, scholar.' })}
           </h1>
-          <p className={cm.cn('text-on-surface-variant max-w-xl mx-auto leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+              cm.sp('mx', 'auto'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'certificate.body',
               {},
@@ -155,13 +188,17 @@ export function Certificate() {
         {loading ? (
           <p
             data-mol-id="certificate-loading"
-            className={cm.cn('text-center text-on-surface-variant text-sm')}
+            className={cm.cn(
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('sm'),
+            )}
           >
             {t('certificate.loading', {}, { defaultValue: 'Loading certificate…' })}
           </p>
         ) : cert ? (
           <>
-            <div className={cm.cn('mb-10')}>
+            <div className={cm.cn(cm.sp('mb', 10))}>
               <CertificateBadge
                 recipient={cert.recipient_name}
                 courseTitle={cert.course_title}
@@ -171,16 +208,37 @@ export function Certificate() {
               />
             </div>
 
-            <div className={cm.cn('flex flex-wrap justify-center gap-4 mb-12')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.justifyContent('center'),
+                cm.gap(4),
+                cm.sp('mb', 12),
+              )}
+            >
               <button
                 type="button"
                 onClick={downloadPdf}
                 data-mol-id="cert-download"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-primary-container text-on-primary shadow-[0px_8px_24px_rgba(99,54,224,0.25)] hover:bg-primary hover:-translate-y-0.5 transition-all',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 6),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.shadow({ x: 0, y: 8, blur: 24, color: { rgb: [99, 54, 224], alpha: 0.25 } }),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>download</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>download</span>
                 {t('certificate.download', {}, { defaultValue: 'Download PDF' })}
               </button>
               <button
@@ -188,10 +246,21 @@ export function Certificate() {
                 onClick={() => window.print()}
                 data-mol-id="cert-print"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 6),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>print</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>print</span>
                 {t('certificate.print', {}, { defaultValue: 'Print' })}
               </button>
               <button
@@ -199,10 +268,21 @@ export function Certificate() {
                 onClick={copyShareLink}
                 data-mol-id="cert-share-link"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 6),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>link</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>link</span>
                 {linkCopied
                   ? t('certificate.linkCopied', {}, { defaultValue: 'Link copied!' })
                   : t('certificate.copyLink', {}, { defaultValue: 'Copy share link' })}
@@ -213,22 +293,46 @@ export function Certificate() {
           <div
             data-mol-id="certificate-missing"
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center max-w-2xl mx-auto',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+              cm.maxW('2xl'),
+              cm.sp('mx', 'auto'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant mb-3')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 3),
+              )}
             >
               workspace_premium
             </span>
-            <p className={cm.cn('text-lg font-bold text-on-surface mb-2')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.sp('mb', 2),
+              )}
+            >
               {t(
                 'certificate.missingTitle',
                 {},
                 { defaultValue: 'No certificate yet for this course' },
               )}
             </p>
-            <p className={cm.cn('text-on-surface-variant text-sm mb-6')}>
+            <p
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+                cm.sp('mb', 6),
+              )}
+            >
               {error ??
                 t(
                   'certificate.missingBody',
@@ -238,14 +342,34 @@ export function Certificate() {
                   },
                 )}
             </p>
-            <div className={cm.cn('flex flex-wrap justify-center gap-3')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.justifyContent('center'),
+                cm.gap(3),
+              )}
+            >
               <button
                 type="button"
                 onClick={issueCertificate}
                 disabled={issuing}
                 data-mol-id="cert-issue"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-primary-container text-on-primary hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                  cm.transition('colors'),
                 )}
               >
                 {issuing
@@ -255,7 +379,18 @@ export function Certificate() {
               <Link
                 to="/my-learning"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('certificate.backToLearning', {}, { defaultValue: 'Back to My Learning' })}

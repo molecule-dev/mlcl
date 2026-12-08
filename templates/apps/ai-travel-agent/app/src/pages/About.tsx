@@ -81,10 +81,10 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(8))}>
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -97,10 +97,15 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {FEATURES.map((f) => (
               <article
                 key={f.id}
@@ -108,13 +113,16 @@ export function About() {
                 className={cm.cn(
                   cm.stack(2),
                   cm.sp('p', 5),
-                  'rounded-2xl bg-surface border border-border',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
                 )}
               >
                 <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                   {t(f.titleKey, {}, { defaultValue: f.titleDefault })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(f.bodyKey, {}, { defaultValue: f.bodyDefault })}
                 </p>
               </article>
@@ -123,10 +131,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { app: APP_NAME },
@@ -142,14 +150,14 @@ export function About() {
           <Link
             to="/signup"
             data-mol-id="about-cta-signup"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}
           >
             {t('common.getStarted', {}, { defaultValue: 'Get started' })}
           </Link>
           <Link
             to="/"
             data-mol-id="about-back-home"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}
           >
             {t('nav.backToHome', {}, { defaultValue: '← Back to home' })}
           </Link>

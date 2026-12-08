@@ -157,20 +157,33 @@ export function Projects() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="projects-page"
     >
       <section className={cm.flex({ justify: 'between', align: 'end', wrap: 'wrap' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-blue-600')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('blue-600'),
+            )}
+          >
             {t('projects.eyebrow', {}, { defaultValue: 'Active engagements' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
           >
             {t('nav.projects', {}, { defaultValue: 'Projects' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'projects.subtitle',
               {},
@@ -187,7 +200,14 @@ export function Projects() {
             cm.sp('py', 2.5),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('blue-600'),
+            cm.gradientTo('emerald-500'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
           data-test="new-project-toggle"
         >
@@ -201,7 +221,11 @@ export function Projects() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
           data-test="projects-error"
         >
@@ -218,20 +242,35 @@ export function Projects() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface rounded-2xl shadow-sm border border-border',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
           )}
           data-test="new-project-form"
         >
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {t('projects.formTitle', {}, { defaultValue: 'Create project' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('projects.form.name', {}, { defaultValue: 'Project name' })}
@@ -244,7 +283,12 @@ export function Projects() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('blue-500', 30),
                 )}
                 data-test="project-name"
               />
@@ -254,7 +298,9 @@ export function Projects() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('nav.client', {}, { defaultValue: 'Client' })}
@@ -265,7 +311,12 @@ export function Projects() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('blue-500', 30),
                 )}
                 data-test="project-client"
               >
@@ -284,7 +335,9 @@ export function Projects() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('projects.form.rate', {}, { defaultValue: 'Hourly rate (USD)' })}
@@ -295,7 +348,13 @@ export function Projects() {
                 step="1"
                 value={form.hourly_rate_cents}
                 onChange={(e) => setForm((f) => ({ ...f, hourly_rate_cents: e.target.value }))}
-                className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'border border-border rounded-lg')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                )}
                 data-test="project-rate"
               />
             </label>
@@ -304,7 +363,9 @@ export function Projects() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('projects.form.budget', {}, { defaultValue: 'Budget (USD)' })}
@@ -315,7 +376,13 @@ export function Projects() {
                 step="1"
                 value={form.budget_cents}
                 onChange={(e) => setForm((f) => ({ ...f, budget_cents: e.target.value }))}
-                className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'border border-border rounded-lg')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                )}
                 data-test="project-budget"
               />
             </label>
@@ -324,12 +391,14 @@ export function Projects() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('projects.form.color', {}, { defaultValue: 'Accent color' })}
               </span>
-              <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
                 {COLOR_PRESETS.map((c) => (
                   <button
                     key={c}
@@ -340,8 +409,11 @@ export function Projects() {
                       cm.w(8),
                       cm.h(8),
                       cm.roundedFull,
-                      'border-2 transition-transform',
-                      form.color === c ? 'border-slate-900 scale-110' : 'border-transparent',
+                      cm.borderWidth(2),
+                      cm.transition('transform'),
+                      form.color === c
+                        ? cm.cn(cm.borderColor('slate-900'), cm.scale(110))
+                        : cm.borderColor('transparent'),
                     )}
                     style={{ backgroundColor: c }}
                   />
@@ -355,7 +427,7 @@ export function Projects() {
                 onChange={(e) => setForm((f) => ({ ...f, billable: e.target.checked }))}
                 data-test="project-billable"
               />
-              <span className={cm.cn(cm.textSize('sm'), 'text-foreground')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('foreground'))}>
                 {t(
                   'projects.form.billable',
                   {},
@@ -373,7 +445,12 @@ export function Projects() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface transition-colors disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.bgColor('inverse-surface'),
+                cm.textColor('inverse-on-surface'),
+                cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               data-test="project-submit"
             >
@@ -389,7 +466,13 @@ export function Projects() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -402,7 +485,12 @@ export function Projects() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('px', 1),
-          'inline-flex bg-surface rounded-full border border-border self-start',
+          cm.display('inline-flex'),
+          cm.bgColor('surface'),
+          cm.cornerRadius('full'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.alignSelf('start'),
         )}
       >
         {filters.map((f) => (
@@ -415,10 +503,14 @@ export function Projects() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-inverse-surface text-inverse-on-surface'
-                : 'text-foreground-secondary hover:text-foreground',
+                ? cm.cn(cm.bgColor('inverse-surface'), cm.textColor('inverse-on-surface'))
+                : cm.cn(
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('foreground'),
+                  ),
             )}
           >
             {f.label}
@@ -432,7 +524,7 @@ export function Projects() {
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-foreground-secondary',
+            cm.textColor('foreground-secondary'),
           )}
         >
           {t('projects.loading', {}, { defaultValue: 'Loading projects…' })}
@@ -443,7 +535,7 @@ export function Projects() {
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-foreground-secondary',
+            cm.textColor('foreground-secondary'),
           )}
           data-test="projects-empty"
         >
@@ -454,7 +546,15 @@ export function Projects() {
           )}
         </p>
       ) : (
-        <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
+        <section
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           {visible.map((p) => {
             const tracked = (trackedSeconds.get(p.id) ?? 0) / 3600
             const budgetHours =

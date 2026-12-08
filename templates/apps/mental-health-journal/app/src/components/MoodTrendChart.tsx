@@ -57,13 +57,23 @@ export function MoodTrendChart({ points, height = 240, title, caption }: MoodTre
       : []
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
         <div>
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {title ?? t('moodTrendChart.title', {}, { defaultValue: 'Mood timeline' })}
@@ -73,7 +83,7 @@ export function MoodTrendChart({ points, height = 240, title, caption }: MoodTre
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {caption ??
@@ -90,20 +100,23 @@ export function MoodTrendChart({ points, height = 240, title, caption }: MoodTre
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.fontWeight('bold'),
-            'rounded-full uppercase tracking-widest text-[10px]',
+            cm.cornerRadius('full'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize({ px: 10 }),
           )}
           style={{
             backgroundColor: 'rgba(99, 102, 241, 0.12)',
             color: 'var(--mol-color-primary)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             auto_awesome
           </span>
           {t('moodTrendChart.aiBadge', {}, { defaultValue: 'AI insight ready' })}
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div className={cm.overflow('auto', 'x')}>
         <svg
           viewBox={`0 0 ${chartW} ${chartH}`}
           width="100%"

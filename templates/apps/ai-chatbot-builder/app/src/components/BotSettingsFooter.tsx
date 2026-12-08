@@ -17,12 +17,24 @@ function BotSettingsFooter({ onSave, onDiscard, saving, savedAt }: BotSettingsFo
         className={cm.cn(
           cm.sp('py', 6),
           cm.sp('px', 12),
-          'fixed bottom-0 right-0 left-64 bg-background/80 backdrop-blur-md z-20',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('right', 0),
+          cm.offset('left', 64),
+          cm.bgColor('background', 80),
+          cm.backdropBlur('md'),
+          cm.zIndex(20),
         )}
       >
-        <div className={cm.cn('max-w-5xl', cm.mxAuto, cm.flex({ justify: 'end' }), 'gap-6')}>
+        <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.flex({ justify: 'end' }), cm.gap(6))}>
           {savedAt && (
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-tertiary')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('tertiary'),
+              )}
+            >
               {t('common.saved', {}, { defaultValue: 'Saved' })}
             </span>
           )}
@@ -32,7 +44,11 @@ function BotSettingsFooter({ onSave, onDiscard, saving, savedAt }: BotSettingsFo
             className={cm.cn(
               cm.sp('px', 8),
               cm.fontWeight('bold'),
-              'py-3.5 text-on-surface-variant hover:text-on-surface transition-colors disabled:opacity-50',
+              cm.sp('py', 3.5),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('common.discardChanges', {}, { defaultValue: 'Discard Changes' })}
@@ -43,7 +59,18 @@ function BotSettingsFooter({ onSave, onDiscard, saving, savedAt }: BotSettingsFo
             className={cm.cn(
               cm.sp('px', 10),
               cm.fontWeight('bold'),
-              'py-3.5 bg-gradient-to-r from-primary to-tertiary-fixed-dim text-white rounded-3xl shadow-xl shadow-primary/20 hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:scale-100',
+              cm.sp('py', 3.5),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('tertiary-fixed-dim'),
+              cm.textColor('white'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('xl'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.transition('transform'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).scale(100),
             )}
           >
             {t('common.saveChanges', {}, { defaultValue: 'Save Changes' })}

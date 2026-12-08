@@ -30,15 +30,27 @@ const ACCENT_TO_VAR: Record<QuizStat['accent'], string> = {
 }
 
 const ACCENT_TO_TEXT: Record<QuizStat['accent'], string> = {
-  primary: 'text-primary',
-  amber: 'text-warning',
-  emerald: 'text-success',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get amber() {
+    return getClassMap().textColor('warning')
+  },
+  get emerald() {
+    return getClassMap().textColor('success')
+  },
 }
 
 const ACCENT_TO_BG: Record<QuizStat['accent'], string> = {
-  primary: 'bg-primary-container/40',
-  amber: 'bg-warning-light',
-  emerald: 'bg-success-light',
+  get primary() {
+    return getClassMap().bgColor('primary-container', 40)
+  },
+  get amber() {
+    return getClassMap().bgColor('warning-light')
+  },
+  get emerald() {
+    return getClassMap().bgColor('success-light')
+  },
 }
 
 export function QuizStatsRow({ stats }: QuizStatsRowProps) {
@@ -46,21 +58,39 @@ export function QuizStatsRow({ stats }: QuizStatsRowProps) {
   const { t } = useTranslation()
 
   return (
-    <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 'lg' }),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+      )}
+    >
       {stats.map((stat) => (
         <div
           key={stat.key}
           className={cm.cn(
             cm.sp('p', 6),
             cm.accentCard({ tone: 'custom' }),
-            'group rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/10 transition-transform hover:-translate-y-0.5',
+            'group',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
           )}
           style={{ ['--mol-accent' as string]: ACCENT_TO_VAR[stat.accent] }}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
             <span
               className={cm.cn(
-                'w-10 h-10 rounded-xl flex items-center justify-center',
+                cm.w(10),
+                cm.h(10),
+                cm.cornerRadius('xl'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
                 ACCENT_TO_BG[stat.accent],
                 ACCENT_TO_TEXT[stat.accent],
               )}
@@ -71,12 +101,24 @@ export function QuizStatsRow({ stats }: QuizStatsRowProps) {
             {stat.delta ? (
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   ACCENT_TO_BG[stat.accent],
                   ACCENT_TO_TEXT[stat.accent],
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   trending_up
                 </span>
                 {stat.delta}
@@ -86,7 +128,14 @@ export function QuizStatsRow({ stats }: QuizStatsRowProps) {
           <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.sp('mb', 1))}>
             {t(`quizStatsRow.${stat.key}.label`, {}, { defaultValue: stat.label })}
           </p>
-          <p className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight font-extrabold')}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+            )}
+          >
             {t(
               `quizStatsRow.${stat.key}.value`,
               { value: stat.value },

@@ -169,15 +169,17 @@ export function CampaignEditor() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('campaignEditor.eyebrow', {}, { defaultValue: 'New campaign' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('campaignEditor.heading', {}, { defaultValue: 'Set the stage for your launch' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'campaignEditor.subheading',
             {},
@@ -191,7 +193,10 @@ export function CampaignEditor() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
-            'gap-4 overflow-x-auto pb-1 -mb-1',
+            cm.gap(4),
+            cm.overflow('auto', 'x'),
+            cm.sp('pb', 1),
+            cm.sp('mb', -1),
           )}
         >
           {STEPS.map((s, i) => {
@@ -208,10 +213,16 @@ export function CampaignEditor() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'shrink-0 rounded-full transition-all',
+                  cm.flexShrink(0),
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
                   reached
-                    ? 'bg-primary/15 text-primary'
-                    : 'bg-surface-container text-on-surface-variant cursor-not-allowed',
+                    ? cm.cn(cm.bgColor('primary', 15), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.cursor('not-allowed'),
+                      ),
                 )}
                 data-mol-id={`step-${s}`}
               >
@@ -224,8 +235,11 @@ export function CampaignEditor() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     reached
-                      ? 'bg-primary text-white'
-                      : 'bg-surface-container-high text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-high'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                   )}
                 >
                   {i + 1}
@@ -237,9 +251,22 @@ export function CampaignEditor() {
             )
           })}
         </div>
-        <div className={cm.cn('h-1 rounded-full bg-surface-container overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.h(1),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
-            className={cm.cn(cm.h(1), cm.roundedFull, 'bg-primary transition-all duration-500')}
+            className={cm.cn(
+              cm.h(1),
+              cm.roundedFull,
+              cm.bgColor('primary'),
+              cm.transition('all'),
+              cm.duration(500),
+            )}
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -249,7 +276,11 @@ export function CampaignEditor() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(6),
-          'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.shadow('sm'),
         )}
         onSubmit={(e) => {
           e.preventDefault()
@@ -283,7 +314,13 @@ export function CampaignEditor() {
                 { defaultValue: 'One sentence that hooks a backer' },
               )}
             />
-            <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'lg' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               <FieldSelect
                 id="category"
                 label={t('form.category', {}, { defaultValue: 'Category' })}
@@ -320,7 +357,7 @@ export function CampaignEditor() {
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('campaignEditor.rewards.title', {}, { defaultValue: 'Reward tiers' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'campaignEditor.rewards.body',
                 {},
@@ -336,7 +373,10 @@ export function CampaignEditor() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.stack(3),
-                  'rounded-lg border border-outline-variant bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
                 data-mol-id={`tier-row-${i}`}
               >
@@ -345,7 +385,9 @@ export function CampaignEditor() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-primary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('campaignEditor.rewards.tier', { n: i + 1 }, { defaultValue: 'Tier {{n}}' })}
@@ -354,14 +396,24 @@ export function CampaignEditor() {
                     <button
                       type="button"
                       onClick={() => removeTier(i)}
-                      className={cm.cn(cm.textSize('xs'), 'text-error hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       data-mol-id={`tier-remove-${i}`}
                     >
                       {t('common.remove', {}, { defaultValue: 'Remove' })}
                     </button>
                   ) : null}
                 </div>
-                <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+                <div
+                  className={cm.cn(
+                    cm.grid({ gap: 'md' }),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                  )}
+                >
                   <FieldText
                     id={`tier-title-${i}`}
                     label={t('form.title', {}, { defaultValue: 'Title' })}
@@ -397,7 +449,13 @@ export function CampaignEditor() {
                     { defaultValue: 'What backers get at this tier' },
                   )}
                 />
-                <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+                <div
+                  className={cm.cn(
+                    cm.grid({ gap: 'md' }),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                  )}
+                >
                   <FieldText
                     id={`tier-max-${i}`}
                     label={t(
@@ -434,11 +492,18 @@ export function CampaignEditor() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-                'rounded-lg border-2 border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               data-mol-id="editor-add-tier"
             >
-              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                 add_circle
               </span>
               {t('campaignEditor.rewards.addAnother', {}, { defaultValue: 'Add another tier' })}
@@ -459,7 +524,16 @@ export function CampaignEditor() {
                 cm.w('full'),
                 cm.sp('p', 4),
                 cm.fontWeight('medium'),
-                'rounded-lg border border-outline-variant bg-surface-container-low resize-y text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
+                cm.resize('y'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
               )}
               placeholder={t(
                 'campaignEditor.story.placeholder',
@@ -508,7 +582,10 @@ export function CampaignEditor() {
         )}
 
         {error ? (
-          <div className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="editor-error">
+          <div
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            data-mol-id="editor-error"
+          >
             {error}
           </div>
         ) : null}
@@ -517,7 +594,8 @@ export function CampaignEditor() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('pt', 4),
-            'border-t border-outline-variant',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <button
@@ -529,7 +607,10 @@ export function CampaignEditor() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-on-surface-variant rounded-lg hover:bg-surface-container disabled:opacity-40',
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(40),
             )}
           >
             {t('campaignEditor.back', {}, { defaultValue: '← Back' })}
@@ -542,7 +623,13 @@ export function CampaignEditor() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg text-white shadow-sm hover:shadow-md active:scale-95 transition-all disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               background:
@@ -579,13 +666,15 @@ function FieldText({
 }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -602,7 +691,15 @@ function FieldText({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.fontWeight('medium'),
-          'rounded-lg border border-outline-variant bg-surface-container-low text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-low'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
         )}
       />
     </div>
@@ -624,13 +721,15 @@ function FieldSelect({
 }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -644,7 +743,15 @@ function FieldSelect({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.fontWeight('medium'),
-          'rounded-lg border border-outline-variant bg-surface-container-low text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-low'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
         )}
       >
         {options.map((o) => (
@@ -664,14 +771,17 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('py', 3),
-        'border-b border-outline-variant',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
       )}
     >
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

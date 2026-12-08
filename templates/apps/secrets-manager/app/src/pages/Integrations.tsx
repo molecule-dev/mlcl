@@ -134,29 +134,66 @@ export function Integrations() {
           onClick={() => setAdding((v) => !v)}
           data-mol-id="integrations-add-toggle"
           className={cm.cn(
-            'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-[12px] font-bold text-on-primary transition-colors hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.sp('px', 3),
+            cm.fontFamily('headline'),
+            cm.textSize({ px: 12 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             add
           </span>
           {t('integrations.add', {}, { defaultValue: 'Connect integration' })}
         </button>
       }
     >
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'nav.integrations',
               { count: integrations.length },
               { defaultValue: `${integrations.length} integrations` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('integrations.heading', {}, { defaultValue: 'Integrations' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'integrations.subheading',
               {},
@@ -172,12 +209,30 @@ export function Integrations() {
           <form
             onSubmit={submitNew}
             className={cm.cn(
-              'flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 md:flex-row md:items-end md:gap-2',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 4),
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.when({ from: 'md' }).alignItems('end'),
+              cm.when({ from: 'md' }).gap(2),
             )}
           >
             <label
               className={cm.cn(
-                'flex flex-1 flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexFactor(1),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -189,13 +244,32 @@ export function Integrations() {
                 maxLength={120}
                 data-mol-id="integration-name"
                 className={cm.cn(
-                  'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               />
             </label>
             <label
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('form.category', {}, { defaultValue: 'Category' })}
@@ -204,7 +278,19 @@ export function Integrations() {
                 onChange={(e) => setCategory(e.target.value as IntegrationApi['category'])}
                 data-mol-id="integration-category"
                 className={cm.cn(
-                  'h-9 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               >
                 {CATEGORIES.map((c) => (
@@ -219,7 +305,21 @@ export function Integrations() {
               disabled={submitting || !name.trim()}
               data-mol-id="integration-submit"
               className={cm.cn(
-                'inline-flex h-9 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50',
+                cm.display('inline-flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -233,7 +333,15 @@ export function Integrations() {
           <div
             data-mol-id="integrations-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 text-center font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('integrations.loading', {}, { defaultValue: 'Loading integrations…' })}
@@ -242,7 +350,14 @@ export function Integrations() {
           <div
             data-mol-id="integrations-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -251,13 +366,26 @@ export function Integrations() {
           <div
             data-mol-id="integrations-empty"
             className={cm.cn(
-              'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 10),
+              cm.textAlign('center'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[28px] text-muted">
+            <span
+              aria-hidden="true"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
+            >
               cable
             </span>
-            <p className={cm.cn('font-body text-sm text-muted')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
               {t(
                 'integrations.empty',
                 {},
@@ -269,7 +397,10 @@ export function Integrations() {
             </p>
           </div>
         ) : (
-          <div className={cm.cn('grid gap-3 md:grid-cols-2')} data-mol-id="integrations-list">
+          <div
+            className={cm.cn(cm.display('grid'), cm.gap(3), cm.when({ from: 'md' }).gridColumns(2))}
+            data-mol-id="integrations-list"
+          >
             {integrations.map((integration) => {
               const meta = CATEGORY_META[integration.category]
               return (
@@ -277,7 +408,16 @@ export function Integrations() {
                   key={integration.id}
                   data-mol-id={`integration-card-${integration.id}`}
                   className={cm.cn(
-                    'flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/40',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(3),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.bgColor('surface'),
+                    cm.sp('p', 4),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
                     cm.accentCard({ tone: 'custom' }),
                   )}
                   style={{ ['--mol-accent' as string]: meta.color }}
@@ -286,22 +426,40 @@ export function Integrations() {
                     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                       <span
                         className={cm.cn(
-                          'inline-flex h-9 w-9 items-center justify-center rounded-md',
+                          cm.display('inline-flex'),
+                          cm.h(9),
+                          cm.w(9),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.cornerRadius('md'),
                         )}
                         style={{
                           backgroundColor: `color-mix(in srgb, ${meta.color} 12%, transparent)`,
                           color: meta.color,
                         }}
                       >
-                        <span className="material-symbols-outlined text-[20px]">{meta.icon}</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                          {meta.icon}
+                        </span>
                       </span>
                       <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-                        <h3 className={cm.cn('font-headline text-sm font-semibold text-text')}>
+                        <h3
+                          className={cm.cn(
+                            cm.fontFamily('headline'),
+                            cm.textSize('sm'),
+                            cm.fontWeight('semibold'),
+                            'text-text',
+                          )}
+                        >
                           {integration.name}
                         </h3>
                         <span
                           className={cm.cn(
-                            'font-mono text-[10px] uppercase tracking-widest text-muted',
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            'text-muted',
                           )}
                         >
                           {integration.category}
@@ -314,22 +472,51 @@ export function Integrations() {
                       compact
                     />
                   </header>
-                  <p className={cm.cn('font-body text-sm text-muted')}>{meta.description}</p>
-                  <p className={cm.cn('font-mono text-[11px] text-muted')}>
+                  <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
+                    {meta.description}
+                  </p>
+                  <p
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }), 'text-muted')}
+                  >
                     {integration.last_sync
                       ? `Synced ${new Date(integration.last_sync).toLocaleString()}`
                       : t('integrations.neverSynced', {}, { defaultValue: 'Never synced' })}
                   </p>
-                  <div className={cm.cn('flex items-center justify-end gap-2')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('end'),
+                      cm.gap(2),
+                    )}
+                  >
                     <button
                       type="button"
                       onClick={() => sync(integration.id)}
                       data-mol-id={`integration-sync-${integration.id}`}
                       className={cm.cn(
-                        'inline-flex h-7 items-center gap-1 rounded border border-border bg-surface px-2 font-headline text-[11px] font-semibold text-text transition-colors hover:border-primary hover:text-primary',
+                        cm.display('inline-flex'),
+                        cm.h(7),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.cornerRadius('default'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.bgColor('surface'),
+                        cm.sp('px', 2),
+                        cm.fontFamily('headline'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('semibold'),
+                        'text-text',
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
                       )}
                     >
-                      <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                      <span
+                        aria-hidden="true"
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                      >
                         sync
                       </span>
                       {t('integrations.sync', {}, { defaultValue: 'Sync now' })}

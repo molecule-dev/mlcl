@@ -52,19 +52,37 @@ export function Signup() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'relative bg-surface-container-low font-body text-on-surface overflow-hidden',
+        cm.position('relative'),
+        cm.bgColor('surface-container-low'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
       )}
     >
       <div
-        className={
-          'fixed top-[-10%] left-[-10%] -z-10 w-[40rem] h-[40rem] rounded-full pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('fixed'),
+          cm.offset('top', { percent: -10 }),
+          cm.offset('left', { percent: -10 }),
+          cm.zIndex(-10),
+          cm.w({ rem: 40 }),
+          cm.h({ rem: 40 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
+        )}
         style={{ background: BRAND_COLOR, filter: 'blur(80px)', opacity: 0.18 }}
       />
       <div
-        className={
-          'fixed bottom-[-10%] right-[-10%] -z-10 w-[35rem] h-[35rem] rounded-full pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('fixed'),
+          cm.offset('bottom', { percent: -10 }),
+          cm.offset('right', { percent: -10 }),
+          cm.zIndex(-10),
+          cm.w({ rem: 35 }),
+          cm.h({ rem: 35 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
+        )}
         style={{ background: 'var(--color-gradient-end)', filter: 'blur(80px)', opacity: 0.16 }}
       />
 
@@ -76,7 +94,10 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
-              'rounded-3xl backdrop-blur-xl border border-surface/40',
+              cm.cornerRadius('3xl'),
+              cm.backdropBlur('xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 40),
             )}
             style={{
               background: 'color-mix(in srgb, var(--color-surface) 82%, transparent)',
@@ -85,14 +106,24 @@ export function Signup() {
           >
             <AuthBrandHeader />
 
-            <div className="text-center">
+            <div className={cm.textAlign('center')}>
               <h2
-                className={cm.cn(cm.textSize('2xl'), 'font-black tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('black'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ fontFamily: 'DM Sans, sans-serif' }}
               >
                 {t('signup.heading', {}, { defaultValue: 'Fresh starts here' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'signup.body',
                   {},
@@ -101,7 +132,10 @@ export function Signup() {
               </p>
             </div>
 
-            <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
+            <form
+              className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
+              onSubmit={handleSubmit}
+            >
               <Field
                 id="name"
                 icon="person"
@@ -152,7 +186,9 @@ export function Signup() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.textCenter,
-                    'bg-error-container text-on-error-container rounded-xl',
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.cornerRadius('xl'),
                   )}
                 >
                   {error.message}
@@ -168,7 +204,11 @@ export function Signup() {
                   cm.textSize('lg'),
                   cm.sp('mt', 2),
                   cm.fontWeight('bold'),
-                  'text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
                 style={{ background: submitGradient }}
               >
@@ -188,13 +228,18 @@ export function Signup() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
               <Link
                 to="/login"
-                className={'font-bold hover:underline decoration-2 underline-offset-4'}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
+                )}
                 style={{ color: 'var(--mol-color-primary-dark)' }}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -233,13 +278,15 @@ function Field({
 }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
         htmlFor={id}
       >
@@ -249,14 +296,19 @@ function Field({
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'relative bg-surface/60 rounded-t-lg py-3.5 input-focus-border',
+          cm.position('relative'),
+          cm.bgColor('surface', 60),
+          cm.cornerRadius('lg', 'top'),
+          cm.sp('py', 3.5),
+          'input-focus-border',
         )}
       >
         <span
           className={cm.cn(
             cm.sp('mr', 3),
             cm.textSize('xl'),
-            'material-symbols-outlined text-outline',
+            cm.iconGlyphFont,
+            cm.textColor('outline'),
           )}
         >
           {icon}
@@ -266,7 +318,11 @@ function Field({
             cm.w('full'),
             cm.sp('p', 0),
             cm.fontWeight('medium'),
-            'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('outline', 60),
           )}
           id={id}
           type={type}
@@ -303,13 +359,15 @@ function PasswordField({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
       <label
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('ml', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
         htmlFor={id}
       >
@@ -319,14 +377,19 @@ function PasswordField({
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'relative bg-surface/60 rounded-t-lg py-3.5 input-focus-border',
+          cm.position('relative'),
+          cm.bgColor('surface', 60),
+          cm.cornerRadius('lg', 'top'),
+          cm.sp('py', 3.5),
+          'input-focus-border',
         )}
       >
         <span
           className={cm.cn(
             cm.sp('mr', 3),
             cm.textSize('xl'),
-            'material-symbols-outlined text-outline',
+            cm.iconGlyphFont,
+            cm.textColor('outline'),
           )}
         >
           lock
@@ -336,7 +399,11 @@ function PasswordField({
             cm.w('full'),
             cm.sp('p', 0),
             cm.fontWeight('medium'),
-            'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline/60',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('outline', 60),
           )}
           id={id}
           type={show ? 'text' : 'password'}
@@ -354,7 +421,12 @@ function PasswordField({
               ? t('signup.hidePassword', {}, { defaultValue: 'Hide password' })
               : t('signup.showPassword', {}, { defaultValue: 'Show password' })
           }
-          className={cm.cn(cm.sp('ml', 2), 'text-outline hover:text-primary transition-colors')}
+          className={cm.cn(
+            cm.sp('ml', 2),
+            cm.textColor('outline'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
         >
           <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
             {show ? 'visibility_off' : 'visibility'}

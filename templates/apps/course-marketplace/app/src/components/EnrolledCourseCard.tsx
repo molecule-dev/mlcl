@@ -39,40 +39,66 @@ export function EnrolledCourseCard(props: EnrolledCourseCardProps) {
   const statusMeta: Record<EnrollmentStatus, { label: string; cls: string }> = {
     'in-progress': {
       label: t('status.inProgress', {}, { defaultValue: 'In progress' }),
-      cls: 'bg-secondary-container text-on-secondary-container',
+      cls: cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container')),
     },
     completed: {
       label: t('common.completed', {}, { defaultValue: 'Completed' }),
-      cls: 'bg-primary text-white',
+      cls: cm.cn(cm.bgColor('primary'), cm.textColor('white')),
     },
     'not-started': {
       label: t('enrolledCourseCard.status.notStarted', {}, { defaultValue: 'Not started' }),
-      cls: 'bg-surface-container-highest text-on-surface-variant',
+      cls: cm.cn(cm.bgColor('surface-container-highest'), cm.textColor('on-surface-variant')),
     },
   }
   const meta = statusMeta[status]
   return (
     <article
       className={cm.cn(
-        'group flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-[0px_12px_32px_rgba(75,8,201,0.08)] transition-all duration-300',
+        'group',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
+        cm
+          .when({ on: 'hover' })
+          .shadow({ x: 0, y: 12, blur: 32, color: { rgb: [75, 8, 201], alpha: 0.08 } }),
+        cm.transition('all'),
+        cm.duration(300),
       )}
       data-mol-id={`enrolled-course-${props.id}`}
     >
-      <div className={cm.cn('relative aspect-video overflow-hidden')}>
+      <div
+        className={cm.cn(cm.position('relative'), cm.aspectRatio('video'), cm.overflow('hidden'))}
+      >
         <img
           alt={props.title}
-          className={cm.cn('w-full h-full object-cover')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           src={`https://picsum.photos/seed/${seed}/640/360`}
         />
         <span
           className={cm.cn(
-            'absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.shadow('sm'),
             meta.cls,
           )}
         >
           {status === 'completed' && (
             <span
-              className={cm.cn('material-symbols-outlined text-[14px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               verified
@@ -81,29 +107,42 @@ export function EnrolledCourseCard(props: EnrolledCourseCardProps) {
           {meta.label}
         </span>
       </div>
-      <div className={cm.cn(cm.sp('p', 6), 'flex flex-col flex-grow')}>
+      <div
+        className={cm.cn(cm.sp('p', 6), cm.display('flex'), cm.flexDirection('col'), cm.flexGrow())}
+      >
         <h3
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('lg'),
             cm.sp('mb', 1),
-            'leading-tight text-on-surface group-hover:text-primary transition-colors',
+            cm.lineHeight('tight'),
+            cm.textColor('on-surface'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {props.title}
         </h3>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 5), 'text-primary-container font-medium')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mb', 5),
+            cm.textColor('primary-container'),
+            cm.fontWeight('medium'),
+          )}
         >
           {props.instructor}
         </p>
-        <div className={cm.cn('mt-auto')}>
+        <div className={cm.cn(cm.sp('mt', 'auto'))}>
           <div
             className={cm.cn(
               cm.flex({ justify: 'between' }),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>
@@ -117,12 +156,23 @@ export function EnrolledCourseCard(props: EnrolledCourseCardProps) {
           </div>
           <div
             className={cm.cn(
-              'h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden mb-5',
+              cm.h(1.5),
+              cm.w('full'),
+              cm.bgColor('surface-container-highest'),
+              cm.cornerRadius('full'),
+              cm.overflow('hidden'),
+              cm.sp('mb', 5),
             )}
           >
             <div
               className={cm.cn(
-                'h-full bg-gradient-to-r from-primary to-primary-container rounded-full transition-all duration-500',
+                cm.h('full'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.cornerRadius('full'),
+                cm.transition('all'),
+                cm.duration(500),
               )}
               style={{ width: `${percent}%` }}
             ></div>
@@ -132,11 +182,21 @@ export function EnrolledCourseCard(props: EnrolledCourseCardProps) {
               to={props.certificateHref ?? `/my-learning/${props.id}/certificate`}
               data-mol-id="btn-certificate"
               className={cm.cn(
-                'w-full inline-flex items-center justify-center gap-2 py-3 rounded-lg font-bold transition-colors',
-                'bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-container',
+                cm.w('full'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.gap(2),
+                cm.sp('py', 3),
+                cm.cornerRadius('lg'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
+                cm.bgColor('secondary-fixed'),
+                cm.textColor('on-secondary-fixed'),
+                cm.when({ on: 'hover' }).bgColor('secondary-container'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                 workspace_premium
               </span>
               {t(
@@ -149,9 +209,19 @@ export function EnrolledCourseCard(props: EnrolledCourseCardProps) {
             <Link
               to={props.continueHref ?? `/courses/${props.id}`}
               data-mol-id="btn-start"
-              className={
-                'w-full inline-flex items-center justify-center py-3 rounded-lg font-bold bg-surface-container-high text-primary hover:bg-surface-container-highest transition-colors'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.sp('py', 3),
+                cm.cornerRadius('lg'),
+                cm.fontWeight('bold'),
+                cm.bgColor('surface-container-high'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.transition('colors'),
+              )}
             >
               {t('enrolledCourseCard.startLearning', {}, { defaultValue: 'Start learning' })}
             </Link>
@@ -159,9 +229,19 @@ export function EnrolledCourseCard(props: EnrolledCourseCardProps) {
             <Link
               to={props.continueHref ?? `/courses/${props.id}`}
               data-mol-id="btn-continue"
-              className={
-                'w-full inline-flex items-center justify-center py-3 rounded-lg font-bold bg-primary-container text-on-primary hover:bg-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.sp('py', 3),
+                cm.cornerRadius('lg'),
+                cm.fontWeight('bold'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               {t('common.continue', {}, { defaultValue: 'Continue' })}
             </Link>

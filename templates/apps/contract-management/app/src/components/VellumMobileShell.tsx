@@ -60,16 +60,25 @@ export function VellumMobileShell({ children }: { children?: ReactNode }) {
     t(`vellumLayout.nav.${key}`, {}, { defaultValue: defaultLabel })
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-surface')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('surface'))}>
       {/* Sticky top bar — in normal flow, so pages need no offset padding. */}
       <header
         data-mol-id="mobile-top-bar"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'sticky top-0 z-40 h-14 shrink-0 border-b border-outline-variant bg-surface/95 backdrop-blur px-2',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.h(14),
+          cm.flexShrink(0),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
+          cm.sp('px', 2),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
           <button
             type="button"
             data-mol-id="mobile-nav-toggle"
@@ -80,18 +89,33 @@ export function VellumMobileShell({ children }: { children?: ReactNode }) {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-11 w-11 shrink-0 text-on-surface-variant hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              cm.h(11),
+              cm.w(11),
+              cm.flexShrink(0),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'focus-visible' }).outline(),
+              cm.when({ on: 'focus-visible' }).outline(2),
+              cm.when({ on: 'focus-visible' }).outlineOffset(2),
+              cm.when({ on: 'focus-visible' }).outlineColor('primary'),
             )}
           >
             <span className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined')} aria-hidden>
               menu
             </span>
           </button>
-          <div className="px-1">
+          <div className={cm.sp('px', 1)}>
             <BrandWordmark to="/dashboard" size="sm" />
           </div>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'min-w-0 max-w-[45vw] shrink')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.minW(0),
+            cm.maxW({ vw: 45 }),
+            cm.flexShrink(1),
+          )}
+        >
           <UserMenu />
         </div>
       </header>
@@ -100,11 +124,22 @@ export function VellumMobileShell({ children }: { children?: ReactNode }) {
 
       {/* Slide-in drawer + scrim */}
       {drawerOpen ? (
-        <div className="fixed inset-0 z-50" data-mol-id="mobile-nav-drawer-root">
+        <div
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50))}
+          data-mol-id="mobile-nav-drawer-root"
+        >
           <button
             type="button"
             aria-label={t('vellumLayout.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 50),
+              cm.backdropBlur('sm'),
+            )}
             onClick={closeDrawer}
           />
           <nav
@@ -117,14 +152,24 @@ export function VellumMobileShell({ children }: { children?: ReactNode }) {
             data-mol-id="mobile-nav-drawer"
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'absolute left-0 top-0 h-full w-[280px] max-w-[85vw] border-r border-outline-variant bg-surface shadow-xl',
+              cm.position('absolute'),
+              cm.offset('left', 0),
+              cm.offset('top', 0),
+              cm.h('full'),
+              cm.w({ px: 280 }),
+              cm.maxW({ vw: 85 }),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.shadow('xl'),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 5),
-                'pt-5 pb-2',
+                cm.sp('pt', 5),
+                cm.sp('pb', 2),
               )}
             >
               <BrandWordmark as="span" size="md" />
@@ -140,7 +185,14 @@ export function VellumMobileShell({ children }: { children?: ReactNode }) {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'h-11 w-11 text-on-surface-variant hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                  cm.h(11),
+                  cm.w(11),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.when({ on: 'focus-visible' }).outline(),
+                  cm.when({ on: 'focus-visible' }).outline(2),
+                  cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                  cm.when({ on: 'focus-visible' }).outlineColor('primary'),
                 )}
               >
                 <span
@@ -151,7 +203,14 @@ export function VellumMobileShell({ children }: { children?: ReactNode }) {
                 </span>
               </button>
             </div>
-            <ul className={cm.cn(cm.flex1, cm.sp('p', 3), 'space-y-1 overflow-y-auto')}>
+            <ul
+              className={cm.cn(
+                cm.flex1,
+                cm.sp('p', 3),
+                cm.spaceBetween(1, 'vertical'),
+                cm.overflow('auto', 'y'),
+              )}
+            >
               {NAV_KEYS.map((item) => {
                 const isActive = item.key === activeKey
                 return (

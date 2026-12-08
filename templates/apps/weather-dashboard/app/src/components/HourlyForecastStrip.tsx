@@ -58,7 +58,7 @@ export function HourlyForecastStrip({
   // The bare `°` suffix is unit-agnostic by design; only the numeric value is
   // converted to the user's chosen temperature unit.
   const tempPref = getUnitPreferences().temperature
-  const cellSize = density === 'compact' ? 'min-w-[68px]' : 'min-w-[88px]'
+  const cellSize = density === 'compact' ? cm.minW({ px: 68 }) : cm.minW({ px: 88 })
   const padding = density === 'compact' ? cm.sp('p', 3) : cm.sp('p', 4)
 
   if (hours.length === 0) {
@@ -67,7 +67,9 @@ export function HourlyForecastStrip({
         className={cm.cn(
           cm.sp('p', 6),
           cm.textCenter,
-          'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('hourlyForecastStrip.empty', {}, { defaultValue: 'No hourly forecast available yet.' })}
@@ -77,10 +79,15 @@ export function HourlyForecastStrip({
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 4), 'bg-surface-container-lowest rounded-2xl overflow-x-auto')}
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.overflow('auto', 'x'),
+      )}
       style={{ scrollSnapType: 'x mandatory' }}
     >
-      <ol className={cm.cn(cm.flex({ align: 'stretch', gap: 'sm' }), 'min-w-full')}>
+      <ol className={cm.cn(cm.flex({ align: 'stretch', gap: 'sm' }), cm.minW('full'))}>
         {hours.map((hour, idx) => {
           const precip = precipPercent(hour.precipitation_chance)
           return (
@@ -89,36 +96,53 @@ export function HourlyForecastStrip({
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'between', gap: 'xs' }),
                 padding,
-                'rounded-xl',
+                cm.cornerRadius('xl'),
                 cellSize,
-                'border border-outline-variant/40',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
                 hour.active
-                  ? 'bg-primary/15 border-primary/40 shadow-md shadow-primary/10'
-                  : 'bg-surface-container/40 hover:bg-surface-container',
-                'transition-colors',
+                  ? cm.cn(
+                      cm.bgColor('primary', 15),
+                      cm.borderColor('primary', undefined, 40),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 10),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container', 40),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
+                cm.transition('colors'),
               )}
               style={{ scrollSnapAlign: 'start' }}
             >
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] font-mono uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {fmtHour(hour.time)}
               </span>
               <span
-                className={cm.cn(hour.active ? 'text-primary' : 'text-on-surface-variant')}
+                className={cm.cn(
+                  hour.active ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 <span
-                  className="material-symbols-outlined text-3xl"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   {hour.icon || 'partly_cloudy_day'}
                 </span>
               </span>
-              <span className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'), 'tabular-nums')}>
+              <span
+                className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'), cm.tabularNumbers)}
+              >
                 {t(
                   'hourlyForecastStrip.temp',
                   { degrees: formatTemperature(hour.temperature, tempPref).value, unit },
@@ -129,8 +153,8 @@ export function HourlyForecastStrip({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'tabular-nums',
-                  precip >= 30 ? 'text-info' : 'text-on-surface-variant/60',
+                  cm.tabularNumbers,
+                  precip >= 30 ? cm.textColor('info') : cm.textColor('on-surface-variant', 60),
                 )}
               >
                 {t('hourlyForecastStrip.precip', { pct: precip }, { defaultValue: '{{pct}}%' })}

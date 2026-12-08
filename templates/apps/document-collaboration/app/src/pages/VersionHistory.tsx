@@ -122,7 +122,7 @@ export function VersionHistory() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
       data-testid="version-history-root"
     >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
@@ -132,7 +132,8 @@ export function VersionHistory() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             ← {t('versionHistory.backToDoc', {}, { defaultValue: 'Back to manuscript' })}
@@ -142,12 +143,14 @@ export function VersionHistory() {
               cm.sp('mt', 2),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {doc?.title ?? t('versionHistory.heading', {}, { defaultValue: 'Version history' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'versionHistory.subtitle',
               { count: versions.length },
@@ -162,7 +165,10 @@ export function VersionHistory() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -170,12 +176,24 @@ export function VersionHistory() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : versions.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
           data-testid="version-history-empty"
         >
           {t(
@@ -186,15 +204,30 @@ export function VersionHistory() {
         </p>
       ) : (
         <div className={cm.grid({ cols: 12, gap: 'md' })} data-testid="version-history-grid">
-          <ol className={cm.cn('col-span-12 lg:col-span-5 relative space-y-2 pl-6')}>
+          <ol
+            className={cm.cn(
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(5),
+              cm.position('relative'),
+              cm.spaceBetween(2, 'vertical'),
+              cm.sp('pl', 6),
+            )}
+          >
             <span
               aria-hidden="true"
-              className={cm.cn('absolute left-3 top-2 bottom-2 w-px bg-outline-variant')}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', 2),
+                cm.offset('bottom', 2),
+                cm.w('px'),
+                cm.bgColor('outline-variant'),
+              )}
             />
             {versions.map((v, idx) => {
               const isActive = (active?.id ?? '') === v.id
               const isLatest = idx === 0
-              const dotColor = isLatest ? 'bg-primary' : 'bg-outline'
+              const dotColor = isLatest ? cm.bgColor('primary') : cm.bgColor('outline')
               return (
                 <li key={v.id}>
                   <button
@@ -204,36 +237,59 @@ export function VersionHistory() {
                       cm.flex({ align: 'start', gap: 'sm' }),
                       cm.sp('p', 4),
                       cm.w('full'),
-                      'group relative rounded-2xl text-left transition-colors',
+                      'group',
+                      cm.position('relative'),
+                      cm.cornerRadius('2xl'),
+                      cm.textAlign('left'),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary/5 ring-1 ring-primary/30'
-                        : 'hover:bg-surface-container',
+                        ? cm.cn(cm.bgColor('primary', 5), cm.ring(1), cm.ringColor('primary', 30))
+                        : cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                     data-testid={`version-item-${v.id}`}
                   >
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'absolute -left-3 top-6 inline-flex h-3 w-3 rounded-full ring-4 ring-surface-container-low',
+                        cm.position('absolute'),
+                        cm.offset('left', -3),
+                        cm.offset('top', 6),
+                        cm.display('inline-flex'),
+                        cm.h(3),
+                        cm.w(3),
+                        cm.cornerRadius('full'),
+                        cm.ring(4),
+                        cm.ringColor('surface-container-low'),
                         dotColor,
                       )}
                     />
                     <span
                       className={cm.cn(
-                        'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white shadow-sm',
+                        cm.position('relative'),
+                        cm.display('inline-flex'),
+                        cm.h(9),
+                        cm.w(9),
+                        cm.flexShrink(0),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('white'),
+                        cm.shadow('sm'),
                       )}
                       style={{ backgroundColor: colorFor(v.author_id) }}
                       aria-hidden="true"
                     >
                       {initialsFor(v.author_id)}
                     </span>
-                    <div className={cm.cn('min-w-0 flex-1')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                         <p
                           className={cm.cn(
                             cm.fontWeight('extrabold'),
                             cm.textSize('sm'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {t(
@@ -245,7 +301,15 @@ export function VersionHistory() {
                         {isLatest ? (
                           <span
                             className={cm.cn(
-                              'rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-primary',
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary', 15),
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('extrabold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor('primary'),
                             )}
                           >
                             {t('versionHistory.latest', {}, { defaultValue: 'Latest' })}
@@ -256,7 +320,7 @@ export function VersionHistory() {
                         className={cm.cn(
                           cm.sp('mt', 1),
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {fmtRelative(v.created_at, t)}
@@ -266,7 +330,8 @@ export function VersionHistory() {
                           className={cm.cn(
                             cm.sp('mt', 2),
                             cm.textSize('xs'),
-                            'text-on-surface-variant italic',
+                            cm.textColor('on-surface-variant'),
+                            cm.italic,
                           )}
                         >
                           {v.change_summary}
@@ -281,9 +346,13 @@ export function VersionHistory() {
 
           <aside
             className={cm.cn(
-              'col-span-12 lg:col-span-7',
+              cm.columnSpan(12),
+              cm.when({ from: 'lg' }).columnSpan(7),
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
             )}
             data-testid="version-preview"
           >
@@ -295,7 +364,9 @@ export function VersionHistory() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('extrabold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('versionHistory.previewing', {}, { defaultValue: 'Previewing' })}
@@ -322,7 +393,14 @@ export function VersionHistory() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('extrabold'),
-                    'rounded-full bg-primary text-white shadow-sm transition-transform hover:-translate-y-0.5 disabled:opacity-40 disabled:hover:translate-y-0',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.shadow('sm'),
+                    cm.transition('transform'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'disabled' }).opacity(40),
+                    cm.when({ on: ['disabled', 'hover'] }).translateY(0),
                   )}
                   data-testid="version-restore"
                 >
@@ -334,7 +412,10 @@ export function VersionHistory() {
             <pre
               className={cm.cn(
                 cm.sp('mt', 6),
-                'whitespace-pre-wrap text-[15px] leading-[1.7] text-on-surface',
+                cm.whiteSpace('pre-wrap'),
+                cm.textSize({ px: 15 }),
+                cm.lineHeight({ ratio: 1.7 }),
+                cm.textColor('on-surface'),
               )}
               style={{ fontFamily: 'Charter, Georgia, serif' }}
               data-testid="version-preview-body"

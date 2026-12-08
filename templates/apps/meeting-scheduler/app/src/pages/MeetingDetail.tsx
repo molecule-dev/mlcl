@@ -151,8 +151,8 @@ export function MeetingDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'max-w-[1200px] mx-auto')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('meetingDetail.loading', {}, { defaultValue: 'Loading meeting…' })}
         </p>
       </div>
@@ -162,13 +162,16 @@ export function MeetingDetail() {
   if (error || !booking) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 8), cm.stack(4), 'max-w-[1200px] mx-auto')}
+        className={cm.cn(cm.sp('p', 8), cm.stack(4), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}
         data-testid="meeting-detail-not-found"
       >
-        <Link to="/bookings" className={cm.cn(cm.textSize('sm'), 'font-bold text-primary')}>
+        <Link
+          to="/bookings"
+          className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('primary'))}
+        >
           ← {t('meetingDetail.back', {}, { defaultValue: 'Back to bookings' })}
         </Link>
-        <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {error ??
             t('meetingDetail.notFound', {}, { defaultValue: 'This meeting no longer exists.' })}
         </p>
@@ -190,17 +193,19 @@ export function MeetingDetail() {
   const isCancelled = booking.status === 'cancelled'
 
   return (
-    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1200px] mx-auto')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}>
       <header className={cm.stack(2)}>
         <Link
           to="/bookings"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'font-bold text-primary hover:underline',
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('meetingDetail.back', {}, { defaultValue: 'Back to bookings' })}
@@ -211,18 +216,28 @@ export function MeetingDetail() {
         <p
           role="alert"
           data-testid="meeting-cancel-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {cancelError}
         </p>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'xl' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             cm.sp('p', 8),
-            'gap-6 lg:col-span-8 bg-surface-container-lowest rounded-3xl shadow-sm',
+            cm.gap(6),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -234,7 +249,8 @@ export function MeetingDetail() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'bg-primary/10 text-primary',
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
               aria-hidden="true"
             >
@@ -243,19 +259,27 @@ export function MeetingDetail() {
             <div className={cm.stack(1)}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {eventTypeLabel}
               </p>
               <h1
                 data-testid="meeting-detail-invitee"
-                className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {booking.invitee_name}
               </h1>
               {booking.invitee_email ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {booking.invitee_email}
                 </p>
               ) : null}
@@ -263,8 +287,11 @@ export function MeetingDetail() {
                 data-testid="meeting-detail-status"
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'mt-2 font-bold uppercase tracking-widest',
-                  isCancelled ? 'text-error' : 'text-success',
+                  cm.sp('mt', 2),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  isCancelled ? cm.textColor('error') : cm.textColor('success'),
                 )}
               >
                 {t(
@@ -276,20 +303,27 @@ export function MeetingDetail() {
             </div>
           </div>
 
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <div
               data-testid="meeting-detail-start"
               className={cm.cn(
                 cm.stack(1),
                 cm.sp('p', 4),
                 cm.accentCard({ tone: 'primary' }),
-                'bg-surface rounded-xl',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
               )}
             >
               <p className={cm.accentCardLabel({ tone: 'primary' })}>
                 {t('meetingDetail.startsAt', {}, { defaultValue: 'Starts' })}
               </p>
-              <p className={cm.cn(cm.textSize('base'), 'font-bold tabular-nums')}>
+              <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {fmt(booking.start_at)}
               </p>
             </div>
@@ -299,14 +333,15 @@ export function MeetingDetail() {
                 cm.stack(1),
                 cm.sp('p', 4),
                 cm.accentCard({ tone: 'custom' }),
-                'bg-surface rounded-xl',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
               )}
               style={{ ['--mol-accent' as string]: 'var(--color-emerald-500)' }}
             >
               <p className={cm.accentCardLabel({ tone: 'custom' })}>
                 {t('meetingDetail.endsAt', {}, { defaultValue: 'Ends' })}
               </p>
-              <p className={cm.cn(cm.textSize('base'), 'font-bold tabular-nums')}>
+              <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {fmt(booking.end_at)}
               </p>
             </div>
@@ -318,7 +353,10 @@ export function MeetingDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
@@ -326,11 +364,14 @@ export function MeetingDetail() {
                     cm.sp('p', 1),
                     cm.roundedFull,
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'bg-primary/10 text-primary',
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[14px]">question_answer</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
+                    question_answer
+                  </span>
                 </span>
                 {t('meetingDetail.guestAnswers', {}, { defaultValue: 'Guest answers' })}
               </h2>
@@ -338,7 +379,11 @@ export function MeetingDetail() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.textSize('sm'),
-                  'italic bg-surface-container-low rounded-xl text-on-surface-variant leading-relaxed',
+                  cm.italic,
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 “{booking.notes}”
@@ -351,13 +396,19 @@ export function MeetingDetail() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'lg:col-span-4 bg-surface-container-lowest rounded-3xl shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('sm'),
           )}
         >
           <h3
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.actions', {}, { defaultValue: 'Actions' })}
@@ -374,14 +425,17 @@ export function MeetingDetail() {
                 cm.roundedFull,
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'text-white hover:shadow-lg hover:shadow-primary/30 transition-all',
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                cm.transition('all'),
               )}
               style={{
                 background:
                   'linear-gradient(135deg, var(--color-primary), var(--color-primary-gradient-to))',
               }}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 videocam
               </span>
               {t('meetingDetail.joinCall', {}, { defaultValue: 'Join video call' })}
@@ -397,10 +451,13 @@ export function MeetingDetail() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               list
             </span>
             {t('meetingDetail.viewAll', {}, { defaultValue: 'View all bookings' })}
@@ -419,7 +476,9 @@ export function MeetingDetail() {
               data-mol-id="meeting-cancel"
             />
           ) : null}
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'meetingDetail.timezoneNote',
               { tz: booking.invitee_timezone || 'Local' },

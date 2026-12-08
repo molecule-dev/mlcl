@@ -14,13 +14,35 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'lg' }),
         cm.minH('screen'),
         cm.sp('p', 8),
-        'relative overflow-hidden bg-background text-on-surface text-center',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.textAlign('center'),
       )}
     >
-      <div className={cm.cn('pointer-events-none absolute inset-0 -z-10 overflow-hidden')}>
+      <div
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.zIndex(-10),
+          cm.overflow('hidden'),
+        )}
+      >
         <div
           className={cm.cn(
-            'absolute top-1/3 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full bg-gradient-to-tr from-primary/30 to-secondary/30 blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('top', '1/3'),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.w({ px: 700 }),
+            cm.h({ px: 700 }),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('tr'),
+            cm.gradientFrom('primary', 30),
+            cm.gradientTo('secondary', 30),
+            cm.blur({ px: 120 }),
           )}
         />
       </div>
@@ -30,7 +52,15 @@ export function NotFound() {
       <p
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[10rem] leading-none tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary font-mono',
+          cm.textSize({ rem: 10 }),
+          cm.lineHeight('none'),
+          cm.letterSpacing('tighter'),
+          cm.textColor('transparent'),
+          cm.bgClip('text'),
+          cm.gradientDirection('r'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.fontFamily('mono'),
         )}
       >
         404
@@ -38,12 +68,22 @@ export function NotFound() {
       <h1
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-3xl md:text-4xl tracking-tight text-on-surface',
+          cm.textSize('3xl'),
+          cm.when({ from: 'md' }).textSize('4xl'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {t('notFound.title', {}, { defaultValue: 'This dream has drifted away' })}
       </h1>
-      <p className={cm.cn(cm.textSize('lg'), 'max-w-xl text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.maxW('xl'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {t(
           'notFound.body',
           {},
@@ -61,7 +101,15 @@ export function NotFound() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).shadowColor('primary', 50),
+            cm.transition('shadow'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -76,7 +124,12 @@ export function NotFound() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('primary', 10),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 18 }}>

@@ -85,7 +85,13 @@ export function PlanUpdated() {
       <div className={cm.cn(cm.textCenter, cm.stack(6))}>
         <div
           className={cm.cn(
-            'mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full',
+            cm.sp('mx', 'auto'),
+            cm.display('inline-flex'),
+            cm.h(16),
+            cm.w(16),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
           )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--mol-color-primary) 15%, transparent)',
@@ -93,12 +99,18 @@ export function PlanUpdated() {
             boxShadow: '0 0 0 6px color-mix(in srgb, var(--mol-color-primary) 10%, transparent)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-4xl')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))} aria-hidden="true">
             task_alt
           </span>
         </div>
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('planUpdated.eyebrow', { app: APP_NAME }, { defaultValue: '{{app}} · subscription' })}
@@ -107,7 +119,18 @@ export function PlanUpdated() {
           to={initialized ? '/dashboard' : '/'}
           data-mol-id="plan-updated-back"
           className={cm.cn(
-            'mx-auto inline-flex items-center gap-2 px-6 py-3 font-mono font-semibold rounded-md transition-all hover:opacity-90 shadow-xl',
+            cm.sp('mx', 'auto'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 6),
+            cm.sp('py', 3),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.cornerRadius('md'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.shadow('xl'),
           )}
           style={{
             backgroundColor: BRAND_COLOR,
@@ -117,7 +140,7 @@ export function PlanUpdated() {
           }}
         >
           {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>

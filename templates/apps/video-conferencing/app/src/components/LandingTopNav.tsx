@@ -26,14 +26,26 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 8),
         cm.sp('py', 5),
-        'sticky top-0 z-30 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <Link to="/" data-mol-id="nav-brand" className={cm.flex({ align: 'center', gap: 3 })}>
         <BrandWordmark as="span" />
       </Link>
 
-      <nav className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'hidden md:flex')}>
+      <nav
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 6 }),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+        )}
+      >
         {showSectionLinks ? (
           <>
             <a
@@ -41,7 +53,9 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('landing.navFeatures', {}, { defaultValue: 'Features' })}
@@ -51,7 +65,9 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {t('landing.navCustomers', {}, { defaultValue: 'Customers' })}
@@ -63,7 +79,9 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.about', {}, { defaultValue: 'About' })}
@@ -82,7 +100,15 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/40 transition-all',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 25),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 40),
+              cm.transition('all'),
             )}
           >
             {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -94,7 +120,11 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-primary transition-colors hidden sm:inline',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.display('hidden'),
+                cm.when({ from: 'sm' }).display('inline'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -108,7 +138,15 @@ export function LandingTopNav({ showSectionLinks = false }: { showSectionLinks?:
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/40 transition-all',
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 25),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'hover' }).shadowColor('primary', 40),
+                cm.transition('all'),
               )}
             >
               {t('common.signUp', {}, { defaultValue: 'Create workspace' })}

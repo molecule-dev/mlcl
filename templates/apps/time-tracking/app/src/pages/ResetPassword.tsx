@@ -41,7 +41,11 @@ export function ResetPassword() {
         cm.minH('screen'),
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 6),
-        'bg-gradient-to-br from-blue-50 via-slate-50 to-emerald-50 antialiased',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('blue-50'),
+        cm.gradientVia('slate-50'),
+        cm.gradientTo('emerald-50'),
+        cm.antialiased,
       )}
     >
       <main className={cm.cn(cm.w('full'), cm.maxW('md'), cm.stack(8))}>
@@ -49,12 +53,27 @@ export function ResetPassword() {
           <BrandWordmark as="span" size="lg" />
         </Link>
 
-        <div className={cm.cn(cm.sp('p', 8), 'bg-surface rounded-2xl shadow-xl shadow-blue-500/5')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('blue-500', 5),
+          )}
+        >
           <div className={cm.stack(2)}>
-            <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-foreground')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('foreground'),
+              )}
+            >
               {t('auth.resetPassword.setNewPassword', {}, { defaultValue: 'Set a new password' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
               {t(
                 'resetPassword.subheading',
                 {},
@@ -85,7 +104,7 @@ export function ResetPassword() {
               required
             />
             {passwordMismatch && (
-              <p className={cm.cn(cm.textSize('xs'), 'text-error')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                 {t(
                   'auth.signup.passwordsDontMatchPeriod',
                   {},
@@ -98,7 +117,11 @@ export function ResetPassword() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('xs'),
-                  'rounded-lg bg-rose-50 text-error border border-rose-200',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('rose-50'),
+                  cm.textColor('error'),
+                  cm.borderWidth(),
+                  cm.borderColor('rose-200'),
                 )}
               >
                 {confirmError.message}
@@ -111,7 +134,15 @@ export function ResetPassword() {
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-lg hover:shadow-xl disabled:opacity-50 transition-all',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('blue-600'),
+                cm.gradientTo('emerald-500'),
+                cm.textColor('white'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).shadow('xl'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('all'),
               )}
             >
               {isPending
@@ -119,10 +150,21 @@ export function ResetPassword() {
                 : t('auth.resetPassword.button', {}, { defaultValue: 'Reset password' })}
             </button>
           </form>
-          <p className={cm.cn(cm.textCenter, cm.textSize('sm'), 'text-foreground-secondary mt-6')}>
+          <p
+            className={cm.cn(
+              cm.textCenter,
+              cm.textSize('sm'),
+              cm.textColor('foreground-secondary'),
+              cm.sp('mt', 6),
+            )}
+          >
             <Link
               to="/login"
-              className={cm.cn(cm.fontWeight('bold'), 'text-blue-600 hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('blue-600'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
             </Link>

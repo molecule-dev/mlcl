@@ -98,7 +98,7 @@ export function ProjectDetail() {
       <div
         className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), cm.maxW('2xl'), cm.mxAuto, cm.textCenter)}
       >
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'projectDetail.deleted',
             {},
@@ -112,7 +112,10 @@ export function ProjectDetail() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'inline-block bg-primary text-on-primary rounded-md',
+            cm.display('inline-block'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('projectDetail.backToToday', {}, { defaultValue: 'Back to Today' })}
@@ -123,13 +126,13 @@ export function ProjectDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !project)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('projectDetail.notFound', {}, { defaultValue: 'Project not found.' })}
       </div>
     )
@@ -141,19 +144,32 @@ export function ProjectDetail() {
   const unsectioned = tasks
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/today"
         className={cm.cn(
           cm.textSize('sm'),
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textPrimary,
-          'hover:underline group w-fit',
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          'group',
+          cm.w('fit'),
         )}
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined text-base group-hover:-translate-x-0.5 transition-transform',
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.when({ group: 'hover' }).translateX(-0.5),
+            cm.transition('transform'),
           )}
           aria-hidden="true"
         >
@@ -164,11 +180,13 @@ export function ProjectDetail() {
 
       <header className={cm.flex({ align: 'center', gap: 'md' })}>
         <span
-          className={cm.cn('h-4 w-4 rounded-full shrink-0')}
+          className={cm.cn(cm.h(4), cm.w(4), cm.cornerRadius('full'), cm.flexShrink(0))}
           style={{ backgroundColor: project.color }}
         />
         <div className={cm.flex1}>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {project.name}
           </h1>
           {tasks.length > 0
@@ -190,7 +208,11 @@ export function ProjectDetail() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'bg-primary-container text-primary uppercase tracking-wider tabular-nums',
+                        cm.bgColor('primary-container'),
+                        cm.textColor('primary'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {t(
@@ -206,7 +228,11 @@ export function ProjectDetail() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'bg-success-light text-success uppercase tracking-wider tabular-nums',
+                        cm.bgColor('success-light'),
+                        cm.textColor('success'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {t('projectDetail.completedPct', { pct }, { defaultValue: '{{pct}}% done' })}
@@ -236,7 +262,13 @@ export function ProjectDetail() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-md border border-outline-variant text-on-surface-variant hover:bg-error/10 hover:text-error hover:border-error',
+            cm.cornerRadius('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('error', 10),
+            cm.when({ on: 'hover' }).textColor('error'),
+            cm.when({ on: 'hover' }).borderColor('error'),
           )}
         />
       </header>
@@ -265,7 +297,10 @@ export function ProjectDetail() {
             cm.sp('px', 2),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'flex-1 bg-transparent border-0 outline-none',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.borderWidth(0),
+            cm.outline('none'),
           )}
           disabled={submitting}
         />
@@ -277,7 +312,11 @@ export function ProjectDetail() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-40 disabled:cursor-not-allowed',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(40),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {submitting
@@ -294,8 +333,9 @@ export function ProjectDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 2),
             )}
           >

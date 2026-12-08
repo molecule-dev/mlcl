@@ -25,8 +25,13 @@ const NAV_KEYS = [
   { to: '/settings', key: 'settings', defaultLabel: 'Settings', icon: 'settings' },
 ] as const
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Rendition app shell — the shared `ResponsiveAppShell` family.
@@ -90,7 +95,7 @@ export function RenditionLayout() {
               isActive
                 ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                 : cm.cn(cm.textMuted, cm.link),
-              FOCUS_RING,
+              FOCUS_RING(),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -117,8 +122,12 @@ export function RenditionLayout() {
       className={cm.cn(
         cm.textSize('lg'),
         cm.fontWeight('extrabold'),
-        'tracking-tight text-on-background truncate font-headline rounded',
-        FOCUS_RING,
+        cm.letterSpacing('tight'),
+        cm.textColor('on-background'),
+        cm.textTruncate,
+        cm.fontFamily('headline'),
+        cm.cornerRadius('default'),
+        FOCUS_RING(),
       )}
     >
       <BrandWordmark as="span" size="sm" />
@@ -138,7 +147,9 @@ export function RenditionLayout() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.w('full'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             <ThemeToggle />
@@ -165,8 +176,19 @@ export function RenditionLayout() {
                 cm.flex({ align: 'center' }),
                 cm.sp('px', 3),
                 cm.w('full'),
-                'min-h-[44px] gap-3 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-left text-on-surface-variant hover:text-error hover:bg-error-container/20',
-                FOCUS_RING,
+                cm.minH({ px: 44 }),
+                cm.gap(3),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('lg'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textAlign('left'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error-container', 20),
+                FOCUS_RING(),
               )}
             >
               <span

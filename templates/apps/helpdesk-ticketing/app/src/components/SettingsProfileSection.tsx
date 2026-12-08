@@ -35,7 +35,12 @@ function SettingsProfileSection({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-2px_rgba(19,27,46,0.04),0_12px_40px_-8px_rgba(19,27,46,0.08)]',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow([
+          { x: 0, y: 4, blur: 20, spread: -2, color: { rgb: [19, 27, 46], alpha: 0.04 } },
+          { x: 0, y: 12, blur: 40, spread: -8, color: { rgb: [19, 27, 46], alpha: 0.08 } },
+        ]),
       )}
     >
       {avatarHint && (
@@ -45,7 +50,9 @@ function SettingsProfileSection({
             cm.textSize('xs'),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-lg bg-surface-container-high text-on-surface-variant',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
           )}
           role="status"
         >
@@ -58,7 +65,7 @@ function SettingsProfileSection({
           cm.sp('mb', 8),
         )}
       >
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settingsProfile.title', {}, { defaultValue: 'Profile Settings' })}
         </h3>
         <button
@@ -69,7 +76,14 @@ function SettingsProfileSection({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-lg transition-transform active:scale-95',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'active' }).scale(95),
           )}
         >
           {saving
@@ -77,12 +91,23 @@ function SettingsProfileSection({
             : t('common.save', {}, { defaultValue: 'Save Changes' })}
         </button>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 10 }), 'md:flex-row')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 10 }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 4 }))}>
-          <div className={cm.cn('relative group')}>
+          <div className={cm.cn(cm.position('relative'), 'group')}>
             <img
               alt={t('settingsProfile.avatarAlt', {}, { defaultValue: 'Avatar upload' })}
-              className={cm.cn(cm.w(32), cm.h(32), cm.roundedFull, 'object-cover shadow-inner')}
+              className={cm.cn(
+                cm.w(32),
+                cm.h(32),
+                cm.roundedFull,
+                cm.objectFit('cover'),
+                cm.shadow('inner'),
+              )}
               data-alt="Professional profile photograph of a designer in a high-end minimalist office with bokeh background lighting"
               src="https://picsum.photos/seed/SettingsProfileSection-1/1200/800"
             />
@@ -92,7 +117,13 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.sp('p', 2),
                 cm.roundedFull,
-                'absolute bottom-0 right-0 bg-white shadow-md text-primary hover:text-primary-container',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.offset('right', 0),
+                cm.bgColor('white'),
+                cm.shadow('md'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
               )}
               onClick={() =>
                 setAvatarHint(
@@ -113,20 +144,30 @@ function SettingsProfileSection({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('settingsProfile.changeAvatar', {}, { defaultValue: 'Change Avatar' })}
           </span>
         </div>
-        <div className={cm.cn(cm.flex1, cm.grid({ cols: 1, gap: 'xl' }), 'md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.flex1,
+            cm.grid({ cols: 1, gap: 'xl' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <div className={cm.stack(2)}>
             <label
               htmlFor="settings-name"
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('settingsProfile.displayNameLabel', {}, { defaultValue: 'Display Name' })}
@@ -138,7 +179,12 @@ function SettingsProfileSection({
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
-                'bg-surface-container-low border-none rounded-lg focus:ring-2 focus:ring-primary text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.textColor('on-surface'),
               )}
               type="text"
               value={name}
@@ -151,7 +197,9 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('settingsProfile.emailLabel', {}, { defaultValue: 'Email Address' })}
@@ -163,7 +211,12 @@ function SettingsProfileSection({
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
-                'bg-surface-container-low border-none rounded-lg focus:ring-2 focus:ring-primary text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.textColor('on-surface'),
               )}
               type="email"
               autoComplete="email"
@@ -177,7 +230,9 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('settingsProfile.jobTitleLabel', {}, { defaultValue: 'Job Title' })}
@@ -189,7 +244,12 @@ function SettingsProfileSection({
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
-                'bg-surface-container-low border-none rounded-lg focus:ring-2 focus:ring-primary text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.textColor('on-surface'),
               )}
               type="text"
               value={jobTitle}
@@ -202,7 +262,9 @@ function SettingsProfileSection({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-on-surface-variant uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('form.timezone', {}, { defaultValue: 'Timezone' })}
@@ -214,7 +276,12 @@ function SettingsProfileSection({
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
-                'bg-surface-container-low border-none rounded-lg focus:ring-2 focus:ring-primary text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.textColor('on-surface'),
               )}
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}

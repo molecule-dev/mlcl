@@ -68,13 +68,18 @@ function NavItem({
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
           cm.textSize('sm'),
-          'rounded-xl text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors text-left',
+          cm.cornerRadius('xl'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('error'),
+          cm.when({ on: 'hover' }).bgColor('error-container', 20),
+          cm.transition('colors'),
+          cm.textAlign('left'),
         )}
       >
         <span className="material-symbols-outlined" aria-hidden="true">
           logout
         </span>
-        <span className={cm.cn('tracking-wide')}>
+        <span className={cm.cn(cm.letterSpacing('wide'))}>
           {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
         </span>
       </button>
@@ -91,10 +96,17 @@ function NavItem({
         cm.sp('py', 3),
         cm.fontWeight('semibold'),
         cm.textSize('sm'),
-        'rounded-xl transition-all duration-200',
+        cm.cornerRadius('xl'),
+        cm.transition('all'),
+        cm.duration(200),
         active
-          ? 'bg-surface text-primary shadow-sm translate-x-1'
-          : 'text-on-surface-variant hover:text-primary hover:bg-violet-50 dark:hover:bg-violet-900/30',
+          ? cm.cn(cm.bgColor('surface'), cm.textColor('primary'), cm.shadow('sm'), cm.translateX(1))
+          : cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('violet-50'),
+              cm.when({ dark: true, on: 'hover' }).bgColor('violet-900', 30),
+            ),
       )}
     >
       <span
@@ -104,7 +116,7 @@ function NavItem({
       >
         {entry.icon}
       </span>
-      <span className={cm.cn('tracking-wide')}>
+      <span className={cm.cn(cm.letterSpacing('wide'))}>
         {t(entry.labelKey, {}, { defaultValue: entry.defaultLabel })}
       </span>
     </SafeLink>
@@ -122,7 +134,15 @@ function NewImageCta() {
         cm.sp('px', 4),
         cm.sp('py', 3),
         cm.fontWeight('bold'),
-        'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all',
+        cm.cornerRadius('xl'),
+        cm.gradientDirection('r'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
+        cm.textColor('white'),
+        cm.shadow('lg'),
+        cm.shadowColor('primary', 30),
+        cm.when({ on: 'hover' }).shadowColor('primary', 50),
+        cm.transition('all'),
       )}
     >
       <span className="material-symbols-outlined" aria-hidden="true">
@@ -161,10 +181,10 @@ export function useAiImageGeneratorNav(): AiImageGeneratorNav {
     ))
 
   const nav = (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 6), 'h-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 6), cm.h('full'))}>
       <BrandLogo />
       <NewImageCta />
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexFactor(1))}>
         {renderEntries(PRIMARY_NAV)}
       </div>
     </div>

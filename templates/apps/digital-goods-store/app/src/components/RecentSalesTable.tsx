@@ -37,10 +37,27 @@ interface RecentSalesTableProps {
 }
 
 const STATUS_PILL: Record<SaleRow['status'], string> = {
-  licensed: 'bg-success-light text-success',
-  refunded: 'bg-error-light text-error',
-  expired: 'bg-bg-tertiary text-on-surface-variant',
-  pending: 'bg-warning-light text-warning',
+  get licensed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get refunded() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get expired() {
+    return getClassMap().cn(
+      getClassMap().bgColor('bg-tertiary'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
 }
 
 function formatUsd(cents: number) {
@@ -79,9 +96,16 @@ export default function RecentSalesTable({
   const { t } = useTranslation()
 
   return (
-    <section className={cm.cn(cm.sp('p', 8), 'rounded-2xl bg-surface-container-lowest shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {title ?? t('recentSalesTable.title', {}, { defaultValue: 'Recent Sales' })}
         </h3>
         <Link
@@ -89,7 +113,8 @@ export default function RecentSalesTable({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary-dark hover:text-primary-hover',
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textColor('primary-hover'),
           )}
         >
           {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -100,7 +125,8 @@ export default function RecentSalesTable({
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('py', 8),
-            'text-on-surface-variant text-center',
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
         >
           {t(
@@ -110,16 +136,20 @@ export default function RecentSalesTable({
           )}
         </p>
       ) : (
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn(cm.w('full'), 'border-collapse')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.tableBorders('collapse'))}>
             <thead>
-              <tr className={cm.cn('border-b border-border')}>
+              <tr className={cm.cn(cm.borderWidth(undefined, 'bottom'), cm.borderColor('border'))}>
                 <th
                   className={cm.cn(
                     cm.sp('py', 3),
                     cm.sp('pr', 4),
                     cm.fontWeight('bold'),
-                    'text-left text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textAlign('left'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.product', {}, { defaultValue: 'Product' })}
@@ -129,7 +159,11 @@ export default function RecentSalesTable({
                     cm.sp('py', 3),
                     cm.sp('pr', 4),
                     cm.fontWeight('bold'),
-                    'text-left text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textAlign('left'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.customer', {}, { defaultValue: 'Customer' })}
@@ -140,7 +174,13 @@ export default function RecentSalesTable({
                       cm.sp('py', 3),
                       cm.sp('pr', 4),
                       cm.fontWeight('bold'),
-                      'text-left text-[10px] uppercase tracking-widest text-on-surface-variant hidden md:table-cell',
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('table-cell'),
                     )}
                   >
                     {t('recentSalesTable.col.license', {}, { defaultValue: 'License' })}
@@ -151,7 +191,11 @@ export default function RecentSalesTable({
                     cm.sp('py', 3),
                     cm.sp('pr', 4),
                     cm.fontWeight('bold'),
-                    'text-left text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textAlign('left'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -160,23 +204,33 @@ export default function RecentSalesTable({
                   className={cm.cn(
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
-                    'text-right text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textAlign('right'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.amount', {}, { defaultValue: 'Amount' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-border')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
               {sales.map((sale) => (
-                <tr key={sale.id} className={cm.cn('hover:bg-bg-secondary transition-colors')}>
+                <tr
+                  key={sale.id}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('bg-secondary'),
+                    cm.transition('colors'),
+                  )}
+                >
                   <td className={cm.cn(cm.sp('py', 4), cm.sp('pr', 4))}>
                     <div>
-                      <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                      <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                         {sale.productSlug ? (
                           <Link
                             to={`/shop/${sale.productSlug}`}
-                            className={cm.cn('hover:text-primary')}
+                            className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}
                           >
                             {sale.productName}
                           </Link>
@@ -184,7 +238,7 @@ export default function RecentSalesTable({
                           sale.productName
                         )}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {formatDate(sale.occurredAt)}
                       </p>
                     </div>
@@ -195,7 +249,7 @@ export default function RecentSalesTable({
                         <img
                           src={sale.customerAvatar}
                           alt=""
-                          className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+                          className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
                           style={{ border: '2px solid var(--color-surface)' }}
                         />
                       ) : (
@@ -207,7 +261,8 @@ export default function RecentSalesTable({
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'bg-primary-light text-on-primary-container',
+                            cm.bgColor('primary-light'),
+                            cm.textColor('on-primary-container'),
                           )}
                         >
                           {avatarInitials(sale.customerName)}
@@ -218,13 +273,15 @@ export default function RecentSalesTable({
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('medium'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {sale.customerName}
                         </p>
                         {sale.customerEmail && (
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {sale.customerEmail}
                           </p>
                         )}
@@ -232,7 +289,14 @@ export default function RecentSalesTable({
                     </div>
                   </td>
                   {showLicense && (
-                    <td className={cm.cn(cm.sp('py', 4), cm.sp('pr', 4), 'hidden md:table-cell')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('py', 4),
+                        cm.sp('pr', 4),
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('table-cell'),
+                      )}
+                    >
                       {sale.licenseKey ? (
                         <code
                           className={cm.cn(cm.textSize('xs'))}
@@ -245,7 +309,9 @@ export default function RecentSalesTable({
                           {sale.licenseKey}
                         </code>
                       ) : (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           —
                         </span>
                       )}
@@ -258,7 +324,9 @@ export default function RecentSalesTable({
                         cm.sp('py', 1),
                         cm.roundedFull,
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         STATUS_PILL[sale.status],
                       )}
                     >
@@ -273,7 +341,8 @@ export default function RecentSalesTable({
                     className={cm.cn(
                       cm.sp('py', 4),
                       cm.fontWeight('bold'),
-                      'text-right text-on-surface',
+                      cm.textAlign('right'),
+                      cm.textColor('on-surface'),
                     )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >

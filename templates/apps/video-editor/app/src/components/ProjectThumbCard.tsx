@@ -50,18 +50,50 @@ export function ProjectThumbCard({ project, to }: ProjectThumbCardProps) {
       to={to ?? `/projects/${project.id}`}
       data-mol-id={`project-${project.id}`}
       className={cm.cn(
-        'group block rounded-xl bg-[var(--video-panel-bg)] border border-[var(--video-border-subtle)] overflow-hidden hover:border-[var(--video-cta-from)]/50 transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-10px_color-mix(in_srgb,var(--video-cta-from)_55%,transparent)]',
+        'group',
+        cm.display('block'),
+        cm.cornerRadius('xl'),
+        cm.bgColor({ var: '--video-panel-bg' }),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--video-border-subtle' }),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).borderColor({ var: '--video-cta-from' }, undefined, 50),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow({
+          x: 0,
+          y: 8,
+          blur: 30,
+          spread: -10,
+          color: { var: '--video-cta-from' },
+          alpha: 55,
+        }),
       )}
     >
-      <div className={cm.cn('relative h-[140px] overflow-hidden')} style={{ background: swatch }}>
+      <div
+        className={cm.cn(cm.position('relative'), cm.h({ px: 140 }), cm.overflow('hidden'))}
+        style={{ background: swatch }}
+      >
         <div
           className={cm.cn(
-            'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:20px_20px] opacity-50',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.appStyle('editor-dot-grid-20'),
+            cm.opacity(50),
           )}
         />
         <span
           className={cm.cn(
-            'absolute inset-0 flex items-center justify-center text-white/70 text-5xl group-hover:scale-110 transition-transform duration-500',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textColor('white', 70),
+            cm.textSize('5xl'),
+            cm.when({ group: 'hover' }).scale(110),
+            cm.transition('transform'),
+            cm.duration(500),
             'material-symbols-outlined',
           )}
         >
@@ -71,7 +103,16 @@ export function ProjectThumbCard({ project, to }: ProjectThumbCardProps) {
           className={cm.cn(
             cm.sp('px', 2),
             cm.sp('py', 1),
-            'absolute top-2 right-2 font-mono text-[10px] tracking-widest text-white bg-foreground/60 backdrop-blur rounded',
+            cm.position('absolute'),
+            cm.offset('top', 2),
+            cm.offset('right', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.letterSpacing('widest'),
+            cm.textColor('white'),
+            cm.bgColor('foreground', 60),
+            cm.backdropBlur(),
+            cm.cornerRadius('default'),
           )}
         >
           {project.duration}
@@ -81,7 +122,17 @@ export function ProjectThumbCard({ project, to }: ProjectThumbCardProps) {
             className={cm.cn(
               cm.sp('px', 2),
               cm.sp('py', 1),
-              'absolute top-2 left-2 font-mono text-[10px] tracking-widest text-white/90 bg-foreground/40 backdrop-blur rounded uppercase',
+              cm.position('absolute'),
+              cm.offset('top', 2),
+              cm.offset('left', 2),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 90),
+              cm.bgColor('foreground', 40),
+              cm.backdropBlur(),
+              cm.cornerRadius('default'),
+              cm.textTransform('uppercase'),
             )}
           >
             {project.aspect}
@@ -89,19 +140,39 @@ export function ProjectThumbCard({ project, to }: ProjectThumbCardProps) {
         )}
         <div
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-t from-[var(--video-panel-bg)] via-transparent to-transparent',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom({ var: '--video-panel-bg' }),
+            cm.gradientVia('transparent'),
+            cm.gradientTo('transparent'),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 1 }),
-            'absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity',
+            cm.position('absolute'),
+            cm.offset('bottom', 2),
+            cm.offset('left', 2),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-white/90 text-[16px]')}>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('white', 90), cm.textSize({ px: 16 }))}
+          >
             play_arrow
           </span>
-          <span className={cm.cn('font-mono text-[10px] uppercase tracking-widest text-white/90')}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 90),
+            )}
+          >
             {t('projectThumbCard.preview', {}, { defaultValue: 'Open in editor' })}
           </span>
         </div>
@@ -113,7 +184,10 @@ export function ProjectThumbCard({ project, to }: ProjectThumbCardProps) {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-[var(--video-text-primary)] truncate group-hover:text-[var(--video-link)] transition-colors',
+              cm.textColor({ var: '--video-text-primary' }),
+              cm.textTruncate,
+              cm.when({ group: 'hover' }).textColor({ var: '--video-link' }),
+              cm.transition('colors'),
             )}
           >
             {project.name}
@@ -121,13 +195,24 @@ export function ProjectThumbCard({ project, to }: ProjectThumbCardProps) {
           <StatusPill status={project.status} />
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <span className={cm.cn(cm.textSize('xs'), 'text-[var(--video-text-muted-alt)] truncate')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor({ var: '--video-text-muted-alt' }),
+              cm.textTruncate,
+            )}
+          >
             {project.client ??
               t('projectThumbCard.untitledClient', {}, { defaultValue: 'Personal project' })}
           </span>
           <span
             className={cm.cn(
-              'font-mono text-[10px] text-[var(--video-text-dim)] uppercase tracking-widest shrink-0',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textColor({ var: '--video-text-dim' }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.flexShrink(0),
             )}
           >
             {project.lastEdited}

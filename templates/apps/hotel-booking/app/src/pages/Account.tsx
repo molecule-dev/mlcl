@@ -79,12 +79,12 @@ export function Account() {
         cm.grid({ cols: 12, gap: 'lg' }),
       )}
     >
-      <aside className={'col-span-12 md:col-span-3'}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </h1>
         <nav
-          className={'space-y-1'}
+          className={cm.spaceBetween(1, 'vertical')}
           aria-label={t('account.navLabel', {}, { defaultValue: 'Account sections' })}
         >
           {SECTIONS.map((s) => {
@@ -99,10 +99,16 @@ export function Account() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block w-full text-left rounded-md',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('md'),
                   isActive
-                    ? 'bg-primary-container text-primary'
-                    : 'text-on-surface hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
                 aria-current={isActive ? 'page' : undefined}
               >
@@ -117,7 +123,7 @@ export function Account() {
         </nav>
       </aside>
 
-      <main className={'col-span-12 md:col-span-9'}>
+      <main className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(9))}>
         {section === 'profile' && (
           <ProfileSection
             profile={profile}
@@ -164,17 +170,17 @@ function ProfileSection({
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
         {t('account.profile.loading', {}, { defaultValue: 'Loading profile…' })}
       </p>
     )
   }
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 8), 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 8), cm.textColor('error'))}>{error}</p>
   }
   if (!profile) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
         {t('account.profile.signInPrompt', {}, { defaultValue: 'Sign in to view your profile.' })}
       </p>
     )
@@ -212,7 +218,13 @@ function ProfileSection({
   return (
     <form
       onSubmit={handleSubmit}
-      className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
+      )}
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -225,12 +237,12 @@ function ProfileSection({
         type="email"
       />
       {saveError ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
           {saveError}
         </p>
       ) : null}
       {savedAt ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-success')} aria-live="polite">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))} aria-live="polite">
           {t(
             'common.savedAt',
             { time: savedAt.toLocaleTimeString() },
@@ -246,7 +258,11 @@ function ProfileSection({
           cm.sp('px', 4),
           cm.sp('py', 2),
           cm.fontWeight('semibold'),
-          'bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-60',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('full'),
+          cm.when({ on: 'hover' }).bgColor('primary-hover'),
+          cm.when({ on: 'disabled' }).opacity(60),
         )}
       >
         {saving
@@ -269,14 +285,14 @@ function LoyaltySection({
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
         {t('account.loyalty.loading', {}, { defaultValue: 'Loading loyalty…' })}
       </p>
     )
   }
   if (!loyalty) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 8), cm.textColor('on-surface-variant'))}>
         {t('account.loyalty.unavailable', {}, { defaultValue: 'Loyalty information unavailable.' })}
       </p>
     )
@@ -287,7 +303,15 @@ function LoyaltySection({
     nextTarget > 0 ? Math.min(100, Math.round((loyalty.points / nextTarget) * 100)) : 100
 
   return (
-    <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
+      )}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('account.loyalty.heading', {}, { defaultValue: 'Loyalty' })}
       </h2>
@@ -296,7 +320,9 @@ function LoyaltySection({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'uppercase tracking-wide text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('account.loyalty.tier', {}, { defaultValue: 'Current tier' })}
@@ -306,7 +332,7 @@ function LoyaltySection({
         </p>
         {loyalty.next_tier ? (
           <>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'account.loyalty.pointsTowardNext',
                 {
@@ -320,22 +346,26 @@ function LoyaltySection({
             <div
               className={cm.cn(
                 cm.sp('mt', 2),
-                'h-2 w-full bg-surface-variant rounded-full overflow-hidden',
+                cm.h(2),
+                cm.w('full'),
+                cm.bgColor('surface-variant'),
+                cm.cornerRadius('full'),
+                cm.overflow('hidden'),
               )}
             >
               <div
-                className={'h-full bg-primary'}
+                className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
                 style={{ width: `${progressPct}%` }}
                 aria-hidden="true"
               />
             </div>
           </>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('account.loyalty.maxTier', {}, { defaultValue: 'Top tier — enjoy your benefits.' })}
           </p>
         )}
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'account.loyalty.activitySummary',
             {
@@ -350,10 +380,10 @@ function LoyaltySection({
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 2))}>
           {t('account.loyalty.benefitsHeading', {}, { defaultValue: 'Your benefits' })}
         </p>
-        <ul className={'space-y-1 text-sm'}>
+        <ul className={cm.cn(cm.spaceBetween(1, 'vertical'), cm.textSize('sm'))}>
           {loyalty.benefits.map((b) => (
             <li key={b} className={cm.flex({ align: 'center', gap: 'sm' })}>
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 check_circle
               </span>
               <span>{b}</span>
@@ -395,11 +425,18 @@ function PreferencesSection({
 
   if (!profile) {
     return (
-      <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'account.preferences.signInPrompt',
             {},
@@ -441,7 +478,15 @@ function PreferencesSection({
   }
 
   return (
-    <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
+      )}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
       </h2>
@@ -471,12 +516,15 @@ function PreferencesSection({
         data-testid="pref-price-drops"
       />
       {error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
           {error}
         </p>
       ) : null}
       {savedAt ? (
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')} aria-live="polite">
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          aria-live="polite"
+        >
           {t(
             'common.savedAt',
             { time: savedAt.toLocaleTimeString() },
@@ -501,8 +549,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -512,7 +567,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>

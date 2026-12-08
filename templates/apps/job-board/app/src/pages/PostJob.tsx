@@ -161,19 +161,35 @@ export function PostJob() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('postJob.eyebrow', {}, { defaultValue: 'Post a role' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('postJob.heading', {}, { defaultValue: 'Bring the right candidates to your team.' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'postJob.subheading',
             {},
@@ -188,7 +204,13 @@ export function PostJob() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error/10 text-error font-semibold')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.fontWeight('semibold'),
+          )}
         >
           {error}
         </div>
@@ -198,7 +220,11 @@ export function PostJob() {
         onSubmit={handleSubmit}
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.stack(6)}>
@@ -215,11 +241,15 @@ export function PostJob() {
           />
 
           {companies.length > 0 ? (
-            <div className={cm.cn('flex flex-col gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
               <label
                 htmlFor="company"
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.company', {}, { defaultValue: 'Company' })}
@@ -229,7 +259,17 @@ export function PostJob() {
                 value={companyId}
                 onChange={(e) => setCompanyId(e.target.value)}
                 className={cm.cn(
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface outline-none focus:border-primary',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
               >
                 {companies.map((c) => (
@@ -262,11 +302,15 @@ export function PostJob() {
             />
           ) : null}
 
-          <div className={cm.cn('flex flex-col gap-2')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
             <label
               htmlFor="description"
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('postJob.descriptionLabel', {}, { defaultValue: 'Job description' })}
@@ -285,7 +329,20 @@ export function PostJob() {
                 },
               )}
               className={cm.cn(
-                'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
               )}
             />
           </div>
@@ -302,7 +359,9 @@ export function PostJob() {
             onChange={(v) => update('location', v)}
           />
 
-          <div className={cm.cn('grid gap-4 md:grid-cols-3')}>
+          <div
+            className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(3))}
+          >
             <Field
               id="salary_min"
               type="number"
@@ -319,11 +378,15 @@ export function PostJob() {
               value={form.salary_max}
               onChange={(v) => update('salary_max', v)}
             />
-            <div className={cm.cn('flex flex-col gap-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
               <label
                 htmlFor="type"
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.type', {}, { defaultValue: 'Type' })}
@@ -333,7 +396,17 @@ export function PostJob() {
                 value={form.type}
                 onChange={(e) => update('type', e.target.value)}
                 className={cm.cn(
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface outline-none focus:border-primary',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
                 )}
               >
                 <option value="full_time">
@@ -368,7 +441,15 @@ export function PostJob() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'self-start rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+              cm.alignSelf('start'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -393,11 +474,15 @@ interface FieldProps {
 function Field({ id, label, placeholder, value, onChange, type = 'text' }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('flex flex-col gap-2')}>
+    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -409,7 +494,20 @@ function Field({ id, label, placeholder, value, onChange, type = 'text' }: Field
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cm.cn(
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+          cm.outline('none'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
         )}
       />
     </div>

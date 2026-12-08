@@ -170,15 +170,17 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Personalize' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'settings.subheading',
             {},
@@ -187,9 +189,9 @@ export function Settings() {
         </p>
       </header>
       <div className={cm.grid({ cols: 12, gap: 'lg' })}>
-        <aside className={cm.cn('col-span-12 md:col-span-3')}>
+        <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
           <nav
-            className={cm.cn('space-y-1')}
+            className={cm.cn(cm.spaceBetween(1, 'vertical'))}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -205,12 +207,16 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
                     isActive
-                      ? cm.cn('bg-primary-container', cm.textPrimary)
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
                       : cm.cn(
-                          'text-on-surface-variant',
-                          'hover:bg-surface-container hover:text-on-surface',
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
                         ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
@@ -226,9 +232,18 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={cm.cn('col-span-12 md:col-span-9 space-y-4')}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {section === 'account' && (
-            <form onSubmit={onSaveProfile} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+            <form
+              onSubmit={onSaveProfile}
+              className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}
+            >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.account.heading', {}, { defaultValue: 'Account' })}
               </h2>
@@ -252,7 +267,7 @@ export function Settings() {
                 }}
               />
               {profileError && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{profileError}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{profileError}</p>
               )}
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', justify: 'between' }))}>
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -265,7 +280,10 @@ export function Settings() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'bg-primary text-on-primary rounded-md disabled:opacity-40',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'disabled' }).opacity(40),
                     )}
                   >
                     {savingProfile
@@ -273,7 +291,7 @@ export function Settings() {
                       : t('common.saveChanges', {}, { defaultValue: 'Save changes' })}
                   </button>
                   {profileSavedAt && Date.now() - profileSavedAt < 5000 && (
-                    <span className={cm.cn(cm.textSize('xs'), 'text-emerald-700')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('emerald-700'))}>
                       {t('common.saved', {}, { defaultValue: 'Saved' })}
                     </span>
                   )}
@@ -287,7 +305,13 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-md border border-outline-variant text-on-surface-variant hover:bg-error/10 hover:text-error hover:border-error',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('error', 10),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.when({ on: 'hover' }).borderColor('error'),
                   )}
                 >
                   {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -309,7 +333,7 @@ export function Settings() {
           {section === 'account' && <DangerZone />}
 
           {section === 'preferences' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
               </h2>
@@ -318,7 +342,11 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'block mb-1 text-on-surface-variant uppercase tracking-wider',
+                    cm.display('block'),
+                    cm.sp('mb', 1),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                   htmlFor="pref-theme"
                 >
@@ -331,7 +359,11 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'block mb-1 text-on-surface-variant uppercase tracking-wider',
+                    cm.display('block'),
+                    cm.sp('mb', 1),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
@@ -366,7 +398,7 @@ export function Settings() {
                 value={prefs.timezone}
                 onChange={(v) => onPrefChange({ timezone: v })}
               />
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.preferences.localNote',
                   {},
@@ -381,7 +413,7 @@ export function Settings() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('settings.shortcuts.heading', {}, { defaultValue: 'Keyboard shortcuts' })}
               </h2>
-              <ul className={cm.cn('space-y-2')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 {SHORTCUTS.map((s) => (
                   <li
                     key={s.keys}
@@ -398,7 +430,10 @@ export function Settings() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'font-mono border border-outline-variant rounded',
+                        cm.fontFamily('mono'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('default'),
                       )}
                     >
                       {s.keys}
@@ -429,8 +464,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn('block')}>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.cn(cm.display('block'))}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -442,7 +484,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -464,8 +509,15 @@ function SelectField({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn('block')}>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.cn(cm.display('block'))}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <select
@@ -476,7 +528,11 @@ function SelectField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
         )}
       >
         {options.map((o) => (
@@ -518,7 +574,10 @@ function SecuritySection() {
   }
 
   return (
-    <form onSubmit={onSubmit} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+    <form
+      onSubmit={onSubmit}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.security.heading', {}, { defaultValue: 'Password' })}
       </h2>
@@ -537,7 +596,7 @@ function SecuritySection() {
         onChange={setNewPassword}
       />
       {error && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {error.message ||
             t(
               'settings.couldNotChangePassword',
@@ -556,7 +615,10 @@ function SecuritySection() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-40',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(40),
           )}
         >
           {submitting
@@ -564,7 +626,7 @@ function SecuritySection() {
             : t('settings.changePassword', {}, { defaultValue: 'Change password' })}
         </button>
         {changedAt && Date.now() - changedAt < 5000 && (
-          <span className={cm.cn(cm.textSize('xs'), 'text-emerald-700')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('emerald-700'))}>
             {t('settings.passwordChanged', {}, { defaultValue: 'Password changed' })}
           </span>
         )}
@@ -623,20 +685,20 @@ function DeviceList() {
   }
 
   return (
-    <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+    <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.devices.heading', {}, { defaultValue: 'Devices' })}
       </h2>
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : devices.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('settings.noDevices', {}, { defaultValue: 'No devices signed in.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-2')}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {devices.map((d) => (
             <li key={d.id} data-mol-id={`settings-device-${d.id}`}>
               <div
@@ -648,7 +710,7 @@ function DeviceList() {
               >
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
-                    className="material-symbols-outlined text-on-surface-variant"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                     aria-hidden="true"
                   >
                     devices
@@ -665,7 +727,8 @@ function DeviceList() {
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
                       cm.roundedFull,
-                      'bg-primary-container text-primary',
+                      cm.bgColor('primary-container'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('settings.thisDevice', {}, { defaultValue: 'This device' })}
@@ -673,7 +736,9 @@ function DeviceList() {
                 ) : (
                   <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     {d.updatedAt && (
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {new Date(d.updatedAt).toLocaleDateString()}
                       </span>
                     )}
@@ -688,7 +753,12 @@ function DeviceList() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-md border border-outline-variant text-on-surface-variant hover:bg-surface-container disabled:opacity-40',
+                            cm.cornerRadius('md'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            cm.when({ on: 'disabled' }).opacity(40),
                           )}
                         >
                           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -703,7 +773,10 @@ function DeviceList() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-md bg-error text-on-error disabled:opacity-40',
+                            cm.cornerRadius('md'),
+                            cm.bgColor('error'),
+                            cm.textColor('on-error'),
+                            cm.when({ on: 'disabled' }).opacity(40),
                           )}
                         >
                           {revokingId === d.id
@@ -721,7 +794,13 @@ function DeviceList() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-md border border-outline-variant text-on-surface-variant hover:bg-error/10 hover:text-error hover:border-error',
+                          cm.cornerRadius('md'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('error', 10),
+                          cm.when({ on: 'hover' }).textColor('error'),
+                          cm.when({ on: 'hover' }).borderColor('error'),
                         )}
                       >
                         {t('settings.signOutDevice', {}, { defaultValue: 'Sign out' })}
@@ -731,7 +810,13 @@ function DeviceList() {
                 )}
               </div>
               {confirmingId === d.id && (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(
                     'settings.revokeDeviceWarning',
                     {},
@@ -787,11 +872,19 @@ function DangerZone() {
   }
 
   return (
-    <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3 border border-error/40')}>
-      <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}>
+    <section
+      className={cm.cn(
+        cm.card(),
+        cm.sp('p', 5),
+        cm.spaceBetween(3, 'vertical'),
+        cm.borderWidth(),
+        cm.borderColor('error', undefined, 40),
+      )}
+    >
+      <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}>
         {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.deleteAccountWarning',
           {},
@@ -811,13 +904,17 @@ function DangerZone() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md border border-error text-error hover:bg-error/10',
+            cm.cornerRadius('md'),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+            cm.when({ on: 'hover' }).bgColor('error', 10),
           )}
         >
           {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
         </button>
       ) : (
-        <form onSubmit={onDelete} className={cm.cn('space-y-3')}>
+        <form onSubmit={onDelete} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           <Field
             label={t('settings.confirmPassword', {}, { defaultValue: 'Confirm your password' })}
             name="delete-password"
@@ -825,7 +922,7 @@ function DangerZone() {
             value={password}
             onChange={setPassword}
           />
-          {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+          {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <button
               type="submit"
@@ -836,7 +933,10 @@ function DangerZone() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-md bg-error text-on-error disabled:opacity-40',
+                cm.cornerRadius('md'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.when({ on: 'disabled' }).opacity(40),
               )}
             >
               {deleting
@@ -855,7 +955,11 @@ function DangerZone() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-md border border-outline-variant text-on-surface-variant hover:bg-surface-container',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}

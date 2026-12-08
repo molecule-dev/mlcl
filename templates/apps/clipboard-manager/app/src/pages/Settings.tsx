@@ -174,7 +174,15 @@ export function Settings() {
   }, [profile.data?.planKey])
 
   return (
-    <div className={cm.cn('p-4 md:p-8', cm.maxW('5xl'), cm.mxAuto, 'space-y-12')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
       <PageHeader
         eyebrow={t('nav.preferences', {}, { defaultValue: 'Preferences' })}
         heading={t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -194,7 +202,10 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('nav.plan', {}, { defaultValue: 'Plan' })}
@@ -203,24 +214,31 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             aria-hidden="true"
-            className="material-symbols-outlined text-2xl"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
             style={{ color: 'var(--color-primary)' }}
           >
             workspace_premium
           </span>
-          <div className={cm.cn('flex-1')}>
+          <div className={cm.cn(cm.flexFactor(1))}>
             <p
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
               data-mol-id="settings-plan-name"
             >
               {t(`settings.plan.${planName.toLowerCase()}`, {}, { defaultValue: planName })}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.planHint',
                 {},
@@ -235,7 +253,10 @@ export function Settings() {
               cm.fontWeight('semibold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-md text-white hover:opacity-90 transition-opacity',
+              cm.cornerRadius('md'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
             style={{ background: 'var(--color-primary)' }}
           >
@@ -250,30 +271,40 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('settings.shortcutsHeading', {}, { defaultValue: 'Keyboard shortcuts' })}
         </h2>
         <div
           className={cm.cn(
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40 overflow-x-auto',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('auto', 'x'),
           )}
         >
-          <table className={cm.cn('w-full')}>
-            <tbody className="divide-y divide-outline-variant/40">
+          <table className={cm.cn(cm.w('full'))}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {SHORTCUTS.map((s) => (
                 <tr
                   key={s.key}
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
                   <td
                     className={cm.cn(
                       cm.sp('px', 3),
-                      'md:px-5',
+                      cm.when({ from: 'md' }).sp('px', 5),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(`settings.shortcut.${s.key}`, {}, { defaultValue: s.defaultLabel })}
@@ -281,9 +312,10 @@ export function Settings() {
                   <td
                     className={cm.cn(
                       cm.sp('px', 3),
-                      'md:px-5',
+                      cm.when({ from: 'md' }).sp('px', 5),
                       cm.sp('py', 3),
-                      'text-right whitespace-nowrap',
+                      cm.textAlign('right'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     <KbdBadge>{s.shortcut}</KbdBadge>
@@ -301,7 +333,10 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('settings.preferencesHeading', {}, { defaultValue: 'General' })}
@@ -318,16 +353,19 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
                 data-mol-id={`toggle-row-${toggle.key}`}
               >
-                <div className={cm.cn('flex-1 min-w-0')}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(
@@ -336,7 +374,13 @@ export function Settings() {
                       { defaultValue: toggle.defaultLabel },
                     )}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-0.5')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 0.5),
+                    )}
+                  >
                     {t(
                       `settings.toggle.${toggle.key}.description`,
                       { appName: APP_NAME },
@@ -366,7 +410,10 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('settings.language.title', {}, { defaultValue: 'Language' })}
@@ -375,10 +422,19 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'common.chooseTheLanguage',
               {},
@@ -389,12 +445,21 @@ export function Settings() {
         </div>
       </section>
 
-      <section className={cm.cn('p-4 md:p-8', 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+        )}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -410,7 +475,10 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -419,10 +487,19 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'settings.privacyBody',
               { appName: APP_NAME },
@@ -443,10 +520,14 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-md bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface',
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-container'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
+                cm.textColor('on-surface'),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 download
               </span>
               {t('settings.exportData', {}, { defaultValue: 'Export all clips' })}
@@ -461,10 +542,14 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-md bg-error-container/30 hover:bg-error-container/50 text-error transition-colors',
+                cm.cornerRadius('md'),
+                cm.bgColor('error-container', 30),
+                cm.when({ on: 'hover' }).bgColor('error-container', 50),
+                cm.textColor('error'),
+                cm.transition('colors'),
               )}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 delete_forever
               </span>
               {t('settings.wipeAll', {}, { defaultValue: 'Wipe local cache' })}
@@ -474,7 +559,7 @@ export function Settings() {
             <p
               role="status"
               data-mol-id="settings-feedback"
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             >
               {feedback}
             </p>

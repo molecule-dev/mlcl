@@ -34,20 +34,46 @@ const STATUS_THEME: Record<
   Trip['status'],
   { bg: string; text: string; label: string; icon: string }
 > = {
-  upcoming: { bg: 'bg-sky-100', text: 'text-sky-700', label: 'Upcoming', icon: 'event_upcoming' },
+  upcoming: {
+    get bg() {
+      return getClassMap().bgColor('sky-100')
+    },
+    get text() {
+      return getClassMap().textColor('sky-700')
+    },
+    label: 'Upcoming',
+    icon: 'event_upcoming',
+  },
   in_progress: {
-    bg: 'bg-success-light',
-    text: 'text-success',
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
     label: 'Checked in',
     icon: 'flight_land',
   },
   completed: {
-    bg: 'bg-surface-secondary',
-    text: 'text-foreground-secondary',
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get text() {
+      return getClassMap().textColor('foreground-secondary')
+    },
     label: 'Completed',
     icon: 'check_circle',
   },
-  cancelled: { bg: 'bg-rose-100', text: 'text-error', label: 'Cancelled', icon: 'cancel' },
+  cancelled: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Cancelled',
+    icon: 'cancel',
+  },
 }
 
 function fmt(cents: number): string {
@@ -159,23 +185,24 @@ export function TripDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant hover:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('tripDetail.backLink', {}, { defaultValue: 'Back to trips' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !trip ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('tripDetail.notFound', {}, { defaultValue: 'Trip not found.' })}
         </p>
       ) : (
@@ -185,7 +212,13 @@ export function TripDetail() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.sp('mt', 6),
-              'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-white relative overflow-hidden',
+              cm.cornerRadius({ rem: 2 }),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('white'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
           >
             <div
@@ -193,7 +226,11 @@ export function TripDetail() {
                 cm.w(64),
                 cm.h(64),
                 cm.roundedFull,
-                'absolute -right-20 -bottom-20 bg-accent/40 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('right', -20),
+                cm.offset('bottom', -20),
+                cm.bgColor('accent', 40),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
@@ -202,11 +239,15 @@ export function TripDetail() {
                 cm.w(48),
                 cm.h(48),
                 cm.roundedFull,
-                'absolute -left-16 -top-16 bg-surface/10 blur-3xl',
+                cm.position('absolute'),
+                cm.offset('left', -16),
+                cm.offset('top', -16),
+                cm.bgColor('surface', 10),
+                cm.blur('3xl'),
               )}
               aria-hidden="true"
             />
-            <div className="relative z-10">
+            <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
                 <span
                   data-testid="trip-status-badge"
@@ -216,12 +257,14 @@ export function TripDetail() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'uppercase tracking-widest rounded-full',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
                     STATUS_THEME[trip.status].bg,
                     STATUS_THEME[trip.status].text,
                   )}
                 >
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     {STATUS_THEME[trip.status].icon}
                   </span>
                   {t(
@@ -236,7 +279,10 @@ export function TripDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-white tabular-nums',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {t(
@@ -252,13 +298,14 @@ export function TripDetail() {
                   cm.textSize('5xl'),
                   cm.fontWeight('extrabold'),
                   cm.sp('mt', 4),
-                  'leading-tight tracking-tight',
+                  cm.lineHeight('tight'),
+                  cm.letterSpacing('tight'),
                 )}
                 style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
               >
                 {trip.property_name}
               </h1>
-              <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-white/85')}>
+              <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('white', 85))}>
                 {trip.city}, {trip.country}
               </p>
               <div className={cm.cn(cm.flex({ gap: 'sm', wrap: 'wrap' }), cm.sp('mt', 6))}>
@@ -275,10 +322,15 @@ export function TripDetail() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'rounded-full bg-accent text-on-accent hover:bg-accent-hover transition-colors shadow-md',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('accent'),
+                    cm.textColor('on-accent'),
+                    cm.when({ on: 'hover' }).bgColor('accent-hover'),
+                    cm.transition('colors'),
+                    cm.shadow('md'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     forum
                   </span>
                   {t(
@@ -296,7 +348,12 @@ export function TripDetail() {
                       cm.sp('px', 5),
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
-                      'rounded-full border border-surface/40 text-white hover:bg-surface/10 transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('surface', undefined, 40),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).bgColor('surface', 10),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('tripDetail.modifyCta', {}, { defaultValue: 'Modify booking' })}
@@ -314,7 +371,12 @@ export function TripDetail() {
                       cm.sp('px', 5),
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
-                      'rounded-full border border-surface/40 text-white hover:bg-surface/10 transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('surface', undefined, 40),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).bgColor('surface', 10),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('tripDetail.cancelCta', {}, { defaultValue: 'Cancel booking' })}
@@ -325,26 +387,57 @@ export function TripDetail() {
           </section>
 
           {trip.gallery.length > 0 ? (
-            <div className={cm.cn(cm.sp('mt', 8), 'grid grid-cols-1 md:grid-cols-3 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 8),
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.gap(3),
+              )}
+            >
               {trip.gallery.slice(0, 3).map((src, i) => (
                 <div
                   key={i}
                   className={cm.cn(
-                    'aspect-[4/3] bg-surface-variant rounded-2xl overflow-hidden',
-                    i === 0 ? 'md:col-span-2 md:row-span-2' : '',
+                    cm.aspectRatio([4, 3]),
+                    cm.bgColor('surface-variant'),
+                    cm.cornerRadius('2xl'),
+                    cm.overflow('hidden'),
+                    i === 0
+                      ? cm.cn(
+                          cm.when({ from: 'md' }).columnSpan(2),
+                          cm.when({ from: 'md' }).rowSpan(2),
+                        )
+                      : '',
                   )}
                 >
-                  <img src={src} alt="" className={'h-full w-full object-cover'} />
+                  <img
+                    src={src}
+                    alt=""
+                    className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
+                  />
                 </div>
               ))}
             </div>
           ) : null}
 
-          <div className={cm.cn(cm.sp('mt', 8), 'grid grid-cols-1 lg:grid-cols-12 gap-6')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.gap(6),
+            )}
+          >
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'lg:col-span-7 bg-surface rounded-2xl shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(7),
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.accentCard({ tone: 'primary' }),
               )}
             >
@@ -382,7 +475,10 @@ export function TripDetail() {
             <section
               className={cm.cn(
                 cm.sp('p', 6),
-                'lg:col-span-5 bg-surface rounded-2xl shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(5),
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.accentCard({ tone: 'custom' }),
               )}
               style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}
@@ -395,16 +491,20 @@ export function TripDetail() {
               </h2>
               <dl className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.textSize('sm'))}>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <dt className="text-on-surface-variant">
+                  <dt className={cm.textColor('on-surface-variant')}>
                     {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
                   </dt>
-                  <dd className="tabular-nums font-semibold">{fmt(trip.subtotal_cents)}</dd>
+                  <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                    {fmt(trip.subtotal_cents)}
+                  </dd>
                 </div>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <dt className="text-on-surface-variant">
+                  <dt className={cm.textColor('on-surface-variant')}>
                     {t('tripDetail.taxes', {}, { defaultValue: 'Taxes & fees' })}
                   </dt>
-                  <dd className="tabular-nums font-semibold">{fmt(trip.taxes_cents)}</dd>
+                  <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                    {fmt(trip.taxes_cents)}
+                  </dd>
                 </div>
               </dl>
               <div
@@ -414,15 +514,22 @@ export function TripDetail() {
                   cm.sp('mt', 3),
                   cm.fontWeight('extrabold'),
                   cm.textSize('xl'),
-                  'border-t border-outline-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
-                <span data-testid="trip-total" className="tabular-nums">
+                <span data-testid="trip-total" className={cm.tabularNumbers}>
                   {fmt(trip.total_cents)}
                 </span>
               </div>
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'tripDetail.hostInfo',
                   { name: trip.host_name },
@@ -447,7 +554,11 @@ export function TripDetail() {
               {messageSent ? (
                 <p
                   data-testid="trip-message-sent"
-                  className={cm.cn(cm.textSize('sm'), 'text-success font-semibold')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('success'),
+                    cm.fontWeight('semibold'),
+                  )}
                 >
                   {t('tripDetail.messageSent', {}, { defaultValue: 'Message sent.' })}
                 </p>
@@ -473,10 +584,18 @@ export function TripDetail() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 20),
+                      cm.outline('none'),
                     )}
                   />
-                  {actionError ? <p className="text-error text-sm">{actionError}</p> : null}
+                  {actionError ? (
+                    <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{actionError}</p>
+                  ) : null}
                   <button
                     type="submit"
                     data-testid="trip-message-submit"
@@ -485,7 +604,11 @@ export function TripDetail() {
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
-                      'rounded-xl bg-primary text-on-primary hover:bg-primary-container disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {actionPending
@@ -506,7 +629,13 @@ export function TripDetail() {
               >
                 {t('tripDetail.cancelHeading', {}, { defaultValue: 'Cancel this trip?' })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mb', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'tripDetail.cancelHint',
                   {},
@@ -533,10 +662,18 @@ export function TripDetail() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                 />
-                {actionError ? <p className="text-error text-sm">{actionError}</p> : null}
+                {actionError ? (
+                  <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{actionError}</p>
+                ) : null}
                 <div className={cm.flex({ gap: 'sm' })}>
                   <button
                     type="button"
@@ -545,7 +682,10 @@ export function TripDetail() {
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.fontWeight('semibold'),
-                      'rounded-xl border border-outline-variant flex-1',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.flexFactor(1),
                     )}
                   >
                     {t('tripDetail.keepBookingCta', {}, { defaultValue: 'Keep booking' })}
@@ -558,7 +698,12 @@ export function TripDetail() {
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
-                      'rounded-xl bg-error text-on-error hover:opacity-90 flex-1 disabled:opacity-60',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('error'),
+                      cm.textColor('on-error'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.flexFactor(1),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {actionPending
@@ -583,7 +728,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -592,7 +739,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'tabular-nums text-right max-w-[60%]',
+          cm.tabularNumbers,
+          cm.textAlign('right'),
+          cm.maxW({ percent: 60 }),
         )}
       >
         {children}
@@ -621,7 +770,16 @@ function Backdrop({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/50"
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('p', 4),
+        cm.bgColor('foreground', 50),
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -630,7 +788,14 @@ function Backdrop({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-2xl max-w-md w-full')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('2xl'),
+          cm.maxW('md'),
+          cm.w('full'),
+        )}
       >
         {children}
       </div>

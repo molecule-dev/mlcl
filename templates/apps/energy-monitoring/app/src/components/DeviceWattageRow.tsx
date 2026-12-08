@@ -67,13 +67,13 @@ export function DeviceWattageRow({ device }: DeviceWattageRowProps) {
   const isProducing = device.watts < 0
   const tone =
     device.status === 'alert'
-      ? 'bg-error-container text-on-error-container'
+      ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
       : device.status === 'offline'
-        ? 'bg-surface-container text-on-surface-variant'
+        ? cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
         : isProducing
-          ? 'bg-warning-container text-on-warning-container'
-          : 'bg-success-container text-on-success-container'
-  const valueClass = isProducing ? 'text-warning' : 'text-on-surface'
+          ? cm.cn(cm.bgColor('warning-container'), cm.textColor('on-warning-container'))
+          : cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+  const valueClass = isProducing ? cm.textColor('warning') : cm.textColor('on-surface')
 
   return (
     <Link
@@ -81,10 +81,14 @@ export function DeviceWattageRow({ device }: DeviceWattageRowProps) {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
         cm.sp('p', 4),
-        'bg-surface-container-lowest hover:bg-surface-container-low rounded-2xl transition-all group',
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.transition('all'),
+        'group',
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0 flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0), cm.flexFactor(1))}>
         <div
           className={cm.cn(
             cm.w(12),
@@ -92,29 +96,39 @@ export function DeviceWattageRow({ device }: DeviceWattageRowProps) {
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             isProducing
-              ? 'bg-warning/10 text-warning'
+              ? cm.cn(cm.bgColor('warning', 10), cm.textColor('warning'))
               : device.status === 'online'
-                ? 'bg-primary/10 text-primary'
-                : 'bg-surface-container text-on-surface-variant',
-            'transition-colors shrink-0',
+                ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
+            cm.transition('colors'),
+            cm.flexShrink(0),
           )}
           aria-hidden="true"
         >
           <span className="material-symbols-outlined">{icon}</span>
         </div>
-        <div className={cm.cn('min-w-0')}>
-          <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'truncate')}>
+        <div className={cm.cn(cm.minW(0))}>
+          <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textTruncate)}>
             {device.name}
           </p>
           <div
-            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'mt-0.5 min-w-0 flex-wrap')}
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              cm.sp('mt', 0.5),
+              cm.minW(0),
+              cm.flexWrap('wrap'),
+            )}
           >
             <span
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-[10px] py-0.5 uppercase tracking-widest shrink-0',
+                cm.textSize({ px: 10 }),
+                cm.sp('py', 0.5),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.flexShrink(0),
                 tone,
               )}
             >
@@ -127,7 +141,9 @@ export function DeviceWattageRow({ device }: DeviceWattageRowProps) {
             <span
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-[10px] text-on-surface-variant truncate',
+                cm.textSize({ px: 10 }),
+                cm.textColor('on-surface-variant'),
+                cm.textTruncate,
               )}
             >
               {t(
@@ -143,9 +159,21 @@ export function DeviceWattageRow({ device }: DeviceWattageRowProps) {
           </div>
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }), 'shrink-0 text-right')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', align: 'end' }),
+          cm.flexShrink(0),
+          cm.textAlign('right'),
+        )}
+      >
         <span
-          className={cm.cn(cm.fontWeight('bold'), 'font-mono tabular-nums text-base', valueClass)}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textSize('base'),
+            valueClass,
+          )}
         >
           {t(
             'deviceWattageRow.watts',
@@ -154,7 +182,13 @@ export function DeviceWattageRow({ device }: DeviceWattageRowProps) {
           )}
         </span>
         {device.todayKwh != null ? (
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'deviceWattageRow.todayKwh',
               { kwh: device.todayKwh.toFixed(1) },

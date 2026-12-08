@@ -91,11 +91,18 @@ export function Leaderboard() {
   const maxBar = Math.max(1, ...Object.values(distribution))
 
   return (
-    <section className={cm.cn(cm.container({ size: 'md' }), 'py-10')}>
+    <section className={cm.cn(cm.container({ size: 'md' }), cm.sp('py', 10))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('leaderboard.title', {}, { defaultValue: 'Leaderboard' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant mt-1 mb-6')}>
+      <p
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.textColor('on-surface-variant'),
+          cm.sp('mt', 1),
+          cm.sp('mb', 6),
+        )}
+      >
         {t(
           'leaderboard.subhead',
           {},
@@ -114,7 +121,7 @@ export function Leaderboard() {
       {error && <p className={cm.alert({ variant: 'error' })}>{error}</p>}
 
       {data && (
-        <div className={cm.cn(cm.grid({ cols: 2 }), 'gap-6 items-start')}>
+        <div className={cm.cn(cm.grid({ cols: 2 }), cm.gap(6), cm.alignItems('start'))}>
           {/* Today's solve distribution */}
           <section
             className={cm.cn(cm.card(), cm.cardPadding('md'))}
@@ -123,7 +130,14 @@ export function Leaderboard() {
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('leaderboard.daily.title', {}, { defaultValue: 'Today’s solves' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1 mb-4')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+                cm.sp('mb', 4),
+              )}
+            >
               {t(
                 'leaderboard.daily.summary',
                 { players: data.daily.players, solves: data.daily.solves, rate: solveRate },
@@ -141,19 +155,32 @@ export function Leaderboard() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'w-4 text-on-surface',
+                        cm.w(4),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {i + 1}
                     </span>
                     <div
                       className={cm.cn(
-                        'flex-1 h-6 bg-surface-container-high rounded overflow-hidden',
+                        cm.flexFactor(1),
+                        cm.h(6),
+                        cm.bgColor('surface-container-high'),
+                        cm.cornerRadius('default'),
+                        cm.overflow('hidden'),
                       )}
                     >
                       <div
                         className={cm.cn(
-                          'h-full rounded bg-secondary text-on-secondary flex items-center justify-end px-1.5 min-w-[1.75rem]',
+                          cm.h('full'),
+                          cm.cornerRadius('default'),
+                          cm.bgColor('secondary'),
+                          cm.textColor('on-secondary'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('end'),
+                          cm.sp('px', 1.5),
+                          cm.minW({ rem: 1.75 }),
                         )}
                         style={{ width: `${Math.max(10, (100 * count) / maxBar)}%` }}
                       >
@@ -173,7 +200,14 @@ export function Leaderboard() {
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('leaderboard.streaks.title', {}, { defaultValue: 'Streak leaders' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1 mb-4')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+                cm.sp('mb', 4),
+              )}
+            >
               {t(
                 'leaderboard.streaks.subhead',
                 {},
@@ -183,7 +217,7 @@ export function Leaderboard() {
               )}
             </p>
             {data.streakLeaders.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'leaderboard.streaks.empty',
                   {},
@@ -199,19 +233,22 @@ export function Leaderboard() {
                     key={leader.rank}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
-                      'px-3 py-2 rounded-xl bg-surface-container-low',
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
                     )}
                     data-mol-id={`streak-leader-${leader.rank}`}
                   >
                     <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-                      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'w-6')}>
+                      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.w(6))}>
                         {MEDALS[leader.rank - 1] ?? leader.rank}
                       </span>
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                         {leader.name}
                       </span>
                     </span>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       🔥{' '}
                       {t(
                         'leaderboard.maxStreak',
@@ -234,11 +271,16 @@ export function Leaderboard() {
       )}
 
       {/* Private mini-league: demo group standings beside the global board. */}
-      <section className={cm.cn(cm.card(), cm.cardPadding('md'), 'mt-6')} data-mol-id="mini-league">
+      <section
+        className={cm.cn(cm.card(), cm.cardPadding('md'), cm.sp('mt', 6))}
+        data-mol-id="mini-league"
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-            'border-b border-outline-variant/40 pb-3',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.sp('pb', 3),
           )}
         >
           <div>
@@ -246,7 +288,9 @@ export function Leaderboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('leaderboard.group.eyebrow', {}, { defaultValue: 'Private group' })}
@@ -255,7 +299,13 @@ export function Leaderboard() {
               {t('leaderboard.group.title', {}, { defaultValue: 'Sunday Brunch Club' })}
             </h2>
           </div>
-          <span className={cm.cn(cm.badge({ variant: 'info' }), 'font-semibold whitespace-nowrap')}>
+          <span
+            className={cm.cn(
+              cm.badge({ variant: 'info' }),
+              cm.fontWeight('semibold'),
+              cm.whiteSpace('nowrap'),
+            )}
+          >
             {t(
               'leaderboard.group.members',
               { count: BRUNCH_LEAGUE.length },
@@ -263,16 +313,23 @@ export function Leaderboard() {
             )}
           </span>
         </div>
-        <ol className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), 'mt-4')}>
+        <ol className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), cm.sp('mt', 4))}>
           {BRUNCH_LEAGUE.map((member) => (
             <li
               key={member.name}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-                'rounded-xl px-3 py-2',
+                cm.cornerRadius('xl'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
                 member.solving
-                  ? 'border border-dashed border-outline-variant bg-surface-container'
-                  : 'bg-surface-container-low',
+                  ? cm.cn(
+                      cm.borderWidth(),
+                      cm.borderStyle('dashed'),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container'),
+                    )
+                  : cm.bgColor('surface-container-low'),
               )}
             >
               <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
@@ -280,8 +337,10 @@ export function Leaderboard() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'w-4',
-                    member.rank === 1 ? 'text-primary' : 'text-on-surface-variant',
+                    cm.w(4),
+                    member.rank === 1
+                      ? cm.textColor('primary')
+                      : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {member.rank}.
@@ -290,7 +349,9 @@ export function Leaderboard() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     member.you ? cm.fontWeight('bold') : cm.fontWeight('medium'),
-                    member.solving ? 'italic text-on-surface-variant' : 'text-on-surface',
+                    member.solving
+                      ? cm.cn(cm.italic, cm.textColor('on-surface-variant'))
+                      : cm.textColor('on-surface'),
                     cm.flex({ align: 'center', gap: 1 }),
                   )}
                 >
@@ -299,7 +360,11 @@ export function Leaderboard() {
                     <span
                       className={cm.cn(
                         cm.badge({ variant: 'primary' }),
-                        'px-1 py-0 text-[9px] font-bold uppercase',
+                        cm.sp('px', 1),
+                        cm.sp('py', 0),
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
                       )}
                     >
                       {t('leaderboard.group.you', {}, { defaultValue: 'You' })}
@@ -313,10 +378,18 @@ export function Leaderboard() {
                     cm.flex({ align: 'center', gap: 1 }),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-secondary',
+                    cm.textColor('secondary'),
                   )}
                 >
-                  <span className={cm.cn('h-1.5 w-1.5 rounded-full bg-secondary animate-pulse')} />
+                  <span
+                    className={cm.cn(
+                      cm.h(1.5),
+                      cm.w(1.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('secondary'),
+                      cm.animation('pulse'),
+                    )}
+                  />
                   {t('leaderboard.group.solvingNow', {}, { defaultValue: 'Solving now…' })}
                 </span>
               ) : (
@@ -324,7 +397,8 @@ export function Leaderboard() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'font-mono text-on-surface',
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {member.score}
@@ -336,7 +410,11 @@ export function Leaderboard() {
         <div
           className={cm.cn(
             cm.grid({ cols: 2 }),
-            'gap-2 border-t border-outline-variant/40 pt-3 mt-4',
+            cm.gap(2),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.sp('pt', 3),
+            cm.sp('mt', 4),
           )}
         >
           <button
@@ -374,7 +452,7 @@ export function Leaderboard() {
         </div>
       </section>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'mt-8')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mt', 8))}>
         <Link
           to="/play"
           className={cm.button({ variant: 'solid', color: 'primary', size: 'md' })}
