@@ -190,6 +190,34 @@ describe('independent package programs with shared compiler work', () => {
     }
   })
 
+  it('uses the package JSX types without applying them to other package programs', async () => {
+    const { root, registry, dir } = await fixture()
+    const runtime = join(root, 'node_modules', 'fixture-jsx')
+    await put(
+      join(runtime, 'package.json'),
+      JSON.stringify({ type: 'module', exports: { './jsx-runtime': './jsx-runtime.d.ts' } }),
+    )
+    await put(
+      join(runtime, 'jsx-runtime.d.ts'),
+      `export namespace JSX {
+        interface Element { readonly rendered: true }
+        interface IntrinsicElements { button: Record<string, never> }
+      }`,
+    )
+    await put(
+      join(dir(first), 'tsconfig.json'),
+      JSON.stringify({ compilerOptions: { jsx: 'preserve', jsxImportSource: 'fixture-jsx' } }),
+    )
+    for (const name of [first, second]) {
+      await put(join(dir(name), 'src/index.ts'), "export { View } from './view.js'")
+      await put(join(dir(name), 'src/view.tsx'), 'export const View = () => <button />')
+    }
+
+    const docs = await generateDocs(registry, root, [first, second])
+    expect(docs.find((doc) => doc.name === first)?.md).toContain('function View(): JSX.Element')
+    expect(docs.find((doc) => doc.name === second)?.md).toContain('function View(): any')
+  })
+
   it('observes transitive source changes on the next generation', async () => {
     const { root, registry, dir } = await fixture()
     const before = (await generateDocs(registry, root, [second]))[0].md

@@ -48,6 +48,7 @@ const INSTALL_SOURCE_DEPENDENCIES =
 const GENERATOR_INPUTS = [
   'src/lib/docs-generator.ts',
   'src/lib/docs-sync.ts',
+  'src/lib/api-extraction-session.ts',
   'src/lib/api-extractor.ts',
   'src/lib/format.ts',
   'src/lib/features.ts',
