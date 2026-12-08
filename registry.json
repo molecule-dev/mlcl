@@ -110,6 +110,43 @@
           "baseUrlEnv": "HTTP_CLIENT_BASE_URL"
         }
       },
+      "@molecule/api-logger": {
+        "minimumRuntime": "v0.0.0-20261208141135-cf49c0f11f47",
+        "defaultLoggerProvider": "@molecule/api-logger-console"
+      },
+      "@molecule/api-logger-console": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "minimumRuntime": "v0.0.0-20261208180403-9865b1d8dc5c",
+        "logger": {
+          "kind": "console",
+          "path": "bonds/logger/console",
+          "levelEnv": "LOG_LEVEL"
+        }
+      },
+      "@molecule/api-logger-pino": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "minimumRuntime": "v0.0.0-20261208212114-a15ecc452724",
+        "logger": {
+          "kind": "pino",
+          "path": "bonds/logger/pino",
+          "levelEnv": "LOG_LEVEL"
+        }
+      },
+      "@molecule/api-logger-winston": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "minimumRuntime": "v0.0.0-20261208212114-a15ecc452724",
+        "logger": {
+          "kind": "winston",
+          "path": "bonds/logger/winston",
+          "levelEnv": "LOG_LEVEL"
+        }
+      },
       "@molecule/api-notification-center": {
         "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2"
       },

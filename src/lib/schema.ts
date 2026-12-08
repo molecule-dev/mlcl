@@ -1609,6 +1609,14 @@ export const GoApiRegistry = z.object({
           baseUrlEnv: GoEnvironmentName,
         })
         .optional(),
+      defaultLoggerProvider: z.string().optional(),
+      logger: z
+        .object({
+          kind: z.enum(['console', 'pino', 'winston']),
+          path: GoProviderPath,
+          levelEnv: GoEnvironmentName,
+        })
+        .optional(),
       defaultQueueProvider: z.string().optional(),
       queue: z
         .discriminatedUnion('kind', [

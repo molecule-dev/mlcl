@@ -73,6 +73,20 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure logging
+
+```sh
+mlcl add @molecule/api-logger --inject
+mlcl swap @molecule/api-logger-pino --replace @molecule/api-logger-console
+mlcl swap @molecule/api-logger-winston --replace @molecule/api-logger-pino
+```
+
+Select `@molecule/api-logger` at creation with `--packages` or inject it into an existing Go app. The scaffold selects the text console logger by default. Pino and Winston produce structured JSON. All three write to standard error.
+
+Set `LOG_LEVEL` in the API environment or its ignored `.env` file. The application uses `info` when the value is missing or unrecognized. Supported levels are `trace`, `debug`, `info`, `warn`, `error`, and `silent`. Go code can log through `logger.NewBondProxy(application.Registry(), nil)`. To adjust the level at runtime, use `bond.Get[logger.Logger]` with `logger.Category` and call `SetLevel` on the registered `*logger.Proxy`.
+
+The request logger records the route pattern, method, status, and duration. Keep credentials and request payloads out of custom log messages and fields. Run `node scripts/verify-go-logger.mjs` from the built checkout to verify provider swaps, app-scoped levels, and request-log redaction.
+
 ## Configure an outbound HTTP client
 
 ```sh
