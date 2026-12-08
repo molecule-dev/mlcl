@@ -523,6 +523,10 @@ export const MoleculeMetadata = z.object({
   setupSql: SetupSqlBundle.optional().describe(
     'Exact setup SQL bytes for every declared tables[].sqlFile (pre-computed from __setup__/)',
   ),
+  setupSqlByVersion: z
+    .record(z.string(), SetupSqlBundle)
+    .optional()
+    .describe('Setup SQL bundled from other exact package pins used by runtime profiles'),
   setupSqlVersion: z
     .string()
     .optional()
@@ -991,6 +995,10 @@ export const RegistryEntry = z.object({
       ' scaffold can copy and preflight the real DDL before any install exists' +
       ' (a --skip-install create on a host with no molecule checkout)',
   ),
+  setupSqlByVersion: z
+    .record(z.string(), SetupSqlBundle)
+    .optional()
+    .describe('Setup SQL bundled from other exact package pins used by runtime profiles'),
   setupSqlVersion: z
     .string()
     .optional()
@@ -1354,6 +1362,27 @@ export const ApiFrameworkConfig = z.object({
 
 export type ApiFrameworkConfig = z.infer<typeof ApiFrameworkConfig>
 
+/** Registry settings for a native API host and its scaffold files. */
+export const ApiRuntimeConfig = z.object({
+  framework: z.string(),
+  serverTemplate: z.string(),
+  settingsFile: z.string(),
+  settingsKey: z.string(),
+  packages: z.array(z.string()),
+  excludedDefaults: z.array(z.string()),
+  unsupportedPackages: z.array(z.string()),
+  databases: z.array(z.string()),
+  scripts: z.record(z.string(), z.string()),
+  dependencies: z.record(z.string(), z.string()).optional(),
+  devDependencies: z.record(z.string(), z.string()).default({}),
+  configFile: z.string().optional(),
+  configTemplate: z.string().optional(),
+  appOverlays: z.record(z.string(), z.string()).optional(),
+  versions: z.record(z.string(), z.string()).optional(),
+})
+
+export type ApiRuntimeConfig = z.infer<typeof ApiRuntimeConfig>
+
 /**
  * App (frontend) framework configuration for project scaffolding.
  * Each entry describes deps, tsconfig, and vite plugin settings.
@@ -1565,6 +1594,7 @@ export const Registry = z
       .record(z.string(), ApiFrameworkConfig)
       .optional()
       .describe('API framework configurations for code generation'),
+    apiRuntimes: z.record(z.string(), ApiRuntimeConfig).optional(),
     appFrameworks: z
       .record(z.string(), AppFrameworkConfig)
       .optional()

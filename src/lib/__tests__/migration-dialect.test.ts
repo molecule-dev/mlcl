@@ -127,7 +127,7 @@ describe('migrationDialectHeader', () => {
     expect(header).toMatch(/out of band/i)
     expect(header).not.toContain('rewritten')
     expect(header).not.toContain('bonds rewrites as it applies')
-    expect(header).toContain('write its columns as SQLite DDL')
+    expect(header).toContain('injected migrations before writing them')
   })
 })
 
@@ -304,6 +304,21 @@ describe.runIf(HAVE_MOLECULE_TREE)('an injected resource migration names the app
       expect(content).toContain(SQLITE)
       // The package's published DDL is still the whole body: the bond translates it.
       expect(content).toContain('gen_random_uuid()')
+    }
+  })
+
+  it('writes D1 migrations with SQLite expressions before Wrangler applies them', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'mlcl-dialect-d1-'))
+    const contents = await planned(await project('d1-app', '@molecule/api-database-d1'))
+    expect(
+      contents.some((content) => content.includes('DEFAULT (lower(hex(randomblob(16))))')),
+    ).toBe(true)
+    for (const content of contents) {
+      const body = content
+        .split('\n')
+        .filter((line) => !line.startsWith('--'))
+        .join('\n')
+      expect(body).not.toMatch(/DEFAULT\s+(gen_random_uuid|now)\(/i)
     }
   })
 

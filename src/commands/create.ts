@@ -7,6 +7,7 @@ import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 import { execa } from 'execa'
 
+import { apiRuntimeConfig, apiRuntimeFlag, assertRuntimePackages } from '../lib/api-runtime.js'
 import { parseAppLocales } from '../lib/app-locales.js'
 import { AUTH_PRECONFIGURATION_GUIDANCE, readOpenApiAuthContract } from '../lib/auth-contract.js'
 import { readProjectCapabilityMap } from '../lib/capability-map.js'
@@ -269,6 +270,7 @@ export default class Create extends Command {
   }
 
   static override flags = {
+    runtime: apiRuntimeFlag,
     'skip-install': Flags.boolean({
       description: t('commands.create.flags.skipInstall'),
       default: false,
@@ -417,6 +419,11 @@ export default class Create extends Command {
         this.error(t('commands.create.errors.nameInvalid', { name }))
       }
     }
+
+    const runtime = apiRuntimeConfig(flags.runtime)
+    if (runtime && flags.template)
+      this.error('--runtime requires a custom API or full-stack scaffold.')
+    const apiFramework = runtime?.framework ?? 'express'
 
     const apiAuthContract = flags['api-contract']
       ? await readOpenApiAuthContract(flags['api-contract'])
@@ -1003,6 +1010,10 @@ export default class Create extends Command {
     }
 
     // Step 4: Load @molecule packages for selected stack from registry
+    if (runtime && projectType !== 'api' && projectType !== 'full-stack') {
+      this.error('--runtime requires --type api or --type full-stack.')
+    }
+
     const isFullStack = projectType === 'full-stack' || projectType === 'status-page'
     const isStatusPage = projectType === 'status-page'
     const isStatusPageEdge = projectType === 'status-page-edge'
@@ -1022,7 +1033,9 @@ export default class Create extends Command {
     const appMenu = buildAppFeatureMenu(appPackages, framework)
 
     // Merge always-include from both stacks
-    const alwaysInclude = [...apiMenu.alwaysInclude, ...appMenu.alwaysInclude]
+    const alwaysInclude = [...apiMenu.alwaysInclude, ...appMenu.alwaysInclude].filter(
+      (pkg) => !runtime?.excludedDefaults.includes(pkg.name),
+    )
     const features = isFullStack
       ? [...apiMenu.features, ...appMenu.features]
       : projectType === 'api'
@@ -1032,6 +1045,16 @@ export default class Create extends Command {
     // Step 5: Select features (dynamically built from package metadata)
     const selectedPackageNames: string[] = alwaysInclude.map((pkg) => pkg.name)
     const explicitPackages = new Set(named?.packages ?? [])
+    if (runtime) {
+      const explicitDatabase = [...explicitPackages].some(
+        (name) => allPackages.find((pkg) => pkg.name === name)?.molecule?.category === 'database',
+      )
+      selectedPackageNames.push(
+        ...runtime.packages.filter(
+          (name) => !explicitDatabase || !runtime.databases.includes(name),
+        ),
+      )
+    }
     const allSelectedSecrets: MoleculeSecret[] = [...collectSecrets(alwaysInclude)]
 
     // For app/full-stack projects, auto-include the framework package.
@@ -1259,6 +1282,7 @@ export default class Create extends Command {
     log(`Locale packages auto-resolved: ${localePackages.join(', ') || '(none)'}`)
     selectedPackageNames.push(...localePackages)
     const uniquePackages = [...new Set(selectedPackageNames)]
+    assertRuntimePackages(runtime, uniquePackages)
     log(`Total unique packages: ${uniquePackages.length}`)
 
     if (framework === 'react-native') {
@@ -1288,7 +1312,7 @@ export default class Create extends Command {
     // a parent fleet install or a sibling checkout of another version is not the
     // input either of them may use.
     const setupSqlVersions: Record<string, string> = Object.fromEntries(
-      uniquePackages.map((name) => [name, getMoleculeVersion(name)]),
+      uniquePackages.map((name) => [name, runtime?.versions?.[name] ?? getMoleculeVersion(name)]),
     )
 
     // Extract build tooling from any selected provider that declares it
@@ -1350,11 +1374,12 @@ export default class Create extends Command {
         extraVars,
         uniquePackages,
         buildTooling,
-        'express',
+        apiFramework,
         npmOverrides,
         fontAssetMode,
         locales,
         selectedFeatures,
+        flags.runtime,
       )
     } else if (isStatic) {
       await createStaticProject(
@@ -1386,7 +1411,14 @@ export default class Create extends Command {
         selectedFeatures,
       )
     } else {
-      await createApiProject(projectPath, projectName, 'express', npmOverrides, selectedFeatures)
+      await createApiProject(
+        projectPath,
+        projectName,
+        apiFramework,
+        npmOverrides,
+        selectedFeatures,
+        flags.runtime,
+      )
     }
 
     // Close the @molecule dependency set in the written manifests — the same
@@ -1515,7 +1547,15 @@ export default class Create extends Command {
       loadAppFrameworks()[framework ?? '']?.e2e !== false
     ) {
       const { ensureE2EFiles } = await import('../lib/scaffold.js')
-      await ensureE2EFiles(hasAppSubdir ? join(projectPath, 'app') : projectPath)
+      const honoFeatures =
+        runtime &&
+        projectType === 'full-stack' &&
+        framework === 'react' &&
+        !flags.template &&
+        !apiAuthContract
+          ? deriveOptionalFeatures(uniquePackages, allPackages, selectedFeatures)
+          : undefined
+      await ensureE2EFiles(hasAppSubdir ? join(projectPath, 'app') : projectPath, honoFeatures)
     }
 
     const { ensureScaffoldNodeEngines } = await import('../lib/scaffold.js')
@@ -1625,7 +1665,7 @@ export default class Create extends Command {
 
       spinner?.start(t('commands.create.spinners.addingPackages'))
       if (apiPkgs.length > 0)
-        await addPackages(apiPath, apiPkgs, undefined, 'dependencies', scopedDefaults)
+        await addPackages(apiPath, apiPkgs, runtime?.versions, 'dependencies', scopedDefaults)
       if (appPkgs.length > 0)
         await addPackages(appPath, appPkgs, undefined, 'dependencies', scopedDefaults)
       if (toolingPkgs.length > 0) {
@@ -1650,7 +1690,7 @@ export default class Create extends Command {
       await addPackages(
         workspacePath,
         uniquePackages.filter((name) => !byStack.tooling.includes(name)),
-        undefined,
+        runtime?.versions,
         'dependencies',
         scopedDefaults,
       )
@@ -1730,6 +1770,9 @@ export default class Create extends Command {
     const lockFramework = projectType === 'api' ? undefined : framework
     const starterLock =
       !flags['skip-install'] &&
+      // The shipped locks capture an Express API. Native profiles select different API versions,
+      // which npm 10 can leave nested under the API workspace when seeded from that lock.
+      !runtime &&
       (projectType === 'full-stack' || projectType === 'api' || projectType === 'app') &&
       applyStarterLock(projectPath, lockFramework) > 0
     if (starterLock) log(t('commands.create.messages.starterLock'))

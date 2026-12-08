@@ -91,6 +91,7 @@ function migrationFileTableSegment(tableName: string): string {
 
 import { generateCode, isAIAvailable } from './ai.js'
 import { buildPackageContext, loadMoleculeMdBatch } from './ai-context.js'
+import { assertRuntimePackages, projectApiRuntimeConfig } from './api-runtime.js'
 import {
   appBondLocaleKeys,
   appLocaleDirectory,
@@ -746,14 +747,19 @@ export async function planInjection(
     // mounts as a route set at its registry-declared path, same as route-set
     // middleware — the App/Resource requestHandlerMap convention doesn't apply.
     await planMiddlewareInjection(plan, pkg, projectPath)
-  } else if (pkg.type === 'resource') {
-    await planResourceInjection(plan, pkg, projectPath, readSetupSql)
   } else if (pkg.type === 'bond') {
     await planBondInjection(plan, pkg, projectPath, sharedCodeDir)
   } else if (pkg.type === 'middleware') {
     await planMiddlewareInjection(plan, pkg, projectPath)
-  } else {
-    // Generic package - just add as dependency
+  }
+  if (pkg.tables.length > 0) {
+    const database = await projectDatabasePackage(projectPath)
+    if (
+      (pkg.type === 'resource' && !pkg.molecule?.middlewareMountPath) ||
+      database === '@molecule/api-database-d1'
+    ) {
+      await planSqlMigrations(plan, pkg, projectPath, database, readSetupSql)
+    }
   }
 
   // Add the main package as dependency. The pin is the INTENDED exact version
@@ -829,7 +835,8 @@ export async function planInjection(
         // (P18 r11 review, R11-5).
         sql:
           registryEntry && registryEntry.tables.length > 0
-            ? registryEntry.molecule?.setupSqlVersion === intendedVersion
+            ? registryEntry.molecule?.setupSqlVersion === intendedVersion ||
+              registryEntry.molecule?.setupSqlByVersion?.[intendedVersion!]
               ? " Its setup SQL is bound to the pin — a copy at exactly that version, or registry.json's bundle for it — never this copy's."
               : " No copy or bundle of the pin's setup SQL is reachable, so its migration is refused rather than written from this copy."
             : '',
@@ -987,22 +994,21 @@ export async function tablesInDependencyOrder<T extends { name: string; sqlFile?
 type SetupSqlReader = (relativeFile: string) => Promise<{ sql: string } | { problem: string }>
 
 /**
- * Plan injection for a Resource type molecule
+ * Plan the migrations a package needs when installed into an API.
  *
  * @param plan - The plan to add migrations to.
  * @param pkg - The scanned package (metadata; its own SQL is used only when `readSetupSql` is absent).
  * @param projectPath - The api workspace receiving `migrations/`.
+ * @param database - The selected database bond.
  * @param readSetupSql - The version-bound byte reader, when the caller names a version.
  */
-async function planResourceInjection(
+async function planSqlMigrations(
   plan: InjectionPlan,
   pkg: InferredPackage,
   projectPath: string,
+  database: string | null,
   readSetupSql?: SetupSqlReader,
 ): Promise<void> {
-  // Resource wrappers and router wiring are handled by synthesizeProjectFiles().
-  // This function only plans SQL migrations.
-
   // Plan SQL migrations — in dependency order, each with its own timestamp. Every table
   // used to get the same Date.now(), so the files sorted by NAME, and
   // `comment_numbers` (a foreign key to `comments`) ran first and failed on a fresh
@@ -1016,12 +1022,13 @@ async function planResourceInjection(
   // creator and to delete it, and obeying both left the app with no `records`).
   // The file is named after the FIRST table it creates and covers the rest.
   //
-  // The package's SQL is published in Postgres dialect and a non-Postgres bond rewrites
-  // it as the file is applied, so the file is written verbatim — preceded by a header
-  // naming the app's database (see {@link migrationDialectHeader}). Without it the only
-  // migration in a scaffolded SQLite app is a Postgres-dialect file the agent reads as
-  // broken and rewrites by hand (X1 flash-m69).
-  const dialectHeader = migrationDialectHeader(await projectDatabasePackage(projectPath))
+  // D1 uses Wrangler instead of an in-app migration runner. Translate the
+  // package SQL before writing it so Wrangler can execute the file directly.
+  const dialectHeader = migrationDialectHeader(database)
+  const translate =
+    database === '@molecule/api-database-d1'
+      ? (await import('@molecule/api-database-sqlite/utilities.js')).translateDdlToSqlite
+      : undefined
   const baseTimestamp = Date.now()
   let fileIndex = 0
   // sqlFile → every table entry the package declares for it, in metadata order.
@@ -1106,7 +1113,7 @@ async function planResourceInjection(
       } else {
         plan.migrations.push({
           name: migrationName,
-          content: `${dialectHeader}${sqlContent}`,
+          content: `${dialectHeader}${translate ? translate(sqlContent) : sqlContent}`,
           tableName,
           tables: covered,
         })
@@ -3780,6 +3787,8 @@ export async function synthesizeProjectFiles(
   }: { optionalFeatures?: ReadonlySet<string> } = {},
 ): Promise<FileOperation[]> {
   const fw = apiFramework ?? getProjectApiFramework(projectPath)
+  const runtime = projectApiRuntimeConfig(projectPath)
+  assertRuntimePackages(runtime, allMolecules)
   const files: FileOperation[] = []
 
   const resourcePlans = plans.filter((p) => p.moleculePackage?.type === 'resource')
@@ -3918,13 +3927,15 @@ export async function synthesizeProjectFiles(
     })
   }
 
-  // Generate server.ts
-  files.push({
-    action: 'create',
-    targetPath: join(projectPath, 'src', 'server.ts'),
-    content: generateServerContent(allMolecules, registryPackages, fw),
-    description: 'Generate server entry point',
-  })
+  // Runtime scaffolds own the host entry point; injection only regenerates wiring.
+  if (!runtime) {
+    files.push({
+      action: 'create',
+      targetPath: join(projectPath, 'src', 'server.ts'),
+      content: generateServerContent(allMolecules, registryPackages, fw),
+      description: 'Generate server entry point',
+    })
+  }
 
   // Synthesize shared FE/BE API contracts so app/ can import exact backend
   // resource DTOs (Article, Comment, etc.) at compile time without drift.

@@ -5,6 +5,12 @@ import * as p from '@clack/prompts'
 import { Args, Command, Flags, type Interfaces } from '@oclif/core'
 import chalk from 'chalk'
 
+import {
+  apiRuntimeFlag,
+  assertProjectRuntime,
+  assertRuntimePackages,
+  projectApiRuntimeConfig,
+} from '../lib/api-runtime.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
@@ -60,6 +66,7 @@ export default class Swap extends Command {
   }
 
   static override flags = {
+    runtime: apiRuntimeFlag,
     replace: Flags.string({
       char: 'r',
       description: t('commands.swap.flags.replace'),
@@ -88,6 +95,7 @@ export default class Swap extends Command {
       this.log(`Selected ${args.molecule} in ${target.rustPath}`)
       return
     }
+    assertRuntimePackages(projectApiRuntimeConfig(target.projectPath), [target.newName])
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {
       onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
@@ -106,6 +114,7 @@ export default class Swap extends Command {
     args: Interfaces.InferredArgs<typeof Swap.args>,
     flags: Interfaces.InferredFlags<typeof Swap.flags>,
   ): Promise<SwapTarget | { rustPath: string }> {
+    assertProjectRuntime(process.cwd(), flags.runtime)
     setTelemetryContext({
       swapTo: args.molecule?.slice(0, 80),
       swapFrom: flags.replace?.slice(0, 80),
@@ -404,7 +413,8 @@ export default class Swap extends Command {
     // the single source of truth for what @molecule deps pin to. Preserve the
     // file: protocol pattern for monorepo dev.
     const oldVersion = deps[oldPkg.name]
-    let newVersion = getMoleculeVersion(newName)
+    const runtime = projectApiRuntimeConfig(projectPath)
+    let newVersion = runtime?.versions?.[newName] ?? getMoleculeVersion(newName)
     if (oldVersion?.startsWith('file:')) {
       newVersion = `file:${newPkg.path}`
     }

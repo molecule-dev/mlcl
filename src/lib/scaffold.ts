@@ -7,9 +7,12 @@
  * @module
  */
 
+import { randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
+
+import { apiRuntimeConfig, projectApiRuntimeConfig } from './api-runtime.js'
 
 /** Dev-only diagnostic printer — silent unless MLCL_DEBUG=1. */
 function mlclDebug(msg: string): void {
@@ -2207,7 +2210,8 @@ export async function ensureReadmeMd(
     FRAMEWORK: framework ?? 'React',
     ENV_STEP: readmeEnvStep(envToSet),
   }
-  await writeFile(target, await loadTemplate('shared/README.md.tpl', vars))
+  const tpl = projectType === 'static' ? 'shared/README.static.md.tpl' : 'shared/README.md.tpl'
+  await writeFile(target, await loadTemplate(tpl, vars))
 }
 
 /** Write the Node engines of each generated manifest once its declared pins are known. */
@@ -2905,7 +2909,10 @@ export async function ensureE2EManifest(appPath: string): Promise<void> {
  * `playwright.config.ts` plus a smoke spec so `npm run test:e2e` works from
  * the first commit. Idempotent.
  */
-export async function ensureE2EFiles(appPath: string): Promise<void> {
+export async function ensureE2EFiles(
+  appPath: string,
+  honoFeatures?: ReadonlySet<string>,
+): Promise<void> {
   const e2eDir = join(appPath, 'e2e')
   const fresh = !existsSync(e2eDir)
   await mkdir(e2eDir, { recursive: true })
@@ -2926,6 +2933,16 @@ export async function ensureE2EFiles(appPath: string): Promise<void> {
     const config = join(appPath, 'playwright.config.ts')
     if (!existsSync(config))
       await writeFile(config, await loadTemplate('app/shared/playwright.config.ts.tpl'))
+  }
+  if (honoFeatures && !existsSync(join(e2eDir, 'auth.spec.ts'))) {
+    await copyTemplateDir(
+      join(getTemplatesDir(), 'api/runtime/e2e'),
+      e2eDir,
+      {},
+      {
+        features: honoFeatures,
+      },
+    )
   }
 }
 
@@ -3474,11 +3491,13 @@ export async function createApiProject(
   apiFramework: string = 'express',
   npmOverrides: Record<string, string> = {},
   selectedFeatures: readonly string[] = [],
+  apiRuntime?: string,
 ): Promise<void> {
   mlclDebug(`[scaffold] createApiProject: ${projectPath} (framework: ${apiFramework})`)
   await mkdir(projectPath, { recursive: true })
 
   const toolchain = loadToolchain()
+  const runtime = apiRuntimeConfig(apiRuntime)
 
   // For an api-only project this package.json IS the install root, so any
   // `overrides` a selected bond requires (npm honors overrides only from the
@@ -3518,19 +3537,23 @@ export async function createApiProject(
       'lint:fix': 'eslint src/ --fix',
       format: "prettier --write 'src/**/*.ts'",
       'format:check': "prettier --check 'src/**/*.ts'",
+      ...runtime?.scripts,
     },
     dependencies: {
       ...getApiFrameworkDeps(apiFramework).deps,
+      ...runtime?.dependencies,
     },
     devDependencies: {
       ...getApiFrameworkDeps(apiFramework).devDeps,
       ...toolchain.shared,
       ...toolchain.api,
+      ...runtime?.devDependencies,
     },
     ...(Object.keys(npmOverrides).length > 0 ? { overrides: npmOverrides } : {}),
     molecule: {
       projectType: 'api',
       apiFramework,
+      ...(runtime ? { apiRuntime } : {}),
       ...(selectedFeatures.length ? { selectedFeatures } : {}),
     },
   }
@@ -3543,6 +3566,7 @@ export async function createApiProject(
       target: 'ES2022',
       module: 'NodeNext',
       moduleResolution: 'NodeNext',
+      ...(runtime ? { types: ['node'] } : {}),
       declaration: true,
       outDir: './dist',
       rootDir: './src',
@@ -3576,7 +3600,35 @@ export async function createApiProject(
     join(projectPath, 'src', 'bonds', 'index.ts'),
     await loadTemplate('api/bonds-index.ts.tpl'),
   )
-  await writeFile(join(projectPath, 'src', 'server.ts'), await loadTemplate('api/server.ts.tpl'))
+  await writeFile(
+    join(projectPath, 'src', 'server.ts'),
+    await loadTemplate(runtime?.serverTemplate ?? 'api/server.ts.tpl'),
+  )
+  if (runtime) {
+    const settings = join(projectPath, runtime.settingsFile)
+    try {
+      await writeFile(
+        settings,
+        `${runtime.settingsKey}=${randomBytes(32).toString('hex')}
+NODE_ENV=development
+`,
+        {
+          flag: 'wx',
+          mode: 0o600,
+        },
+      )
+    } catch (error) {
+      // Reusing a scaffold keeps its local key and previously issued sessions.
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+    if (runtime.configFile && runtime.configTemplate) {
+      const config = await loadTemplate(runtime.configTemplate)
+      await writeGuarded(
+        join(projectPath, runtime.configFile),
+        config.replaceAll('{{PROJECT_NAME}}', projectName),
+      )
+    }
+  }
   await mkdir(join(projectPath, 'src', 'types'), { recursive: true })
   if (apiFramework === 'express') {
     await writeFile(
@@ -3765,6 +3817,7 @@ export async function createFullStackProject(
   fontAssetMode: 'copy' | 'module' = 'copy',
   locales: readonly string[] | null = ['en'],
   selectedFeatures: readonly string[] = [],
+  apiRuntime?: string,
 ): Promise<void> {
   await mkdir(projectPath, { recursive: true })
   mlclDebug(`[scaffold] createFullStackProject: ${projectPath}`)
@@ -3817,6 +3870,7 @@ export async function createFullStackProject(
     apiFramework,
     {},
     selectedFeatures,
+    apiRuntime,
   )
   const authContract = extraVars.AUTH_CONTRACT_JSON
     ? parseAuthContract(JSON.parse(extraVars.AUTH_CONTRACT_JSON))
@@ -3844,6 +3898,18 @@ export async function createFullStackProject(
     locales,
     selectedFeatures,
   )
+
+  const overlay = apiRuntimeConfig(apiRuntime)?.appOverlays?.[framework]
+  if (overlay) {
+    await copyTemplateDir(
+      join(getTemplatesDir(), overlay),
+      join(projectPath, 'app', 'src'),
+      extraVars,
+      {
+        features: deriveOptionalFeatures(selectedPackages, loadRegistry('app'), selectedFeatures),
+      },
+    )
+  }
 
   // Now that app/src/branding.ts exists, derive the root package.json description
   // from the brand (replacing the generic `<slug> — full-stack Molecule project`
@@ -4753,6 +4819,8 @@ function isResourceRouteMount(line: string): boolean {
  * @param apiPath - The API project root (holds `src/App/router.ts`).
  */
 export async function ensureBaseHandlersIndex(apiPath: string): Promise<void> {
+  const runtime = projectApiRuntimeConfig(apiPath)
+  const framework = runtime ? loadApiFrameworks()[runtime.framework] : undefined
   const apiRouterPath = join(apiPath, 'src', 'App', 'router.ts')
   if (!existsSync(apiRouterPath)) return
 
@@ -4766,23 +4834,29 @@ export async function ensureBaseHandlersIndex(apiPath: string): Promise<void> {
     // exactly for that.
     await writeGuarded(
       handlersIndex,
-      `import { Router } from 'express'\n\n` +
-        `/**\n` +
-        ` * Feature handler aggregator. Every router below is mounted at the prefix on its\n` +
-        ` * \`router.use('/x', router)\` line, and the paths inside it are RELATIVE to that mount:\n` +
-        ` * \`router.post('/users', …)\` in a router mounted at \`/users\` answers at \`/users/users\`,\n` +
-        ` * not \`/users\` — declare \`router.post('/', …)\` there, or change its mount line here.\n` +
-        ` * Everything here is served under \`/api\`: a route the client or a suite calls at\n` +
-        ` * \`/api/users\` is declared as \`/users\`. Do not add a prefix of your own.\n` +
-        ` * Scaffolded resource routers (e.g. \`articles.ts\`, \`comments.ts\`, \`auth.ts\`) are\n` +
-        ` * ALREADY mounted in \`App/router.ts\` — edit them in place; never re-mount them here.\n` +
-        ` *\n` +
-        ` * Add a per-feature router here as the app grows:\n` +
-        ` *   import widgets from './widgets.js'\n` +
-        ` *   router.use('/widgets', widgets)\n` +
-        ` */\n` +
-        `const router = Router()\n\n` +
-        `export default router\n`,
+      framework
+        ? `${framework.routerImport}
+
+/** Routes under the API prefix for application-specific features. */
+export default ${framework.routerCreate}
+`
+        : `import { Router } from 'express'\n\n` +
+            `/**\n` +
+            ` * Feature handler aggregator. Every router below is mounted at the prefix on its\n` +
+            ` * \`router.use('/x', router)\` line, and the paths inside it are RELATIVE to that mount:\n` +
+            ` * \`router.post('/users', …)\` in a router mounted at \`/users\` answers at \`/users/users\`,\n` +
+            ` * not \`/users\` — declare \`router.post('/', …)\` there, or change its mount line here.\n` +
+            ` * Everything here is served under \`/api\`: a route the client or a suite calls at\n` +
+            ` * \`/api/users\` is declared as \`/users\`. Do not add a prefix of your own.\n` +
+            ` * Scaffolded resource routers (e.g. \`articles.ts\`, \`comments.ts\`, \`auth.ts\`) are\n` +
+            ` * ALREADY mounted in \`App/router.ts\` — edit them in place; never re-mount them here.\n` +
+            ` *\n` +
+            ` * Add a per-feature router here as the app grows:\n` +
+            ` *   import widgets from './widgets.js'\n` +
+            ` *   router.use('/widgets', widgets)\n` +
+            ` */\n` +
+            `const router = Router()\n\n` +
+            `export default router\n`,
     )
   }
 
@@ -4824,9 +4898,9 @@ export async function ensureBaseHandlersIndex(apiPath: string): Promise<void> {
   // built-ins as before. It goes after the router-wide middleware
   // (`router.use(…verifyMiddleware())`) so handlers still see the session.
   const mount =
-    `// The app's own routes come first: Express answers with the first match, so a route\n` +
+    `// The app's own routes come first: the router answers with the first match, so a route\n` +
     `// in ../handlers takes precedence over a built-in route below at the same path.\n` +
-    `router.use(handlers)\n`
+    (framework ? `router.app.route('/', handlers.app)\n` : `router.use(handlers)\n`)
   const routeLines = routerContent.split('\n')
   const firstRoute = routeLines.findIndex(isResourceRouteMount)
   if (firstRoute >= 0) {

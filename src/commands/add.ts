@@ -14,6 +14,12 @@ import {
   declaredNames,
   installedPackageDir,
 } from '../lib/add-guidance.js'
+import {
+  apiRuntimeFlag,
+  assertProjectRuntime,
+  assertRuntimePackages,
+  projectApiRuntimeConfig,
+} from '../lib/api-runtime.js'
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
@@ -143,6 +149,7 @@ export default class Add extends Command {
   ]
 
   static override flags = {
+    runtime: apiRuntimeFlag,
     'no-install': Flags.boolean({
       description: t('commands.add.flags.noInstall'),
       default: false,
@@ -174,6 +181,7 @@ export default class Add extends Command {
 
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Add)
+    assertProjectRuntime(process.cwd(), flags.runtime)
     const named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
 
@@ -215,6 +223,7 @@ export default class Add extends Command {
     for (const argument of named) {
       const request = this.request(argument)
       const workDir = this.workspaceOf(request)
+      assertRuntimePackages(projectApiRuntimeConfig(workDir), [request.name])
       if (groups.get(workDir)?.some((other) => other.name === request.name)) continue
       groups.set(workDir, [...(groups.get(workDir) ?? []), request])
     }
@@ -497,6 +506,8 @@ export default class Add extends Command {
   ): Promise<void> {
     const names = requests.map((request) => request.name)
     const label = names.join(', ')
+    const runtime = projectApiRuntimeConfig(workDir)
+    assertRuntimePackages(runtime, peers)
 
     const spinner = createSpinner()
     spinner.start(t('commands.add.spinners.adding', { name: label }))
@@ -525,7 +536,7 @@ export default class Add extends Command {
               })
               return stdout
             },
-            { requestedVersion },
+            { requestedVersion: requestedVersion ?? runtime?.versions?.[name] },
           ))
         } catch (error) {
           spinner.stop(t('commands.add.spinners.addFailed', { name: label }))
@@ -596,7 +607,9 @@ export default class Add extends Command {
       // peers, so a provider added alone left its core out of `node_modules` and the
       // first import of it failed. Closed over BOTH dependency maps so a peer that is
       // already declared anywhere is never declared twice.
-      for (const peer of peers) packageJson[peerKey][peer] = getMoleculeVersion(peer)
+      for (const peer of peers) {
+        packageJson[peerKey][peer] = runtime?.versions?.[peer] ?? getMoleculeVersion(peer)
+      }
 
       // The packages --inject wires: the providers and locale bonds declared with them too, or
       // they sit unbonded. inject declares their own third-party dependencies (`busboy` for the

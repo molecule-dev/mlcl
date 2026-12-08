@@ -619,6 +619,7 @@ export function buildRemoteServer(): McpServer {
             description?: string
             cluster?: string
             type?: string
+            unlisted?: boolean
             features?: string[]
             packages?: string[]
           }
@@ -646,7 +647,8 @@ export function buildRemoteServer(): McpServer {
           ),
         )
       }
-      const total = Object.keys(t.templates).length
+      const listedEntries = Object.entries(t.templates).filter(([, e]) => !e.unlisted)
+      const total = listedEntries.length
       const formatServices = (pkgs?: string[]): string => {
         if (!pkgs?.length) return ''
         const svcs: string[] = []
@@ -680,7 +682,7 @@ export function buildRemoteServer(): McpServer {
         ]
         const scored: Array<{ slug: string; entry: (typeof t.templates)[string]; score: number }> =
           []
-        for (const [k, e] of Object.entries(t.templates)) {
+        for (const [k, e] of listedEntries) {
           const slugWords = k.toLowerCase().split('-').map(stem)
           const labelText = (e.label ?? '').toLowerCase()
           const descText = (e.description ?? '').toLowerCase()
@@ -714,7 +716,7 @@ export function buildRemoteServer(): McpServer {
       }
       // One line per template, as `mlcl templates` prints it: the JSON form repeated each slug as
       // a label and a create command, about 49 KB an agent reads before every new app.
-      const lines = Object.entries(t.templates)
+      const lines = listedEntries
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([slug, e]) => {
           const type = e.type && e.type !== 'full-stack' ? ` (${e.type})` : ''
