@@ -1438,6 +1438,28 @@ async function verifyProject(root, type, pg, redis) {
     state,
     'Conflicting permissions preserve package selection.',
   )
+  if (!fullStack) {
+    for (const [next, previous] of [
+      [alternative, authority],
+      [authority, alternative],
+    ]) {
+      assertCLI(
+        await runCLI(['swap', next, '--replace', previous, '--no-interactive'], project, env),
+        'Swap the active Go permissions provider',
+      )
+      const selection = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+      for (const packages of [selection.requested, selection.injected]) {
+        assert.ok(packages.includes(next) && !packages.includes(previous))
+        assert.ok(packages.includes(permissions))
+      }
+      const provider = next === customPermissions ? 'custom' : 'casbin'
+      const wiring = await readFile(managedFile, 'utf8')
+      assert.ok(wiring.includes(`/bonds/permissions/${provider}"`))
+      assert.equal(await readFile(mainFile, 'utf8'), main, 'Permissions swap preserves main.go.')
+    }
+    assert.equal(await readFile(managedFile, 'utf8'), firstWiring)
+    assert.deepEqual(JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8')), state)
+  }
   assert.ok(
     state.injected.includes(featureFlags),
     'The provider resolves its feature flags interface.',

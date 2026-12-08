@@ -106,6 +106,7 @@ The Go runtime uses a process-local memory limiter for account routes by default
 
 ```sh
 mlcl add @molecule/api-permissions-custom --inject
+mlcl swap @molecule/api-permissions-casbin --replace @molecule/api-permissions-custom
 mlcl add @molecule/api-resource-tag @molecule/api-resource-version-history @molecule/api-trash --inject
 ```
 

@@ -29,6 +29,7 @@ const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*',
 const SWAP_KINDS = [
   ['database', 'database'],
   ['rateLimiter', 'rate limiter'],
+  ['permissionsProvider', 'permissions'],
   ['search', 'search'],
   ['uploads', 'uploads'],
 ] as const
@@ -39,7 +40,6 @@ const STATE = z.object({
 })
 type State = z.infer<typeof STATE>
 type GoOAuth = NonNullable<GoApiRegistry['packages'][string]['oauth']>
-type GoPermissionsProvider = NonNullable<GoApiRegistry['packages'][string]['permissionsProvider']>
 
 /** Whether a directory is a generated Go API workspace. */
 export function isGoProject(root: string): boolean {
@@ -94,13 +94,8 @@ function rateLimiterPackage(registry: GoApiRegistry, names: string[]): string | 
   return selected
 }
 
-function permissionsProvider(
-  registry: GoApiRegistry,
-  names: string[],
-): GoPermissionsProvider | undefined {
-  const [selected, ...others] = names
-    .map((name) => registry.packages[name]?.permissionsProvider)
-    .filter((provider) => provider !== undefined)
+function permissionsPackage(registry: GoApiRegistry, names: string[]): string | undefined {
+  const [selected, ...others] = names.filter((name) => registry.packages[name]?.permissionsProvider)
   if (others.length) throw new Error('Select one Go permissions provider.')
   return selected
 }
@@ -172,7 +167,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
   const managedProviders = redis || storageSearch.uploads !== undefined
   const usesEnvironment = managedProviders || services.remote || oauth.imports !== ''
-  const permissions = permissionsProvider(registry, packages)
+  const permissions =
+    registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
     permissions !== undefined || packages.some((name) => registry.packages[name]?.accessConfig)
   return (await template(WIRING_FILE))
@@ -528,7 +524,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, rate limiter, search or uploads provider to swap in.',
+          'Select a supported Go database, rate limiter, permissions, search or uploads provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -536,6 +532,7 @@ export async function changeGoProject(
       const active = {
         database,
         'rate limiter': rateLimiterPackage(registry, injected),
+        permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
         uploads: storage.uploadPackage,
       }
@@ -552,7 +549,7 @@ export async function changeGoProject(
     } else {
       requested = resolvePackages(registry, [...requested, ...names])
       rateLimiterPackage(registry, requested)
-      permissionsProvider(registry, requested)
+      permissionsPackage(registry, requested)
       if (options.inject) injected = requested
     }
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
