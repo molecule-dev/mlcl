@@ -120,6 +120,18 @@ Give each deployment its own queue scope and share it with its replicas. Scopes 
 
 Run `node scripts/verify-go-queue.mjs` from the built checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` set to loopback services. The verifier creates temporary SQLite files and owns only its dedicated `go-` namespaces and queues.
 
+## Capture webhooks during development
+
+```sh
+mlcl add @molecule/api-webhook-capture --inject
+```
+
+Select the capture provider at creation with `--packages` or inject it into an existing Go app. It includes `@molecule/api-webhook`. Go code calls `webhook.NewService(application.Registry())` to use the bound provider. Selecting the webhook core alone leaves provider configuration to the application.
+
+Capture intercepts delivery locally and returns synthetic receipts. The console activity sink records the event name and receipt metadata through the app logger when one is configured. Capture excludes payloads and leaves registration and delivery-history lists empty. Select the capture package explicitly for development and configure a delivery provider in application code for production.
+
+Run `node scripts/verify-go-webhook.mjs` from the built checkout to verify the SQLite scaffold, typed registration, and capture behavior with an isolated endpoint.
+
 ## Configure uptime probes
 
 ```sh

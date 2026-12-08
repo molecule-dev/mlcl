@@ -27,6 +27,7 @@ import (
 {{LOGGER_IMPORTS}}
 {{QUEUE_IMPORTS}}
 {{UPTIME_IMPORTS}}
+{{WEBHOOK_IMPORTS}}
 {{STORAGE_SEARCH_IMPORTS}}
 {{DELIVERY_IMPORTS}}
 {{OAUTH_CORE_IMPORT}}
@@ -94,6 +95,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{SEARCH_SETUP}}
 {{SMTP_SETUP}}
 {{PUSH_SETUP}}
+{{WEBHOOK_SETUP}}
 {{ACCESS_SETUP}}
 	application, err := app.New(ctx, config)
 	if err != nil {

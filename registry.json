@@ -823,6 +823,19 @@
           "servicesUrlEnv": "MOLECULE_SERVICES_URL",
           "keyPattern": "^(mk_|mbk_)[A-Za-z0-9._~+/-]+=*$"
         }
+      },
+      "@molecule/api-webhook": {
+        "minimumRuntime": "v0.0.0-20261208154016-e3a151451b3f"
+      },
+      "@molecule/api-webhook-capture": {
+        "requires": [
+          "@molecule/api-webhook"
+        ],
+        "minimumRuntime": "v0.0.0-20261208180402-8156b4c60708",
+        "webhookCapture": {
+          "path": "bonds/webhook/capture",
+          "sinkPath": "bonds/activity/console"
+        }
       }
     }
   },

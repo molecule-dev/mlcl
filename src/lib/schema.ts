@@ -1630,6 +1630,7 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       defaultUptimeProvider: z.string().optional(),
+      webhookCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
       uptime: z
         .discriminatedUnion('kind', [
           z.object({ kind: z.literal('fetch'), path: GoProviderPath }),
