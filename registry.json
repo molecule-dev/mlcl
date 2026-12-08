@@ -110602,6 +110602,7 @@
         "AccentTone",
         "UIClassMap",
         "extendClassMap",
+        "createEchoClassMap",
         "ClassMapOverrides"
       ],
       "secrets": [],
