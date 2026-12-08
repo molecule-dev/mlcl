@@ -123,6 +123,46 @@ describe('a flagship that lost a route or a base its app relies on', () => {
     expect(routes('pre-parser-empty-router', '')).toEqual([])
   })
 
+  it.each([false, true])(
+    'reads shared resource mount declarations with payment enabled: %s',
+    (payment) => {
+      const copy = variant(`shared-resource-mount-${payment}`, 'api/src/App/router.ts', () =>
+        [
+          "import { Router } from 'express'",
+          "import { mountDefaultUserAuthRoutes as mountAuth, mountDefaultDeviceRoutes, mountDefaultUserVerifyPaymentRoutes, mountDefaultUserOAuthLoginRoute } from '@molecule/api-bonds-default-express'",
+          "import { requestHandlerMap as User } from './Resource/User/index.js'",
+          "import { requestHandlerMap as Device } from './Resource/Device/index.js'",
+          'export const router = Router()',
+          'const unused = Router()',
+          'mountAuth(router, User)',
+          'mountDefaultDeviceRoutes(router, Device)',
+          'mountDefaultUserOAuthLoginRoute(unused, User)',
+          ...(payment ? ['mountDefaultUserVerifyPaymentRoutes(router, User)'] : []),
+        ].join('\n'),
+      )
+      const routes = servedRoutes(join(copy, 'api'), sources)
+      const user = join(MOLECULE, 'packages/api/resources/user/src/mount.ts')
+      const device = join(MOLECULE, 'packages/api/resources/device/src/mount.ts')
+      expect(routes).toEqual([
+        { method: 'post', path: '/api/users', file: user },
+        { method: 'post', path: '/api/users/log-in', file: user },
+        { method: 'post', path: '/api/users/logout', file: user },
+        { method: 'post', path: '/api/users/forgot-password', file: user },
+        { method: 'get', path: '/api/devices/push/public-key', file: device },
+        { method: 'get', path: '/api/devices', file: device },
+        { method: 'get', path: '/api/devices/:id', file: device },
+        { method: 'patch', path: '/api/devices/:id', file: device },
+        { method: 'delete', path: '/api/devices/:id', file: device },
+        ...(payment
+          ? [
+              { method: 'get', path: '/api/users/:id/verify-payment/:provider', file: user },
+              { method: 'post', path: '/api/users/:id/verify-payment/:provider', file: user },
+            ]
+          : []),
+      ])
+    },
+  )
+
   it('names the payment confirmation when the router does not mount it', () => {
     const copy = variant('no-verify-payment', 'api/src/App/router.ts', (text) =>
       text.replace(/^mountDefaultUserVerifyPaymentRoutes\(router, User\)\n/m, ''),

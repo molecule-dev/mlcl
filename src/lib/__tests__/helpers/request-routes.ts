@@ -223,12 +223,87 @@ function functionBody(text: string, name: string): { params: string; body: strin
   return { params: text.slice(open + 1, close), body: text.slice(bodyStart + 1, end) }
 }
 
+/** Resolve a local module or a package entry point, including exported source subpaths. */
+function routeModule(from: string, specifier: string, sources: PackageSources): string | undefined {
+  if (specifier.startsWith('.')) return resolveRelative(from, specifier)
+  const [packageName, subpath = 'index.js'] =
+    /^(@molecule\/[^/]+)(?:\/(.+))?$/.exec(specifier)?.slice(1) ?? []
+  const src = packageName ? packageSrc(packageName, sources) : undefined
+  return src ? resolveRelative(join(src, 'index.ts'), `./${subpath}`) : undefined
+}
+
+const barrelCache = new Map<string, ts.ExportDeclaration[]>()
+
+function reexports(file: string): ts.ExportDeclaration[] {
+  const cached = barrelCache.get(file)
+  if (cached) return cached
+  const syntax = ts.createSourceFile(file, sourceCode(file), ts.ScriptTarget.Latest)
+  const barrels = syntax.statements.filter(ts.isExportDeclaration)
+  barrelCache.set(file, barrels)
+  return barrels
+}
+
+/** Find one named mount function through explicit or star exports, without scanning unused routes. */
+function exportedMounter(
+  file: string,
+  name: string,
+  sources: PackageSources,
+  seen = new Set<string>(),
+): { file: string; params: string; body: string } | undefined {
+  const key = `${file}#${name}`
+  if (seen.has(key)) return undefined
+  seen.add(key)
+  const local = functionBody(sourceCode(file), name)
+  if (local) return { ...local, file }
+  for (const { isTypeOnly, moduleSpecifier, exportClause } of reexports(file)) {
+    if (isTypeOnly || !moduleSpecifier || !ts.isStringLiteral(moduleSpecifier)) continue
+    let imported = name
+    if (exportClause) {
+      const member = ts.isNamedExports(exportClause)
+        ? exportClause.elements.find((element) => !element.isTypeOnly && element.name.text === name)
+        : undefined
+      if (!member) continue
+      imported = member.propertyName?.text ?? member.name.text
+    }
+    const target = routeModule(file, moduleSpecifier.text, sources)
+    const found = target && exportedMounter(target, imported, sources, seen)
+    if (found) return found
+  }
+  return undefined
+}
+
 const ROUTE_CALL = /\b([\w$]+)\s*\.\s*(get|post|put|patch|delete|all)\s*\(\s*(['"`])(\/[^'"`]*)\3/g
 const USE_CALL = /\b([\w$]+)\s*\.\s*use\s*\(\s*(?:(['"`])(\/[^'"`]*)\2\s*,\s*)?([^()]*)\)/g
 const PASSED_TO = /\b([\w$]+)\s*\(\s*([\w$]+)\s*[,)]/g
 /** A router a package function builds, mounted in place: `router.use(createBillingRouter<L>({ … }))`. */
 const USE_BUILT =
   /\b([\w$]+)\s*\.\s*use\s*\(\s*(?:(['"`])(\/[^'"`]*)\2\s*,\s*)?([\w$]+)\s*(?:<[^>()]*>)?\s*\(/g
+
+/** Routes a mounter actually adds, including its imported helpers that receive the same router. */
+function mounterRoutes(
+  from: string,
+  binding: Binding,
+  sources: PackageSources,
+  seen = new Set<string>(),
+): ServedRoute[] {
+  const entry = routeModule(from, binding.specifier, sources)
+  const found = entry && exportedMounter(entry, binding.name, sources)
+  if (!found) return []
+  const key = `${found.file}#${binding.name}`
+  if (seen.has(key)) return []
+  seen = new Set([...seen, key])
+  const router = found.params.split(',')[0]?.split(':')[0]?.trim()
+  if (!router) return []
+  const routes = [...found.body.matchAll(ROUTE_CALL)]
+    .filter((call) => call[1] === router)
+    .map((call) => ({ method: call[2], path: call[4], file: found.file }))
+  const binds = bindings(sourceCode(found.file))
+  for (const [, helper, arg] of found.body.matchAll(PASSED_TO)) {
+    const nested = binds.get(helper)
+    if (arg === router && nested) routes.push(...mounterRoutes(found.file, nested, sources, seen))
+  }
+  return routes
+}
 
 /**
  * The routes one router serves, read from its module's text: its route calls, the routers it
@@ -274,15 +349,7 @@ function routerRoutes(
     const [, fn, arg] = match
     const binding = binds.get(fn)
     if (!mine(arg) || !binding?.specifier.startsWith('@molecule/')) continue
-    const src = packageSrc(binding.specifier, sources)
-    for (const definer of src ? definingFiles(src, binding.name) : []) {
-      const found = functionBody(sourceCode(definer), binding.name)
-      const param = found?.params.split(',')[0]?.split(':')[0]?.trim()
-      if (!found || !param) continue
-      for (const call of found.body.matchAll(ROUTE_CALL)) {
-        if (call[1] === param) routes.push({ method: call[2], path: call[4], file: definer })
-      }
-    }
+    routes.push(...mounterRoutes(file, binding, sources))
   }
   return routes
 }
