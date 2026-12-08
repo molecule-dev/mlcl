@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '99c7ce243fc7abd70ca93ee75a7c88a94ec2b07e'
+const PREVIEW_RUNTIME = '684656288033c9f839767135bde486606a2e3979'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -51,6 +51,7 @@ const PRODUCT = '@molecule/api-resource-product'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
+const ROOM_TYPE = '@molecule/api-resource-room-type'
 const STATUS_PAGE = '@molecule/api-resource-status-page'
 const STREAK = '@molecule/api-streak'
 const SUBSCRIBER = '@molecule/api-resource-subscriber'
@@ -105,6 +106,7 @@ const packages = z.enum([
   REACTION,
   READINGS,
   REPUTATION,
+  ROOM_TYPE,
   STATUS_PAGE,
   STREAK,
   SUBSCRIBER,
@@ -216,6 +218,7 @@ molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
 molecule-api-reputation = { ${runtime} }
+molecule-api-room-type = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
@@ -288,6 +291,7 @@ use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as Redi
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
 use molecule_api_reputation::Reputation;
+use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
@@ -429,6 +433,7 @@ async fn configure_operator_permissions(
     let mut configured = false;
     for (package, variable, resource) in [
         ("${PRODUCT}", "MOLECULE_PRODUCT_ADMIN_USER_IDS", "product"),
+        ("${ROOM_TYPE}", "MOLECULE_ROOM_TYPE_ADMIN_USER_IDS", "roomType"),
         ("${STATUS_PAGE}", "MOLECULE_STATUS_ADMIN_USER_IDS", "status"),
         ("${SUBSCRIBER}", "MOLECULE_SUBSCRIBER_ADMIN_USER_IDS", "subscriber"),
         ("${TAG}", "MOLECULE_TAG_ADMIN_USER_IDS", "tag"),
@@ -661,6 +666,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let reputation = Reputation::open(Arc::clone(&database)).await?;
         api = api.merge(reputation.router());
     }
+    if config.includes("${ROOM_TYPE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => RoomTypeDialect::Sqlite,
+            DatabaseProvider::PostgreSql => RoomTypeDialect::Postgres,
+        };
+        let store = RoomTypeStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(RoomTypeResource::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${STATUS_PAGE}") {
         let store = StatusStore::open(Arc::clone(&database)).await?;
         api = api.merge(StatusPage::new(store, auth.clone(), Arc::clone(&bonds)).router());
@@ -766,6 +779,7 @@ export async function createRustProject(
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# Set MOLECULE_PRODUCT_ADMIN_USER_IDS to a comma-separated list of product admin user UUIDs.\n' +
+        '# Set MOLECULE_ROOM_TYPE_ADMIN_USER_IDS to a comma-separated list of room-type admin user UUIDs.\n' +
         '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n' +
         '# Set MOLECULE_SUBSCRIBER_ADMIN_USER_IDS to a comma-separated list of subscriber admin user UUIDs.\n' +
         '# Set MOLECULE_TAG_ADMIN_USER_IDS to a comma-separated list of tag admin user UUIDs.\n',
@@ -842,6 +856,7 @@ export async function addRustPackages(
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
+    [ROOM_TYPE, 'molecule-api-room-type', 'room type'],
     [STATUS_PAGE, 'molecule-api-status-page', 'status page'],
     [STREAK, 'molecule-api-streak', 'streak'],
     [SUBSCRIBER, 'molecule-api-subscriber', 'subscriber'],
@@ -876,6 +891,7 @@ export async function addRustPackages(
       RATE_LIMIT_REDIS,
       READINGS,
       REPUTATION,
+      ROOM_TYPE,
       STATUS_PAGE,
       STREAK,
       SUBSCRIBER,

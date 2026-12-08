@@ -22,6 +22,7 @@ const oauthProviders = ['google', 'github', 'microsoft']
 const receiptPaymentProviders = ['apple', 'google']
 const oauthRedirectPath = '/rust-oauth-callback'
 const oauthClientId = (provider) => `rust-${provider}-scaffold-client`
+const roomTypePath = '/room-types'
 
 if (process.argv[2] === '--scaffold') {
   await verifyScaffolds(process.argv.includes('--browser'))
@@ -276,6 +277,7 @@ async function verifyScaffolds(browser) {
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
+  const roomType = '@molecule/api-resource-room-type'
   const statusPage = '@molecule/api-resource-status-page'
   const streak = '@molecule/api-streak'
   const subscriber = '@molecule/api-resource-subscriber'
@@ -333,11 +335,17 @@ async function verifyScaffolds(browser) {
     const frontend = vitePort ? `http://127.0.0.1:${vitePort}` : undefined
     const browserResult = join(root, `${database}-chromium.json`)
     const oauthBefore = { ...oauth.calls }
+    const roomTypeAdmin = `rust-${randomUUID()}`
+    const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
     const env = {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_STATUS_ADMIN_USER_IDS: '',
+      MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: '',
+      MOLECULE_RUST_FIXTURE_ROOM_ADMIN: roomTypeAdmin,
+      MOLECULE_RUST_FIXTURE_ROOM_PASSWORD: randomBytes(24).toString('hex'),
+      MOLECULE_RUST_FIXTURE_ROOM_ADMIN_ID: roomTypeAdminId,
       NODE_ENV: 'development',
       APPLE_SHARED_SECRET: '',
       APPLE_ALLOW_SANDBOX_RECEIPTS: '',
@@ -396,7 +404,15 @@ async function verifyScaffolds(browser) {
         },
       ]),
     }
-    await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env)
+    const check = JSON.parse(
+      await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env),
+    )
+    if (check.ok !== true) {
+      const failedSteps = check.results
+        .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
+        .map(({ name, status }) => `${name} ${status}`)
+      throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
+    }
     const ready = `http://${listen}/health/ready`
     const commands = [
       [
@@ -413,6 +429,7 @@ async function verifyScaffolds(browser) {
         '--medication',
         '--meeting',
         '--booking',
+        '--room-type',
         '--task',
         '--status-page',
         '--tag',
@@ -446,6 +463,24 @@ async function verifyScaffolds(browser) {
         })
       throw error
     }
+    const roomTypeAdminUserId = await readFile(roomTypeAdminId, 'utf8')
+    assert.match(roomTypeAdminUserId, /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i)
+    // Reload the generated server with a trusted grant for the user created through its API.
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        ready,
+        '--run',
+        [process.execPath, verifier, `http://${listen}/api`, '--room-type-admin']
+          .map(shellWord)
+          .join(' '),
+      ],
+      project,
+      { ...env, MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: roomTypeAdminUserId },
+    )
     for (const [route, count] of Object.entries(oauthBefore)) {
       assert.equal(
         oauth.calls[route],
@@ -503,6 +538,7 @@ async function verifyScaffolds(browser) {
           medication,
           meeting,
           product,
+          roomType,
           statusPage,
           subscriber,
           tag,
@@ -532,6 +568,7 @@ async function verifyScaffolds(browser) {
         medication,
         meeting,
         product,
+        roomType,
         statusPage,
         subscriber,
         tag,
@@ -556,7 +593,7 @@ async function verifyScaffolds(browser) {
       }
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
-        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resources including meetings, action items and bookings passed.`,
+        `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including room-type administration.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
@@ -564,7 +601,7 @@ async function verifyScaffolds(browser) {
         assert.equal(state.database, postgres)
         await verify(project, connection, 'postgresql', fullStack)
         console.log(
-          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resources including meetings, action items and bookings passed.`,
+          `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including room-type administration.`,
         )
       }
     }
@@ -735,6 +772,102 @@ function authenticatorCode(secret, seconds) {
   return String(value31 % 1_000_000).padStart(6, '0')
 }
 
+function roomTypeFixtureAccount() {
+  const username = process.env.MOLECULE_RUST_FIXTURE_ROOM_ADMIN
+  const password = process.env.MOLECULE_RUST_FIXTURE_ROOM_PASSWORD
+  assert.ok(username?.startsWith('rust-') && password?.length >= 24)
+  return { username, email: `${username}@example.test`, password }
+}
+
+async function verifyRoomTypeAdmin(baseURL, client) {
+  const { username, email, password } = roomTypeFixtureAccount()
+  const { user } = await client.login({ email, password })
+  assert.ok(user.id === process.env.MOLECULE_ROOM_TYPE_ADMIN_USER_IDS)
+  const token = client.getAccessToken()
+  assert.ok(typeof token === 'string' && token.length > 0)
+  const request = (path, method, data, authenticated = true) =>
+    fetch(`${baseURL}${path}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(authenticated ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    })
+  const draft = {
+    propertyId: `${username}-property`,
+    name: `${username}-room`,
+    capacity: 4,
+    baseRateCents: 12345,
+    currency: 'USD',
+    totalUnits: 7,
+    amenities: ['rust-wifi'],
+    photos: ['https://example.test/rust-room.jpg'],
+    description: 'Rust room-type fixture',
+    metadata: { fixture: 'rust-room-type' },
+  }
+  const invalid = await request(roomTypePath, 'POST', { ...draft, baseRateCents: -1 })
+  assert.equal(invalid.status, 400)
+  assert.equal((await invalid.json()).errorKey, 'roomType.error.invalidRate')
+  const first = await request(roomTypePath, 'POST', draft)
+  assert.equal(first.status, 201)
+  const room = await first.json()
+  assert.deepEqual(room, {
+    ...draft,
+    id: room.id,
+    active: true,
+    createdAt: room.createdAt,
+    updatedAt: room.updatedAt,
+  })
+  assert.ok(Number.isFinite(Date.parse(room.createdAt)))
+  assert.ok(Number.isFinite(Date.parse(room.updatedAt)))
+  const second = await request(roomTypePath, 'POST', {
+    ...draft,
+    name: `${draft.name}-larger`,
+    capacity: 8,
+    active: false,
+  })
+  assert.equal(second.status, 201)
+  const larger = await second.json()
+  assert.equal(larger.active, false)
+  const list = `${roomTypePath}?propertyId=${encodeURIComponent(draft.propertyId)}`
+  const active = await request(`${list}&activeOnly=`, 'GET', undefined, false)
+  assert.equal(active.status, 200)
+  assert.deepEqual(await active.json(), { data: [room], total: 1, page: 1, limit: 20 })
+  const firstPage = await request(`${list}&activeOnly=false&limit=1`, 'GET', undefined, false)
+  assert.equal(firstPage.status, 200)
+  assert.deepEqual(await firstPage.json(), { data: [larger], total: 2, page: 1, limit: 1 })
+  const secondPage = await request(`${list}&page=2&limit=1`, 'GET', undefined, false)
+  assert.equal(secondPage.status, 200)
+  assert.deepEqual(await secondPage.json(), { data: [room], total: 2, page: 2, limit: 1 })
+  const minimum = await request(`${list}&minCapacity=5`, 'GET', undefined, false)
+  assert.equal(minimum.status, 200)
+  assert.deepEqual(await minimum.json(), { data: [larger], total: 1, page: 1, limit: 20 })
+  const path = `${roomTypePath}/${room.id}`
+  const updated = await request(path, 'PATCH', {
+    active: false,
+    totalUnits: 6,
+    description: null,
+    metadata: null,
+    propertyId: `${username}-ignored`,
+  })
+  assert.equal(updated.status, 200)
+  const saved = await updated.json()
+  assert.equal(saved.active, false)
+  assert.equal(saved.totalUnits, 6)
+  assert.equal(saved.propertyId, draft.propertyId)
+  assert.ok(!Object.hasOwn(saved, 'description') && !Object.hasOwn(saved, 'metadata'))
+  const published = await request(path, 'GET', undefined, false)
+  assert.equal(published.status, 200)
+  assert.deepEqual(await published.json(), saved)
+  assert.equal((await request(path, 'DELETE')).status, 204)
+  const missing = await request(path, 'GET', undefined, false)
+  assert.equal(missing.status, 404)
+  assert.equal((await missing.json()).errorKey, 'roomType.error.notFound')
+  assert.equal((await request(`${roomTypePath}/${larger.id}`, 'DELETE')).status, 204)
+  await client.logout()
+}
+
 /** Exercise a running API with the version of the published client pinned by mlcl. */
 async function verifyClient(endpoint, options) {
   if (!endpoint) throw new Error('Pass the local scaffold API base URL as the first argument.')
@@ -769,6 +902,12 @@ async function verifyClient(endpoint, options) {
   let phase = 'registration'
 
   try {
+    if (options.has('--room-type-admin')) {
+      phase = 'injected room-type inventory administration'
+      await verifyRoomTypeAdmin(baseURL, client)
+      console.log('Passed the authenticated room-type inventory contract against the local API.')
+      return
+    }
     const { user } = await client.register({ username, email, password })
     assert.equal(user.email, email)
     assert.ok(client.isAuthenticated())
@@ -1431,6 +1570,53 @@ async function verifyClient(endpoint, options) {
       const association = await request(`/${ownerType}/${user.id}/tags`, 'POST', {})
       assert.equal(association.status, 404)
       assert.ok((await association.json()).errorKey === 'tag.error.notFound')
+    }
+    if (options.has('--room-type')) {
+      phase = 'injected room-type public catalog and denied writes'
+      const list = await request(`${roomTypePath}?propertyId=${username}`, 'GET', undefined, false)
+      assert.equal(list.status, 200)
+      assert.deepEqual(await list.json(), { data: [], total: 0, page: 1, limit: 20 })
+      const path = `${roomTypePath}/${randomUUID()}`
+      const missing = await request(path, 'GET', undefined, false)
+      assert.equal(missing.status, 404)
+      assert.equal((await missing.json()).errorKey, 'roomType.error.notFound')
+      const draft = {
+        propertyId: `${username}-property`,
+        name: `${username}-room`,
+        capacity: 4,
+        baseRateCents: 12345,
+        currency: 'USD',
+        totalUnits: 7,
+      }
+      for (const [method, target, body] of [
+        ['POST', roomTypePath, draft],
+        ['PATCH', path, { active: false }],
+        ['DELETE', path],
+      ]) {
+        const guest = await request(target, method, body, false)
+        assert.equal(guest.status, 401)
+        assert.equal((await guest.json()).errorKey, 'roomType.error.unauthorized')
+        const denied = await requestWithHeaders(
+          { ...refreshedHeaders, 'x-is-admin': 'true', 'x-role': 'admin' },
+          target,
+          method,
+          body,
+        )
+        assert.equal(denied.status, 403)
+        assert.equal((await denied.json()).errorKey, 'roomType.error.forbidden')
+      }
+      const adminIdPath = process.env.MOLECULE_RUST_FIXTURE_ROOM_ADMIN_ID
+      if (adminIdPath) {
+        phase = 'registering a room-type operator fixture'
+        const operator = createJWTAuthClient(clientOptions)
+        try {
+          const { user: account } = await operator.register(roomTypeFixtureAccount())
+          await operator.logout()
+          await writeFile(adminIdPath, account.id, { mode: 0o600, flag: 'wx' })
+        } finally {
+          operator.destroy()
+        }
+      }
     }
     if (options.has('--subscriber')) {
       phase = 'injected subscriber administration denies unprivileged access'

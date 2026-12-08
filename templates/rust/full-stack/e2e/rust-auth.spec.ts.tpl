@@ -76,9 +76,10 @@ test('Rust auth and profile survive a browser reload', async ({
     })
 
     await test.step('Edit and reload the profile settings', async () => {
-      await accountMenu.click()
-      await page.locator('[data-mol-id="settings-page-link"]').click()
+      const accountLink = page.locator('[data-mol-id="nav-account"]')
+      await accountLink.click()
       await expect(page).toHaveURL(`${origin}/settings`)
+      await expect(accountLink).toHaveAttribute('aria-current', 'page')
       const profileName = page.locator('[data-mol-id="settings-name"]')
       await expect(profileName).toHaveValue(fixture)
       await profileName.fill(changedName)

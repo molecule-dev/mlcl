@@ -127,10 +127,19 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     const viteSource = await readFile(viteConfig, 'utf8')
     if (!viteSource.includes(viteExport)) throw new Error('The React Vite scaffold export changed.')
     await writeFile(viteConfig, viteSource.replace(viteExport, `${rustProxy}\n${viteExport}`))
-    const journey = await readFile(
-      join(getTemplatesDir(), 'rust/full-stack/e2e/rust-auth.spec.ts.tpl'),
-    )
-    await writeFile(join(app, 'e2e', 'rust-auth.spec.ts'), journey, { flag: 'wx' })
+    const templates = join(getTemplatesDir(), 'rust/full-stack')
+    await mkdir(join(app, 'src', '__tests__'), { recursive: true })
+    for (const path of [
+      'e2e/rust-auth.spec.ts',
+      'src/__tests__/Home.test.tsx',
+      'vitest.config.ts',
+    ]) {
+      await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)), {
+        flag: 'wx',
+      })
+    }
+    const header = 'src/components/Header.tsx'
+    await writeFile(join(app, header), await readFile(join(templates, `${header}.tpl`)))
     if (install) await npmInstall(root, { preferOffline: true, wholeTree: true })
     const ignore = join(root, '.gitignore')
     if (!existsSync(ignore)) {
