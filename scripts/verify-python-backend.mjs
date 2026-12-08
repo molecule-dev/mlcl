@@ -2264,6 +2264,89 @@ async function verifyResourceInfrastructure(root, run) {
   )
 }
 
+async function verifyCredentialProviders(root, run) {
+  const project = join(root, 'credential-api')
+  const manifest = join(project, 'molecule.python.json')
+  const legacyJwt = '@molecule/api-jwt-jsonwebtoken'
+  const legacyPassword = '@molecule/api-password-bcrypt'
+  const portableJwt = '@molecule/api-jwt-webcrypto'
+  const portablePassword = '@molecule/api-password-scrypt'
+  const readManifest = async () => JSON.parse(await readFile(manifest, 'utf8'))
+  const checkBindings = (jwt, password) =>
+    execa(
+      'uv',
+      [
+        'run',
+        '--locked',
+        '--env-file',
+        '.env',
+        'python',
+        '-c',
+        [
+          'from uuid import uuid4',
+          'from fastapi.testclient import TestClient',
+          'from app import app',
+          'bonds = app.state.bonds',
+          `assert type(bonds.require("jwt")).__name__ == ${JSON.stringify(jwt)}`,
+          `assert type(bonds.require("password")).__name__ == ${JSON.stringify(password)}`,
+          'with TestClient(app) as client:',
+          '    unique_id = uuid4().hex',
+          '    signup = client.post("/api/users", json={"email": f"credential-{unique_id}@example.test", "name": "Credential Fixture", "password": f"Aa1!{unique_id}"})',
+          '    assert signup.status_code == 201',
+          '    token = signup.json()["accessToken"]',
+          '    headers = {"authorization": f"Bearer {token}"}',
+          '    assert client.get("/api/users/me", headers=headers).status_code == 200',
+        ].join('\n'),
+      ],
+      { cwd: project },
+    )
+  await run(
+    [
+      'create',
+      project,
+      '--type',
+      'api',
+      '--backend',
+      'python',
+      '--packages',
+      `${sqlite},${user}`,
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  assert.ok(!(await readManifest()).packages.includes(legacyJwt))
+  await checkBindings('JwtSessionTokens', 'BcryptPassword')
+
+  await run(['swap', portableJwt, '--replace', legacyJwt], project)
+  await run(['add', legacyPassword, '--inject'], project)
+  assert.ok((await readManifest()).injected.includes(legacyPassword))
+  assert.match(await readFile(join(project, 'molecule_generated.py'), 'utf8'), /BcryptPassword\(\)/)
+  await run(['swap', portablePassword], project)
+  await checkBindings('WebCryptoJwt', 'ScryptPassword')
+
+  const old = await readManifest()
+  await writeFile(
+    manifest,
+    JSON.stringify({
+      ...old,
+      version: 1,
+      packages: [...old.packages, legacyJwt, legacyPassword],
+      injected: [...old.injected, legacyJwt, legacyPassword],
+    }),
+  )
+  await run(['add', '@molecule/api-jwt', '--inject'], project)
+  const migrated = await readManifest()
+  assert.equal(migrated.version, 2)
+  assert.deepEqual(migrated.packages, old.packages)
+  assert.deepEqual(migrated.injected, old.injected)
+
+  await run(['swap', legacyJwt], project)
+  await run(['swap', legacyPassword], project)
+  await checkBindings('JwtSessionTokens', 'BcryptPassword')
+  console.log('Generated Python projects passed implicit and explicit credential provider checks.')
+}
+
 async function verifyPortablePython(root, run) {
   const project = join(root, 'portable-api')
   await run(
@@ -2599,7 +2682,13 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
 
 async function verify(mode) {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
-  if (!url && !['--model-hosting-only', '--infrastructure-only', '--portable-only'].includes(mode))
+  const standaloneModes = [
+    '--model-hosting-only',
+    '--infrastructure-only',
+    '--portable-only',
+    '--credentials-only',
+  ]
+  if (!url && !standaloneModes.includes(mode))
     throw new Error(
       'Set MOLECULE_TEST_POSTGRESQL_URL to a disposable database before running this verification.',
     )
@@ -2657,6 +2746,10 @@ async function verify(mode) {
       await verifyPortablePython(root, run)
       return
     }
+    if (mode === '--credentials-only') {
+      await verifyCredentialProviders(root, run)
+      return
+    }
     if (mode === '--model-hosting-only') {
       await verifyModelHosting(root, run)
       return
@@ -2666,6 +2759,7 @@ async function verify(mode) {
       return
     }
     await verifyPortablePython(root, run)
+    await verifyCredentialProviders(root, run)
     const currentRevision = registry.pythonApi.source.rev
     const previousRevision = '1f7e4d1f816a5422e61e06abe4665222c9ecdc72'
     registry.pythonApi.source.rev = previousRevision

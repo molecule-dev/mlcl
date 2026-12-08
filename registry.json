@@ -115270,6 +115270,10 @@
     "defaultAppResources": [
       "@molecule/api-resource-user"
     ],
+    "defaultProviders": {
+      "jwt": "@molecule/api-jwt-jsonwebtoken",
+      "password": "@molecule/api-password-bcrypt"
+    },
     "tools": [
       "httpx==0.29.0",
       "mypy==2.4.1",
@@ -117675,7 +117679,16 @@
         }
       },
       "@molecule/api-jwt": {},
-      "@molecule/api-jwt-jsonwebtoken": {},
+      "@molecule/api-jwt-jsonwebtoken": {
+        "requires": [
+          "@molecule/api-jwt"
+        ],
+        "provider": {
+          "role": "jwt",
+          "module": "molecule_api.project",
+          "factory": "session_tokens_from_environment"
+        }
+      },
       "@molecule/api-locales-ai": {},
       "@molecule/api-locales-ai-anthropic": {},
       "@molecule/api-locales-ai-conversation": {},
@@ -117756,7 +117769,16 @@
       },
       "@molecule/api-middleware-validation": {},
       "@molecule/api-password": {},
-      "@molecule/api-password-bcrypt": {},
+      "@molecule/api-password-bcrypt": {
+        "requires": [
+          "@molecule/api-password"
+        ],
+        "provider": {
+          "role": "password",
+          "module": "molecule_api.bonds.credentials",
+          "factory": "BcryptPassword"
+        }
+      },
       "@molecule/api-rank-score": {},
       "@molecule/api-rate-limit": {},
       "@molecule/api-realtime": {},

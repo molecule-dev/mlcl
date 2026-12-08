@@ -1560,6 +1560,7 @@ export const PythonApiRegistry = z.object({
   }),
   defaultDatabase: z.string(),
   defaultAppResources: z.array(z.string()).optional(),
+  defaultProviders: z.record(z.string(), z.string()).optional(),
   tools: z.array(z.string()),
   packages: z.record(
     z.string(),

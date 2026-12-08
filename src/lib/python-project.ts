@@ -37,7 +37,7 @@ function generatedHealthTest(probe: string): string {
 }
 
 const STATE = z.object({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   packages: z.array(z.string()),
   injected: z.array(z.string()),
   nodeRuntime: z
@@ -100,6 +100,24 @@ function providerKey(config: PythonApiRegistry, name: string): string | undefine
   const role = roleOf(config, name)
   const providerName = config.packages[name]?.provider?.name
   return providerName ? `${role}:${providerName}` : role
+}
+
+function upgradeProviderSelections(config: PythonApiRegistry, state: State): State {
+  if (state.version === 2) return state
+  // Older projects could list implicit defaults alongside their replacements. Only the
+  // replacement had wiring metadata, so keep that provider active when upgrading the manifest.
+  const defaults = new Set(Object.values(config.defaultProviders ?? {}))
+  const replaced = new Set(
+    state.packages.filter((name) => !defaults.has(name)).map((name) => providerKey(config, name)),
+  )
+  const keep = (name: string): boolean =>
+    !defaults.has(name) || !replaced.has(providerKey(config, name))
+  return {
+    ...state,
+    version: 2,
+    packages: state.packages.filter(keep),
+    injected: state.injected.filter(keep),
+  }
 }
 
 function assertUniqueProviders(config: PythonApiRegistry, names: string[]): void {
@@ -497,7 +515,7 @@ export async function createPythonProject(
     await stageNodeRuntime(root, runtime, install)
     await saveState(
       root,
-      { version: 1, packages, injected: packages, nodeRuntime: runtime?.id },
+      { version: 2, packages, injected: packages, nodeRuntime: runtime?.id },
       config,
     )
     await ensureGeneratedKeys(root, packages, `${CLI_COMMAND} create`)
@@ -515,19 +533,22 @@ export async function changePythonProject(
 ): Promise<void> {
   const config = registry()
   await withProjectLock(root, async () => {
-    const state = STATE.parse(JSON.parse(await readFile(join(root, MANIFEST), 'utf8')))
+    const before = STATE.parse(JSON.parse(await readFile(join(root, MANIFEST), 'utf8')))
+    const state = upgradeProviderSelections(config, before)
     const requested = packageNames(config, names)
     let packages = state.packages
     let injected = state.injected
     if (operation === 'swap') {
       const role = roleOf(config, names[0])
       const key = providerKey(config, names[0])
-      const current = options.replace ?? packages.find((name) => providerKey(config, name) === key)
+      const explicit = packages.find((name) => providerKey(config, name) === key)
+      const implicit = role && key === role ? config.defaultProviders?.[role] : undefined
+      const current = options.replace ?? explicit ?? implicit
       if (
         names.length !== 1 ||
         !role ||
         !current ||
-        !packages.includes(current) ||
+        (!packages.includes(current) && (explicit || current !== implicit)) ||
         roleOf(config, current) !== role ||
         Boolean(config.packages[current].provider?.name) !==
           Boolean(config.packages[names[0]].provider?.name)
@@ -586,7 +607,7 @@ export async function changePythonProject(
       }
       const runtime = nodeRuntime(config, injected)
       await stageNodeRuntime(root, runtime, options.install !== false)
-      await saveState(root, { version: 1, packages, injected, nodeRuntime: runtime?.id }, config)
+      await saveState(root, { version: 2, packages, injected, nodeRuntime: runtime?.id }, config)
       if (operation !== 'add' || options.inject) {
         await ensureGeneratedKeys(root, injected, `${CLI_COMMAND} ${operation}`)
       }

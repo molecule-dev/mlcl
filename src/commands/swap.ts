@@ -84,7 +84,7 @@ export default class Swap extends Command {
     const { args, flags } = await this.parse(Swap)
     const pythonRoot = detectPythonProject(process.cwd())
     if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
-      if (!args.molecule) this.error('Name the Python database provider to swap in.')
+      if (!args.molecule) this.error('Name the Python provider to swap in.')
       await changePythonProject(pythonRoot, [args.molecule], 'swap', {
         replace: flags.replace,
         install: flags.install,
