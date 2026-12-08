@@ -77,6 +77,18 @@
           "clientSecretEnv": "OAUTH_GITHUB_CLIENT_SECRET"
         }
       },
+      "@molecule/api-oauth-gitlab": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207150636-5794668408ae",
+        "oauth": {
+          "name": "gitlab",
+          "path": "bonds/oauth/gitlab",
+          "clientIdEnv": "OAUTH_GITLAB_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_GITLAB_CLIENT_SECRET"
+        }
+      },
       "@molecule/api-oauth-google": {
         "requires": [
           "@molecule/api-resource-user"
@@ -87,6 +99,30 @@
           "path": "bonds/oauth/google",
           "clientIdEnv": "OAUTH_GOOGLE_CLIENT_ID",
           "clientSecretEnv": "OAUTH_GOOGLE_CLIENT_SECRET"
+        }
+      },
+      "@molecule/api-oauth-microsoft": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207150636-5794668408ae",
+        "oauth": {
+          "name": "microsoft",
+          "path": "bonds/oauth/microsoft",
+          "clientIdEnv": "OAUTH_MICROSOFT_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_MICROSOFT_CLIENT_SECRET"
+        }
+      },
+      "@molecule/api-oauth-twitter": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207150636-5794668408ae",
+        "oauth": {
+          "name": "twitter",
+          "path": "bonds/oauth/twitter",
+          "clientIdEnv": "OAUTH_TWITTER_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_TWITTER_CLIENT_SECRET"
         }
       },
       "@molecule/api-payments": {

@@ -35,7 +35,12 @@ import { verifyInvoiceAccess } from './verify-go-invoice.mjs'
 import { verifyJournalAccess } from './verify-go-journal.mjs'
 import { verifyMedicationAccess, verifyTemplateAccess } from './verify-go-medication-template.mjs'
 import { verifyMeetingAccess } from './verify-go-meeting.mjs'
-import { oauthFixture, oauthPackageNames, verifyOAuth } from './verify-go-oauth.mjs'
+import {
+  oauthCredentialNames,
+  oauthFixture,
+  oauthPackageNames,
+  verifyOAuth,
+} from './verify-go-oauth.mjs'
 import { verifyOrderAccess } from './verify-go-order.mjs'
 import { verifyProjectAccess, verifyTaskAccess } from './verify-go-project.mjs'
 import { verifyPropertyAccess, verifyRoomTypeAccess } from './verify-go-property-catalog.mjs'
@@ -1304,8 +1309,7 @@ async function verifyProject(root, type, pg, redis) {
     const example = await readFile(join(api, '.env.example'), 'utf8')
     assert.ok(
       example.includes('APP_ORIGIN=\n') &&
-        example.includes('OAUTH_GOOGLE_CLIENT_SECRET=\n') &&
-        example.includes('OAUTH_GITHUB_CLIENT_SECRET=\n') &&
+        oauthCredentialNames.every((name) => example.includes(`${name}=\n`)) &&
         !example.includes(fixtureSecret),
       'The example environment declares blank OAuth settings.',
     )

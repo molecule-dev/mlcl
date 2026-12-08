@@ -57,11 +57,21 @@ The HTTP resource stores flags and targeting rules in `feature_flags` and `featu
 mlcl add @molecule/api-oauth-google @molecule/api-oauth-github --inject
 ```
 
-Select one or both providers with `--packages` at creation or `add --inject` in an existing project. Set `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` for Google, and `OAUTH_GITHUB_CLIENT_ID` and `OAUTH_GITHUB_CLIENT_SECRET` for GitHub. Put these values in the API's ignored `.env` file or supply them through the deployment environment.
+Select OAuth providers with `--packages` at creation or `add --inject` in an existing project. Supply each selected provider's credentials through the API's ignored `.env` file or the deployment environment.
+
+| Provider  | Package                         | Required environment variables                               |
+| --------- | ------------------------------- | ------------------------------------------------------------ |
+| GitHub    | `@molecule/api-oauth-github`    | `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET`       |
+| GitLab    | `@molecule/api-oauth-gitlab`    | `OAUTH_GITLAB_CLIENT_ID`, `OAUTH_GITLAB_CLIENT_SECRET`       |
+| Google    | `@molecule/api-oauth-google`    | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET`       |
+| Microsoft | `@molecule/api-oauth-microsoft` | `OAUTH_MICROSOFT_CLIENT_ID`, `OAUTH_MICROSOFT_CLIENT_SECRET` |
+| X         | `@molecule/api-oauth-twitter`   | `OAUTH_TWITTER_CLIENT_ID`, `OAUTH_TWITTER_CLIENT_SECRET`     |
 
 Set `APP_ORIGIN` to the origin that receives the OAuth callback. Use HTTPS for deployed apps or a loopback HTTP origin for local development. For a React full-stack project, use the frontend origin. Register the callback URL with the selected vendors. For example, an app that uses `/login` registers that path on its configured origin.
 
 The client starts authorization at `GET /api/users/oauth/{provider}` with the callback path in `redirect_to`. It submits `server`, `code`, and `state` to `POST /api/users/log-in/oauth` with the session cookies. The Go app binds the exchange to the configured origin and consumes the state once.
+
+Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. GitLab can verify a mailbox when its profile reports a confirmed email. Microsoft and X profile emails remain unverified and cannot claim an existing account.
 
 ## Enable notifications and configure rate limiting
 
@@ -320,7 +330,7 @@ The verifier uses the same published `@molecule/app-auth` client against these f
 | Standalone API   | SQLite           | PostgreSQL          |
 | React full-stack | SQLite           | PostgreSQL          |
 
-For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback Google and GitHub servers verify OAuth authorization, PKCE, session issuance, and state replay rejection without live vendor credentials.
+For each configuration, the verifier registers a unique `go-` user, reads and updates the authenticated profile, signs out, signs in, lists devices, and exercises client refresh. It checks bearer rejection after sign-out, cookie attributes, credentialed CORS, session revocation, API-key ownership, and TOTP enrollment and verification. It also checks private Address and Bookmark ownership, public followers, and viewer-scoped Follow checks and mutations. Notification checks exercise owner-scoped inbox updates and verify that channel and per-type preferences are stored independently. The feature flag checks exercise owner-scoped routes and confirm that deleting an HTTP flag preserves a same-key provider definition. Access checks cover empty policies in both permissions providers, explicit tag grants, and owner-scoped tag associations, version history, and trash. Project checks cover owner-only CRUD, the built-in version and trash ownership lookup, and the requirement for an explicit trash restore callback. Task checks cover private CRUD and the effect of a mixed-owner reorder on both accounts. Loopback GitHub, GitLab, Google, Microsoft, and X servers use synthetic credentials to verify OAuth authorization, PKCE, session issuance, state replay rejection, and mailbox ownership.
 
 Commerce checks exercise empty management grants, public status and product reads, isolated carts, and catalog pricing with deliberately forged request fields. The verifier also checks that selecting a cart stages its product dependency and that injection wires both resources. Inventory checks cover owner-only reservations and single settlement. Order checks cover catalog-derived prices and default terms, owner-only reads and pending cancellation, and denied merchant transitions. Billing checks exercise missing-provider behavior and use typed local fixtures for account-bound setup and first-claim receipt verification. Reaction and comment checks cover private Project interactions and a separate application-defined parent policy.
 
