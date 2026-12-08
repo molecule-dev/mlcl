@@ -93,6 +93,10 @@ Run `mlcl add @molecule/api-trash --inject` for trash snapshots on SQLite or Pos
 
 Register a `RestoreCallback` under `molecule_api_trash::RESTORE_CALLBACK` with `bonds.bond_named`, using the exact `resourceType` as the bond name. The callback authorizes and recreates the original resource using the supplied transaction-backed `DataStore`. The API records the restore in the same transaction. Restoring an active trash record without a callback returns `501`.
 
+Run `mlcl add @molecule/api-resource-template --inject` in a standalone API or React workspace using SQLite or PostgreSQL. Signed-in users list templates with `GET /api/resource-templates` and create one at the same path with `POST`, using `resourceType`, `slug`, `name`, and `snapshot`. Templates are private to their creators by default. Set `isPublic: true` to let other signed-in users read and instantiate a template. Use `GET` on `/api/resource-templates/{id}` to read it. Only the creator can update or delete it with `PATCH` or `DELETE`.
+
+Send a `variables` object to `POST /api/resource-templates/{id}/instantiate` to fill `{{variable}}` placeholders in the snapshot's strings. Supplied values override declared defaults. The response includes the expanded `payload`, `resolvedVariables`, and `missingVariables`. Expansion is bounded by payload size and nesting depth.
+
 Run `mlcl add @molecule/api-resource-status-page --inject` to publish a status page API backed by SQLite or PostgreSQL. The public `GET` routes expose the summary at `/api/status`, the service list and details at `/api/status/services` and `/api/status/services/{id}`, incident history at `/api/status/incidents`, and uptime at `/api/status/uptime`.
 
 Status writes require a signed-in user with `manage` permission on `status` (`status:manage`). Operators can create services and incidents with `POST`, update them with `PATCH` on their ID routes, and delete services with `DELETE /api/status/services/{id}`.
@@ -114,6 +118,14 @@ Set `MOLECULE_PRODUCT_ADMIN_USER_IDS` to a comma-separated list of trusted user 
 Run `mlcl add @molecule/api-resource-cart --inject` for carts scoped to signed-in users on SQLite or PostgreSQL. Read or clear the cart with `GET` or `DELETE` on `/api/cart`. Add an item with `POST /api/cart/items` using `productId`, `name`, `price`, and `quantity`. The cart uses `price` as a decimal display amount such as `19.99`. Use `PUT` or `DELETE` on `/api/cart/items/{itemId}` to change the quantity or remove an item, and `GET /api/cart/summary` for totals.
 
 Apply an active coupon by sending its `code` to `POST /api/cart/coupon`. Use `DELETE` on the same path to remove it. The scaffold uses its memory rate limiter for coupon application by default and uses Redis when the Redis limiter is injected.
+
+Run `mlcl add @molecule/api-resource-inventory --inject` in a standalone API or React workspace using SQLite or PostgreSQL. Signed-in users can read stock with `GET /api/inventory/{productId}`, list low-stock alerts at `GET /api/inventory/alerts`, and read stock movements at `GET /api/inventory/{productId}/movements`. To reserve stock, send `quantity` and `orderId` to `POST /api/inventory/{productId}/reserve`. Use the `variantId` query parameter to read or reserve variant stock. Reservation owners and inventory admins can release a reservation with `DELETE /api/inventory/reservations/{reservationId}` or confirm it with `POST /api/inventory/reservations/{reservationId}/confirm`.
+
+Set `MOLECULE_INVENTORY_ADMIN_USER_IDS` to a comma-separated list of trusted user UUIDs and restart the API. The scaffold grants those accounts `inventory:manage`. Inventory admins can adjust stock with `PUT /api/inventory/{productId}` or submit a batch to `POST /api/inventory/bulk`. An adjustment takes a `quantity` and a `type` of `add`, `remove`, or `set`.
+
+Run `mlcl add @molecule/api-resource-order --inject` in a standalone API or React workspace using SQLite or PostgreSQL. Create a `pending` draft with `POST /api/orders` and an `items` array. Each item includes `productId`, `name`, `price`, and `quantity`. The scaffold also injects the product catalog. The API prices each item from the catalog's stored product price or matching variant override. Buyers can list their orders at `GET /api/orders`, read details and history at `GET /api/orders/{id}` and `GET /api/orders/{id}/history`, and cancel their own pending orders with `POST /api/orders/{id}/cancel`.
+
+Merchant actions are denied by default. To authorize merchants, supply your application's `MerchantAuthorization` through `OrderRoutes::with_merchant_authorization`. The policy governs `PUT /api/orders/{id}/status`, `POST /api/orders/{id}/refund`, and cancellations after an order leaves `pending`. These routes record order changes. Charge or refund payments through your application's payment provider.
 
 Run `mlcl add @molecule/api-resource-ai-models --inject` for the authenticated `/api/ai/models` catalog. The catalog lists selectable models from the injected providers and serves the current pricing metadata.
 

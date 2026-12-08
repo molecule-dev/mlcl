@@ -274,16 +274,19 @@ async function verifyScaffolds(browser) {
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
   const grade = '@molecule/api-resource-grade'
+  const inventory = '@molecule/api-resource-inventory'
   const invoice = '@molecule/api-resource-invoice'
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
   const meeting = '@molecule/api-resource-meeting'
+  const order = '@molecule/api-resource-order'
   const paymentMethod = '@molecule/api-resource-payment-method'
   const product = '@molecule/api-resource-product'
   const property = '@molecule/api-resource-property'
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
+  const resourceTemplate = '@molecule/api-resource-template'
   const roomType = '@molecule/api-resource-room-type'
   const statusPage = '@molecule/api-resource-status-page'
   const streak = '@molecule/api-streak'
@@ -362,6 +365,8 @@ async function verifyScaffolds(browser) {
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_GRADE_ADMIN_USER_IDS: '',
+      MOLECULE_INVENTORY_ADMIN_USER_IDS: '',
+      MOLECULE_PRODUCT_ADMIN_USER_IDS: '',
       MOLECULE_STATUS_ADMIN_USER_IDS: '',
       MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: '',
       MOLECULE_RUST_FIXTURE_ROOM_ADMIN: roomTypeAdmin,
@@ -458,6 +463,9 @@ async function verifyScaffolds(browser) {
         '--thread',
         '--cart',
         '--grade',
+        '--inventory',
+        '--order',
+        '--resource-template',
         '--trash',
         '--version-history',
         '--room-type',
@@ -506,7 +514,14 @@ async function verifyScaffolds(browser) {
         '--ready',
         ready,
         '--run',
-        [process.execPath, verifier, `http://${listen}/api`, '--room-type-admin', '--grade-admin']
+        [
+          process.execPath,
+          verifier,
+          `http://${listen}/api`,
+          '--room-type-admin',
+          '--grade-admin',
+          '--inventory-order-admin',
+        ]
           .map(shellWord)
           .join(' '),
       ],
@@ -514,6 +529,8 @@ async function verifyScaffolds(browser) {
       {
         ...env,
         MOLECULE_GRADE_ADMIN_USER_IDS: roomTypeAdminUserId,
+        MOLECULE_INVENTORY_ADMIN_USER_IDS: roomTypeAdminUserId,
+        MOLECULE_PRODUCT_ADMIN_USER_IDS: roomTypeAdminUserId,
         MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: roomTypeAdminUserId,
       },
     )
@@ -574,13 +591,16 @@ async function verifyScaffolds(browser) {
           cart,
           eventType,
           grade,
+          inventory,
           invoice,
           journal,
           medication,
           meeting,
+          order,
           paymentMethod,
           product,
           property,
+          resourceTemplate,
           roomType,
           statusPage,
           subscriber,
@@ -615,13 +635,16 @@ async function verifyScaffolds(browser) {
         cart,
         eventType,
         grade,
+        inventory,
         invoice,
         journal,
         medication,
         meeting,
+        order,
         paymentMethod,
         product,
         property,
+        resourceTemplate,
         roomType,
         statusPage,
         subscriber,
@@ -1024,6 +1047,205 @@ async function verifyGradeAdmin(baseURL, client, clientOptions) {
   }
 }
 
+async function verifyInventoryLifecycle({
+  operator,
+  customer,
+  outsider,
+  product,
+  username,
+  userId,
+}) {
+  const stock = `/inventory/${product.id}`
+  const initial = { type: 'set', quantity: 20, reason: 'rust-scaffold-inventory' }
+  const adjusted = await operator(stock, 'PUT', initial)
+  assert.equal(adjusted.status, 200)
+  const expected = {
+    productId: product.id,
+    available: 20,
+    reserved: 0,
+    total: 20,
+    lowStockThreshold: 10,
+    isLowStock: false,
+  }
+  assert.deepEqual(await adjusted.json(), expected)
+
+  const input = { quantity: 13, orderId: `${username}-reserve` }
+  const response = await customer(`${stock}/reserve`, 'POST', input)
+  assert.equal(response.status, 201)
+  const reservation = await response.json()
+  assert.equal(reservation.productId, product.id)
+  assert.equal(reservation.userId, userId)
+  assert.equal(reservation.quantity, input.quantity)
+  assert.equal(reservation.orderId, input.orderId)
+  assert.ok(Number.isFinite(Date.parse(reservation.createdAt)))
+  const held = await customer(stock)
+  assert.equal(held.status, 200)
+  assert.deepEqual(await held.json(), { ...expected, available: 7, reserved: 13, isLowStock: true })
+  const insufficient = await customer(`${stock}/reserve`, 'POST', { ...input, quantity: 8 })
+  assert.equal(insufficient.status, 409)
+  assert.equal((await insufficient.json()).errorKey, 'inventory.error.insufficientAvailable')
+
+  const confirm = `/inventory/reservations/${reservation.id}/confirm`
+  const denied = await outsider(confirm, 'POST')
+  assert.equal(denied.status, 403)
+  assert.equal((await denied.json()).errorKey, 'inventory.error.reservationForbidden')
+  assert.equal((await customer(confirm, 'POST')).status, 204)
+  const remaining = await customer(stock)
+  assert.equal(remaining.status, 200)
+  assert.deepEqual(await remaining.json(), {
+    ...expected,
+    available: 7,
+    total: 7,
+    isLowStock: true,
+  })
+
+  const movements = await customer(`${stock}/movements?page=1&limit=3`)
+  assert.equal(movements.status, 200)
+  const { data, total, page, limit } = await movements.json()
+  assert.deepEqual({ total, page, limit }, { total: 3, page: 1, limit: 3 })
+  for (const movement of data) {
+    assert.equal(movement.productId, product.id)
+    assert.ok(Number.isFinite(Date.parse(movement.createdAt)))
+  }
+  assert.deepEqual(
+    Object.fromEntries(
+      data.map(({ type, quantity, reason, referenceId }) => [
+        type,
+        { quantity, reason, referenceId },
+      ]),
+    ),
+    {
+      adjustment: { quantity: 20, reason: initial.reason, referenceId: undefined },
+      reservation: { quantity: -13, reason: undefined, referenceId: input.orderId },
+      confirmation: { quantity: -13, reason: undefined, referenceId: reservation.id },
+    },
+  )
+}
+
+async function verifyOrderLifecycle({ operator, customer, product, userId }) {
+  const orders = '/orders'
+  const item = { productId: product.id, name: product.name, price: 0.01, quantity: 3 }
+  const charges = { tax: 0.11, shipping: 0.09, discount: 0.05 }
+  const created = await customer(orders, 'POST', { items: [item], ...charges })
+  assert.equal(created.status, 201)
+  const order = await created.json()
+  assert.equal(order.userId, userId)
+  assert.equal(order.status, 'pending')
+  assert.equal(order.items.length, 1)
+  assert.deepEqual(order.items[0], { ...item, id: order.items[0].id, price: product.price })
+  assert.deepEqual(
+    {
+      subtotal: order.subtotal,
+      total: order.total,
+      tax: order.tax,
+      shipping: order.shipping,
+      discount: order.discount,
+    },
+    { subtotal: 57, total: 57.15, ...charges },
+  )
+  const path = `${orders}/${order.id}`
+  const history = `${path}/history`
+  const cancel = `${path}/cancel`
+  const owned = await customer(path)
+  assert.equal(owned.status, 200)
+  assert.deepEqual(await owned.json(), order)
+  const pending = await customer(`${orders}?status=pending&page=1&limit=1`)
+  assert.equal(pending.status, 200)
+  assert.deepEqual(await pending.json(), { data: [order], total: 1, page: 1, limit: 1 })
+  for (const [deniedPath, method] of [
+    [path, 'GET'],
+    [history, 'GET'],
+    [cancel, 'POST'],
+  ]) {
+    const denied = await operator(deniedPath, method)
+    assert.equal(denied.status, 403)
+    assert.equal((await denied.json()).errorKey, 'order.error.forbidden')
+  }
+  const merchant = await operator(`${path}/status`, 'PUT', { status: 'confirmed' })
+  assert.equal(merchant.status, 403)
+  assert.equal((await merchant.json()).errorKey, 'order.error.merchantForbidden')
+
+  const reason = 'rust-scaffold-order-cancelled'
+  const cancelled = await customer(cancel, 'POST', { reason })
+  assert.equal(cancelled.status, 200)
+  const result = await cancelled.json()
+  assert.deepEqual(result, { ...order, status: 'cancelled', updatedAt: result.updatedAt })
+  const events = await customer(history)
+  assert.equal(events.status, 200)
+  const timeline = await events.json()
+  assert.deepEqual(
+    timeline.map(({ status, metadata }) => ({ status, metadata })),
+    [
+      { status: 'pending', metadata: undefined },
+      { status: 'cancelled', metadata: { reason } },
+    ],
+  )
+  assert.ok(
+    timeline.every(
+      ({ orderId, createdAt }) => orderId === order.id && Number.isFinite(Date.parse(createdAt)),
+    ),
+  )
+}
+
+async function verifyInventoryOrderAdmin(baseURL, client, clientOptions) {
+  const { username, email, password } = roomTypeFixtureAccount()
+  const { user: admin } = await client.login({ email, password })
+  assert.ok(admin.id === process.env.MOLECULE_INVENTORY_ADMIN_USER_IDS)
+  assert.ok(admin.id === process.env.MOLECULE_PRODUCT_ADMIN_USER_IDS)
+  const customer = createJWTAuthClient(clientOptions)
+  const outsider = createJWTAuthClient(clientOptions)
+  const register = async (actor) => {
+    const name = `rust-${randomUUID()}`
+    const { user } = await actor.register({
+      username: name,
+      email: `${name}@example.test`,
+      password: randomUUID(),
+    })
+    return user.id
+  }
+  const as =
+    (actor) =>
+    (path, method = 'GET', data) => {
+      const token = actor.getAccessToken()
+      assert.ok(typeof token === 'string' && token.length > 0)
+      return fetch(`${baseURL}${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+      })
+    }
+  try {
+    const userId = await register(customer)
+    await register(outsider)
+    const operator = as(client)
+    const name = `${username}-product`
+    const response = await operator('/products', 'POST', { name, price: 19, status: 'active' })
+    assert.equal(response.status, 201)
+    const product = await response.json()
+    assert.equal(product.name, name)
+    assert.equal(product.price, 19)
+    assert.equal(product.status, 'active')
+    assert.ok(product.slug.startsWith('rust-'))
+    const fixtures = {
+      operator,
+      customer: as(customer),
+      outsider: as(outsider),
+      product,
+      username,
+      userId,
+    }
+    await verifyInventoryLifecycle(fixtures)
+    await verifyOrderLifecycle(fixtures)
+    assert.equal((await operator(`/products/${product.id}`, 'DELETE')).status, 204)
+    await customer.logout()
+    await outsider.logout()
+    await client.logout()
+  } finally {
+    customer.destroy()
+    outsider.destroy()
+  }
+}
+
 /** Exercise a running API with the version of the published client pinned by mlcl. */
 async function verifyClient(endpoint, options) {
   if (!endpoint) throw new Error('Pass the local scaffold API base URL as the first argument.')
@@ -1058,7 +1280,11 @@ async function verifyClient(endpoint, options) {
   let phase = 'registration'
 
   try {
-    if (options.has('--room-type-admin') || options.has('--grade-admin')) {
+    if (
+      options.has('--room-type-admin') ||
+      options.has('--grade-admin') ||
+      options.has('--inventory-order-admin')
+    ) {
       if (options.has('--room-type-admin')) {
         phase = 'injected room-type inventory administration'
         await verifyRoomTypeAdmin(baseURL, client)
@@ -1068,6 +1294,11 @@ async function verifyClient(endpoint, options) {
         phase = 'injected grade administration and student privacy'
         await verifyGradeAdmin(baseURL, client, clientOptions)
         console.log('Passed the authenticated grade contract against the local API.')
+      }
+      if (options.has('--inventory-order-admin')) {
+        phase = 'injected catalog inventory and customer orders'
+        await verifyInventoryOrderAdmin(baseURL, client, clientOptions)
+        console.log('Passed the inventory and order contracts against the local API.')
       }
       return
     }
@@ -2188,6 +2419,112 @@ async function verifyClient(endpoint, options) {
       assert.equal(otherAfter.status, 200)
       assert.ok((await after.json()).count < count)
       assert.ok((await otherAfter.json()).count >= otherCount)
+    }
+    if (options.has('--inventory')) {
+      phase = 'injected inventory lookup and privilege denial'
+      const stock = `/inventory/${username}-unknown-stock`
+      const guest = await request(stock, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const missing = await request(stock, 'GET')
+      assert.equal(missing.status, 404)
+      assert.equal((await missing.json()).errorKey, 'inventory.error.stockNotFound')
+      const denied = await request(stock, 'PUT', { type: 'set', quantity: 10 })
+      assert.equal(denied.status, 403)
+      assert.equal((await denied.json()).errorKey, 'inventory.error.forbidden')
+      const ledger = await request(`${stock}/movements?page=1&limit=1`, 'GET')
+      assert.equal(ledger.status, 200)
+      assert.deepEqual(await ledger.json(), { data: [], total: 0, page: 1, limit: 1 })
+    }
+    if (options.has('--order')) {
+      phase = 'injected order authentication and draft validation'
+      const orders = '/orders'
+      const guest = await request(orders, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'order.error.unauthorized')
+      const item = {
+        productId: `${username}-unknown-product`,
+        name: `${username}-order`,
+        price: 0.01,
+      }
+      const invalid = await request(orders, 'POST', { items: [{ ...item, quantity: 1.5 }] })
+      assert.equal(invalid.status, 400)
+      assert.equal((await invalid.json()).errorKey, 'order.error.invalidItem')
+      const missing = await request(orders, 'POST', { items: [{ ...item, quantity: 1 }] })
+      assert.equal(missing.status, 400)
+      assert.equal((await missing.json()).errorKey, 'order.error.unknownProduct')
+    }
+    if (options.has('--resource-template')) {
+      phase = 'injected private template CRUD and substitution'
+      const templates = '/resource-templates'
+      const guest = await request(templates, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const input = {
+        resourceType: `${username}-template-type`,
+        slug: `${username}-template`,
+        name: `${username}-name`,
+        description: `${username}-description`,
+        snapshot: { label: '{{label}}', nested: ['{{ enabled }}', '{{missing}}', 7] },
+        variables: [
+          { name: 'label', defaultValue: 'rust-default' },
+          { name: 'enabled', required: true },
+        ],
+        tags: ['rust-template'],
+      }
+      const created = await request(templates, 'POST', { ...input, createdBy: randomUUID() })
+      assert.equal(created.status, 201)
+      const template = await created.json()
+      assert.deepEqual(template, {
+        ...input,
+        id: template.id,
+        createdBy: user.id,
+        version: 1,
+        isPublic: false,
+        createdAt: template.createdAt,
+        updatedAt: template.updatedAt,
+      })
+      assert.ok(Number.isFinite(Date.parse(template.createdAt)))
+      const path = `${templates}/${template.id}`
+      const instantiate = `${path}/instantiate`
+      const owned = await request(path, 'GET')
+      assert.equal(owned.status, 200)
+      assert.deepEqual(await owned.json(), template)
+      const filter = `${templates}?resourceType=${input.resourceType}&createdBy=${user.id}&limit=1`
+      const mine = await request(filter, 'GET')
+      assert.equal(mine.status, 200)
+      assert.deepEqual(await mine.json(), { data: [template], total: 1, limit: 1, offset: 0 })
+      const hidden = await requestAsStranger(filter, 'GET')
+      assert.equal(hidden.status, 200)
+      assert.deepEqual(await hidden.json(), { data: [], total: 0, limit: 1, offset: 0 })
+      for (const [target, method] of [
+        [path, 'GET'],
+        [instantiate, 'POST'],
+      ]) {
+        const denied = await requestAsStranger(target, method)
+        assert.equal(denied.status, 404)
+        assert.equal((await denied.json()).errorKey, 'template.error.notFound')
+      }
+      const denied = await requestAsStranger(path, 'PATCH', { name: `${username}-foreign` })
+      assert.equal(denied.status, 403)
+      assert.equal((await denied.json()).errorKey, 'template.error.forbidden')
+
+      const rendered = await request(instantiate, 'POST', { variables: { enabled: false } })
+      assert.equal(rendered.status, 200)
+      assert.deepEqual(await rendered.json(), {
+        payload: { label: 'rust-default', nested: ['false', '{{missing}}', 7] },
+        resolvedVariables: { label: 'rust-default', enabled: false },
+        missingVariables: ['missing'],
+      })
+      const changes = { name: `${username}-renamed`, description: null }
+      const updated = await request(path, 'PATCH', changes)
+      assert.equal(updated.status, 200)
+      const saved = await updated.json()
+      assert.deepEqual(saved, { ...template, ...changes, version: 2, updatedAt: saved.updatedAt })
+      assert.equal((await request(path, 'DELETE')).status, 204)
+      const removed = await request(path, 'GET')
+      assert.equal(removed.status, 404)
+      assert.equal((await removed.json()).errorKey, 'template.error.notFound')
     }
     if (options.has('--grade')) {
       phase = 'injected grade authentication'

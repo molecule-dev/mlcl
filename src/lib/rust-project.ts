@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '85652ef5bcf2bcf1c6801a5bef6c926bebc629de'
+const PREVIEW_RUNTIME = '3613cad3b248fc8c890c6bc233aa9b86a6f40689'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -49,10 +49,12 @@ const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
 const GRADE = '@molecule/api-resource-grade'
+const INVENTORY = '@molecule/api-resource-inventory'
 const INVOICE = '@molecule/api-resource-invoice'
 const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
 const MEETING = '@molecule/api-resource-meeting'
+const ORDER = '@molecule/api-resource-order'
 const PRODUCT = '@molecule/api-resource-product'
 const PROPERTY = '@molecule/api-resource-property'
 const REACTION = '@molecule/api-resource-reaction'
@@ -64,6 +66,7 @@ const STREAK = '@molecule/api-streak'
 const SUBSCRIBER = '@molecule/api-resource-subscriber'
 const TAG = '@molecule/api-resource-tag'
 const TASK = '@molecule/api-resource-task'
+const TEMPLATE = '@molecule/api-resource-template'
 const THREAD = '@molecule/api-resource-thread'
 const TRASH = '@molecule/api-trash'
 const VERSION_HISTORY = '@molecule/api-resource-version-history'
@@ -115,10 +118,12 @@ const packages = z.enum([
   FEATURE_FLAG,
   FOLLOW,
   GRADE,
+  INVENTORY,
   INVOICE,
   JOURNAL_ENTRY,
   MEDICATION,
   MEETING,
+  ORDER,
   PRODUCT,
   PROPERTY,
   REACTION,
@@ -130,6 +135,7 @@ const packages = z.enum([
   SUBSCRIBER,
   TAG,
   TASK,
+  TEMPLATE,
   THREAD,
   TRASH,
   VERSION_HISTORY,
@@ -182,6 +188,8 @@ function stateFor(selected: readonly string[]): State {
 function withDependencies(selected: readonly Package[]): Package[] {
   const resolved = new Set(selected)
   if (resolved.has(NOTIFICATION)) resolved.add(NOTIFICATION_DATABASE)
+  // Orders use the product catalog as the authority for item prices.
+  if (resolved.has(ORDER)) resolved.add(PRODUCT)
   if (
     ([CART, COMMENT, PAYMENT_METHOD, SUBSCRIBER, WORKSPACE] as const).some((name) =>
       resolved.has(name),
@@ -232,6 +240,7 @@ molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
 molecule-api-grade = { ${runtime} }
+molecule-api-inventory = { ${runtime} }
 molecule-api-invoice = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
 molecule-api-medication = { ${runtime} }
@@ -240,6 +249,7 @@ molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
+molecule-api-order = { ${runtime} }
 molecule-api-payment-method = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-apple = { ${runtime} }
@@ -252,6 +262,7 @@ molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
 molecule-api-reputation = { ${runtime} }
+molecule-api-resource-template = { ${runtime} }
 molecule-api-room-type = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
@@ -317,6 +328,7 @@ use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, Event
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
 use molecule_api_grade::{GradeRoutes, Grades};
+use molecule_api_inventory::{Inventory, InventoryRoutes};
 use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
@@ -324,6 +336,7 @@ use molecule_api_meeting::{Dialect as MeetingDialect, MeetingStore, Meetings};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
+use molecule_api_order::{Dialect as OrderDialect, OrderRoutes, OrderStore};
 use molecule_api_payment_method::{
     Dialect as PaymentMethodDialect, PaymentMethodStore, PaymentMethods,
 };
@@ -338,6 +351,7 @@ use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as Redi
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
 use molecule_api_reputation::Reputation;
+use molecule_api_resource_template::{Dialect as TemplateDialect, TemplateRoutes, TemplateStore};
 use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
@@ -484,6 +498,7 @@ async fn configure_operator_permissions(
     let mut configured = false;
     for (package, variable, resource) in [
         ("${GRADE}", "MOLECULE_GRADE_ADMIN_USER_IDS", "grade"),
+        ("${INVENTORY}", "MOLECULE_INVENTORY_ADMIN_USER_IDS", "inventory"),
         ("${PRODUCT}", "MOLECULE_PRODUCT_ADMIN_USER_IDS", "product"),
         ("${ROOM_TYPE}", "MOLECULE_ROOM_TYPE_ADMIN_USER_IDS", "roomType"),
         ("${STATUS_PAGE}", "MOLECULE_STATUS_ADMIN_USER_IDS", "status"),
@@ -726,6 +741,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = Grades::open(Arc::clone(&database)).await?;
         api = api.merge(GradeRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
+    if config.includes("${INVENTORY}") {
+        let store = Inventory::open(Arc::clone(&database)).await?;
+        api = api.merge(InventoryRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${JOURNAL_ENTRY}") {
         let store = JournalStore::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
         api = api.nest("/journal", JournalEntries::new(store, auth.clone()).router());
@@ -742,13 +761,21 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = MeetingStore::open(Arc::clone(&database), dialect).await?;
         api = api.merge(Meetings::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
-    if config.includes("${PRODUCT}") {
+    if config.includes("${PRODUCT}") || config.includes("${ORDER}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => ProductDialect::Sqlite,
             DatabaseProvider::PostgreSql => ProductDialect::Postgres,
         };
         let store = ProductStore::open(Arc::clone(&database), dialect).await?;
         api = api.merge(Products::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${ORDER}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => OrderDialect::Sqlite,
+            DatabaseProvider::PostgreSql => OrderDialect::Postgres,
+        };
+        let store = OrderStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(OrderRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${PROPERTY}") {
         let dialect = match &config.database {
@@ -797,6 +824,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${TASK}") {
         let store = TaskStore::open(Arc::clone(&database)).await?;
         api = api.merge(Tasks::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${TEMPLATE}") {
+        let dialect = match &config.database {
+            DatabaseProvider::Sqlite => TemplateDialect::Sqlite,
+            DatabaseProvider::PostgreSql => TemplateDialect::Postgres,
+        };
+        let store = TemplateStore::open(Arc::clone(&database), dialect).await?;
+        api = api.merge(TemplateRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${THREAD}") {
         let store = ThreadStore::open(Arc::clone(&database)).await?;
@@ -903,6 +938,7 @@ export async function createRustProject(
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# Set MOLECULE_GRADE_ADMIN_USER_IDS to a comma-separated list of grade admin user UUIDs.\n' +
+        '# Set MOLECULE_INVENTORY_ADMIN_USER_IDS to a comma-separated list of inventory admin user UUIDs.\n' +
         '# Set MOLECULE_PRODUCT_ADMIN_USER_IDS to a comma-separated list of product admin user UUIDs.\n' +
         '# Set MOLECULE_ROOM_TYPE_ADMIN_USER_IDS to a comma-separated list of room-type admin user UUIDs.\n' +
         '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n' +
@@ -979,10 +1015,12 @@ export async function addRustPackages(
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
     [GRADE, 'molecule-api-grade', 'grade'],
+    [INVENTORY, 'molecule-api-inventory', 'inventory'],
     [INVOICE, 'molecule-api-invoice', 'invoice'],
     [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
     [MEETING, 'molecule-api-meeting', 'meeting'],
+    [ORDER, 'molecule-api-order', 'order'],
     [PRODUCT, 'molecule-api-product', 'product'],
     [PROPERTY, 'molecule-api-property', 'property'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
@@ -994,6 +1032,7 @@ export async function addRustPackages(
     [SUBSCRIBER, 'molecule-api-subscriber', 'subscriber'],
     [TAG, 'molecule-api-tag', 'tag'],
     [TASK, 'molecule-api-task', 'task'],
+    [TEMPLATE, 'molecule-api-resource-template', 'resource template'],
     [THREAD, 'molecule-api-thread', 'thread'],
     [TRASH, 'molecule-api-trash', 'trash'],
     [VERSION_HISTORY, 'molecule-api-version-history', 'version history'],
@@ -1019,6 +1058,7 @@ export async function addRustPackages(
       CART,
       EVENT_TYPE,
       GRADE,
+      INVENTORY,
       INVOICE,
       JOURNAL_ENTRY,
       MEDICATION,
@@ -1026,6 +1066,7 @@ export async function addRustPackages(
       OAUTH_GITHUB,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
+      ORDER,
       PAYMENT_METHOD,
       PAYMENTS_APPLE,
       PAYMENTS_GOOGLE,
@@ -1040,6 +1081,7 @@ export async function addRustPackages(
       SUBSCRIBER,
       TAG,
       TASK,
+      TEMPLATE,
       THREAD,
       TRASH,
       VERSION_HISTORY,
