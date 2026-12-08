@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'dc8bf54c696b457adc3633fe883c53e0a57c4053'
+const PREVIEW_RUNTIME = 'b7fcd6ffb7d7aa3c3b48fe38fcd19ad71f8ad71d'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -317,7 +317,7 @@ molecule-api-trash = { ${runtime} }
 molecule-api-version-history = { ${runtime} }
 molecule-api-wiki-page = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
 uuid = "=1.26.1"
