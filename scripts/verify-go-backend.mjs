@@ -17,6 +17,7 @@ import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
 
 import { verifyAIConversationAccess } from './verify-go-ai-conversation.mjs'
+import { verifyAIModelCatalogAccess } from './verify-go-ai-models.mjs'
 import { verifyBillingAccess } from './verify-go-billing.mjs'
 import { verifyBookingAccess } from './verify-go-booking.mjs'
 import {
@@ -80,6 +81,7 @@ const optionalResources = {
   '@molecule/api-resource-activity-feed': 'ResourceActivityFeed',
   '@molecule/api-resource-address': 'ResourceAddress',
   '@molecule/api-resource-ai-conversation': 'ResourceAIConversation',
+  '@molecule/api-resource-ai-models': 'ResourceAIModels',
   '@molecule/api-resource-article': 'ResourceArticle',
   '@molecule/api-resource-booking': 'ResourceBooking',
   '@molecule/api-resource-bookmark': 'ResourceBookmark',
@@ -902,6 +904,7 @@ async function exerciseClient(baseURL, fullStack) {
       credentials.username,
     )
     await verifyAIConversationAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyAIModelCatalogAccess(request, responseJSON, auth)
     await clientCall('register an outsider', () => outsider.register(account()))
     const outsiderAuth = bearer(outsider.getAccessToken())
     await verifyDiscussionAccess(

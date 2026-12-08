@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261208053612-a180d79951ff",
+    "version": "v0.0.0-20261208072015-e4dfad884e06",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -198,6 +198,14 @@
         ],
         "minimumRuntime": "v0.0.0-20261207204722-fb312cdd2aaf",
         "resource": "ResourceAIConversation",
+        "accessConfig": true
+      },
+      "@molecule/api-resource-ai-models": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261208063855-64506e261904",
+        "resource": "ResourceAIModels",
         "accessConfig": true
       },
       "@molecule/api-resource-api-key": {

@@ -301,6 +301,16 @@ mlcl add @molecule/api-resource-ai-conversation --inject
 
 Only the project owner can send messages, read history, or clear the conversation at `/api/projects/{projectId}/chat`. To enable generation, configure a trusted `ai.Provider` in `app.Config.ChatProvider` through the callback passed to `newApplication`. Set `app.Config.ConversationModels` to allow callers to request specific model names. The default scaffold saves the owner's message and sends a localized error and terminal event over SSE when generation is unavailable.
 
+## Enable the AI model catalog
+
+```sh
+mlcl add @molecule/api-resource-ai-models --inject
+```
+
+Signed-in clients can read the catalog at `GET /api/ai/models`. The response contains selectable models for the app's active AI providers, with pricing effective at request time. Selecting the catalog requires the user resource and includes it automatically.
+
+The default scaffold returns `{"models":[]}` after authentication. Provide a trusted `ai.Provider` in `app.Config.ChatProvider` through the callback passed to `newApplication`, or register named AI providers in the application registry.
+
 ## Run checks
 
 ```sh
