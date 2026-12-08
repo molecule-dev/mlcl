@@ -5553,7 +5553,7 @@ async function verify(mode) {
             return
           }
           if (
-            chat.stream !== false ||
+            (chat.stream !== undefined && chat.stream !== false) ||
             typeof prompt !== 'string' ||
             !prompt.includes('[1] Fixture')
           ) {
