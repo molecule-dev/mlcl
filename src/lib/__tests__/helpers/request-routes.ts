@@ -223,64 +223,65 @@ function functionBody(text: string, name: string): { params: string; body: strin
   return { params: text.slice(open + 1, close), body: text.slice(bodyStart + 1, end) }
 }
 
-/** A package export's module, including an explicit source subpath such as `/mount.js`. */
-function packageModule(specifier: string, sources: PackageSources): string | undefined {
-  const [scope, name, ...subpath] = specifier.split('/')
-  if (
-    scope !== '@molecule' ||
-    !name ||
-    subpath.some((part) => !part || part === '.' || part === '..')
-  )
-    return undefined
-  const src = packageSrc(`${scope}/${name}`, sources)
-  return src && resolveRelative(join(src, 'index.ts'), `./${subpath.join('/') || 'index.js'}`)
+/** Resolves a registry package's public entry or a source subpath such as `/mount.js`. */
+function packageEntry(specifier: string, sources: PackageSources): string | undefined {
+  const parsed = /^(@molecule\/[^/]+)(?:\/(.+))?$/.exec(specifier)
+  if (!parsed) return undefined
+  const src = packageSrc(parsed[1], sources)
+  return src ? resolveRelative(join(src, 'index.ts'), `./${parsed[2] ?? 'index.js'}`) : undefined
 }
 
-interface SourceFunction {
-  file: string
-  params: string
-  body: string
-}
+type FunctionDefinition = { file: string } & NonNullable<ReturnType<typeof functionBody>>
 
-/** Follow the requested export through relative barrels and other Molecule packages. */
+/** Follows runtime re-exports to the source of one imported function. */
 function exportedFunctions(
   file: string,
   name: string,
   sources: PackageSources,
-  seen = new Set<string>(),
-): SourceFunction[] {
+  seen: Set<string>,
+): FunctionDefinition[] {
   const key = `${file}#${name}`
   if (seen.has(key)) return []
   seen.add(key)
   const text = sourceCode(file)
-  const own = functionBody(text, name)
-  if (own) return [{ file, ...own }]
-  const module = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
-  return module.statements.flatMap((statement) => {
-    if (!ts.isExportDeclaration(statement) || statement.isTypeOnly) return []
-    const { exportClause, moduleSpecifier } = statement
-    if (!moduleSpecifier || !ts.isStringLiteral(moduleSpecifier)) return []
-    const alias =
-      exportClause && ts.isNamedExports(exportClause)
-        ? exportClause.elements.find((element) => !element.isTypeOnly && element.name.text === name)
-        : undefined
-    if (exportClause ? !alias : name === 'default') return []
-    const from = moduleSpecifier.text
-    const target = from.startsWith('.') ? resolveRelative(file, from) : packageModule(from, sources)
-    return target ? exportedFunctions(target, alias?.propertyName?.text ?? name, sources, seen) : []
+  const defined = functionBody(text, name)
+  if (defined) return [{ file, ...defined }]
+  const parsed = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+  return parsed.statements.flatMap((statement) => {
+    if (
+      !ts.isExportDeclaration(statement) ||
+      statement.isTypeOnly ||
+      !statement.moduleSpecifier ||
+      !ts.isStringLiteral(statement.moduleSpecifier)
+    ) {
+      return []
+    }
+    const clause = statement.exportClause
+    let exported = name
+    if (clause) {
+      if (!ts.isNamedExports(clause)) return []
+      const match = clause.elements.find((entry) => entry.name.text === name && !entry.isTypeOnly)
+      if (!match) return []
+      exported = (match.propertyName ?? match.name).text
+    }
+    const specifier = statement.moduleSpecifier.text
+    const target = specifier.startsWith('.')
+      ? resolveRelative(file, specifier)
+      : packageEntry(specifier, sources)
+    return target ? exportedFunctions(target, exported, sources, seen) : []
   })
 }
 
-/** Read the requested package function, retaining support for its original direct declarations. */
-function packageFunctions(binding: Binding, sources: PackageSources): SourceFunction[] {
+/** Source functions for an import, including package subpath re-exports. */
+function packageFunctions(binding: Binding, sources: PackageSources): FunctionDefinition[] {
+  const entry = packageEntry(binding.specifier, sources)
+  const definitions = entry ? exportedFunctions(entry, binding.name, sources, new Set()) : []
+  if (definitions.length) return definitions
   const src = packageSrc(binding.specifier, sources)
-  const direct = (src ? definingFiles(src, binding.name) : []).flatMap((file) => {
+  return (src ? definingFiles(src, binding.name) : []).flatMap((file) => {
     const found = functionBody(sourceCode(file), binding.name)
     return found ? [{ file, ...found }] : []
   })
-  if (direct.length > 0) return direct
-  const file = packageModule(binding.specifier, sources)
-  return file ? exportedFunctions(file, binding.name, sources) : []
 }
 
 const ROUTE_CALL = /\b([\w$]+)\s*\.\s*(get|post|put|patch|delete|all)\s*\(\s*(['"`])(\/[^'"`]*)\3/g
@@ -334,12 +335,11 @@ function routerRoutes(
     const [, fn, arg] = match
     const binding = binds.get(fn)
     if (!mine(arg) || !binding?.specifier.startsWith('@molecule/')) continue
-    for (const definition of packageFunctions(binding, sources)) {
-      const param = definition.params.split(',')[0]?.split(':')[0]?.trim()
+    for (const found of packageFunctions(binding, sources)) {
+      const param = found.params.split(',')[0]?.split(':')[0]?.trim()
       if (!param) continue
-      for (const call of definition.body.matchAll(ROUTE_CALL)) {
-        if (call[1] === param)
-          routes.push({ method: call[2], path: call[4], file: definition.file })
+      for (const call of found.body.matchAll(ROUTE_CALL)) {
+        if (call[1] === param) routes.push({ method: call[2], path: call[4], file: found.file })
       }
     }
   }

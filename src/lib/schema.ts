@@ -1610,6 +1610,7 @@ export type StagingDriverRegistryEntry = z.infer<typeof StagingDriverRegistryEnt
 export const Registry = z
   .object({
     version: z.literal(1),
+    goApi: GoApiRegistry.optional(),
     packages: z.record(z.string(), RegistryEntry),
     typeDefaults: z
       .record(
@@ -1722,7 +1723,6 @@ export const Registry = z
       .describe(
         'Declarations awaiting a served first release. Not part of the installable catalog. The release restores them to packages after publication.',
       ),
-    goApi: GoApiRegistry.optional(),
   })
   .superRefine((registry, ctx) => {
     // A declaration is installable or pending, never both: 2026-11-19 a copy of 116 pending ports

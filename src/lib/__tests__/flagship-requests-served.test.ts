@@ -18,7 +18,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -30,7 +30,9 @@ import {
 } from './helpers/request-routes.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const MOLECULE = join(ROOT, '..', 'molecule')
+const MOLECULE = process.env.MOLECULE_PACKAGES_DIR
+  ? dirname(process.env.MOLECULE_PACKAGES_DIR)
+  : join(ROOT, '..', 'molecule')
 const APPS = join(ROOT, 'templates', 'apps')
 
 /** The flagships with both halves. */
@@ -50,7 +52,7 @@ function packageSources(): PackageSources {
 const sources = packageSources()
 
 describe('the flagship templates', () => {
-  it('are read from the molecule checkout beside mlcl, and there are many', () => {
+  it('are checked against the Molecule package sources, and there are many', () => {
     expect(existsSync(join(MOLECULE, 'packages')), `no molecule checkout at ${MOLECULE}`).toBe(true)
     expect(FLAGSHIPS.length).toBeGreaterThan(100)
   })
@@ -123,44 +125,43 @@ describe('a flagship that lost a route or a base its app relies on', () => {
     expect(routes('pre-parser-empty-router', '')).toEqual([])
   })
 
-  it('reads a route helper forwarded through a package barrel to a source subpath', () => {
-    const copy = variant('forwarded-route-helper', 'api/src/server.ts', () =>
-      ["import { router } from './App/router.js'", "app.use('/api', router)"].join('\n'),
-    )
-    writeFileSync(
-      join(copy, 'api/src/App/router.ts'),
+  it('follows a named router helper through package subpath re-exports', () => {
+    const copy = variant('package-re-export', 'api/src/App/router.ts', () =>
       [
         "import { Router } from 'express'",
-        "import { mountSelected } from '@molecule/api-test-barrel'",
+        "import { mountUsers } from '@molecule/test-route-wrapper'",
         'export const router = Router()',
-        'mountSelected(router)',
+        'mountUsers(router)',
       ].join('\n'),
     )
-    const fixtures: Record<string, Record<string, string>> = {
-      barrel: {
-        'index.ts': "export * from './routes.js'",
-        'routes.ts': [
-          "export * from '@molecule/api-test-barrel'",
-          "export { mountRoute as mountSelected } from '@molecule/api-test-target/mount.js'",
-        ].join('\n'),
+    const wrapper = join(copy, 'wrapper')
+    const target = join(copy, 'target')
+    mkdirSync(join(wrapper, 'src'), { recursive: true })
+    mkdirSync(join(target, 'src'), { recursive: true })
+    writeFileSync(
+      join(wrapper, 'src/index.ts'),
+      [
+        "export * from './cycle.js'",
+        "export { mountAuth as mountUsers } from '@molecule/test-route-target/mount.js'",
+      ].join('\n'),
+    )
+    writeFileSync(join(wrapper, 'src/cycle.ts'), "export * from './index.js'\n")
+    writeFileSync(
+      join(target, 'src/mount.ts'),
+      [
+        "export function mountAuth(router) { router.get('/accounts', handler) }",
+        "export function mountAudit(router) { router.get('/audit', handler) }",
+      ].join('\n'),
+    )
+    const routes = servedRoutes(join(copy, 'api'), {
+      ...sources,
+      packages: {
+        ...sources.packages,
+        '@molecule/test-route-wrapper': { path: relative(MOLECULE, wrapper) },
+        '@molecule/test-route-target': { path: relative(MOLECULE, target) },
       },
-      target: {
-        'index.ts': "export function mountRoute(router) { router.get('/wrong-module', handle) }",
-        'mount.ts': [
-          "export function mountRoute(router) { router.post('/selected', handle) }",
-          "export function mountOther(router) { router.get('/unrelated', handle) }",
-        ].join('\n'),
-      },
-    }
-    const packages: PackageSources['packages'] = {}
-    for (const [id, files] of Object.entries(fixtures)) {
-      packages[`@molecule/api-test-${id}`] = { path: id }
-      const sourceDir = join(copy, id, 'src')
-      mkdirSync(sourceDir, { recursive: true })
-      for (const [file, text] of Object.entries(files)) writeFileSync(join(sourceDir, file), text)
-    }
-    const routes = servedRoutes(join(copy, 'api'), { moleculeRoot: copy, packages })
-    expect(routes.map(({ method, path }) => `${method} ${path}`)).toEqual(['post /api/selected'])
+    })
+    expect(routes.map(({ method, path }) => `${method} ${path}`)).toEqual(['get /api/accounts'])
   })
 
   it('names the payment confirmation when the router does not mount it', () => {

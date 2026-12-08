@@ -52,8 +52,8 @@ export interface GeneratedDoc {
  * package is source in this tree like any other: its README ships with its
  * first publish, and the packages it translates or re-exports name it. The
  * release moves entries between the two maps, so docs that read only
- * `packages` changed with each move and never checked a first publish.
- * Keep the combined entries in package-name order across that move.
+ * `packages` changed with each move and never checked a first publish. Keep the
+ * canonical registry order so provider tables are stable before and after release.
  * An entry in both maps keeps its installable declaration.
  *
  * @param registry - The registry as read.
@@ -62,10 +62,10 @@ export interface GeneratedDoc {
 export function documentedRegistry(registry: Registry): Registry {
   const pending = registry.pendingPackages ?? {}
   if (Object.keys(pending).length === 0) return registry
-  const packages = Object.entries({ ...pending, ...registry.packages }).sort(([left], [right]) =>
-    left.localeCompare(right),
+  const packages = Object.fromEntries(
+    Object.entries({ ...pending, ...registry.packages }).sort(([a], [b]) => a.localeCompare(b)),
   )
-  return { ...registry, packages: Object.fromEntries(packages) }
+  return { ...registry, packages }
 }
 
 /**
