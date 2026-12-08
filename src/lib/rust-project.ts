@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'af3bfe0f0a2f2ad4d30620d25ea80b575c1fbf68'
+const PREVIEW_RUNTIME = '87c68b2a419cb8688c1e3d42c8a64b3a6ef75142'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -84,6 +84,15 @@ const WORKSPACE = '@molecule/api-resource-workspace'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
 const NOTIFICATION_PREFERENCES = '@molecule/api-notifications-preferences'
+const RATE_LIMITED_RESOURCES = [
+  CART,
+  COMMENT,
+  FIRMWARE,
+  PAYMENT_METHOD,
+  SHARE,
+  SUBSCRIBER,
+  WORKSPACE,
+] as const
 const providers = z.enum([SQLITE, POSTGRES])
 const AUTH = [
   '@molecule/api-resource-user',
@@ -212,9 +221,7 @@ function withDependencies(selected: readonly Package[]): Package[] {
   // Orders use the product catalog as the authority for item prices.
   if (resolved.has(ORDER)) resolved.add(PRODUCT)
   if (
-    ([CART, COMMENT, FIRMWARE, PAYMENT_METHOD, SHARE, SUBSCRIBER, WORKSPACE] as const).some(
-      (name) => resolved.has(name),
-    ) &&
+    RATE_LIMITED_RESOURCES.some((name) => resolved.has(name)) &&
     !resolved.has(RATE_LIMIT_REDIS)
   ) {
     resolved.add(RATE_LIMIT_MEMORY)
@@ -427,6 +434,16 @@ impl Config {
     fn includes(&self, name: &str) -> bool {
         self.injected.iter().any(|entry| entry == name)
     }
+
+    fn expect_bonds(&self, bonds: &Registry) {
+        const RATE_LIMITED: &[&str] = &[
+            ${RATE_LIMITED_RESOURCES.map((name) => JSON.stringify(name)).join(',\n            ')},
+        ];
+        bonds.expect_bond(DATABASE);
+        if RATE_LIMITED.iter().any(|name| self.includes(name)) {
+            bonds.expect_bond(RATE_LIMIT);
+        }
+    }
 }
 
 struct DenyUnverifiedDevices;
@@ -628,6 +645,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         };
     let bonds = Arc::new(Registry::default());
+    config.expect_bonds(&bonds);
     bonds.bond(DATABASE, Arc::clone(&database));
     configure_operator_permissions(&config, &bonds).await?;
     for (name, kind) in [
@@ -684,6 +702,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     } else if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
     }
+    bonds.validate_bonds()?;
     let cors = if config.injected.iter().any(|name| name == "${CORS}") {
         Cors::from_environment()
     } else {
@@ -1002,6 +1021,21 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn injected_resources_require_their_singleton_providers() {
+        let config = Config {
+            database: DatabaseProvider::Sqlite,
+            injected: vec!["${COMMENT}".to_owned()],
+        };
+        let bonds = Registry::default();
+        config.expect_bonds(&bonds);
+        let issues = bonds.validate_bonds().unwrap_err();
+        assert_eq!(issues.missing, [DATABASE.name(), RATE_LIMIT.name()]);
+
+        bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
+        assert_eq!(bonds.validate_bonds().unwrap_err().missing, [DATABASE.name()]);
+    }
 
     #[tokio::test]
     async fn database_readiness_uses_the_bonded_provider() {

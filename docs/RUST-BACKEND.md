@@ -21,7 +21,7 @@ Run `mlcl add @molecule/api-resource-notification --inject` for `/api/notificati
 
 Inject `@molecule/api-resource-follow` for follow relationships, `@molecule/api-resource-reaction` for reactions, or `@molecule/api-resource-feature-flag` for flag administration under `/api/flags`. Reaction access policies use the application's shared bond registry.
 
-Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and their stable numbers. The scaffold enables the memory rate limiter for comment creation. Private attachments and parent moderators use the same named access policies as reactions.
+Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and their stable numbers. The scaffold enables the memory rate limiter for comment creation. At startup the generated API checks that its database and any rate limiter required by the injected resources are registered before it binds the listening socket. Private attachments and parent moderators use the same named access policies as reactions.
 
 Run `mlcl add @molecule/api-resource-article --inject` for articles on SQLite or PostgreSQL. Public `GET` routes list articles at `/api/articles`, read by slug at `/api/articles/{slug}`, and list tags at `/api/articles/tags`. Signed-in users create articles with `POST /api/articles` using `title` and `body`. New articles are published by default. Send `status: "draft"` to save an article that only its author can read. Authors update or delete their articles with `PUT` or `DELETE` on the slug route.
 
