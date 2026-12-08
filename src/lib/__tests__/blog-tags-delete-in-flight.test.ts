@@ -24,6 +24,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as AppUi from '@molecule/app-ui'
+
 const TAGS = [
   { id: 'tag-1', name: 'javascript', post_count: 3 },
   { id: 'tag-2', name: 'css', post_count: 1 },
@@ -53,17 +55,13 @@ const httpClient = vi.hoisted(() => ({
     }),
 }))
 
-const classMap = vi.hoisted(() => {
-  const stub = new Proxy(function classMapStub() {}, {
-    get: (_target, prop) => (prop === Symbol.toPrimitive ? () => 'stub' : stub),
-    apply: () => 'stub',
-  })
-  return stub
-})
-
 const track = vi.hoisted(() => vi.fn())
 
-vi.mock('@molecule/app-ui', () => ({ getClassMap: () => classMap }))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-react', () => ({
   useTranslation: () => ({
     t: (_key: string, values?: Record<string, unknown>, options?: { defaultValue?: string }) =>

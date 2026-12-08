@@ -40,6 +40,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
 import { BrowserRouter } from '@molecule/app-routing-react-router'
+import type * as AppUi from '@molecule/app-ui'
 
 // ---------------------------------------------------------------------------
 // Doubles
@@ -64,9 +65,11 @@ const translate = (
     String(values?.[name] ?? ''),
   )
 
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => new Proxy({}, { get: () => () => undefined }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 // The real binding, so the routing bond's BrowserRouter gets its RouterProvider; only these hooks are faked.
 vi.mock('@molecule/app-react', async (importOriginal) => ({

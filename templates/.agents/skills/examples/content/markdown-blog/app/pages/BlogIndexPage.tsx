@@ -114,7 +114,12 @@ export function BlogIndexPage(): ReactElement {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-lg bg-surface-container-low text-on-surface no-underline transition-colors hover:bg-surface-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.textDecoration('none'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>{p.title}</h2>

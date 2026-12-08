@@ -5296,6 +5296,10 @@ export async function createAppProject(
       })
     ).replace(/\n+$/, '\n'),
   )
+  await writeFile(
+    join(projectPath, 'src', 'app-colors.d.ts'),
+    await loadTemplate('app/shared/app-colors.d.ts.tpl'),
+  )
 
   // CSS entry point — conditionally include styling provider CSS
   const nmPrefix = resolveNmPrefix(projectPath)

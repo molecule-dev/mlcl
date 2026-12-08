@@ -28,6 +28,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
+import type * as AppUi from '@molecule/app-ui'
 
 interface FetchCall {
   url: string
@@ -40,9 +41,11 @@ interface FetchCall {
 
 const fetches = vi.hoisted(() => ({ calls: [] as FetchCall[] }))
 
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => new Proxy({}, { get: () => () => undefined }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 // `t` must keep ONE identity across renders, like the real `useTranslation`
 // (memoized on [provider, locale]). A fresh function per render re-ran the

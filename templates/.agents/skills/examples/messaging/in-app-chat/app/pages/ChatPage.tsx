@@ -347,14 +347,14 @@ export function ChatPage({ channelId }: { channelId: string }): ReactElement {
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'h-screen')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.h('screen'))}>
       <div
         ref={listRef}
         className={cm.cn(
           cm.flex1,
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.sp('p', 4),
-          'overflow-y-auto',
+          cm.overflow('auto', 'y'),
         )}
       >
         {messages.map((m) => (
