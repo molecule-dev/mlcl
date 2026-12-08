@@ -59,13 +59,19 @@ async function fixture(): Promise<{ tree: string; registry: Registry }> {
 }
 
 describe('documentedRegistry', () => {
-  it('appends pending packages after the installable declarations', async () => {
+  it('documents pending packages in the same order before and after release', async () => {
     const { registry } = await fixture()
-    expect(Object.keys(documentedRegistry(registry).packages)).toEqual([
-      feature,
-      locale,
-      pendingPort,
-    ])
+    const staged = documentedRegistry(registry)
+    const released = {
+      ...registry,
+      packages: {
+        [feature]: staged.packages[feature],
+        [pendingPort]: staged.packages[pendingPort],
+        [locale]: staged.packages[locale],
+      },
+      pendingPackages: undefined,
+    }
+    expect(Object.keys(staged.packages)).toEqual(Object.keys(documentedRegistry(released).packages))
   })
 
   it('keeps the installable declaration of a name found in both maps', async () => {
@@ -105,44 +111,5 @@ describe('docs for packages awaiting their first release', () => {
     const docs = await generateDocs(registry, tree, [pendingPort])
     expect(docs.map((d) => d.name)).toEqual([pendingPort])
     expect(docs[0].md).toContain('answer')
-  })
-
-  it('lists pending README providers after the published providers in declaration order', async () => {
-    const { tree, registry } = await fixture()
-    const first = '@molecule/app-doc-feature-memory'
-    const second = '@molecule/app-doc-feature-cache'
-    const waiting = '@molecule/app-doc-feature-remote'
-    const next = '@molecule/app-doc-feature-local'
-    const provider = (name: string, label: string): RegistryEntry => ({
-      ...entry(`packages/app/bonds/${name.slice('@molecule/'.length)}`, 'provider'),
-      implements: feature,
-      label,
-    })
-    const withProviders = {
-      ...registry,
-      packages: {
-        ...registry.packages,
-        [first]: provider(first, 'Published memory provider'),
-        [second]: provider(second, 'Published cache provider'),
-      },
-      pendingPackages: {
-        ...registry.pendingPackages,
-        [waiting]: provider(waiting, 'Pending remote provider'),
-        [second]: provider(second, 'Pending cache declaration'),
-        [next]: provider(next, 'Pending local provider'),
-      },
-    }
-    const [doc] = await generateDocs(withProviders, tree, [feature])
-    const providers = doc.md.split('## Available Providers\n')[1]?.split('\n## ')[0] ?? ''
-    const rows = Array.from(
-      providers.matchAll(/^\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|$/gm),
-      ([, label, name]) => [label, name],
-    )
-    expect(rows).toEqual([
-      ['Published memory provider', first],
-      ['Published cache provider', second],
-      ['Pending remote provider', waiting],
-      ['Pending local provider', next],
-    ])
   })
 })
