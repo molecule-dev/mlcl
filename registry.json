@@ -77,6 +77,17 @@
       "@molecule/api-ai-translation": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },
+      "@molecule/api-ai-translation-amazon": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209112724-804a1c839c90",
+        "translation": {
+          "kind": "amazon",
+          "path": "bonds/translation/amazon",
+          "regionEnv": "AWS_TRANSLATE_REGION"
+        }
+      },
       "@molecule/api-ai-translation-molecule": {
         "requires": [
           "@molecule/api-ai-translation"

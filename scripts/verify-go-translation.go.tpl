@@ -24,6 +24,16 @@ func TestGeneratedGoTranslation(t *testing.T) {
 		}
 		t.Setenv("MOLECULE_API_KEY", "mk_go-translation-fixture")
 	}
+	if mode == "amazon" {
+		t.Setenv("AWS_TRANSLATE_REGION", "go-fixture.invalid/path")
+		if app, err := newApplication(t.Context()); err == nil || !strings.Contains(err.Error(), "AWS_TRANSLATE_REGION") {
+			if err == nil {
+				_ = app.Close()
+			}
+			t.Fatal("Amazon Translate accepted an invalid region")
+		}
+		t.Setenv("AWS_TRANSLATE_REGION", "us-west-2")
+	}
 	app, err := newApplication(t.Context())
 	if err != nil {
 		t.Fatal("could not start the generated translation fixture")
@@ -40,7 +50,7 @@ func TestGeneratedGoTranslation(t *testing.T) {
 		}
 		return
 	}
-	if mode != "molecule" || !found || provider.Name() != mode {
+	if !found || provider.Name() != mode {
 		t.Fatal("the generated application did not bind the selected translation provider")
 	}
 	if usage, err := provider.Usage(t.Context()); err != nil || usage.Count != 0 {

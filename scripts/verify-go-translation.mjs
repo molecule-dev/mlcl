@@ -12,7 +12,8 @@ import semver from 'semver'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-ai-translation'
-const molecule = '@molecule/api-ai-translation-molecule'
+const providers = ['amazon', 'molecule']
+const providerPackage = (name) => `${core}-${name}`
 const steps = ['typecheck', 'lint', 'build', 'unit']
 
 class VerificationError extends Error {}
@@ -67,18 +68,27 @@ async function verifySelection(project, mode, goApi, env) {
   const source = await readFile(join(project, 'molecule_generated.go'), 'utf8')
   for (const selected of [state.requested, state.injected]) {
     assert(
-      selected.includes(core) && selected.includes(molecule) === (mode === 'molecule'),
+      selected.includes(core) &&
+        providers.every((name) => selected.includes(providerPackage(name)) === (mode === name)),
       'Unexpected Go translation selection.',
     )
   }
   assert(
-    source.includes('config.Translation = translationProvider') === (mode === 'molecule'),
+    source.includes('config.Translation = translationProvider') === providers.includes(mode),
     'Go translation wiring differs from the selected provider.',
   )
   if (mode === 'molecule') {
     assert(
       source.includes('ServicesURL: "https://api.molecule.dev/api/v1/services"'),
       'The hosted translation key is not scoped to the canonical service.',
+    )
+  }
+  if (mode === 'amazon') {
+    assert(
+      source.includes('translationawssdk.NewDefaultEndpointResolverV2()') &&
+        /Credentials:\s+translationSettings\.Credentials/.test(source) &&
+        !source.includes('AWS_TRANSLATE_ENDPOINT'),
+      'Amazon Translate did not scope credentials to the official endpoint.',
     )
   }
   const result = await run('go', ['mod', 'edit', '-json'], project, env)
@@ -137,15 +147,25 @@ async function verifyTranslations() {
   )
   const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
   assert(
-    semver.gte(goApi.version, goApi.packages[molecule].minimumRuntime),
-    'The configured Go version must meet the hosted translation floor.',
+    providers.every((name) =>
+      semver.gte(goApi.version, goApi.packages[providerPackage(name)].minimumRuntime),
+    ),
+    'The configured Go version must meet the translation providers’ floors.',
   )
   const root = await mkdtemp(join(tmpdir(), 'go-translation-'))
   try {
+    const awsProfile = join(root, 'go-translation-aws-profile')
+    await writeFile(awsProfile, '', { flag: 'wx', mode: 0o600 })
     const env = {
       ...isolatedEnv(),
       DATABASE_PATH: join(root, 'go-translation.sqlite'),
       DATABASE_URL: '',
+      AWS_CONFIG_FILE: awsProfile,
+      AWS_SHARED_CREDENTIALS_FILE: awsProfile,
+      AWS_EC2_METADATA_DISABLED: 'true',
+      AWS_ACCESS_KEY_ID: 'go-translation-fixture',
+      AWS_SECRET_ACCESS_KEY: randomBytes(24).toString('hex'),
+      AWS_TRANSLATE_ENDPOINT: 'http://127.0.0.1:1',
     }
     const project = await scaffold(root, 'go-translation-api', core, env)
     const probe = await readFile(new URL('./verify-go-translation.go.tpl', import.meta.url))
@@ -158,6 +178,8 @@ async function verifyTranslations() {
     await check(project, 'core', env)
 
     const owned = await readFile(join(project, 'main.go'))
+    const molecule = providerPackage('molecule')
+    const amazon = providerPackage('amazon')
     passed(
       await runCLI(['add', molecule, '--inject'], project, env),
       'Inject hosted Molecule translation',
@@ -169,10 +191,35 @@ async function verifyTranslations() {
     )
     await check(project, 'molecule', env)
 
+    const conflict = await runCLI(['add', amazon, '--inject'], project, env)
+    assert(
+      conflict.failed &&
+        !conflict.timedOut &&
+        conflict.stderr.includes('Select one Go translation provider'),
+      'Translation injection accepted two providers.',
+    )
+    await verifySelection(project, 'molecule', goApi, env)
+    passed(
+      await runCLI(['swap', amazon, '--replace', molecule], project, env),
+      'Swap hosted translation for Amazon Translate',
+    )
+    await verifySelection(project, 'amazon', goApi, env)
+    await check(project, 'amazon', env)
+    passed(
+      await runCLI(['swap', molecule, '--replace', amazon], project, env),
+      'Swap Amazon Translate for hosted translation',
+    )
+    await verifySelection(project, 'molecule', goApi, env)
+    assert(
+      (await readFile(join(project, 'main.go'))).equals(owned),
+      'Translation swap changed application-owned code.',
+    )
+    await check(project, 'molecule', env)
+
     const selectedAtCreation = await scaffold(root, 'go-hosted-translation', molecule, env)
     await verifySelection(selectedAtCreation, 'molecule', goApi, env)
     console.log(
-      'Go SQLite passed explicit hosted translation wiring, injection and compiler checks.',
+      'Go SQLite passed translation wiring, provider injection, swaps and compiler checks.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

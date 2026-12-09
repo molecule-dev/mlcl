@@ -1685,11 +1685,18 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       translation: z
-        .object({
-          kind: z.literal('molecule'),
-          path: GoProviderPath,
-          apiKeyEnv: GoEnvironmentName,
-        })
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('amazon'),
+            path: GoProviderPath,
+            regionEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+        ])
         .optional(),
       analytics: z
         .discriminatedUnion('kind', [

@@ -371,6 +371,14 @@ mlcl add @molecule/api-ai-translation-molecule --inject
 
 Set `MOLECULE_API_KEY` in the API process environment or its private `.env`. The server requires a key at startup and scopes its use to `https://api.molecule.dev/api/v1/services`. The generated `.env.example` leaves the setting blank.
 
+To use Amazon Translate, select `@molecule/api-ai-translation-amazon` at creation or swap from the existing provider.
+
+```sh
+mlcl swap @molecule/api-ai-translation-amazon --replace @molecule/api-ai-translation-molecule
+```
+
+Use the AWS SDK credential chain with a role authorized to call Amazon Translate. Set `AWS_TRANSLATE_REGION` in the API environment or private `.env` to select a region explicitly. The scaffold uses the SDK’s official regional Translate endpoint and falls back to `us-east-1` if the AWS configuration leaves the region unset.
+
 Application code can call `translation.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/translation` to retrieve the configured provider. Select `@molecule/api-ai-translation` by itself to use the package's types without selecting a provider.
 
 ## Configure application caching

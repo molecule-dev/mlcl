@@ -23,15 +23,33 @@ export async function goTranslationWiring(
   template: (name: string) => Promise<string>,
 ): Promise<{ imports: string; setup: string }> {
   if (!provider) return { imports: '', setup: '' }
+  const binding = `\ttranslationbackend "${module}/${provider.path}"\n`
+  if (provider.kind === 'amazon') {
+    const setup = (await template('translation_amazon.go')).replace(
+      '{{TRANSLATION_REGION_ENV}}',
+      JSON.stringify(provider.regionEnv),
+    )
+    const sdk =
+      '\ttranslationawsconfig "github.com/aws/aws-sdk-go-v2/config"\n' +
+      '\ttranslationawssdk "github.com/aws/aws-sdk-go-v2/service/translate"\n'
+    return { imports: sdk + binding, setup }
+  }
   const setup = (await template('translation_molecule.go')).replace(
     '{{TRANSLATION_KEY_ENV}}',
     JSON.stringify(provider.apiKeyEnv),
   )
-  return { imports: `\ttranslationbackend "${module}/${provider.path}"\n`, setup }
+  return { imports: binding, setup }
 }
 
 export function goTranslationEnvironment(provider?: Translation): string[] {
   if (!provider) return []
+  if (provider.kind === 'amazon') {
+    return [
+      '',
+      '# The AWS SDK uses its default credential chain. Use a deployment role with scoped access.',
+      `${provider.regionEnv}=`,
+    ]
+  }
   return [
     '',
     '# Hosted translation requires a server-side Molecule project key.',
