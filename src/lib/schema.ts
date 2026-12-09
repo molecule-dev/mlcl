@@ -1617,6 +1617,8 @@ export const GoApiRegistry = z.object({
           levelEnv: GoEnvironmentName,
         })
         .optional(),
+      defaultProcessLifecycleProvider: z.string().optional(),
+      processLifecycle: z.object({ kind: z.literal('nethttp'), path: GoProviderPath }).optional(),
       defaultQueueProvider: z.string().optional(),
       queue: z
         .discriminatedUnion('kind', [

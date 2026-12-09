@@ -321,3 +321,5 @@ jobs:
           MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
       - name: Verify Go Amazon SQS scaffolds
         run: node scripts/verify-go-sqs.mjs
+      - name: Verify Go process lifecycle
+        run: node scripts/verify-go-process-lifecycle.mjs

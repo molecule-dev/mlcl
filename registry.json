@@ -365,6 +365,20 @@
           "kind": "custom"
         }
       },
+      "@molecule/api-process-lifecycle": {
+        "minimumRuntime": "v0.0.0-20261208005927-60b43ba00059",
+        "defaultProcessLifecycleProvider": "@molecule/api-process-lifecycle-express"
+      },
+      "@molecule/api-process-lifecycle-express": {
+        "requires": [
+          "@molecule/api-process-lifecycle"
+        ],
+        "minimumRuntime": "v0.0.0-20261208005927-60b43ba00059",
+        "processLifecycle": {
+          "kind": "nethttp",
+          "path": "bonds/processlifecycle/nethttp"
+        }
+      },
       "@molecule/api-push-notifications": {},
       "@molecule/api-push-notifications-web-push": {
         "requires": [

@@ -2,7 +2,17 @@
 
 import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
@@ -26,6 +36,13 @@ import {
   goLoggerPackage,
   goLoggerWiring,
 } from './go-logger.js'
+import {
+  enableGoProcessLifecycle,
+  goDefaultProcessLifecycle,
+  goMainSource,
+  goProcessLifecyclePackage,
+  goProcessLifecycleWiring,
+} from './go-process-lifecycle.js'
 import { goDefaultQueue, goQueueEnvironment, goQueuePackage, goQueueWiring } from './go-queue.js'
 import {
   goStorageSearchEnvironment,
@@ -53,7 +70,7 @@ const STATE_FILE = 'molecule.go.json'
 const WIRING_FILE = 'molecule_generated.go'
 const GO_MOD = 'go.mod'
 const GO_SUM = 'go.sum'
-const TEMPLATE_FILES = ['main.go', 'main_test.go']
+const MAIN_FILE = 'main.go'
 const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*', 'node_modules/']
 const SWAP_KINDS = [
   ['database', 'database'],
@@ -117,6 +134,7 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
     goDefaultLogger(registry, packages),
     goDefaultQueue(registry, packages),
     goDefaultUptime(registry, packages),
+    goDefaultProcessLifecycle(registry, packages),
   ].filter((name) => name !== undefined)
   return defaults.length ? resolvePackages(registry, [...packages, ...defaults]) : packages
 }
@@ -224,6 +242,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const loggerWiring = await goLoggerWiring(registry.module, logger, template)
   const queue = registry.packages[goQueuePackage(registry, packages) ?? '']?.queue
   const queueWiring = await goQueueWiring(registry.module, queue, template)
+  const lifecycle =
+    registry.packages[goProcessLifecyclePackage(registry, packages) ?? '']?.processLifecycle
+  const lifecycleWiring = await goProcessLifecycleWiring(registry.module, lifecycle, template)
   const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
@@ -267,8 +288,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
-    .replace('{{NET_IMPORT}}\n', services.remote || smtp || chroma ? '\t"net"\n' : '')
-    .replace('{{VECTOR_STORE_HTTP_IMPORT}}\n', chroma ? '\t"net/http"\n' : '')
+    .replace('{{NET_IMPORT}}\n', services.remote || smtp || chroma || lifecycle ? '\t"net"\n' : '')
+    .replace('{{HTTP_IMPORT}}\n', chroma || lifecycle ? '\t"net/http"\n' : '')
     .replace('{{VECTOR_STORE_STD_IMPORTS}}\n', vectorStoreWiring.stdImports)
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
     .replace(
@@ -333,6 +354,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{QUEUE_IMPORTS}}\n', queueWiring.imports)
     .replace('{{QUEUE_SETUP}}\n', () => queueWiring.setup)
     .replace('{{QUEUE_BOND}}\n', queueWiring.bond)
+    .replace('{{PROCESS_LIFECYCLE_IMPORTS}}\n', lifecycleWiring.imports)
+    .replace('{{PROCESS_LIFECYCLE_BOND}}\n', () => lifecycleWiring.bond)
+    .replace('{{PROCESS_LIFECYCLE_HELPERS}}\n', () => lifecycleWiring.helpers)
     .replace('{{UPTIME_IMPORTS}}\n', uptimeWiring.imports)
     .replace('{{UPTIME_SETUP}}\n', () => uptimeWiring.setup)
     .replace('{{UPTIME_BOND}}\n', uptimeWiring.bond)
@@ -558,10 +582,11 @@ async function readOptional(file: string): Promise<Buffer | undefined> {
   }
 }
 
-async function replaceFile(path: string, content: Buffer | string, mode = 0o644): Promise<void> {
+async function replaceFile(path: string, content: Buffer | string, mode?: number): Promise<void> {
   const temp = `${path}.${randomUUID()}.tmp`
   try {
-    await writeFile(temp, content, { mode, flag: 'wx' })
+    await writeFile(temp, content, { mode: mode ?? 0o644, flag: 'wx' })
+    if (mode !== undefined) await chmod(temp, mode)
     await rename(temp, path)
   } finally {
     await rm(temp, { force: true })
@@ -571,7 +596,7 @@ async function replaceFile(path: string, content: Buffer | string, mode = 0o644)
 async function ignoreEnvironment(root: string): Promise<() => Promise<void>> {
   const path = join(root, '.gitignore')
   const previous = await readOptional(path)
-  const mode = previous ? (await stat(path)).mode & 0o777 : 0o644
+  const mode = previous ? (await stat(path)).mode & 0o777 : undefined
   const existing = previous?.toString() ?? ''
   const suffix = IGNORE_ENTRIES.join('\n') + '\n'
   if (existing.endsWith(suffix)) {
@@ -609,10 +634,11 @@ export async function createGoProject(
       [GO_MOD, await moduleFile(root, name, registry)],
       [STATE_FILE, stateText(state)],
       [WIRING_FILE, await wiring(registry, packages)],
+      [MAIN_FILE, await goMainSource(template, !!goProcessLifecyclePackage(registry, packages))],
+      ['main_test.go', await template('main_test.go')],
       ['.env.example', exampleEnvironment(registry, packages)],
       ['.env', `JWT_SECRET=${randomBytes(32).toString('hex')}\n`],
     ])
-    for (const file of TEMPLATE_FILES) files.set(file, await template(file))
     const reserved = [...files.keys(), GO_SUM]
     const collisions = reserved.filter((file) => existsSync(join(root, file)))
     if (collisions.length > 0) {
@@ -640,12 +666,25 @@ export async function createGoProject(
   })
 }
 
+type LifecycleMainChange = { original: Buffer; source: string; mode: number }
+
+async function lifecycleMainChange(root: string): Promise<LifecycleMainChange | undefined> {
+  const path = join(root, MAIN_FILE)
+  const info = await lstat(path)
+  if (!info.isFile()) throw new Error('Enabling Go process lifecycle requires a regular main.go.')
+  const original = await readFile(path)
+  const source = await enableGoProcessLifecycle(original.toString('utf8'), template)
+  if (source === undefined) return undefined
+  return { original, source, mode: info.mode & 0o777 }
+}
+
 async function saveWiring(
   root: string,
   registry: GoApiRegistry,
   state: State,
   install: boolean,
   minimumRuntime?: string,
+  main?: LifecycleMainChange,
 ): Promise<void> {
   const managed = await wiring(registry, state.injected)
   const updates = new Map<string, Buffer | string>()
@@ -663,7 +702,13 @@ async function saveWiring(
         await writeFile(source, managed)
         const previousSum = await readOptional(join(root, GO_SUM))
         if (previousSum) await writeFile(sum, previousSum)
-        await writeFile(overlay, JSON.stringify({ Replace: { [join(root, WIRING_FILE)]: source } }))
+        const replacements = { [join(root, WIRING_FILE)]: source }
+        if (main) {
+          const entry = join(stage, MAIN_FILE)
+          await writeFile(entry, main.source)
+          replacements[join(root, MAIN_FILE)] = entry
+        }
+        await writeFile(overlay, JSON.stringify({ Replace: replacements }))
         const flags = [`-modfile=${mod}`, `-overlay=${overlay}`]
         await runGo(root, ['mod', 'tidy', ...flags])
         await runGo(root, ['build', ...flags, '-buildvcs=false', '-o', stage + '/', './...'])
@@ -677,18 +722,33 @@ async function saveWiring(
   }
   updates.set(WIRING_FILE, managed)
   updates.set(STATE_FILE, stateText(state))
-  const backups = new Map<string, Buffer | undefined>()
+  if (main) updates.set(MAIN_FILE, main.source)
+  const backups = new Map<string, { content: Buffer | undefined; mode?: number }>()
   try {
     for (const [file, content] of updates) {
       const path = join(root, file)
+      const entry = file === MAIN_FILE ? main : undefined
       const previous = await readOptional(path)
+      if (entry) {
+        const info = await lstat(path)
+        if (
+          !info.isFile() ||
+          (info.mode & 0o777) !== entry.mode ||
+          !previous?.equals(entry.original)
+        ) {
+          throw new Error(
+            'main.go changed while validating process lifecycle. Retry the injection.',
+          )
+        }
+      }
       if (previous?.equals(Buffer.from(content))) continue
-      backups.set(path, previous)
-      await replaceFile(path, content)
+      const mode = entry?.mode
+      backups.set(path, { content: previous, mode })
+      await replaceFile(path, content, mode)
     }
   } catch (error) {
-    for (const [path, content] of backups) {
-      if (content) await replaceFile(path, content)
+    for (const [path, { content, mode }] of backups) {
+      if (content) await replaceFile(path, content, mode)
       else await rm(path, { force: true })
     }
     throw error
@@ -775,12 +835,17 @@ export async function changeGoProject(
     const required = runtimeRequirements(registry, injected)
     if (newOAuth) required.push(registry.version)
     const minimumRuntime = required.sort(semver.rcompare)[0]
+    const enablingLifecycle =
+      goProcessLifecyclePackage(registry, injected) &&
+      !goProcessLifecyclePackage(registry, state.injected)
+    const main = enablingLifecycle ? await lifecycleMainChange(root) : undefined
     await saveWiring(
       root,
       registry,
       { version: 1, requested, injected },
       options.install,
       minimumRuntime,
+      main,
     )
   })
 }

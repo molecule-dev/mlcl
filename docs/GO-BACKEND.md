@@ -180,6 +180,31 @@ The AWS SDK uses its default credential chain. Give the deployment an AWS role o
 
 Run `node scripts/verify-go-sqs.mjs` from the built checkout to exercise the generated SQLite app, both swap directions, and scoped SQS operations against a loopback fixture with synthetic AWS credentials.
 
+## Enable process lifecycle
+
+```sh
+mlcl create orders --type api --language go --packages @molecule/api-process-lifecycle
+mlcl add @molecule/api-process-lifecycle --inject
+mlcl check --steps typecheck,lint,build,unit
+```
+
+`@molecule/api-process-lifecycle` selects the native Go `net/http` provider through the existing `@molecule/api-process-lifecycle-express` package name. You can also select that provider directly. Each app owns its provider and registers a readiness check against its database. The HTTP listener serves `/health/live` and `/health/ready` through the lifecycle provider. Readiness requires two consecutive passing probes. During shutdown, readiness returns `503` and responses ask clients to close the connection while in-flight requests finish.
+
+The generated entry point handles SIGINT and SIGTERM. It runs drain hooks, allows five seconds for routing to react to the failed readiness probe, gives HTTP requests up to 30 seconds to finish, and runs ordered shutdown hooks before closing application services. Register hooks on the provider returned by `processlifecycle.GetProvider(application.Registry())` before serving.
+
+Injection migrates the stock Go serving block and keeps the surrounding application code. If you wrote your own server startup, use the generated serving helper with an open listener and keep the application close deferred until it returns.
+
+```go
+listener, err := net.Listen("tcp", server.Addr)
+if err != nil {
+    return err
+}
+defer listener.Close()
+return serveScaffoldHTTP(ctx, server, listener, application.Registry())
+```
+
+Run `node scripts/verify-go-process-lifecycle.mjs` from the built checkout to check scaffold creation, injection, readiness, and ordered shutdown with SQLite and a loopback HTTP listener.
+
 ## Capture channel messages during development
 
 ```sh
