@@ -74,6 +74,21 @@
           "baseUrlEnv": "OPENAI_EMBEDDINGS_BASE_URL"
         }
       },
+      "@molecule/api-ai-image-generation": {
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
+      },
+      "@molecule/api-ai-image-generation-molecule": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195",
+        "imageGeneration": {
+          "kind": "molecule",
+          "path": "bonds/aiimage/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY",
+          "servicesURL": "https://api.molecule.dev/api/v1/services"
+        }
+      },
       "@molecule/api-ai-translation": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },

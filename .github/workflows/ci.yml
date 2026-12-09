@@ -428,6 +428,8 @@ jobs:
         run: node scripts/verify-go-translation.mjs
       - name: Verify Go embeddings providers
         run: node scripts/verify-go-embeddings.mjs
+      - name: Verify Go hosted image-generation scaffolds
+        run: node scripts/verify-go-hosted-image-generation.mjs
       - name: Verify Go local embeddings worker ownership
         run: node scripts/verify-go-local-embeddings.mjs
       - name: Verify Go vector stores

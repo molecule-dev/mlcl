@@ -1684,6 +1684,14 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      imageGeneration: z
+        .object({
+          kind: z.literal('molecule'),
+          path: z.literal('bonds/aiimage/molecule'),
+          apiKeyEnv: z.literal('MOLECULE_API_KEY'),
+          servicesURL: z.literal('https://api.molecule.dev/api/v1/services'),
+        })
+        .optional(),
       translation: z
         .discriminatedUnion('kind', [
           z.object({

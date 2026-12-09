@@ -47,6 +47,11 @@ import {
 } from './go-geolocation.js'
 import { goDefaultHTTP, goHTTPEnvironment, goHTTPPackage, goHTTPWiring } from './go-http.js'
 import {
+  goImageGenerationEnvironment,
+  goImageGenerationPackage,
+  goImageGenerationWiring,
+} from './go-image-generation.js'
+import {
   goDefaultLogger,
   goLoggerEnvironment,
   goLoggerPackage,
@@ -107,6 +112,7 @@ const SWAP_KINDS = [
   ['errorTracking', 'error tracking'],
   ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
+  ['imageGeneration', 'image generation'],
   ['logger', 'logger'],
   ['oauth', 'OAuth'],
   ['paymentProvider', 'payments'],
@@ -242,6 +248,13 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const embeddingsWiring = await goEmbeddingsWiring(registry.module, embeddings, template)
   const translation = registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation
   const translationWiring = await goTranslationWiring(registry.module, translation, template)
+  const imageGeneration =
+    registry.packages[goImageGenerationPackage(registry, packages) ?? '']?.imageGeneration
+  const imageGenerationWiring = await goImageGenerationWiring(
+    registry.module,
+    imageGeneration,
+    template,
+  )
   const remoteEmbeddings = embeddings !== undefined && !embeddingsWiring.worker
   const vectorStore = registry.packages[goVectorStorePackage(registry, packages) ?? '']?.vectorStore
   const vectorStoreWiring = await goVectorStoreWiring(registry.module, vectorStore, template)
@@ -318,6 +331,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     webSearch !== undefined ||
     embeddings !== undefined ||
     translation !== undefined ||
+    imageGeneration !== undefined ||
     payment !== undefined ||
     (geolocation !== undefined && 'baseUrlEnv' in geolocation) ||
     analytics?.kind === 'http' ||
@@ -418,6 +432,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{EMBEDDINGS_HELPERS}}\n', embeddingsWiring.helpers)
     .replace('{{TRANSLATION_IMPORTS}}\n', translationWiring.imports)
     .replace('{{TRANSLATION_SETUP}}\n', translationWiring.setup)
+    .replace('{{IMAGE_GENERATION_IMPORTS}}\n', imageGenerationWiring.imports)
+    .replace('{{IMAGE_GENERATION_SETUP}}\n', () => imageGenerationWiring.setup)
     .replace('{{PAYMENT_IMPORTS}}\n', paymentWiring.imports)
     .replace('{{PAYMENT_SETUP}}\n', paymentWiring.setup)
     .replace('{{PAYMENT_SECRETS}}\n', paymentWiring.secrets)
@@ -573,6 +589,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goTranslationEnvironment(
       registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goImageGenerationEnvironment(
+      registry.packages[goImageGenerationPackage(registry, packages) ?? '']?.imageGeneration,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
@@ -911,6 +932,7 @@ export async function changeGoProject(
         'vector store': goVectorStorePackage(registry, injected),
         geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
+        'image generation': goImageGenerationPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
         payments: goPaymentPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
@@ -956,6 +978,8 @@ export async function changeGoProject(
     goSMSPackage(registry, injected)
     goTranslationPackage(registry, requested)
     goTranslationPackage(registry, injected)
+    goImageGenerationPackage(registry, requested)
+    goImageGenerationPackage(registry, injected)
     goPaymentPackage(registry, requested)
     goPaymentPackage(registry, injected)
     goVectorStorePackage(registry, requested)

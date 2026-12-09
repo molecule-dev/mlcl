@@ -382,6 +382,17 @@ Use `embeddings-worker/models.lock.json` to obtain the listed files from the exa
 
 Set the provider’s model path to `<model-root>` in the API environment or its private `.env`. The app verifies the bundled file sizes and SHA-256 digests before opening the database and runs the Node worker without remote model downloads. `MOLECULE_EMBEDDINGS_NODE_DIR` can point to a relocated copy of the generated worker directory and its installed dependencies. Use a deployment image with Node and the pinned worker for local inference. The app starts the worker on the first embedding call and closes it during shutdown.
 
+## Configure hosted image generation
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-ai-image-generation-molecule
+mlcl add @molecule/api-ai-image-generation-molecule --inject
+```
+
+Set `MOLECULE_API_KEY` to an image-generation-enabled Molecule project key in the API process environment or its private `.env`. The scaffold scopes the key to `https://api.molecule.dev/api/v1/services` and leaves the example setting blank.
+
+Use `aiimage.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aiimage` to retrieve the provider and call `Generate` for text-to-image requests. Select `@molecule/api-ai-image-generation` alone for the interface types. `node scripts/verify-go-hosted-image-generation.mjs` checks the generated binding and image request contract with synthetic loopback fixtures.
+
 ## Configure translation
 
 Select hosted Molecule translation at creation or inject it into an existing Go API.
