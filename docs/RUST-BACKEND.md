@@ -203,6 +203,10 @@ In live checks, Google issued an OAuth token for the Android Publisher scope. Th
 
 `mlcl check` runs Cargo type checking, Clippy, and the build in sequence so they can share Cargo’s build cache. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
+## Realtime rooms
+
+Run `mlcl add @molecule/api-realtime-ws --inject` to mount the WebSocket transport at `/api/realtime`. The React scaffold forwards the upgrade through its Vite proxy. Register authorization with `Realtime::on_join_request` for private rooms. Set `MOLECULE_REALTIME_PUBLIC_ROOMS=1` to let clients join public rooms without a guard.
+
 ## OAuth sign-in
 
 Inject the providers you want and set their credentials in the API environment.

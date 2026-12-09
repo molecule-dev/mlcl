@@ -27,7 +27,10 @@ if (!process.env.VITE_API_URL) {
   for (const proxy of [config.server?.proxy, config.preview?.proxy]) {
     for (const path of ['/api', '/health', '/socket.io']) {
       const options = proxy?.[path]
-      if (options && typeof options !== 'string') options.target = target
+      if (options && typeof options !== 'string') {
+        options.target = target
+        if (path === '/api') options.ws = true
+      }
     }
   }
 }

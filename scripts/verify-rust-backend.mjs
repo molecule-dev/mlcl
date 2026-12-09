@@ -403,6 +403,7 @@ async function verifyScaffolds(browser) {
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const redisRateLimit = '@molecule/api-rate-limit-redis'
+  const realtimeWs = '@molecule/api-realtime-ws'
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
@@ -434,6 +435,7 @@ async function verifyScaffolds(browser) {
   const notificationDatabase = '@molecule/api-notification-center-database'
   const notificationPreferences = '@molecule/api-notifications-preferences'
   const reinjectedResources = [
+    realtimeWs,
     '@molecule/api-resource-ai-conversation',
     '@molecule/api-resource-course',
     '@molecule/api-resource-device-auth-token',
@@ -525,6 +527,7 @@ async function verifyScaffolds(browser) {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+      MOLECULE_REALTIME_PUBLIC_ROOMS: '',
       MOLECULE_AI_CONVERSATION_PROVIDER: '',
       MOLECULE_GRADE_ADMIN_USER_IDS: '',
       MOLECULE_INVENTORY_ADMIN_USER_IDS: '',
@@ -580,6 +583,8 @@ async function verifyScaffolds(browser) {
           MOLECULE_RATE_LIMIT_PREFIX: `rust-${randomUUID()}:`,
           MOL_E2E_PROVIDER: 'playwright',
           MOL_RUST_E2E_COMMENTS: '1',
+          MOL_RUST_E2E_REALTIME: '1',
+          MOLECULE_REALTIME_PUBLIC_ROOMS: '1',
         }),
       MOLECULE_BILLING_TIERS_JSON: JSON.stringify([
         { id: 'free', name: 'Free', features: [] },
@@ -848,6 +853,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(flag))
       assert.ok(state.injected.includes(follow))
       assert.ok(state.injected.includes(reaction))
+      assert.ok(state.injected.includes(realtimeWs))
       assert.ok(state.injected.includes(notification))
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
@@ -863,6 +869,7 @@ async function verifyScaffolds(browser) {
       const wiring = await readFile(join(api, 'src', 'molecule.rs'), 'utf8')
       assert.ok(wiring.includes('Courses::open('))
       assert.ok(wiring.includes('DeviceTokens::open('))
+      assert.ok(wiring.includes('api.merge(provider.router("/realtime"))'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
@@ -1055,7 +1062,9 @@ async function verifyBrowserProject(output) {
   const attachment = result?.attachments?.find(({ name }) => name === 'chromium-version')
   const browserVersion = Buffer.from(attachment?.body ?? '', 'base64').toString('utf8')
   const commentStep = 'Exercise injected comment CRUD and rate limiting from Chromium'
+  const realtimeStep = 'Observe shared realtime presence through the Vite WebSocket'
   const commentsPassed = result?.steps?.some(({ title, error }) => title === commentStep && !error)
+  const realtimePassed = result?.steps?.some(({ title, error }) => title === realtimeStep && !error)
   if (
     run.failed ||
     !report ||
@@ -1064,6 +1073,7 @@ async function verifyBrowserProject(output) {
     test?.status !== 'expected' ||
     result?.status !== 'passed' ||
     !commentsPassed ||
+    !realtimePassed ||
     !/^\d+\.\d+\.\d+\.\d+$/.test(browserVersion)
   ) {
     const allowedSteps = [
@@ -1072,6 +1082,7 @@ async function verifyBrowserProject(output) {
       'Edit and reload the profile settings',
       'Change the password and keep the active browser session',
       commentStep,
+      realtimeStep,
       'Sign out and check the private route guards',
       'Reject an incorrect password and sign in with the correct one',
     ]
@@ -1100,6 +1111,7 @@ async function verifyBrowserProject(output) {
     uncaughtPageErrors: 0,
     unexpectedApiServerErrors: 0,
     redisCommentCrud: 'passed',
+    realtimePresence: 'passed',
     authJourney: 'passed',
   })
 }

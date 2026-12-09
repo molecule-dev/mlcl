@@ -118,6 +118,50 @@ test('Rust auth and profile survive a browser reload', async ({
       await expect(page.locator('[data-mol-id="settings-page-link"]')).toBeHidden()
     })
 
+    if (process.env.MOL_RUST_E2E_REALTIME === '1') {
+      await test.step('Observe shared realtime presence through the Vite WebSocket', async () => {
+        const members = await page.evaluate((room) => {
+          const endpoint = new URL('/api/realtime', window.location.origin)
+          endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:'
+          return new Promise<number>((resolve, reject) => {
+            const sockets = [new WebSocket(endpoint), new WebSocket(endpoint)]
+            const joined = new Set<WebSocket>()
+            let members = 0
+            let finished = false
+            const finish = (error?: Error) => {
+              if (finished) return
+              finished = true
+              clearTimeout(timer)
+              sockets.forEach((socket) => socket.close())
+              if (error) reject(error)
+              else resolve(members)
+            }
+            const timer = setTimeout(() => finish(new Error('Realtime presence timed out.')), 10_000)
+            for (const socket of sockets) {
+              socket.addEventListener('error', () => finish(new Error('Realtime socket failed.')))
+              socket.addEventListener('open', () => {
+                socket.send(JSON.stringify({ event: 'molecule:join', data: { room } }))
+              })
+              socket.addEventListener('message', ({ data }) => {
+                const frame = JSON.parse(data) as {
+                  event: string
+                  data: { room: string; presence?: unknown[] }
+                }
+                if (frame.data.room !== room) return
+                if (frame.event === 'molecule:join-denied') {
+                  finish(new Error('Realtime room rejected a public join.'))
+                }
+                if (frame.event === 'molecule:joined') joined.add(socket)
+                if (frame.event === 'molecule:presence') members = frame.data.presence?.length ?? 0
+                if (joined.size === sockets.length && members === sockets.length) finish()
+              })
+            }
+          })
+        }, fixture)
+        expect(members).toBe(2)
+      })
+    }
+
     if (process.env.MOL_RUST_E2E_COMMENTS === '1') {
       await test.step('Exercise injected comment CRUD and rate limiting from Chromium', async () => {
         // The default React scaffold has no comments page. Send the requests from its

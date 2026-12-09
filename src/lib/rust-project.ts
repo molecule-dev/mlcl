@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'd67d2dfb7b2111cb8f27fdd0a08105c4c8257a98'
+const PREVIEW_RUNTIME = 'b1e43fb8aacd05bcde1a04be4dcf70040ed18897'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -49,6 +49,7 @@ const DEVICE_AUTH_TOKEN = '@molecule/api-resource-device-auth-token'
 const EVENT_TYPE = '@molecule/api-resource-event-type'
 const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
+const REALTIME_WS = '@molecule/api-realtime-ws'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FIRMWARE = '@molecule/api-resource-firmware'
 const FOLLOW = '@molecule/api-resource-follow'
@@ -137,6 +138,7 @@ const packages = z.enum([
   EVENT_TYPE,
   RATE_LIMIT_MEMORY,
   RATE_LIMIT_REDIS,
+  REALTIME_WS,
   FEATURE_FLAG,
   FIRMWARE,
   FOLLOW,
@@ -302,6 +304,7 @@ molecule-api-product = { ${runtime} }
 molecule-api-project = { ${runtime} }
 molecule-api-property = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
+molecule-api-realtime = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
 molecule-api-reputation = { ${runtime} }
@@ -410,6 +413,7 @@ use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
 use molecule_api_project::{Dialect as ProjectDialect, ProjectStore, Projects};
 use molecule_api_property::{Dialect as PropertyDialect, PropertyResource, PropertyStore};
 use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
+use molecule_api_realtime::{Realtime, ws::{Options as WsOptions, Ws}};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
 use molecule_api_reputation::Reputation;
@@ -777,6 +781,15 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     .await?;
     auth.bond_device_service(&bonds);
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
+    if config.includes("${REALTIME_WS}") {
+        let provider = Arc::new(Ws::new(WsOptions {
+            allow_public_rooms: settings.get("MOLECULE_REALTIME_PUBLIC_ROOMS")
+                .is_some_and(|value| value.expose() == "1"),
+            ..WsOptions::default()
+        }));
+        Realtime::new(Arc::clone(&bonds)).set_provider(provider.clone());
+        api = api.merge(provider.router("/realtime"));
+    }
     if config.includes("${INVOICE}") {
         let dialect = match &config.database {
             DatabaseProvider::Sqlite => InvoiceDialect::Sqlite,
@@ -1144,6 +1157,7 @@ export async function createRustProject(
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
+        '# MOLECULE_REALTIME_PUBLIC_ROOMS=0\n' +
         '# Set MOLECULE_GRADE_ADMIN_USER_IDS to a comma-separated list of grade admin user UUIDs.\n' +
         '# Set MOLECULE_INVENTORY_ADMIN_USER_IDS to a comma-separated list of inventory admin user UUIDs.\n' +
         '# Set MOLECULE_PRODUCT_ADMIN_USER_IDS to a comma-separated list of product admin user UUIDs.\n' +
@@ -1220,6 +1234,7 @@ async function checkRustPackageSupport(
     [EVENT_TYPE, 'molecule-api-event-type', 'event type'],
     [RATE_LIMIT_MEMORY, 'molecule-api-rate-limit', 'rate limit'],
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
+    [REALTIME_WS, 'molecule-api-realtime', 'WebSocket realtime'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
@@ -1295,6 +1310,7 @@ async function checkRustPackageSupport(
       PROJECT,
       PROPERTY,
       RATE_LIMIT_REDIS,
+      REALTIME_WS,
       READINGS,
       REPUTATION,
       REVIEW,
