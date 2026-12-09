@@ -23977,7 +23977,8 @@
         "@molecule/api-database",
         "@molecule/api-i18n",
         "@molecule/api-logger",
-        "@molecule/api-resource"
+        "@molecule/api-resource",
+        "decimal.js"
       ],
       "moleculePeers": [
         "@molecule/api-database",
@@ -23985,6 +23986,12 @@
         "@molecule/api-logger",
         "@molecule/api-resource"
       ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "decimal.js": "10.6.0"
+        },
+        "peerDependencies": {}
+      },
       "routes": [
         {
           "method": "get",
