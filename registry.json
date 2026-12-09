@@ -24054,6 +24054,10 @@
       ],
       "tables": [
         {
+          "name": "coupons",
+          "sqlFile": "src/__setup__/cart_coupons.sql"
+        },
+        {
           "name": "carts",
           "sqlFile": "src/__setup__/carts.sql"
         },
@@ -24063,6 +24067,7 @@
         }
       ],
       "setupSql": {
+        "src/__setup__/cart_coupons.sql": "CREATE TABLE IF NOT EXISTS \"coupons\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"code\" TEXT NOT NULL UNIQUE CHECK (length(\"code\") > 0),\n  \"type\" TEXT NOT NULL CHECK (\"type\" IN ('percentage', 'fixed')),\n  \"value\" NUMERIC(12, 2) NOT NULL CHECK (\"value\" >= 0),\n  \"active\" BOOLEAN NOT NULL DEFAULT true\n);\n",
         "src/__setup__/carts.sql": "CREATE TABLE IF NOT EXISTS \"carts\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  -- The session subject can come from an external identity provider.\n  \"userId\" TEXT NOT NULL CHECK (length(\"userId\") > 0),\n  \"coupon\" JSONB,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"carts_userId_idx\" ON \"carts\" (\"userId\");\n\nCREATE TABLE IF NOT EXISTS \"cart_items\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"cartId\" UUID NOT NULL REFERENCES \"carts\"(\"id\") ON DELETE CASCADE,\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"name\" TEXT NOT NULL,\n  \"price\" NUMERIC(10, 2) NOT NULL CHECK (\"price\" >= 0),\n  \"quantity\" INTEGER NOT NULL DEFAULT 1 CHECK (\"quantity\" >= 1),\n  \"image\" TEXT,\n  \"metadata\" JSONB,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"cart_items_cartId_idx\" ON \"cart_items\" (\"cartId\", \"createdAt\");\n"
       },
       "setupSqlVersion": "1.0.6",

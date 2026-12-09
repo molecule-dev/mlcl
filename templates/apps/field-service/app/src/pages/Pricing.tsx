@@ -35,7 +35,10 @@ const SOLO: SizingTier = {
     { messageId: 'pricing.solo.f1', def: 'Unlimited quotes, work orders & invoices' },
     { messageId: 'pricing.solo.f2', def: 'Tap-to-Pay & ACH direct deposit (1.9% flat rate)' },
     { messageId: 'pricing.solo.f3', def: 'Customer SMS signatures & digital instant approvals' },
-    { messageId: 'pricing.solo.f4', def: 'Built-in trade price books (copper, refrigerant, fittings)' },
+    {
+      messageId: 'pricing.solo.f4',
+      def: 'Built-in trade price books (copper, refrigerant, fittings)',
+    },
     { messageId: 'pricing.solo.f5', def: 'QuickBooks 2-way automatic ledger sync' },
   ],
   cta: 'Start 14-Day Solo Trial',
@@ -51,9 +54,18 @@ const CREW: SizingTier = {
   extraTruck: 20,
   features: [
     { messageId: 'pricing.crew.f1', def: 'Real-time GPS fleet dispatch board & route planner' },
-    { messageId: 'pricing.crew.f2', def: 'Field photo checklists & wiring proof (liability shield)' },
-    { messageId: 'pricing.crew.f3', def: 'Role-based tech permissions & GPS clock-in hours tracker' },
-    { messageId: 'pricing.crew.f4', def: 'Automated customer “On-my-way” SMS with live truck tracking' },
+    {
+      messageId: 'pricing.crew.f2',
+      def: 'Field photo checklists & wiring proof (liability shield)',
+    },
+    {
+      messageId: 'pricing.crew.f3',
+      def: 'Role-based tech permissions & GPS clock-in hours tracker',
+    },
+    {
+      messageId: 'pricing.crew.f4',
+      def: 'Automated customer “On-my-way” SMS with live truck tracking',
+    },
     { messageId: 'pricing.crew.f5', def: 'Direct 24/7 priority phone dispatch support' },
   ],
   cta: 'Start 14-Day Crew Trial',
@@ -69,8 +81,14 @@ const COMMERCIAL: SizingTier = {
   includedTrucks: 15,
   extraTruck: 15,
   features: [
-    { messageId: 'pricing.commercial.f1', def: 'Multi-warehouse & truck inventory stock replenishing' },
-    { messageId: 'pricing.commercial.f2', def: 'Progress billing & AIA-style commercial contract draws' },
+    {
+      messageId: 'pricing.commercial.f1',
+      def: 'Multi-warehouse & truck inventory stock replenishing',
+    },
+    {
+      messageId: 'pricing.commercial.f2',
+      def: 'Progress billing & AIA-style commercial contract draws',
+    },
     {
       messageId: 'pricing.commercial.f3',
       def: 'Custom parts markup formulas & flat-rate catalog builder',
@@ -79,7 +97,10 @@ const COMMERCIAL: SizingTier = {
       messageId: 'pricing.commercial.f4',
       def: 'Dedicated shop onboarding specialist & free 1-on-1 migration',
     },
-    { messageId: 'pricing.commercial.f5', def: 'Custom webhooks & enterprise ERP automated exports' },
+    {
+      messageId: 'pricing.commercial.f5',
+      def: 'Custom webhooks & enterprise ERP automated exports',
+    },
   ],
   cta: 'Schedule Shop Demo & Trial',
   dataMolId: 'pricing-plan-commercial',
