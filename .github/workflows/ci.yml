@@ -236,6 +236,7 @@ jobs:
           MOLECULE_RUST_BROWSER_RECEIPT: ${{ runner.temp }}/rust-browser-e2e.json
         run: node scripts/verify-rust-backend.mjs --scaffold --browser
       - name: Upload the Rust browser verification receipt
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: rust-browser-e2e-receipt

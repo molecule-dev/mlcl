@@ -12,7 +12,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
+import { constants as osConstants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { text as readText } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -393,6 +393,62 @@ async function verifyOAuth(baseURL) {
   }
 }
 
+/** Summarize check failures without relaying subprocess output or fixture data. */
+async function failedChecks(check) {
+  return Promise.all(
+    check.results
+      .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
+      .map(async ({ name, status, errors, errorTotal, summary, logPath }) => {
+        const log = logPath ? await readFile(logPath, 'utf8').catch(() => '') : ''
+        const source = stripVTControlCharacters([...errors, log].join('\n'))
+        const words = new Set(source.match(/\b[A-Z][A-Z_0-9]+\b/g) ?? [])
+        const osErrors = Object.keys(osConstants.errno).filter((code) => words.has(code))
+        const recognized = [
+          ['assertion failure', /\bAssertionError\b/],
+          ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
+          [
+            'dependency resolution failure',
+            /cannot find (?:module|package)|failed to resolve import/i,
+          ],
+          [
+            'worker exited',
+            /worker (?:exited|terminated)|\bSIG(?:KILL|SEGV|ABRT|TERM)\b|\bout of memory\b|ERR_(?:IPC_CHANNEL_CLOSED|WORKER_[A-Z_]+)|\b(?:EAGAIN|ENOMEM|EPIPE)\b/i,
+          ],
+          ['filesystem limit', /\b(?:ENOSPC|EMFILE|ENFILE|EROFS)\b|no space left/i],
+          ['unsupported runtime', /unsupported (?:engine|node|platform)|EBADENGINE/i],
+          ['invalid runner option', /unknown option|unexpected argument|ERR_PARSE_ARGS/i],
+          ['invalid test configuration', /failed to load config|configuration error/i],
+          ['unhandled test error', /unhandled (?:error|exception|rejection)/i],
+          [
+            'test launcher unavailable',
+            /(?:vitest|node): (?:not found|Permission denied)|\b(?:ENOENT|EACCES)\b/i,
+          ],
+          ['runner invocation failed', /(?:^|\n)\s*error:|ERR_TEST_FAILURE|ELIFECYCLE/i],
+          ['module syntax failure', /SyntaxError|ERR_REQUIRE_ESM|ERR_UNKNOWN_FILE_EXTENSION/i],
+          ['module initialization failure', /ReferenceError|TypeError|ERR_DLOPEN_FAILED/i],
+          ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
+          ['greeting before sign-in', /Greeting before sign-in/],
+          ['greeting after sign-in', /Greeting after sign-in/],
+          ['greeting after changing profile', /Greeting after changing profile/],
+          ['greeting after sign-out', /Greeting after sign-out/],
+        ].flatMap(([label, pattern]) => (pattern.test(source) ? [label] : []))
+        const tally = /^Tests (?:\d+ (?:failed|passed|skipped|todo) )+\(\d+\)$/.test(summary ?? '')
+          ? summary
+          : undefined
+        const detail = [
+          errorTotal > 0 ? `${errorTotal} reported errors` : undefined,
+          tally,
+          ...recognized,
+          ...osErrors,
+          log.length === 0 ? 'empty check log' : undefined,
+        ]
+          .filter(Boolean)
+          .join(', ')
+        return `${name} ${status}${detail ? ` (${detail})` : ''}`
+      }),
+  )
+}
+
 /** Exercise the CLI and the readiness route for both generated project shapes. */
 async function verifyScaffolds(browser) {
   const sqlite = '@molecule/api-database-sqlite'
@@ -625,7 +681,6 @@ async function verifyScaffolds(browser) {
         VITE_PORT: String(vitePort),
         VITE_HOST: '127.0.0.1',
         VITE_API_URL: '',
-        VITEST_MAX_WORKERS: '1',
         BROWSER: 'none',
         APP_BASE: frontend,
       }),
@@ -652,62 +707,17 @@ async function verifyScaffolds(browser) {
       ]),
     }
     const results = []
-    const stages = fullStack ? ['typecheck,lint,build', 'unit'] : ['typecheck,lint,build,unit']
-    for (const steps of stages) {
-      const check = JSON.parse(await run(['check', '--steps', steps, '--json'], project, env))
+    const stages = fullStack
+      ? [
+          ['typecheck,lint,build', project],
+          ['unit', join(project, 'api')],
+        ]
+      : [['typecheck,lint,build,unit', project]]
+    for (const [steps, directory] of stages) {
+      const check = JSON.parse(await run(['check', '--steps', steps, '--json'], directory, env))
       results.push(...check.results)
       if (check.ok === true) continue
-      const failedSteps = await Promise.all(
-        check.results
-          .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
-          .map(async ({ name, status, errors, errorTotal, summary, logPath }) => {
-            const log = logPath ? await readFile(logPath, 'utf8').catch(() => '') : ''
-            const source = stripVTControlCharacters([...errors, log].join('\n'))
-            const recognized = [
-              ['assertion failure', /\bAssertionError\b/],
-              ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
-              [
-                'dependency resolution failure',
-                /cannot find (?:module|package)|failed to resolve import/i,
-              ],
-              [
-                'worker exited',
-                /worker (?:exited|terminated)|\bSIG(?:KILL|SEGV|ABRT|TERM)\b|\bout of memory\b|ERR_(?:IPC_CHANNEL_CLOSED|WORKER_[A-Z_]+)|\b(?:EAGAIN|ENOMEM|EPIPE)\b/i,
-              ],
-              ['filesystem limit', /\b(?:ENOSPC|EMFILE|ENFILE|EROFS)\b|no space left/i],
-              ['unsupported runtime', /unsupported (?:engine|node|platform)|EBADENGINE/i],
-              ['invalid runner option', /unknown option|unexpected argument|ERR_PARSE_ARGS/i],
-              ['invalid test configuration', /failed to load config|configuration error/i],
-              ['unhandled test error', /unhandled (?:error|exception|rejection)/i],
-              [
-                'test launcher unavailable',
-                /(?:vitest|node): (?:not found|Permission denied)|\b(?:ENOENT|EACCES)\b/i,
-              ],
-              ['runner invocation failed', /(?:^|\n)\s*error:|ERR_TEST_FAILURE|ELIFECYCLE/i],
-              ['module syntax failure', /SyntaxError|ERR_REQUIRE_ESM|ERR_UNKNOWN_FILE_EXTENSION/i],
-              ['module initialization failure', /ReferenceError|TypeError|ERR_DLOPEN_FAILED/i],
-              ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
-              ['greeting before sign-in', /Greeting before sign-in/],
-              ['greeting after sign-in', /Greeting after sign-in/],
-              ['greeting after changing profile', /Greeting after changing profile/],
-              ['greeting after sign-out', /Greeting after sign-out/],
-            ].flatMap(([label, pattern]) => (pattern.test(source) ? [label] : []))
-            const tally = /^Tests (?:\d+ (?:failed|passed|skipped|todo) )+\(\d+\)$/.test(
-              summary ?? '',
-            )
-              ? summary
-              : undefined
-            const detail = [
-              errorTotal > 0 ? `${errorTotal} reported errors` : undefined,
-              tally,
-              ...recognized,
-              log.length === 0 ? 'empty check log' : undefined,
-            ]
-              .filter(Boolean)
-              .join(', ')
-            return `${name} ${status}${detail ? ` (${detail})` : ''}`
-          }),
-      )
+      const failedSteps = await failedChecks(check)
       throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
     }
     if (meilisearch) {
@@ -1079,6 +1089,7 @@ async function verifyScaffolds(browser) {
           flag: 'wx',
         })
     }
+    await checkFrontendUnit(join(root, 'rust-full-stack', 'app'), root)
   } finally {
     try {
       await oauth?.close()
@@ -1086,6 +1097,44 @@ async function verifyScaffolds(browser) {
       await rm(root, { force: true, recursive: true })
     }
   }
+}
+
+/** Run the generated frontend's isolated unit check after recording the independent browser result. */
+async function checkFrontendUnit(app, root) {
+  const command = ['check', '--steps', 'unit', '--json']
+  const env = {
+    PATH: process.env.PATH,
+    HOME: root,
+    TMPDIR: root,
+    CI: '1',
+    NODE_ENV: 'test',
+    VITEST_MAX_WORKERS: '1',
+  }
+  const outcome = await execa(process.execPath, [cli, ...command], {
+    cwd: app,
+    env,
+    extendEnv: false,
+    reject: false,
+  })
+  let check
+  try {
+    check = JSON.parse(outcome.stdout)
+  } catch (_error) {
+    // eslint-disable-next-line preserve-caught-error -- JSON parser errors can include subprocess output.
+    throw new Error('The isolated Rust frontend unit check did not produce a report.')
+  }
+  if (
+    !outcome.failed &&
+    check.ok === true &&
+    check.results.some(({ kind, status }) => kind === 'unit' && status === 'passed')
+  ) {
+    console.log('The generated React frontend passed its isolated mlcl check unit stage.')
+    return
+  }
+  const failures = await failedChecks(check)
+  throw new Error(
+    `The isolated Rust frontend unit check failed (${failures.join(', ') || 'no passing test'}).`,
+  )
 }
 
 /** The generated server is the only process allowed to create this fixture database. */
