@@ -96,7 +96,7 @@ async function verifySelection(project, mode, goApi, env) {
   assert(
     !manifest.Replace?.length &&
       manifest.Require?.some(
-        ({ Path, Version }) => Path === goApi.module && Version === goApi.version,
+        (entry) => entry.Path === goApi.module && entry.Version === goApi.version,
       ),
     'Expected the signed configured Go runtime and no replacement.',
   )
