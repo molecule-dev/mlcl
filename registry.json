@@ -428,6 +428,30 @@
         "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2",
         "resource": "ResourceNotificationPreferences"
       },
+      "@molecule/api-oauth-discord": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261209121533-ca73768879ca",
+        "oauth": {
+          "name": "discord",
+          "path": "bonds/oauth/discord",
+          "clientIdEnv": "OAUTH_DISCORD_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_DISCORD_CLIENT_SECRET"
+        }
+      },
+      "@molecule/api-oauth-facebook": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261209121533-ca73768879ca",
+        "oauth": {
+          "name": "facebook",
+          "path": "bonds/oauth/facebook",
+          "clientIdEnv": "OAUTH_FACEBOOK_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_FACEBOOK_CLIENT_SECRET"
+        }
+      },
       "@molecule/api-oauth-github": {
         "requires": [
           "@molecule/api-resource-user"
@@ -462,6 +486,18 @@
           "path": "bonds/oauth/google",
           "clientIdEnv": "OAUTH_GOOGLE_CLIENT_ID",
           "clientSecretEnv": "OAUTH_GOOGLE_CLIENT_SECRET"
+        }
+      },
+      "@molecule/api-oauth-linkedin": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261209121533-ca73768879ca",
+        "oauth": {
+          "name": "linkedin",
+          "path": "bonds/oauth/linkedin",
+          "clientIdEnv": "OAUTH_LINKEDIN_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_LINKEDIN_CLIENT_SECRET"
         }
       },
       "@molecule/api-oauth-microsoft": {

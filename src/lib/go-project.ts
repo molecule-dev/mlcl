@@ -47,6 +47,7 @@ import {
   goLoggerPackage,
   goLoggerWiring,
 } from './go-logger.js'
+import { goOAuthEnvironment, goOAuthSwapSource, goOAuthWiring } from './go-oauth.js'
 import {
   enableGoProcessLifecycle,
   goDefaultProcessLifecycle,
@@ -99,6 +100,7 @@ const SWAP_KINDS = [
   ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
   ['logger', 'logger'],
+  ['oauth', 'OAuth'],
   ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
@@ -118,7 +120,6 @@ const STATE = z.object({
   injected: z.array(z.string()),
 })
 type State = z.infer<typeof STATE>
-type GoOAuth = NonNullable<GoApiRegistry['packages'][string]['oauth']>
 
 /** Whether a directory is a generated Go API workspace. */
 export function isGoProject(root: string): boolean {
@@ -195,33 +196,6 @@ async function template(file: string): Promise<string> {
   return readFile(join(getTemplatesDir(), 'go-api', `${file}.tpl`), 'utf8')
 }
 
-function selectedOAuth(registry: GoApiRegistry, packages: string[]): GoOAuth[] {
-  return packages.map((name) => registry.packages[name]?.oauth).filter((item) => item !== undefined)
-}
-
-async function oauthWiring(
-  registry: GoApiRegistry,
-  packages: string[],
-): Promise<{ imports: string; coreImport: string; setup: string; helpers: string }> {
-  const providers = selectedOAuth(registry, packages)
-  if (providers.length === 0) return { imports: '', coreImport: '', setup: '', helpers: '' }
-  const providerTemplate = await template('oauth_provider.go')
-  const imports = providers.map(({ name, path }) => `\toauth${name} "${registry.module}/${path}"\n`)
-  const entries = providers.map(({ name, clientIdEnv, clientSecretEnv }) =>
-    providerTemplate
-      .replaceAll('{{NAME}}', name)
-      .replaceAll('{{CLIENT_ID_ENV}}', clientIdEnv)
-      .replaceAll('{{CLIENT_SECRET_ENV}}', clientSecretEnv),
-  )
-  const helpers = (await template('oauth.go')).replace('{{PROVIDERS}}\n', entries.join(''))
-  return {
-    imports: imports.join(''),
-    coreImport: `\t"${registry.module}/core/oauth"\n`,
-    setup: '\tif err := configureOAuth(&config, setting); err != nil {\n\t\treturn nil, err\n\t}\n',
-    helpers,
-  }
-}
-
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
   const databaseName = databasePackage(registry, packages)
   const database = registry.packages[databaseName]?.database
@@ -236,7 +210,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .filter((name) => name !== undefined)
     .map((name) => `\t\t\tapp.${name},\n`)
     .join('')
-  const oauth = await oauthWiring(registry, packages)
+  const oauth = await goOAuthWiring(registry, packages, template)
   const flagProviders = packages
     .map((name) => registry.packages[name]?.featureFlags)
     .filter((provider) => provider !== undefined)
@@ -502,16 +476,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
 
 function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string {
   const lines = ['PORT=4000', '# JWT_SECRET must be at least 32 bytes.', 'JWT_SECRET=']
-  const oauth = selectedOAuth(registry, packages)
-  if (oauth.length) {
-    lines.push(
-      '',
-      '# OAuth requires the application origin and a client ID and secret.',
-      'APP_ORIGIN=',
-    )
-    for (const { clientIdEnv, clientSecretEnv } of oauth)
-      lines.push(`${clientIdEnv}=`, `${clientSecretEnv}=`)
-  }
+  lines.push(...goOAuthEnvironment(registry, packages))
   if (
     registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'
   ) {
@@ -588,7 +553,16 @@ function runtimeRequirements(registry: GoApiRegistry, packages: string[]): strin
     .filter((version) => version !== undefined)
 }
 
-async function moduleFile(root: string, name: string, registry: GoApiRegistry): Promise<string> {
+function runtimePin(registry: GoApiRegistry, minimum?: string): string {
+  return minimum && semver.gt(minimum, registry.version) ? minimum : registry.version
+}
+
+async function moduleFile(
+  root: string,
+  name: string,
+  registry: GoApiRegistry,
+  version: string,
+): Promise<string> {
   const lines = [
     `module ${name}.local/api`,
     '',
@@ -596,7 +570,7 @@ async function moduleFile(root: string, name: string, registry: GoApiRegistry): 
     '',
     'require (',
     '\tgithub.com/joho/godotenv v1.5.1',
-    `\t${registry.module} ${registry.version}`,
+    `\t${registry.module} ${version}`,
     ')',
   ]
   const override = process.env.MLCL_GO_RUNTIME_DIR
@@ -652,10 +626,7 @@ async function requireCurrentRuntime(
   )
   if (replaced) return
   if (!runtime || semver.lt(runtime.Version, minimum)) {
-    if (semver.lt(registry.version, minimum)) {
-      throw new Error(`The Go selection requires runtime ${minimum} or newer.`)
-    }
-    await edit([`-require=${registry.module}@${registry.version}`])
+    await edit([`-require=${registry.module}@${runtimePin(registry, minimum)}`])
   }
 }
 
@@ -710,14 +681,11 @@ export async function createGoProject(
   const selected = resolvePackages(registry, [...registry.defaultPackages, ...requested])
   const packages = resolvePackages(registry, [...selected, databasePackage(registry, selected)])
   const [minimum] = runtimeRequirements(registry, packages).sort(semver.rcompare)
-  if (minimum && semver.lt(registry.version, minimum) && !process.env.MLCL_GO_RUNTIME_DIR) {
-    throw new Error(`The Go selection requires runtime ${minimum} or newer.`)
-  }
   await mkdir(root, { recursive: true })
   return withProjectLock(root, async () => {
     const state: State = { version: 1, requested: packages, injected: packages }
     const files = new Map([
-      [GO_MOD, await moduleFile(root, name, registry)],
+      [GO_MOD, await moduleFile(root, name, registry, runtimePin(registry, minimum))],
       [STATE_FILE, stateText(state)],
       [WIRING_FILE, await wiring(registry, packages)],
       [MAIN_FILE, await goMainSource(template, !!goProcessLifecyclePackage(registry, packages))],
@@ -872,7 +840,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, OAuth, queue, rate limiter, permissions, search, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -897,7 +865,10 @@ export async function changeGoProject(
         'web search': goWebSearchPackage(registry, injected),
         webhook: goWebhookPackage(registry, injected),
       }
-      const current = active[kind]
+      const current =
+        kind === 'OAuth'
+          ? goOAuthSwapSource(registry, injected, next, options.replace)
+          : active[kind]
       if (!current)
         throw new Error(
           `Select a Go ${kind} provider with ${CLI_COMMAND} add --inject before swapping it.`,

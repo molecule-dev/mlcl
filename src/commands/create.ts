@@ -56,6 +56,7 @@ import { createPythonFullStack } from '../lib/python-full-stack.js'
 import { createPythonProject } from '../lib/python-project.js'
 import {
   getMoleculeVersion,
+  getRawRegistry,
   loadAppFrameworks,
   loadRegistry,
   loadThemePresets,
@@ -389,7 +390,14 @@ export default class Create extends Command {
     }
     // `--packages` as one comma list, the form the rest of this command reads (create-packages.ts).
     const named = parsed.packages
-      ? readCreatePackages(parsed.packages, args.name, new Set(loadRegistry().map((p) => p.name)))
+      ? readCreatePackages(
+          parsed.packages,
+          args.name,
+          new Set([
+            ...loadRegistry().map((p) => p.name),
+            ...(useGo ? Object.keys(getRawRegistry().goApi?.packages ?? {}) : []),
+          ]),
+        )
       : undefined
     if (named && named.unknown.length > 0) {
       this.error(t('commands.create.errors.packagesUnknown', { names: named.unknown.join(', ') }))
@@ -2026,7 +2034,6 @@ export default class Create extends Command {
         const { planAppResourceModules, writeAppResourceModule } =
           await import('../lib/app-resource-modules.js')
         const { readDeclaredPackages } = await import('../lib/capability-map.js')
-        const { getRawRegistry } = await import('../lib/registry.js')
         const rawRegistry = getRawRegistry()
         const declared = await readDeclaredPackages(projectPath)
         for (const planned of planAppResourceModules(rawRegistry, declared)) {

@@ -12,6 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { execa } from 'execa'
+import semver from 'semver'
 
 import { createPool } from '@molecule/api-database-postgresql'
 import { createJWTAuthClient } from '@molecule/app-auth'
@@ -1336,6 +1337,54 @@ async function verifyDeferredRuntimeUpdate(project, env) {
   console.log('Offline Go: deferred installation and version-qualified replacements passed.')
 }
 
+async function verifyNamedOAuthSwap(project, env, goApi) {
+  const github = '@molecule/api-oauth-github'
+  const google = '@molecule/api-oauth-google'
+  const discord = '@molecule/api-oauth-discord'
+  const stateFile = join(project, 'molecule.go.json')
+  const wiringFile = join(project, 'molecule_generated.go')
+  const moduleFile = join(project, 'go.mod')
+  assertCLI(
+    await runCLI(['add', github, google, '--inject', '--no-install'], project, env),
+    'Inject two named Go OAuth providers',
+  )
+  const before = await Promise.all(
+    [stateFile, wiringFile, moduleFile].map((file) => readFile(file, 'utf8')),
+  )
+  const ambiguous = await runCLI(['swap', discord, '--no-interactive'], project, env)
+  assert.ok(
+    ambiguous.failed && ambiguous.stderr.includes('--replace'),
+    'Ambiguous Go OAuth swap gives an explicit choice.',
+  )
+  assert.deepEqual(
+    await Promise.all([stateFile, wiringFile, moduleFile].map((file) => readFile(file, 'utf8'))),
+    before,
+  )
+
+  assertCLI(
+    await runCLI(['swap', discord, '--replace', github, '--no-interactive'], project, env),
+    'Replace only the selected Go OAuth provider',
+  )
+  const selection = JSON.parse(await readFile(stateFile, 'utf8'))
+  for (const packages of [selection.requested, selection.injected]) {
+    assert.ok(packages.includes(discord) && packages.includes(google) && !packages.includes(github))
+  }
+  const wiring = await readFile(wiringFile, 'utf8')
+  assert.ok(
+    wiring.includes('config.OAuthProviders["discord"]') &&
+      wiring.includes('config.OAuthProviders["google"]') &&
+      !wiring.includes('OAUTH_GITHUB_CLIENT_SECRET'),
+    'Named OAuth swap scopes generated settings to the remaining providers.',
+  )
+  if (!process.env.MLCL_GO_RUNTIME_DIR) {
+    const [version] = [goApi.version, goApi.packages[discord].minimumRuntime].sort(semver.rcompare)
+    assert.ok(
+      (await readFile(moduleFile, 'utf8')).includes(`${goApi.module} ${version}`),
+      'Named swap pins the signed runtime that contains the new provider.',
+    )
+  }
+}
+
 async function verifyProject(root, type, pg, redis) {
   const project = join(root, `go-${type}`)
   const fullStack = type === 'full-stack'
@@ -1408,6 +1457,16 @@ async function verifyProject(root, type, pg, redis) {
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const moduleFile = join(api, 'go.mod')
+  const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
+  const scaffoldState = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+  const runtimeFloors = scaffoldState.injected
+    .map((name) => goApi.packages[name]?.minimumRuntime)
+    .filter((version) => version !== undefined)
+  const [scaffoldRuntime] = [goApi.version, ...runtimeFloors].sort(semver.rcompare)
+  assert.ok(
+    (await readFile(moduleFile, 'utf8')).includes(`${goApi.module} ${scaffoldRuntime}`),
+    'Create pins the Go runtime required by the selected packages.',
+  )
   const main = await readFile(mainFile, 'utf8')
   const createdWiring = await readFile(managedFile, 'utf8')
   assert.equal(created.packages?.includes(product), fullStack, 'Create resolves the cart catalog.')
@@ -1463,6 +1522,7 @@ async function verifyProject(root, type, pg, redis) {
     )
   }
   if (!fullStack) {
+    await verifyNamedOAuthSwap(project, env, goApi)
     const before = await readFile(managedFile, 'utf8')
     assertCLI(await runCLI(['add', cart], project, env), 'Select the cart for later injection')
     const planned = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))

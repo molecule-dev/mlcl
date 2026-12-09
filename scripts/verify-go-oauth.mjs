@@ -40,6 +40,49 @@ const providers = {
       email_verified: true,
     },
   },
+  discord: {
+    packageName: '@molecule/api-oauth-discord',
+    scope: 'identify email',
+    email: 'go-oauth-discord@example.test',
+    emailVerified: true,
+    profile: {
+      id: 'go-oauth-discord',
+      username: 'go-oauth-discord',
+      global_name: 'Go OAuth Discord',
+      email: 'go-oauth-discord@example.test',
+      verified: true,
+    },
+  },
+  facebook: {
+    packageName: '@molecule/api-oauth-facebook',
+    scope: 'email,public_profile',
+    withoutPKCE: true,
+    implicitGrantType: true,
+    email: 'go-oauth-facebook@example.test',
+    emailVerified: false,
+    profile: {
+      id: 'go-oauth-facebook',
+      name: 'Go OAuth Facebook',
+      email: 'go-oauth-facebook@example.test',
+    },
+    collisionProfile: {
+      id: 'go-oauth-facebook-collision',
+      email: existingMailbox,
+    },
+  },
+  linkedin: {
+    packageName: '@molecule/api-oauth-linkedin',
+    scope: 'openid profile email',
+    withoutPKCE: true,
+    email: 'go-oauth-linkedin@example.test',
+    emailVerified: true,
+    profile: {
+      sub: 'go-oauth-linkedin',
+      name: 'Go OAuth LinkedIn',
+      email: 'go-oauth-linkedin@example.test',
+      email_verified: true,
+    },
+  },
   microsoft: {
     packageName: '@molecule/api-oauth-microsoft',
     scope: 'openid email profile User.Read',
@@ -110,20 +153,22 @@ async function answer(request, response, fixtures, callback) {
     const validSecret = fixture.basicAuth
       ? !form.has('client_secret') && request.headers.authorization === `Basic ${basic}`
       : form.get('client_secret') === fixture.clientSecret && !request.headers.authorization
+    const validVerifier = fixture.withoutPKCE ? verifier === null : !!verifier
+    const grantType = fixture.implicitGrantType ? null : 'authorization_code'
     if (
-      !verifier ||
+      !validVerifier ||
       form.get('client_id') !== fixture.clientId ||
       !validSecret ||
-      form.get('grant_type') !== 'authorization_code' ||
+      form.get('grant_type') !== grantType ||
       form.get('redirect_uri') !== callback
     )
       return respond(response, 400, { error: 'invalid_grant' })
-    const challenge = challengeFor(verifier)
+    const authorizationCode = fixture.withoutPKCE ? name : challengeFor(verifier)
     const code = form.get('code')
-    if (code === `go-${challenge}`) {
+    if (code === `go-${authorizationCode}`) {
       return respond(response, 200, { access_token: fixture.accessToken })
     }
-    if (fixture.collisionToken && code === `go-collision-${challenge}`) {
+    if (fixture.collisionToken && code === `go-collision-${authorizationCode}`) {
       return respond(response, 200, { access_token: fixture.collisionToken })
     }
     return respond(response, 400, { error: 'invalid_grant' })
@@ -217,25 +262,29 @@ async function authorize(request, name, provider, env) {
     assert.ok(/; HttpOnly/i.test(cookies.get(name) ?? ''), 'OAuth cookies are HTTP-only.')
   }
   const verifier = cookies.get('oauth_verifier')?.split(';', 1)[0].slice('oauth_verifier='.length)
+  const challengeMethod = location.searchParams.get('code_challenge_method')
+  const validChallenge = provider.withoutPKCE
+    ? challenge === null && challengeMethod === null
+    : verifier && challenge === challengeFor(verifier) && challengeMethod === 'S256'
   assert.ok(
     state?.length === 64 &&
       cookies.get('oauth_state')?.split(';', 1)[0] === `oauth_state=${state}` &&
       verifier &&
-      challenge === challengeFor(verifier) &&
-      location.searchParams.get('code_challenge_method') === 'S256' &&
+      validChallenge &&
       location.searchParams.get('scope') === provider.scope &&
       location.searchParams.get('response_mode') === (provider.responseMode ?? null) &&
       location.searchParams.get('redirect_uri') === env.APP_ORIGIN + callbackPath &&
       location.searchParams.get('client_id') === env[`${envPrefix(name)}_CLIENT_ID`] &&
       !location.searchParams.has('client_secret'),
-    'OAuth authorizes using correlated state, PKCE and the configured application origin.',
+    'OAuth authorizes using correlated state, the provider PKCE contract and the application origin.',
   )
   const cookiesHeader = [...cookies.values()].map((line) => line.split(';', 1)[0]).join('; ')
+  const authorizationCode = provider.withoutPKCE ? name : challenge
   return (prefix = 'go-') =>
     request('/users/log-in/oauth', {
       method: 'POST',
       headers: { cookie: cookiesHeader },
-      body: { server: name, state, code: prefix + challenge },
+      body: { server: name, state, code: prefix + authorizationCode },
     })
 }
 

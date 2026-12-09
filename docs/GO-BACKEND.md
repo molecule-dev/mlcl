@@ -422,17 +422,28 @@ Select OAuth providers with `--packages` at creation or `add --inject` in an exi
 
 | Provider  | Package                         | Required environment variables                               |
 | --------- | ------------------------------- | ------------------------------------------------------------ |
+| Discord   | `@molecule/api-oauth-discord`   | `OAUTH_DISCORD_CLIENT_ID`, `OAUTH_DISCORD_CLIENT_SECRET`     |
+| Facebook  | `@molecule/api-oauth-facebook`  | `OAUTH_FACEBOOK_CLIENT_ID`, `OAUTH_FACEBOOK_CLIENT_SECRET`   |
 | GitHub    | `@molecule/api-oauth-github`    | `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET`       |
 | GitLab    | `@molecule/api-oauth-gitlab`    | `OAUTH_GITLAB_CLIENT_ID`, `OAUTH_GITLAB_CLIENT_SECRET`       |
 | Google    | `@molecule/api-oauth-google`    | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET`       |
+| LinkedIn  | `@molecule/api-oauth-linkedin`  | `OAUTH_LINKEDIN_CLIENT_ID`, `OAUTH_LINKEDIN_CLIENT_SECRET`   |
 | Microsoft | `@molecule/api-oauth-microsoft` | `OAUTH_MICROSOFT_CLIENT_ID`, `OAUTH_MICROSOFT_CLIENT_SECRET` |
 | X         | `@molecule/api-oauth-twitter`   | `OAUTH_TWITTER_CLIENT_ID`, `OAUTH_TWITTER_CLIENT_SECRET`     |
+
+OAuth providers coexist. To replace one when multiple providers are active, pass its package name to `--replace`. Supply the new provider's credentials before restarting the API.
+
+```sh
+mlcl swap @molecule/api-oauth-discord --replace @molecule/api-oauth-github
+```
+
+When a selected package requires a newer Go runtime, MLCL pins the version required by that selection. An existing app keeps its current pin if it already satisfies the package requirements.
 
 Set `APP_ORIGIN` to the origin that receives the OAuth callback. Use HTTPS for deployed apps or a loopback HTTP origin for local development. For a React full-stack project, use the frontend origin. Register the callback URL with the selected vendors. For example, an app that uses `/login` registers that path on its configured origin.
 
 The client starts authorization at `GET /api/users/oauth/{provider}` with the callback path in `redirect_to`. It submits `server`, `code`, and `state` to `POST /api/users/log-in/oauth` with the session cookies. The Go app binds the exchange to the configured origin and consumes the state once.
 
-Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. GitLab can verify a mailbox when its profile reports a confirmed email. Microsoft and X profile emails remain unverified and cannot claim an existing account.
+Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. Discord and LinkedIn can verify a mailbox when their profile reports verified email. GitLab can verify a mailbox when its profile reports a confirmed email. Facebook, Microsoft, and X profile emails remain unverified and cannot claim an existing account.
 
 ## Configure SMTP password recovery and Web Push
 
