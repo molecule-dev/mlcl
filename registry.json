@@ -916,12 +916,12 @@
         ],
         "minimumRuntime": "v0.0.0-20261208151048-68a04c4b499d",
         "search": {
-          "kind": "elasticsearch",
           "path": "bonds/search/elasticsearch",
+          "apiKeyEnv": "ELASTICSEARCH_API_KEY",
           "prefixEnv": "SEARCH_INDEX_PREFIX",
+          "kind": "elasticsearch",
           "urlEnv": "ELASTICSEARCH_URL",
           "defaultURL": "http://localhost:9200",
-          "apiKeyEnv": "ELASTICSEARCH_API_KEY",
           "usernameEnv": "ELASTICSEARCH_USERNAME",
           "passwordEnv": "ELASTICSEARCH_PASSWORD"
         }
