@@ -2,7 +2,19 @@
 /** Exercise Go staging through the CLI with an isolated Docker command fixture. */
 import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
-import { access, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  access,
+  appendFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import process from 'node:process'
@@ -18,6 +30,14 @@ const sqlitePath = '/srv/data/go-app.sqlite'
 const logLine = 'go-staging-fixture-log'
 const statePath = join('.molecule', 'staging.json')
 const artifactsPath = join('.molecule', 'staging')
+const offlineProfiles = {
+  local: { repository: 'Xenova/bge-small-en-v1.5', key: 'MOL_EMBEDDINGS_LOCAL_MODEL_PATH' },
+  embeddinggemma: {
+    repository: 'onnx-community/embeddinggemma-2-ONNX',
+    key: 'MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH',
+  },
+}
+const workerFiles = ['package.json', 'package-lock.json', 'models.lock.json']
 
 class VerificationError extends Error {}
 
@@ -95,11 +115,19 @@ function passed(result, label) {
   return result.stdout
 }
 
-async function createStageFixture(directory, frontend, env, registry) {
-  const name = frontend ? 'go-stage-react-postgres' : 'go-stage-sqlite-api'
-  const selection = frontend
-    ? ['--framework', 'react', '--packages', '@molecule/api-database-postgresql']
-    : []
+async function createStageFixture(directory, frontend, env, registry, mode, runtimePin) {
+  const name = mode
+    ? `go-stage-offline-${mode}`
+    : frontend
+      ? 'go-stage-react-postgres'
+      : 'go-stage-sqlite-api'
+  const packages = []
+  if (frontend) packages.push('@molecule/api-database-postgresql')
+  if (mode) packages.push(`@molecule/api-ai-embeddings-${mode}`)
+  const selection = [
+    ...(frontend ? ['--framework', 'react'] : []),
+    ...(packages.length ? ['--packages', packages.join(',')] : []),
+  ]
   passed(
     await cliRun(
       [
@@ -122,6 +150,18 @@ async function createStageFixture(directory, frontend, env, registry) {
   const api = frontend ? join(root, 'api') : root
   const modFile = join(api, 'go.mod')
   const sumFile = join(api, 'go.sum')
+  if (runtimePin) {
+    passed(
+      await execa('go', ['mod', 'edit', `-require=${registry.module}@${runtimePin}`], {
+        cwd: api,
+        env,
+        extendEnv: false,
+        reject: false,
+        timeout: 30_000,
+      }),
+      'Select the signed offline staging runtime',
+    )
+  }
   if (!(await exists(sumFile))) await writeFile(sumFile, '', { flag: 'wx', mode: 0o600 })
   if (frontend) {
     const lock = join(root, 'package-lock.json')
@@ -147,7 +187,7 @@ async function createStageFixture(directory, frontend, env, registry) {
   const manifest = await readFile(modFile)
   const checksum = await readFile(sumFile)
   verify(
-    manifest.toString().includes(`${registry.module} ${registry.version}`) &&
+    manifest.toString().includes(`${registry.module} ${runtimePin ?? registry.version}`) &&
       !/^replace\s/m.test(manifest.toString()),
     'The staging scaffold must use its pinned public Molecule runtime.',
   )
@@ -159,7 +199,87 @@ async function createStageFixture(directory, frontend, env, registry) {
   )
   const hash = createHash('sha256').update(root).digest('hex').slice(0, 12)
   const slug = `go-${hash}-${branchSlug}`
-  return { root, api, frontend, slug, manifest, checksum, modFile, sumFile }
+  const offline = mode ? await createOfflineStageFixture(directory, api, mode) : undefined
+  return { root, api, frontend, slug, manifest, checksum, modFile, sumFile, offline }
+}
+
+async function createOfflineStageFixture(directory, api, mode) {
+  const profile = offlineProfiles[mode]
+  const worker = join(api, 'embeddings-worker')
+  const artifact = Buffer.from('go-offline-stage-synthetic-onnx\n')
+  const original = join(directory, `go-offline-$MODEL_ROOT-\${GO_STAGE_LITERAL}-${mode}`)
+  await mkdir(join(original, profile.repository, 'onnx'), { recursive: true })
+  const modelPath = await realpath(original)
+  const file = join(modelPath, profile.repository, 'onnx', 'model.onnx')
+  await writeFile(file, artifact)
+  const files = {
+    'onnx/model.onnx': {
+      size: artifact.length,
+      sha256: createHash('sha256').update(artifact).digest('hex'),
+    },
+  }
+  await writeFile(
+    join(worker, 'models.lock.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      models: { [mode]: { repository: profile.repository, files } },
+    }) + '\n',
+  )
+  await writeFile(join(worker, 'go-ignored-worker-file'), 'go-uncopied\n')
+  await mkdir(join(worker, 'node_modules'))
+  await appendFile(join(api, '.env'), `\n${profile.key}='${modelPath}'\n`)
+  const expected = await Promise.all(
+    ['molecule.go.json', ...workerFiles.map((name) => join('embeddings-worker', name))].map(
+      async (name) => [
+        name,
+        createHash('sha256')
+          .update(await readFile(join(api, name)))
+          .digest('hex'),
+      ],
+    ),
+  )
+  return {
+    ...profile,
+    modelPath,
+    files,
+    expected: Object.fromEntries(expected),
+  }
+}
+
+async function verifyOfflineBridgeHelpers(root, registry, stage, env) {
+  const directory = join(root, 'go-stage-bridge-unit')
+  await mkdir(directory, { mode: 0o700 })
+  const bridge = (
+    await readFile(new URL('../templates/go-staging/main.go.tpl', import.meta.url), 'utf8')
+  )
+    .replaceAll('{{MODULE}}', registry.module)
+    .replaceAll('{{DRIVER_PATH}}', stage.path)
+  const fixture = await readFile(new URL('./verify-go-offline-staging.go.tpl', import.meta.url))
+  await Promise.all([
+    writeFile(join(directory, 'main.go'), bridge, { flag: 'wx', mode: 0o600 }),
+    writeFile(join(directory, 'offline_bridge_test.go'), fixture, { flag: 'wx', mode: 0o600 }),
+    writeFile(
+      join(directory, 'go.mod'),
+      `module mlcl.local/staging-bridge-test\n\ngo ${registry.goVersion}\n\nrequire ${registry.module} ${stage.offlineEmbeddingsMinimumRuntime}\n`,
+      { flag: 'wx', mode: 0o600 },
+    ),
+  ])
+  passed(
+    await execa('go', ['test', '-mod=mod', '-run', '^TestOfflineStage', './...'], {
+      cwd: directory,
+      env: {
+        ...env,
+        GOSUMDB: 'sum.golang.org',
+        GONOSUMDB: 'none',
+        GONOPROXY: 'none',
+        GOWORK: 'off',
+      },
+      extendEnv: false,
+      reject: false,
+      timeout: 300_000,
+    }),
+    'Verify the offline staging bridge file boundaries',
+  )
 }
 
 async function findRealDocker(env) {
@@ -184,16 +304,19 @@ async function installDockerFixture(directory, projects, env) {
   const receipt = join(directory, 'calls.jsonl')
   const realDocker = await findRealDocker(env)
   const targets = Object.fromEntries(
-    projects.map(({ slug, root, frontend }) => [slug, { root, frontend }]),
+    projects.map(({ slug, root, frontend, offline }) => [slug, { root, frontend, offline }]),
   )
+  const yaml = createRequire(import.meta.url).resolve('yaml')
   await writeFile(receipt, '', { flag: 'wx', mode: 0o600 })
   await writeFile(
     executable,
     String.raw`#!/usr/bin/env node
 'use strict'
 const { spawnSync } = require('node:child_process')
-const { appendFileSync, existsSync, readFileSync } = require('node:fs')
+const { createHash } = require('node:crypto')
+const { appendFileSync, existsSync, lstatSync, readFileSync, readdirSync } = require('node:fs')
 const { basename, join } = require('node:path')
+const { parse } = require(${JSON.stringify(yaml)})
 const record = ${JSON.stringify(receipt)}
 const projects = ${JSON.stringify(targets)}
 const realDocker = ${JSON.stringify(realDocker ?? null)}
@@ -227,6 +350,31 @@ const sqliteInterpolation = ${JSON.stringify('DATABASE_PATH: $' + '{DATABASE_PAT
 const override = process.env.DATABASE_PATH === ${JSON.stringify(sqlitePath)} && source.includes(sqliteInterpolation)
 const cleanPostgres = !process.env.DATABASE_PATH && !source.includes('DATABASE_PATH:')
 if (frontend !== selection.frontend || (frontend ? !cleanPostgres : !override) || process.env.DATABASE_URL) reject()
+if (selection.offline) {
+  const profile = selection.offline
+  for (const key of ${JSON.stringify(Object.values(offlineProfiles).map(({ key }) => key))}) {
+    if ((key !== profile.key || (action !== 'up' && action !== 'check')) && process.env[key] !== undefined) reject()
+  }
+  const api = parse(source).services?.api
+  const bind = api?.volumes?.filter((mount) => mount.type === 'bind') ?? []
+  const expected = join(profile.modelPath, profile.repository).replaceAll('$', '$$')
+  if (bind.length !== 1 || bind[0].source !== expected || bind[0].target !== '/srv/models/' + profile.repository ||
+      bind[0].read_only !== true || bind[0].bind?.create_host_path !== false ||
+      api.environment?.[profile.key] !== '/srv/models' || api.environment?.MOLECULE_EMBEDDINGS_NODE_DIR !== '/srv/embeddings-worker' ||
+      !api.healthcheck?.test?.includes('node')) reject()
+  const image = readFileSync(join('.molecule', 'staging', slug, 'Dockerfile.api'), 'utf8')
+  if (!/node:22[^\n]+@sha256:[a-f0-9]{64}/.test(image) || !image.includes('npm ci --omit=dev --ignore-scripts') || image.includes(profile.modelPath)) reject()
+  if (action === 'check') {
+    const context = frontend ? 'api' : '.'
+    if (existsSync(join(context, '.env')) || existsSync(join(context, 'embeddings-worker', 'node_modules'))) reject()
+    const copied = readdirSync(join(context, 'embeddings-worker')).sort()
+    if (!equal(copied, ['models.lock.json', 'package-lock.json', 'package.json'])) reject()
+    for (const [name, hash] of Object.entries(profile.expected)) {
+      const path = join(context, name)
+      if (!lstatSync(path).isFile() || createHash('sha256').update(readFileSync(path)).digest('hex') !== hash) reject()
+    }
+  }
+}
 const failed = action === 'down' && process.env.GO_STAGE_FIXTURE_FAIL_DOWN === '1'
 note({ action, args, slug, isolated, override, failed })
 if (failed) process.exit(37)
@@ -376,20 +524,41 @@ async function verifyStaging() {
     const env = safeEnvironment()
     const sqlite = await createStageFixture(root, false, env, registry.goApi)
     const react = await createStageFixture(root, true, env, registry.goApi)
+    const goStage = registry.goApi.packages['@molecule/api-staging-docker-compose']?.stagingDriver
+    const offlinePin = goStage?.offlineEmbeddingsMinimumRuntime
+    const projects = [sqlite, react]
+    if (offlinePin) {
+      await verifyOfflineBridgeHelpers(root, registry.goApi, goStage, env)
+      projects.push(await createStageFixture(root, false, env, registry.goApi, 'local', offlinePin))
+      projects.push(
+        await createStageFixture(root, true, env, registry.goApi, 'embeddinggemma', offlinePin),
+      )
+    }
     verify(
-      sqlite.slug !== react.slug,
+      new Set(projects.map(({ slug }) => slug)).size === projects.length,
       'The same branch did not get distinct project-scoped staging names.',
     )
     const bin = join(root, 'bin')
     await mkdir(bin, { mode: 0o700 })
-    const docker = await installDockerFixture(bin, [sqlite, react], env)
-    const projects = [sqlite, react]
+    const docker = await installDockerFixture(bin, projects, env)
     const outputs = []
     const secretValues = []
     let cursor = 0
 
     async function stage(project, args, extraEnv = {}) {
-      const result = await cliRun(['stage', ...args], project.api, { ...docker.env, ...extraEnv })
+      const ignoredModelKeys = project.offline
+        ? Object.fromEntries(
+            Object.values(offlineProfiles)
+              .map(({ key }) => key)
+              .filter((key) => key !== project.offline.key || args[0] !== 'up')
+              .map((key) => [key, '/go-staging-unavailable-model']),
+          )
+        : {}
+      const result = await cliRun(['stage', ...args], project.api, {
+        ...docker.env,
+        ...ignoredModelKeys,
+        ...extraEnv,
+      })
       const output = `${result.stdout}\n${result.stderr}`
       verify(
         !secretValues.some((secret) => output.includes(secret)),
@@ -404,6 +573,26 @@ async function verifyStaging() {
 
     const prerequisites = [['--version'], ['compose', 'version']]
     for (const project of projects) {
+      if (project.offline) {
+        const overlap = join(project.api, 'go-unsafe-models')
+        await mkdir(join(overlap, project.offline.repository), { recursive: true })
+        const invalid = await stage(
+          project,
+          ['up', '--driver', driver, '--branch', branch, '--check'],
+          {
+            [project.offline.key]: overlap,
+          },
+        )
+        verify(
+          invalid.result.failed &&
+            /outside the Go staging project/.test(
+              `${invalid.result.stdout}\n${invalid.result.stderr}`,
+            ),
+          'Go staging check accepted an in-project model bundle.',
+        )
+        verifyCalls(invalid.calls, prerequisites, 'A rejected in-project model bundle')
+        await rm(overlap, { recursive: true, force: true })
+      }
       const { result, calls } = await stage(project, [
         'up',
         '--driver',
@@ -460,6 +649,9 @@ async function verifyStaging() {
       const credentials = await protectStageSecrets(project, outputs)
       active.set(project, { ...state, files: credentials.files })
       secretValues.push(...credentials.secrets)
+      if (project.offline) {
+        await rename(project.offline.modelPath, `${project.offline.modelPath}-moved`)
+      }
     }
 
     for (const project of projects) {
@@ -563,6 +755,17 @@ async function verifyStaging() {
         'Torn-down staging state was still listed.',
       )
       verifyCalls(list.calls, [], 'Go staging list after teardown')
+      if (project.offline) {
+        const { modelPath, repository, files } = project.offline
+        const artifact = await readFile(
+          join(`${modelPath}-moved`, repository, 'onnx', 'model.onnx'),
+        )
+        verify(
+          !(await exists(modelPath)) &&
+            createHash('sha256').update(artifact).digest('hex') === files['onnx/model.onnx'].sha256,
+          'Teardown recreated or changed offline model assets.',
+        )
+      }
     }
 
     for (const project of projects) {
@@ -575,6 +778,10 @@ async function verifyStaging() {
     process.stdout.write(
       `Go staging verified SQLite and PostgreSQL React CLI lifecycles${docker.realConfig ? ' with real Compose validation' : ' with a Docker command fixture'}.\n`,
     )
+    if (offlinePin)
+      process.stdout.write(
+        'Go staging verified both offline worker profiles and teardown after removing model availability.\n',
+      )
   } finally {
     await rm(root, { recursive: true, force: true })
   }

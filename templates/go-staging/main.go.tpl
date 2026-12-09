@@ -24,6 +24,11 @@ import (
 
 const maxRequestBytes = 1 << 20
 
+var offlineProfiles = map[string]struct{ provider, repository string }{
+	"MOL_EMBEDDINGS_LOCAL_MODEL_PATH":          {"@molecule/api-ai-embeddings-local", "Xenova/bge-small-en-v1.5"},
+	"MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH": {"@molecule/api-ai-embeddings-embeddinggemma", "onnx-community/embeddinggemma-2-ONNX"},
+}
+
 var (
 	stageSlug         = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	errComposeCheck   = errors.New("Docker Compose did not validate the isolated Go staging project")
@@ -123,10 +128,16 @@ func (input request) validate() error {
 	default:
 		return errors.New("Go staging requires a supported project layout")
 	}
+	offline := false
 	for key, value := range input.Config.EnvOverrides {
-		if key != "DATABASE_PATH" || value != "/srv/data/go-app.sqlite" {
+		if key == "DATABASE_PATH" && value == "/srv/data/go-app.sqlite" {
+			continue
+		}
+		if _, found := offlineProfiles[key]; !found || offline || (input.Action != "up" && input.Action != "check") ||
+			!filepath.IsAbs(value) || strings.ContainsAny(value, "\x00\r\n") {
 			return errors.New("unsupported Go staging environment override")
 		}
+		offline = true
 	}
 	if limits := input.Config.PortRange; limits != nil && (limits.Start < 1 || limits.End > 65535 || limits.End < limits.Start) {
 		return errors.New("invalid Go staging port range")
@@ -159,6 +170,15 @@ func stageDriver(runner dockercompose.Runner) (staging.Driver, error) {
 func run(ctx context.Context, input request) (any, error) {
 	if input.Action == "check" {
 		return check(ctx, input)
+	}
+	if input.Action == "up" {
+		source, _, err := input.offlineSource()
+		if err != nil {
+			return nil, err
+		}
+		if source != nil {
+			_ = source.Close()
+		}
 	}
 	driver, err := stageDriver(nil)
 	if err != nil {
@@ -193,6 +213,13 @@ func run(ctx context.Context, input request) (any, error) {
 }
 
 func check(ctx context.Context, input request) (result checkResult, err error) {
+	source, state, err := input.offlineSource()
+	if err != nil {
+		return checkResult{}, err
+	}
+	if source != nil {
+		defer source.Close()
+	}
 	project, err := os.MkdirTemp("", "go-mlcl-staging-check-")
 	if err != nil {
 		return checkResult{}, errors.New("could not create an isolated Go staging check")
@@ -205,6 +232,9 @@ func check(ctx context.Context, input request) (result checkResult, err error) {
 	projectPath, err := filepath.Abs(project)
 	if err != nil || writeCheckManifests(projectPath, input.APIContext, input.Frontend) != nil {
 		return checkResult{}, errors.New("could not prepare the isolated Go staging layout")
+	}
+	if source != nil && copyOfflineWorkerForCheck(source, projectPath, input.APIContext, state) != nil {
+		return checkResult{}, errors.New("could not copy the regular offline embeddings worker manifests for the Go staging check")
 	}
 	config, environment := input.Config, input.Environment
 	config.ProjectPath = projectPath
@@ -247,6 +277,129 @@ func check(ctx context.Context, input request) (result checkResult, err error) {
 		services = append(services, "app")
 	}
 	return checkResult{Services: services}, nil
+}
+
+func (input request) offlineSource() (root *os.Root, state []byte, err error) {
+	var key string
+	for setting := range offlineProfiles {
+		if _, found := input.Config.EnvOverrides[setting]; found {
+			key = setting
+			break
+		}
+	}
+	if key == "" {
+		return nil, nil, nil
+	}
+	profile := offlineProfiles[key]
+	invalid := errors.New("invalid offline embeddings configuration for the Go staging project")
+	project, err := filepath.EvalSymlinks(input.Config.ProjectPath)
+	if err != nil {
+		return nil, nil, invalid
+	}
+	project, err = filepath.Abs(project)
+	if err != nil {
+		return nil, nil, invalid
+	}
+	modelRoot, err := filepath.EvalSymlinks(input.Config.EnvOverrides[key])
+	if err != nil {
+		return nil, nil, invalid
+	}
+	model, err := filepath.EvalSymlinks(filepath.Join(modelRoot, filepath.FromSlash(profile.repository)))
+	if err != nil || !withinDirectory(modelRoot, model) || withinDirectory(project, model) || withinDirectory(model, project) {
+		return nil, nil, errors.New("the pinned offline model must be inside its model root and outside the Go staging project")
+	}
+	source, err := os.OpenRoot(project)
+	if err != nil {
+		return nil, nil, invalid
+	}
+	defer func() {
+		if root == nil {
+			_ = source.Close()
+		}
+	}()
+	api, err := source.Lstat(input.APIContext)
+	if err != nil || !api.IsDir() {
+		return nil, nil, invalid
+	}
+	state, err = readStageWorkerFile(source, filepath.Join(input.APIContext, "molecule.go.json"))
+	var selected struct{ Injected []string }
+	if err != nil || json.Unmarshal(state, &selected) != nil {
+		return nil, nil, invalid
+	}
+	count := 0
+	for _, name := range selected.Injected {
+		for _, supported := range offlineProfiles {
+			if name == supported.provider {
+				if name != profile.provider {
+					return nil, nil, invalid
+				}
+				count++
+			}
+		}
+	}
+	if count != 1 {
+		return nil, nil, invalid
+	}
+	return source, state, nil
+}
+
+func withinDirectory(parent, child string) bool {
+	name, err := filepath.Rel(parent, child)
+	return err == nil && name != ".." && !strings.HasPrefix(name, ".."+string(filepath.Separator))
+}
+
+func readStageWorkerFile(root *os.Root, path string) ([]byte, error) {
+	const maximum = 1 << 20
+	invalid := errors.New("expected a bounded regular worker file")
+	info, err := root.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maximum {
+		return nil, invalid
+	}
+	file, err := root.Open(path)
+	if err != nil {
+		return nil, invalid
+	}
+	defer file.Close()
+	actual, err := file.Stat()
+	if err != nil || !os.SameFile(info, actual) {
+		return nil, invalid
+	}
+	data, err := io.ReadAll(io.LimitReader(file, maximum+1))
+	if err != nil || int64(len(data)) != info.Size() {
+		return nil, invalid
+	}
+	return data, nil
+}
+
+func copyOfflineWorkerForCheck(source *os.Root, project, apiContext string, state []byte) error {
+	worker := filepath.Join(apiContext, "embeddings-worker")
+	info, err := source.Lstat(worker)
+	if err != nil || !info.IsDir() {
+		return errors.New("expected a regular offline embeddings worker directory")
+	}
+	files := map[string][]byte{filepath.Join(apiContext, "molecule.go.json"): state}
+	for _, name := range []string{"package.json", "package-lock.json", "models.lock.json"} {
+		path := filepath.Join(worker, name)
+		data, err := readStageWorkerFile(source, path)
+		if err != nil {
+			return err
+		}
+		files[path] = data
+	}
+	if err := os.Mkdir(filepath.Join(project, worker), 0700); err != nil {
+		return err
+	}
+	for name, data := range files {
+		file, err := os.OpenFile(filepath.Join(project, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return err
+		}
+		_, writeErr := file.Write(data)
+		if err := errors.Join(writeErr, file.Close()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func writeCheckManifests(project, apiContext string, frontend bool) error {

@@ -10,6 +10,7 @@ import { z } from 'zod'
 
 import type { StagingDriver, StagingDriverConfig, StagingEnvironment } from '@molecule/api-staging'
 
+import { GO_OFFLINE_MODEL_SETTINGS, goOfflineStagingOverride } from './go-offline-staging.js'
 import { detectGoProject } from './go-project.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -147,12 +148,14 @@ export async function goStagingDriver(
   provider: StagingDriver
   checkConfig: (environment: StagingEnvironment, config: StagingDriverConfig) => Promise<string[]>
 }> {
-  const registry = getRawRegistry().goApi
-  const selected = registry?.packages[packageName]
-  if (!registry || !selected?.stagingDriver || !selected.minimumRuntime) {
+  const configuredAPI = getRawRegistry().goApi
+  const selected = configuredAPI?.packages[packageName]
+  if (!configuredAPI || !selected?.stagingDriver || !selected.minimumRuntime) {
     throw new Error(`The ${driver} staging driver is unavailable for Go projects.`)
   }
 
+  const registry = configuredAPI
+  const { offlineEmbeddingsMinimumRuntime } = selected.stagingDriver
   const { module, goVersion } = registry
   const pin = await projectRuntime(project, module, selected.minimumRuntime)
   const state = GoState.parse(
@@ -199,7 +202,20 @@ export async function goStagingDriver(
     if (environment && (!ownsGoStage(project, environment.slug) || environment.driver !== driver)) {
       throw new Error('The Go staging environment belongs to a different project or driver.')
     }
-    if (action === 'up' || action === 'check') checkLayout()
+    const overrides = { ...config?.envOverrides }
+    const deploying = action === 'up' || action === 'check'
+    if (deploying) checkLayout()
+    const offlineOverride = deploying
+      ? await goOfflineStagingOverride(
+          project,
+          registry,
+          state.injected,
+          pin,
+          offlineEmbeddingsMinimumRuntime,
+          overrides,
+        )
+      : undefined
+    for (const key of GO_OFFLINE_MODEL_SETTINGS) delete overrides[key]
     const request = {
       action,
       environment,
@@ -208,7 +224,7 @@ export async function goStagingDriver(
         ...config,
         name: driver,
         projectPath: project.root,
-        envOverrides: { ...config?.envOverrides, ...environmentOverride },
+        envOverrides: { ...overrides, ...environmentOverride, ...offlineOverride },
       },
       apiContext: project.frontend ? 'api' : '.',
       frontend: project.frontend,
@@ -223,7 +239,11 @@ export async function goStagingDriver(
       await writeFile(join(work, 'main.go'), source, { mode: 0o600 })
       const result = await execa('go', ['run', '-mod=mod', '-buildvcs=false', '.'], {
         cwd: work,
-        env: goEnv,
+        env: {
+          ...goEnv,
+          MOL_EMBEDDINGS_LOCAL_MODEL_PATH: undefined,
+          MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH: undefined,
+        },
         input: JSON.stringify(request),
         reject: false,
         timeout: 17 * 60_000,
