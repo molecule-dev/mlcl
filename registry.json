@@ -18723,6 +18723,150 @@
       ],
       "quickStart": "import { setProvider, getAuthorizationUrl, getToken } from '@molecule/api-oauth-client'\nimport { provider } from '@molecule/api-oauth-client-generic'\n\nsetProvider(provider)\n\nconst config = {\n  id: 'github',\n  clientId: process.env.GITHUB_CLIENT_ID,\n  clientSecret: process.env.GITHUB_CLIENT_SECRET,\n  authorizationUrl: 'https://github.com/login/oauth/authorize',\n  tokenUrl: 'https://github.com/login/oauth/access_token',\n  redirectUri: 'https://myapp.com/callback',\n  scopes: ['user', 'repo'],\n}\n\nconst authUrl = getAuthorizationUrl(config, { state: 'random-csrf' })\n// Redirect user to authUrl, then on callback:\nconst tokens = await getToken(config, code)"
     },
+    "@molecule/api-oauth-discord": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "auth",
+      "label": "Discord OAuth",
+      "description": "Discord OAuth provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-oauth",
+      "exports": [
+        "getAuthorizeUrl",
+        "oauthDiscordSecretDefinitions",
+        "OAuthAuthorizeUrlBuilder",
+        "OAuthAuthorizeUrlParams",
+        "OAuthUserProps",
+        "OAuthVerifier",
+        "serverName",
+        "verify"
+      ],
+      "secrets": [
+        {
+          "name": "OAUTH_DISCORD_CLIENT_ID",
+          "required": true,
+          "label": "Discord OAuth client ID",
+          "setupUrl": "https://discord.com/developers/applications",
+          "instructions": "Discord Developer Portal → Applications → OAuth2 → General; add your app origin as a Redirect URI.",
+          "example": "1234567890123456789"
+        },
+        {
+          "name": "OAUTH_DISCORD_CLIENT_SECRET",
+          "required": true,
+          "label": "Discord OAuth client secret",
+          "setupUrl": "https://discord.com/developers/applications",
+          "instructions": "Shown under OAuth2 → General in the Discord Developer Portal."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "bondWiring": {
+        "type": "named",
+        "bondCategory": "oauth",
+        "nameExport": "serverName",
+        "providerExports": [
+          "serverName",
+          "verify",
+          "getAuthorizeUrl"
+        ]
+      },
+      "optionalFeature": "oauth",
+      "path": "packages/api/bonds/oauth/discord",
+      "intentHints": [
+        "discord oauth",
+        "discord sign in",
+        "sign in with discord",
+        "social login discord"
+      ],
+      "quickStart": "// npm install @molecule/api-oauth-discord --workspace=api\n// Env: OAUTH_DISCORD_CLIENT_ID, OAUTH_DISCORD_CLIENT_SECRET (server-only).\nimport { bond } from '@molecule/api-bond'\nimport { getAuthorizeUrl, serverName, verify } from '@molecule/api-oauth-discord'\n\n// api/src/bonds/oauth-discord.ts, called from setupBonds() — the `oauth`\n// category is NAMED: providers coexist, and the bond name IS the\n// serverName ('discord').\nbond('oauth', serverName, { serverName, verify, getAuthorizeUrl })",
+      "egressHosts": [
+        "discord.com"
+      ]
+    },
+    "@molecule/api-oauth-facebook": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "auth",
+      "label": "Facebook OAuth",
+      "description": "Facebook OAuth provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-oauth",
+      "exports": [
+        "getAuthorizeUrl",
+        "oauthFacebookSecretDefinitions",
+        "OAuthAuthorizeUrlBuilder",
+        "OAuthAuthorizeUrlParams",
+        "OAuthUserProps",
+        "OAuthVerifier",
+        "serverName",
+        "verify"
+      ],
+      "secrets": [
+        {
+          "name": "OAUTH_FACEBOOK_CLIENT_ID",
+          "required": true,
+          "label": "Facebook App ID",
+          "setupUrl": "https://developers.facebook.com/apps/",
+          "instructions": "Meta for Developers → Your App → App Settings → Basic; add your app origin under Facebook Login → Settings → Valid OAuth Redirect URIs.",
+          "example": "123456789012345"
+        },
+        {
+          "name": "OAUTH_FACEBOOK_CLIENT_SECRET",
+          "required": true,
+          "label": "Facebook App Secret",
+          "setupUrl": "https://developers.facebook.com/apps/",
+          "instructions": "Shown under App Settings → Basic in Meta for Developers."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "bondWiring": {
+        "type": "named",
+        "bondCategory": "oauth",
+        "nameExport": "serverName",
+        "providerExports": [
+          "serverName",
+          "verify",
+          "getAuthorizeUrl"
+        ]
+      },
+      "optionalFeature": "oauth",
+      "path": "packages/api/bonds/oauth/facebook",
+      "intentHints": [
+        "facebook oauth",
+        "facebook sign in",
+        "sign in with facebook",
+        "social login facebook"
+      ],
+      "quickStart": "// npm install @molecule/api-oauth-facebook --workspace=api\n// Env: OAUTH_FACEBOOK_CLIENT_ID, OAUTH_FACEBOOK_CLIENT_SECRET (server-only).\nimport { bond } from '@molecule/api-bond'\nimport { getAuthorizeUrl, serverName, verify } from '@molecule/api-oauth-facebook'\n\n// api/src/bonds/oauth-facebook.ts, called from setupBonds() — the `oauth`\n// category is NAMED: providers coexist, and the bond name IS the\n// serverName ('facebook').\nbond('oauth', serverName, { serverName, verify, getAuthorizeUrl })",
+      "egressHosts": [
+        "graph.facebook.com"
+      ]
+    },
     "@molecule/api-oauth-github": {
       "language": "typescript",
       "runtime": "node",
@@ -18937,6 +19081,78 @@
       "quickStart": "// npm install @molecule/api-oauth-google --workspace=api\n// Env: OAUTH_GOOGLE_CLIENT_ID, OAUTH_GOOGLE_CLIENT_SECRET (server-only).\nimport { bond } from '@molecule/api-bond'\nimport { getAuthorizeUrl, serverName, verify } from '@molecule/api-oauth-google'\n\n// api/src/bonds/oauth-google.ts, called from setupBonds() — the `oauth`\n// category is NAMED: providers coexist, and the bond name IS the\n// serverName ('google').\nbond('oauth', serverName, { serverName, verify, getAuthorizeUrl })\n\n// Redirect: Google matches redirect URIs exactly — register the app origin\n// + each OAuth-starting page path (e.g. {origin} and {origin}/login) under\n// \"Authorized redirect URIs\"; the login button just links to\n// GET /users/oauth/google.",
       "egressHosts": [
         "www.googleapis.com"
+      ]
+    },
+    "@molecule/api-oauth-linkedin": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "auth",
+      "label": "LinkedIn OAuth",
+      "description": "LinkedIn OAuth (OpenID Connect) provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-oauth",
+      "exports": [
+        "getAuthorizeUrl",
+        "oauthLinkedinSecretDefinitions",
+        "OAuthAuthorizeUrlBuilder",
+        "OAuthAuthorizeUrlParams",
+        "OAuthUserProps",
+        "OAuthVerifier",
+        "serverName",
+        "verify"
+      ],
+      "secrets": [
+        {
+          "name": "OAUTH_LINKEDIN_CLIENT_ID",
+          "required": true,
+          "label": "LinkedIn OAuth Client ID",
+          "setupUrl": "https://www.linkedin.com/developers/apps",
+          "instructions": "LinkedIn Developer Portal → Your App → Products → add \"Sign In with LinkedIn using OpenID Connect\"; copy Client ID from Auth tab and add your app origin to Authorized redirect URLs."
+        },
+        {
+          "name": "OAUTH_LINKEDIN_CLIENT_SECRET",
+          "required": true,
+          "label": "LinkedIn OAuth Client Secret",
+          "setupUrl": "https://www.linkedin.com/developers/apps",
+          "instructions": "Shown under the Auth tab in the LinkedIn Developer Portal."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "bondWiring": {
+        "type": "named",
+        "bondCategory": "oauth",
+        "nameExport": "serverName",
+        "providerExports": [
+          "serverName",
+          "verify",
+          "getAuthorizeUrl"
+        ]
+      },
+      "optionalFeature": "oauth",
+      "path": "packages/api/bonds/oauth/linkedin",
+      "intentHints": [
+        "linkedin oauth",
+        "linkedin sign in",
+        "sign in with linkedin",
+        "social login linkedin"
+      ],
+      "quickStart": "// npm install @molecule/api-oauth-linkedin --workspace=api\n// Env: OAUTH_LINKEDIN_CLIENT_ID, OAUTH_LINKEDIN_CLIENT_SECRET (server-only).\nimport { bond } from '@molecule/api-bond'\nimport { getAuthorizeUrl, serverName, verify } from '@molecule/api-oauth-linkedin'\n\n// api/src/bonds/oauth-linkedin.ts, called from setupBonds() — the `oauth`\n// category is NAMED: providers coexist, and the bond name IS the\n// serverName ('linkedin').\nbond('oauth', serverName, { serverName, verify, getAuthorizeUrl })",
+      "egressHosts": [
+        "www.linkedin.com",
+        "api.linkedin.com"
       ]
     },
     "@molecule/api-oauth-microsoft": {
@@ -120363,9 +120579,12 @@
       "@molecule/api-oauth-apple@1.0.7": null,
       "@molecule/api-oauth-client-generic@1.0.3": null,
       "@molecule/api-oauth-client@1.0.4": null,
+      "@molecule/api-oauth-discord@1.0.0": null,
+      "@molecule/api-oauth-facebook@1.0.0": null,
       "@molecule/api-oauth-github@1.2.4": null,
       "@molecule/api-oauth-gitlab@1.2.3": null,
       "@molecule/api-oauth-google@1.2.3": null,
+      "@molecule/api-oauth-linkedin@1.0.0": null,
       "@molecule/api-oauth-microsoft@1.0.5": null,
       "@molecule/api-oauth-twitter@1.2.3": null,
       "@molecule/api-oauth@1.1.2": null,
@@ -122501,9 +122720,12 @@
       "@molecule/api-oauth-apple": "1.0.7",
       "@molecule/api-oauth-client": "1.0.4",
       "@molecule/api-oauth-client-generic": "1.0.3",
+      "@molecule/api-oauth-discord": "1.0.0",
+      "@molecule/api-oauth-facebook": "1.0.0",
       "@molecule/api-oauth-github": "1.2.4",
       "@molecule/api-oauth-gitlab": "1.2.3",
       "@molecule/api-oauth-google": "1.2.3",
+      "@molecule/api-oauth-linkedin": "1.0.0",
       "@molecule/api-oauth-microsoft": "1.0.5",
       "@molecule/api-oauth-twitter": "1.2.3",
       "@molecule/api-ocr": "1.1.1",
