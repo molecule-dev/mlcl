@@ -124,6 +124,9 @@ async fn verify_migration(cleanup: bool) {
     };
     let table = db.query(r#"SELECT COUNT(*) AS total FROM "${table}""#, &[]).await.unwrap();
     assert_eq!(table.rows[0]["total"], Cell::Integer(1));
+    let audit = db.query("SELECT COUNT(*) AS total FROM audit_log WHERE actor = $1",
+        &[Parameter::Text("${filename}")]).await.unwrap();
+    assert_eq!(audit.rows[0]["total"], Cell::Integer(0));
     let ledger = db.query(r#"SELECT COUNT(*) AS total FROM "_molecule_migrations" WHERE "file" = $1"#,
         &[Parameter::Text("${filename}")]).await.unwrap();
     assert_eq!(ledger.rows[0]["total"], Cell::Integer(1));
@@ -878,7 +881,7 @@ async function verifyScaffolds(browser) {
         'device-auth-token',
         'firmware',
         'uploads-filesystem',
-        'audit',
+        'audit-providers',
       ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
       }

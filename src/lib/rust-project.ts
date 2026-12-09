@@ -270,7 +270,7 @@ molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
 molecule-api-article = { ${runtime} }
-molecule-api-audit = { ${runtime} }
+molecule-api-audit-providers = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
 molecule-api-booking = { ${runtime} }
@@ -385,7 +385,7 @@ use molecule_api_ai_conversation::{ConversationRoutes, Conversations};
 use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
 use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
-use molecule_api_audit::DatabaseAudit;
+use molecule_api_audit_providers::DatabaseAudit;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
@@ -1266,7 +1266,7 @@ async function checkRustPackageSupport(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [REALTIME_WS, 'molecule-api-realtime', 'WebSocket realtime'],
     [UPLOADS_FILESYSTEM, 'molecule-api-uploads-filesystem', 'filesystem uploads'],
-    [AUDIT_DATABASE, 'molecule-api-audit', 'database audit'],
+    [AUDIT_DATABASE, 'molecule-api-audit-providers', 'database audit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
