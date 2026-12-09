@@ -346,16 +346,18 @@ const isolated = basename(process.cwd()).startsWith('go-mlcl-staging-check-') &&
 if (action === 'check' ? !isolated : process.cwd() !== selection.root) reject()
 const source = readFileSync(file, 'utf8')
 const frontend = existsSync(join('.molecule', 'staging', slug, 'Dockerfile.app'))
-const sqliteInterpolation = ${JSON.stringify('DATABASE_PATH: $' + '{DATABASE_PATH}')}
-const override = process.env.DATABASE_PATH === ${JSON.stringify(sqlitePath)} && source.includes(sqliteInterpolation)
-const cleanPostgres = !process.env.DATABASE_PATH && !source.includes('DATABASE_PATH:')
+const api = parse(source).services?.api
+const sqliteInterpolation = ${JSON.stringify('$' + '{DATABASE_PATH}')}
+const path = api?.environment?.DATABASE_PATH
+const sqliteDefault = ${JSON.stringify(sqlitePath)}
+const override = process.env.DATABASE_PATH === sqliteDefault && path === sqliteInterpolation
+const cleanPostgres = !process.env.DATABASE_PATH && (path === undefined || path === sqliteDefault)
 if (frontend !== selection.frontend || (frontend ? !cleanPostgres : !override) || process.env.DATABASE_URL) reject()
 if (selection.offline) {
   const profile = selection.offline
   for (const key of ${JSON.stringify(Object.values(offlineProfiles).map(({ key }) => key))}) {
     if ((key !== profile.key || (action !== 'up' && action !== 'check')) && process.env[key] !== undefined) reject()
   }
-  const api = parse(source).services?.api
   const bind = api?.volumes?.filter((mount) => mount.type === 'bind') ?? []
   const expected = join(profile.modelPath, profile.repository).replaceAll('$', '$$')
   if (bind.length !== 1 || bind[0].source !== expected || bind[0].target !== '/srv/models/' + profile.repository ||
