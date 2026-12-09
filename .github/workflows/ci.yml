@@ -189,6 +189,13 @@ jobs:
           MEILI_NO_ANALYTICS: 'true'
         ports:
           - 7700/tcp
+      typesense:
+        image: typesense/typesense:28.0
+        env:
+          TYPESENSE_API_KEY: rust-browser-conformance
+          TYPESENSE_DATA_DIR: /tmp
+        ports:
+          - 8108/tcp
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -210,18 +217,22 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy
       - name: Install Chromium for the Rust browser tests
         run: npx --no-install playwright install chromium
-      - name: Check the isolated Meilisearch service
+      - name: Check the isolated search services
         env:
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
-        run: >-
-          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1
-          "$MOLECULE_TEST_MEILISEARCH_URL/health" > /dev/null
+          MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}
+        run: |
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_MEILISEARCH_URL/health" > /dev/null
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_TYPESENSE_URL/health" > /dev/null
       - name: Verify the Rust scaffold matrix and Chromium journeys
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/rust-scaffold-target
           MOLECULE_TEST_POSTGRESQL_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/rust-conformance?sslmode=disable
           MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
+          MOLECULE_TEST_MEILISEARCH_API_KEY: rust-browser-conformance
+          MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}
+          MOLECULE_TEST_TYPESENSE_API_KEY: rust-browser-conformance
           MOLECULE_RUST_BROWSER_RECEIPT: ${{ runner.temp }}/rust-browser-e2e.json
         run: node scripts/verify-rust-backend.mjs --scaffold --browser
       - name: Upload the Rust browser verification receipt

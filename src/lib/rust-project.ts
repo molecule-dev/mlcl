@@ -53,6 +53,8 @@ const REALTIME_WS = '@molecule/api-realtime-ws'
 const UPLOADS_FILESYSTEM = '@molecule/api-uploads-filesystem'
 const AUDIT_DATABASE = '@molecule/api-audit-database'
 const FX_RATES_ECB = '@molecule/api-fx-rates-ecb'
+const SEARCH_MEILISEARCH = '@molecule/api-search-meilisearch'
+const SEARCH_TYPESENSE = '@molecule/api-search-typesense'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FIRMWARE = '@molecule/api-resource-firmware'
 const FOLLOW = '@molecule/api-resource-follow'
@@ -98,6 +100,7 @@ const RATE_LIMITED_RESOURCES = [
   WORKSPACE,
 ] as const
 const providers = z.enum([SQLITE, POSTGRES])
+const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
 const AUTH = [
   '@molecule/api-resource-user',
   '@molecule/api-resource-device',
@@ -145,6 +148,8 @@ const packages = z.enum([
   UPLOADS_FILESYSTEM,
   AUDIT_DATABASE,
   FX_RATES_ECB,
+  SEARCH_MEILISEARCH,
+  SEARCH_TYPESENSE,
   FEATURE_FLAG,
   FIRMWARE,
   FOLLOW,
@@ -217,9 +222,20 @@ function stateFor(selected: readonly string[]): State {
   const normalized = withDependencies(selected.map(normalizePackage))
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
+  activeSearchProvider(normalized)
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
+}
+
+function activeSearchProvider(
+  names: readonly Package[],
+): z.infer<typeof searchProviders> | undefined {
+  const selected = [...new Set(names)].filter(
+    (name) => name === SEARCH_MEILISEARCH || name === SEARCH_TYPESENSE,
+  )
+  if (selected.length > 1) throw new Error('Select one Rust search provider.')
+  return selected[0]
 }
 
 function withDependencies(
@@ -320,6 +336,7 @@ molecule-api-resource-share = { ${runtime} }
 molecule-api-resource-template = { ${runtime} }
 molecule-api-review = { ${runtime} }
 molecule-api-room-type = { ${runtime} }
+molecule-api-search = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
@@ -379,6 +396,7 @@ use molecule_api::password::PASSWORD;
 use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
 use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, PermissionsProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
+use molecule_api::search::SEARCH;
 use molecule_api::server::{self, Readiness};
 use molecule_api::two_factor::TWO_FACTOR;
 use molecule_api::uploads::UPLOADS;
@@ -437,6 +455,7 @@ use molecule_api_resource_share::{ShareRoutes, ShareStore};
 use molecule_api_resource_template::{Dialect as TemplateDialect, TemplateRoutes, TemplateStore};
 use molecule_api_review::{ReviewRoutes, Reviews};
 use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
+use molecule_api_search::{Meilisearch, Typesense};
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
@@ -491,11 +510,24 @@ impl Config {
         if self.includes("${FX_RATES_ECB}") {
             bonds.expect_bond(FX_RATES);
         }
+        if self.includes("${SEARCH_MEILISEARCH}") || self.includes("${SEARCH_TYPESENSE}") {
+            bonds.expect_bond(SEARCH);
+        }
     }
 
     fn bond_fx_rates(&self, bonds: &Arc<Registry>, ecb: EcbConfig) -> Result<(), FxError> {
         if self.includes("${FX_RATES_ECB}") {
             Ecb::application_provider_with(bonds, ecb)?;
+        }
+        Ok(())
+    }
+
+    fn bond_search(&self, bonds: &Registry) -> Result<(), Box<dyn std::error::Error>> {
+        match (self.includes("${SEARCH_MEILISEARCH}"), self.includes("${SEARCH_TYPESENSE}")) {
+            (true, true) => return Err(io::Error::other("Select one Rust search provider").into()),
+            (true, false) => { bonds.bond(SEARCH, Arc::new(Meilisearch::from_environment()?)); }
+            (false, true) => { bonds.bond(SEARCH, Arc::new(Typesense::from_environment()?)); }
+            (false, false) => {}
         }
         Ok(())
     }
@@ -788,6 +820,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         bonds.bond(AUDIT, Arc::new(audit));
     }
     config.bond_fx_rates(&bonds, EcbConfig::from_environment())?;
+    config.bond_search(&bonds)?;
     bonds.validate_bonds()?;
     let migrations = Path::new("migrations");
     if migrations.try_exists()? {
@@ -1171,6 +1204,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn injected_search_provider_reads_live_index_documents() {
+        use molecule_api::search::{Document, FieldType, IndexSchema};
+
+        if std::env::var("MOLECULE_RUST_TEST_SEARCH").as_deref() != Ok("1") {
+            return;
+        }
+        let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
+        let bonds = Registry::default();
+        config.expect_bonds(&bonds);
+        assert!(bonds.validate_bonds().unwrap_err().missing.contains(&SEARCH.name()));
+        config.bond_search(&bonds).unwrap();
+        let provider = bonds.require(SEARCH).unwrap();
+        let name = format!("rust-scaffold-{}", Uuid::new_v4().simple());
+        let schema = IndexSchema {
+            fields: [("title".to_owned(), FieldType::Text)].into(),
+            searchable_fields: vec!["title".to_owned()],
+            ..IndexSchema::default()
+        };
+        provider.create_index(&name, Some(&schema)).await.unwrap();
+        let result = async {
+            let document = Document::from_iter([("title".to_owned(), serde_json::json!("Rust search fixture"))]);
+            provider.index(&name, "rust-document", &document).await?;
+            provider.get_document(&name, "rust-document").await
+        }.await;
+        provider.delete_index(&name).await.unwrap();
+        assert_eq!(result.unwrap().unwrap()["title"], "Rust search fixture");
+    }
+
+    #[tokio::test]
     async fn database_readiness_uses_the_bonded_provider() {
         let database = Arc::new(
             Sqlite::open("sqlite::memory:", FailureReporter::default())
@@ -1307,6 +1369,8 @@ async function checkRustPackageSupport(
     [UPLOADS_FILESYSTEM, 'molecule-api-uploads-filesystem', 'filesystem uploads'],
     [AUDIT_DATABASE, 'molecule-api-audit-providers', 'database audit'],
     [FX_RATES_ECB, 'molecule-api-fx-rates-providers', 'ECB reference rates'],
+    [SEARCH_MEILISEARCH, 'molecule-api-search', 'Meilisearch'],
+    [SEARCH_TYPESENSE, 'molecule-api-search', 'Typesense'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
@@ -1386,6 +1450,8 @@ async function checkRustPackageSupport(
       UPLOADS_FILESYSTEM,
       AUDIT_DATABASE,
       FX_RATES_ECB,
+      SEARCH_MEILISEARCH,
+      SEARCH_TYPESENSE,
       READINGS,
       REPUTATION,
       REVIEW,
@@ -1437,6 +1503,13 @@ export async function addRustPackages(
     if (names.some((name) => providers.safeParse(name).success && name !== state.database)) {
       throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)
     }
+    if (inject) {
+      const active = activeSearchProvider(state.injected)
+      const next = activeSearchProvider(names)
+      if (active && next && next !== active) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust search provider.`)
+      }
+    }
     await checkRustPackageSupport(root, names, inject)
     return {
       ...state,
@@ -1446,22 +1519,29 @@ export async function addRustPackages(
   })
 }
 
-/** Change the database provider without migrating data or rewriting application sources. */
-export async function swapRustDatabase(
+/** Select a supported database or search provider in the Rust application manifest. */
+export async function swapRustProvider(
   root: string,
   target: string,
   replace?: string,
 ): Promise<void> {
-  const database = providers.parse(normalizePackage(target))
-  await updateState(root, (state) => {
-    if (replace && normalizePackage(replace) !== state.database) {
+  const selected = normalizePackage(target)
+  const database = providers.safeParse(selected)
+  const search = searchProviders.safeParse(selected)
+  if (!database.success && !search.success) {
+    throw new Error('Select a Rust database or search provider to swap.')
+  }
+  await updateState(root, async (state) => {
+    const active = database.success ? state.database : activeSearchProvider(state.injected)
+    if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')
     }
+    if (search.success) await checkRustPackageSupport(root, [selected], true)
     const select = (current: Package[]): Package[] =>
-      [...new Set([database, ...current.filter((name) => name !== state.database)])].sort()
+      [...new Set([selected, ...current.filter((name) => name !== active)])].sort()
     return {
       ...state,
-      database,
+      database: database.success ? database.data : state.database,
       declared: select(state.declared),
       injected: select(state.injected),
     }

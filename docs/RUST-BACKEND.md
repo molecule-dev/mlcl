@@ -222,6 +222,12 @@ Run `mlcl add @molecule/api-audit-database --inject` to use the application's da
 
 Run `mlcl add @molecule/api-fx-rates-ecb --inject` to use the European Central Bank's keyless reference rates. The Rust API bonds `FX_RATES` during startup. Resolve it with `bonds.require(molecule_api::fx_rates::FX_RATES)?` to read the latest available or historical EUR-pivoted snapshot. Set `ECB_FX_BASE_URL` to use a compatible feed endpoint.
 
+## Search providers
+
+Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.
+
+The scaffold verifier creates a disposable index through Meilisearch. If `MOLECULE_TEST_TYPESENSE_URL` and `MOLECULE_TEST_TYPESENSE_API_KEY` point to the local Typesense service, it also verifies a provider swap and reads a document through Typesense. Supply `MOLECULE_TEST_MEILISEARCH_API_KEY` when the local Meilisearch instance requires authentication.
+
 ## OAuth sign-in
 
 Inject the providers you want and set their credentials in the API environment.

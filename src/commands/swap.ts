@@ -30,7 +30,7 @@ import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
 import { withProjectLock } from '../lib/project-lock.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
-import { detectRustProject, swapRustDatabase } from '../lib/rust-project.js'
+import { detectRustProject, swapRustProvider } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
@@ -92,7 +92,7 @@ export default class Swap extends Command {
     assertProjectRuntime(process.cwd(), flags.runtime)
     const target = await this.resolveTarget(args, flags)
     if ('rustPath' in target) {
-      await swapRustDatabase(target.rustPath, args.molecule, flags.replace)
+      await swapRustProvider(target.rustPath, args.molecule, flags.replace)
       this.log(`Selected ${args.molecule} in ${target.rustPath}`)
       return
     }

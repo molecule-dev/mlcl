@@ -411,6 +411,8 @@ async function verifyScaffolds(browser) {
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
   const fxRatesEcb = '@molecule/api-fx-rates-ecb'
+  const searchMeilisearch = '@molecule/api-search-meilisearch'
+  const searchTypesense = '@molecule/api-search-typesense'
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
@@ -479,11 +481,20 @@ async function verifyScaffolds(browser) {
   }
   let redis
   let meilisearch
+  let typesense
   if (browser) {
     assert.ok(connection, 'The Chromium matrix requires MOLECULE_TEST_POSTGRESQL_URL.')
     redis = localService('MOLECULE_TEST_REDIS_URL', 'redis:')
     meilisearch = localService('MOLECULE_TEST_MEILISEARCH_URL', 'http:')
     await waitForOK(new URL('/health', meilisearch), 'Meilisearch')
+    if (process.env.MOLECULE_TEST_TYPESENSE_URL) {
+      typesense = localService('MOLECULE_TEST_TYPESENSE_URL', 'http:')
+      assert.ok(
+        process.env.MOLECULE_TEST_TYPESENSE_API_KEY,
+        'Configure the local Typesense test key.',
+      )
+      await waitForOK(new URL('/health', typesense), 'Typesense')
+    }
   }
   const root = await mkdtemp(join(tmpdir(), 'rust-'))
   const browserCases = []
@@ -541,6 +552,15 @@ async function verifyScaffolds(browser) {
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
       FILE_UPLOAD_PATH: uploadPath,
       ECB_FX_BASE_URL: '',
+      MOLECULE_RUST_TEST_SEARCH: meilisearch ? '1' : '',
+      ...(meilisearch && {
+        MEILISEARCH_URL: meilisearch.href,
+        MEILISEARCH_API_KEY: process.env.MOLECULE_TEST_MEILISEARCH_API_KEY ?? '',
+      }),
+      ...(typesense && {
+        TYPESENSE_URL: typesense.href,
+        TYPESENSE_API_KEY: process.env.MOLECULE_TEST_TYPESENSE_API_KEY,
+      }),
       MOLECULE_AI_CONVERSATION_PROVIDER: '',
       MOLECULE_GRADE_ADMIN_USER_IDS: '',
       MOLECULE_INVENTORY_ADMIN_USER_IDS: '',
@@ -620,6 +640,21 @@ async function verifyScaffolds(browser) {
         .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
         .map(({ name, status }) => `${name} ${status}`)
       throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
+    }
+    if (meilisearch) {
+      const unitLogs = await Promise.all(
+        check.results
+          .filter(({ kind, status }) => kind === 'unit' && status === 'passed')
+          .map(({ logPath }) => readFile(logPath, 'utf8')),
+      )
+      assert.ok(
+        unitLogs.some((log) =>
+          /test molecule::tests::injected_search_provider_reads_live_index_documents \.\.\. ok/.test(
+            log,
+          ),
+        ),
+        'The generated Rust search provider must pass the live index check.',
+      )
     }
     const migration = await installMigrationFixture(fullStack ? join(project, 'api') : project)
     const ready = `http://${listen}/health/ready`
@@ -816,6 +851,7 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
+      if (meilisearch) await run(['add', searchMeilisearch, '--inject'], project)
       const manifest = join(api, 'molecule.rust.json')
       const state = JSON.parse(await readFile(manifest, 'utf8'))
       assert.equal(state.database, sqlite)
@@ -872,6 +908,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(realtimeWs))
       assert.ok(state.injected.includes(filesystemUploads))
       assert.ok(state.injected.includes(auditDatabase))
+      assert.equal(state.injected.includes(searchMeilisearch), Boolean(meilisearch))
       assert.ok(state.injected.includes(notification))
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
@@ -889,6 +926,7 @@ async function verifyScaffolds(browser) {
         'uploads-filesystem',
         'audit-providers',
         'fx-rates-providers',
+        'search',
       ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
       }
@@ -901,11 +939,15 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('bonds.expect_bond(AUDIT)'))
       assert.ok(wiring.includes('config.bond_fx_rates(&bonds, EcbConfig::from_environment())?'))
       assert.ok(wiring.includes('bonds.expect_bond(FX_RATES)'))
+      assert.ok(wiring.includes('bonds.expect_bond(SEARCH)'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
       assert.ok(wiring.includes('auth.bond_device_service(&bonds)'))
-      await run(['add', ...reinjectedResources, '--inject'], project)
+      await run(
+        ['add', ...reinjectedResources, ...(meilisearch ? [searchMeilisearch] : []), '--inject'],
+        project,
+      )
       assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
       assert.equal(await readFile(cargoPath, 'utf8'), cargo)
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
@@ -914,8 +956,16 @@ async function verifyScaffolds(browser) {
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
+        if (typesense) {
+          await assert.rejects(run(['add', searchTypesense, '--inject'], project))
+          await run(['swap', searchTypesense, '--replace', searchMeilisearch], project)
+        }
         const swapped = JSON.parse(await readFile(manifest, 'utf8'))
         assert.equal(swapped.database, postgres)
+        if (typesense) {
+          assert.ok(swapped.injected.includes(searchTypesense))
+          assert.ok(!swapped.injected.includes(searchMeilisearch))
+        }
         for (const component of reinjectedResources) {
           assert.ok(swapped.injected.includes(component))
         }
