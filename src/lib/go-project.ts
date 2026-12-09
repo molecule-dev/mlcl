@@ -74,6 +74,11 @@ import {
   goStorageSearchWiring,
 } from './go-storage-search.js'
 import {
+  goSummarizationEnvironment,
+  goSummarizationProvider,
+  goSummarizationWiring,
+} from './go-summarization.js'
+import {
   goTranslationEnvironment,
   goTranslationPackage,
   goTranslationWiring,
@@ -287,6 +292,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
+  const summarization = goSummarizationProvider(registry, packages)
+  const summarizationWiring = await goSummarizationWiring(registry.module, summarization, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
   const webhookWiring = await goWebhookWiring(registry.module, selectedWebhook, template)
   const delivery = goDeliverySelection(registry, packages)
@@ -317,6 +324,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     vectorStore?.kind === 'pgvector'
   const usesEnvironment =
     redis ||
+    summarization !== undefined ||
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
@@ -471,6 +479,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{WEB_SEARCH_IMPORTS}}\n', webSearchWiring.imports)
     .replace('{{WEB_SEARCH_SETUP}}\n', () => webSearchWiring.setup)
     .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
+    .replace('{{SUMMARIZATION_IMPORTS}}\n', summarizationWiring.imports)
+    .replace('{{SUMMARIZATION_SETUP}}\n', () => summarizationWiring.setup)
     .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
     .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
@@ -565,6 +575,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   )
   lines.push(
     ...goUptimeEnvironment(registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime),
+  )
+  lines.push(
+    ...goSummarizationEnvironment(goSummarizationProvider(registry, packages)).filter(
+      (line) => !line.endsWith('=') || !lines.includes(line),
+    ),
   )
   lines.push(
     ...goWebSearchEnvironment(
@@ -988,6 +1003,8 @@ export async function changeGoProject(
     goGeolocationPackage(registry, injected)
     goWebSearchPackage(registry, requested)
     goWebSearchPackage(registry, injected)
+    goSummarizationProvider(registry, requested)
+    goSummarizationProvider(registry, injected)
     goWebhookPackage(registry, requested)
     goWebhookPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))

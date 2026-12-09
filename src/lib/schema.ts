@@ -1804,6 +1804,12 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      summarization: z
+        .object({
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
       uploads: z
         .union([
           z.object({

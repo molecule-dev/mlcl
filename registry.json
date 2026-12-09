@@ -89,6 +89,19 @@
           "servicesURL": "https://api.molecule.dev/api/v1/services"
         }
       },
+      "@molecule/api-ai-summarization": {
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
+      },
+      "@molecule/api-ai-summarization-molecule": {
+        "requires": [
+          "@molecule/api-ai-summarization"
+        ],
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195",
+        "summarization": {
+          "path": "bonds/aisummary/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY"
+        }
+      },
       "@molecule/api-ai-translation": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },

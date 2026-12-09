@@ -320,6 +320,20 @@ Select `@molecule/api-uptime-molecule` to use the hosted probe and scheduled-mon
 
 Run `node scripts/verify-go-uptime.mjs` from the built checkout to exercise the generated SQLite app, default Fetch guard, and hosted swaps against a loopback service with a synthetic credential.
 
+## Configure summarization
+
+Select hosted Molecule summarization when creating a Go API or inject it into an existing app.
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-ai-summarization-molecule
+mlcl add @molecule/api-ai-summarization-molecule --inject
+mlcl check
+```
+
+Set `MOLECULE_API_KEY` in the Go API environment or its private `.env` to a Molecule project key with `broker` or `broker:ai-summarization` scope. The API requires a key at startup and uses the official hosted endpoint. The generated `.env.example` leaves the setting blank.
+
+Retrieve the provider with `aisummary.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aisummary`. Select `@molecule/api-ai-summarization` alone to use the core API without configuring a provider.
+
 ## Configure analytics
 
 Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom, PostHog, or a first-party HTTP sink.
