@@ -572,6 +572,7 @@ async function verifyScaffolds(browser) {
   }
   const root = await mkdtemp(join(tmpdir(), 'rust-'))
   const browserCases = []
+  let frontendUnitFailure
   const stripeSlots = new Set([
     'STRIPE_SECRET_KEY',
     'STRIPE_WEBHOOK_SECRET',
@@ -1029,6 +1030,11 @@ async function verifyScaffolds(browser) {
       )
       assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
       assert.equal(await readFile(cargoPath, 'utf8'), cargo)
+      if (fullStack) {
+        frontendUnitFailure = await checkFrontendUnit(join(project, 'app'), root).catch(
+          (error) => error,
+        )
+      }
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
         `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
@@ -1089,7 +1095,7 @@ async function verifyScaffolds(browser) {
           flag: 'wx',
         })
     }
-    await checkFrontendUnit(join(root, 'rust-full-stack', 'app'), root)
+    if (frontendUnitFailure) throw frontendUnitFailure
   } finally {
     try {
       await oauth?.close()
@@ -1099,7 +1105,7 @@ async function verifyScaffolds(browser) {
   }
 }
 
-/** Run the generated frontend's isolated unit check after recording the independent browser result. */
+/** Run generated frontend units before either database case starts its services. */
 async function checkFrontendUnit(app, root) {
   const command = ['check', '--steps', 'unit', '--json']
   const env = {
@@ -1132,9 +1138,49 @@ async function checkFrontendUnit(app, root) {
     return
   }
   const failures = await failedChecks(check)
+  const diagnostics = await inspectFrontendUnit(app, root, env)
   throw new Error(
-    `The isolated Rust frontend unit check failed (${failures.join(', ') || 'no passing test'}).`,
+    `The isolated Rust frontend unit check failed (${failures.join(', ') || 'no passing test'}). ${diagnostics}`,
   )
+}
+
+/** Compare the failed CLI invocation with the generated package's own test script. */
+async function inspectFrontendUnit(app, root, env) {
+  const report = join(root, 'rust-frontend-unit.json')
+  const result = await execa(
+    'npm',
+    ['run', 'test', '--', '--reporter=json', '--outputFile', report],
+    { cwd: app, env, extendEnv: false, reject: false, timeout: 45_000 },
+  )
+  const counts = await readFile(report, 'utf8')
+    .then((raw) => JSON.parse(raw))
+    .catch(() => null)
+  if (counts) {
+    const tests = ['numPassedTests', 'numFailedTests', 'numTotalTests'].map((key) =>
+      Number.isSafeInteger(counts[key]) ? counts[key] : 0,
+    )
+    return `The package test reported ${tests[0]} passing and ${tests[1]} failing tests out of ${tests[2]}.`
+  }
+  const output = stripVTControlCharacters(`${result.stdout}\n${result.stderr}`)
+  const codes = [
+    'ELIFECYCLE',
+    'ENOENT',
+    'ENOSPC',
+    'EACCES',
+    'ERR_MODULE_NOT_FOUND',
+    'ERR_REQUIRE_ESM',
+    'ERR_DLOPEN_FAILED',
+    'ERR_PACKAGE_PATH_NOT_EXPORTED',
+  ].filter((code) => new RegExp(`\\b${code}\\b`).test(output))
+  if (/operation not permitted|read-only file system|no space left on device/i.test(output))
+    codes.push('filesystem access')
+  if (/cannot find module|could not resolve|missing dependency/i.test(output))
+    codes.push('module resolution')
+  if (/native binding|shared object file|invalid ELF header/i.test(output))
+    codes.push('native dependency')
+  if (/killed|segmentation fault|out of memory/i.test(output)) codes.push('process terminated')
+  if (result.timedOut) codes.push('timeout')
+  return `The package test exited with status ${result.exitCode ?? 'unknown'} without a Vitest report${codes.length > 0 ? ` (${codes.join(', ')})` : ''}.`
 }
 
 /** The generated server is the only process allowed to create this fixture database. */
