@@ -98,6 +98,12 @@ const webhookNotification = '@molecule/api-notifications-webhook'
 const aesEncryption = '@molecule/api-encryption-aes'
 const githubOAuth = '@molecule/api-oauth-github'
 const googleOAuth = '@molecule/api-oauth-google'
+const browserOAuthProviders = [
+  { name: 'discord', scope: 'identify email', pkce: 'S256' },
+  { name: 'facebook', scope: 'email,public_profile', pkce: null },
+  { name: 'linkedin', scope: 'openid profile email', pkce: null },
+]
+const oauthPackage = (name) => `@molecule/api-oauth-${name}`
 const entitlementPackage = '@molecule/api-entitlements'
 const messagingChannels = ['capture', 'discord', 'messenger', 'slack', 'telegram', 'whatsapp']
 const recurringSchedule = '@molecule/api-recurring-schedule'
@@ -119,6 +125,41 @@ async function encryptionKeyDigest(target) {
   const matches = [...(await readFile(path, 'utf8')).matchAll(/^ENCRYPTION_KEY=([0-9a-f]{64})$/gm)]
   assert.equal(matches.length, 1, 'Expected one generated AES key in the private dotenv file.')
   return createHash('sha256').update(matches[0][1], 'hex').digest('hex')
+}
+
+/** Follow authorization redirects through the scaffold's proxy in a clean browser context. */
+async function exerciseBrowserOAuth(browser, origin) {
+  const context = await browser.newContext({ baseURL: origin })
+  try {
+    const page = await context.newPage()
+    for (const { name, scope, pkce } of browserOAuthProviders) {
+      await context.clearCookies()
+      const response = await page.goto(`/api/users/oauth/${name}?redirect_to=%2Flogin`)
+      assert.equal(response?.status(), 200, `${name} must reach the test authorization page.`)
+      const redirect = await response.request().redirectedFrom()?.response()
+      assert.equal(redirect?.status(), 302, `${name} must redirect from the generated API.`)
+      const authorization = new URL(response.url())
+      assert.equal(`${authorization.origin}${authorization.pathname}`, `${origin}/login`)
+      const params = authorization.searchParams
+      assert.equal(params.get('provider'), name)
+      assert.equal(params.get('client_id'), `${name}-browser-test`)
+      assert.equal(params.get('redirect_uri'), `${origin}/login`)
+      assert.equal(params.get('response_type'), 'code')
+      assert.equal(params.get('scope'), scope)
+      assert.equal(params.get('code_challenge_method'), pkce)
+      assert.equal(params.has('code_challenge'), pkce !== null)
+      const cookies = await context.cookies(origin)
+      for (const key of ['oauth_state', 'oauth_verifier', 'oauth_context']) {
+        assert.ok(cookies.some((cookie) => cookie.name === key && cookie.value && cookie.httpOnly))
+      }
+      assert.equal(
+        params.get('state'),
+        cookies.find((cookie) => cookie.name === 'oauth_state').value,
+      )
+    }
+  } finally {
+    await context.close()
+  }
 }
 
 /** Drive the generated React UI with the published auth client and real browser cookies. */
@@ -259,6 +300,7 @@ async function exerciseBrowser(origin) {
     await expect(profileName).toHaveValue(updatedName)
     assert.deepEqual(pageErrors, [], 'Uncaught Chromium page errors')
     assert.deepEqual(serverErrors, [], 'Unexpected same-origin 5xx responses')
+    await exerciseBrowserOAuth(browser, origin)
     return { chromium: browser.version(), pageErrors: 0, api5xx: 0 }
   } finally {
     await browser.close()
@@ -2598,7 +2640,13 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
       'react',
       '--activity-capture',
       '--packages',
-      [article, follow, aesEncryption, '@molecule/app-settings-panel-react'].join(','),
+      [
+        article,
+        follow,
+        aesEncryption,
+        '@molecule/app-settings-panel-react',
+        ...browserOAuthProviders.map(({ name }) => oauthPackage(name)),
+      ].join(','),
       '--no-interactive',
       '--no-verify',
     ],
@@ -2651,6 +2699,17 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
     const apiPort = await availablePort()
     const appPort = await availablePort()
     const origin = `http://127.0.0.1:${appPort}`
+    // Redirect within the running scaffold so authorization works without provider credentials.
+    const oauthEnv = Object.fromEntries(
+      browserOAuthProviders.flatMap(({ name }) => {
+        const prefix = `OAUTH_${name.toUpperCase()}`
+        return [
+          [`${prefix}_AUTHORIZE_URL`, `${origin}/login?provider=${name}`],
+          [`${prefix}_CLIENT_ID`, `${name}-browser-test`],
+          [`${prefix}_CLIENT_SECRET`, randomUUID()],
+        ]
+      }),
+    )
     const resultPath = join(root, `chromium-${browserRuns.length}.json`)
     const command = browserRun
       ? [process.execPath, file, '--browser-client', origin, resultPath]
@@ -2673,6 +2732,8 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
         fullStack,
         {
           ...env,
+          ...oauthEnv,
+          APP_ORIGIN: origin,
           PORT: String(apiPort),
           UVICORN_PORT: String(apiPort),
           VITE_PORT: String(appPort),
@@ -2691,6 +2752,9 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
       browserRuns.push({ ...browserRun, ...result })
       console.log(
         `Live Chromium user journey and scaffold Playwright smoke suite passed with ${label}.`,
+      )
+      console.log(
+        `Live Chromium authorization redirects passed for ${browserOAuthProviders.map(({ name }) => name).join(', ')}.`,
       )
     }
   }
@@ -4179,16 +4243,25 @@ async function verify(mode) {
         { cwd: project, env: { DATABASE_URL: url } },
       )
     await verifyNamedOAuth(['google'])
+    const additionalOAuth = [
+      'apple',
+      'discord',
+      'facebook',
+      'gitlab',
+      'linkedin',
+      'microsoft',
+      'twitter',
+    ]
     await run([
       'add',
       githubOAuth,
-      ...['apple', 'gitlab', 'microsoft', 'twitter'].map((name) => `@molecule/api-oauth-${name}`),
+      ...additionalOAuth.map(oauthPackage),
       entitlementPackage,
       '--inject',
     ])
-    await verifyNamedOAuth(['apple', 'github', 'gitlab', 'google', 'microsoft', 'twitter'])
+    await verifyNamedOAuth(['github', 'google', ...additionalOAuth])
     console.log(
-      'The generated Python API verified six named OAuth providers and an entitlement registry.',
+      'The generated Python API verified nine named OAuth providers and an entitlement registry.',
     )
 
     await run(['add', '@molecule/api-payments-capture', '--inject'])

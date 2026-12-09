@@ -116006,7 +116006,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "d10b5261c49b5faec332f6499b30e952243a4fda",
+      "rev": "41c357e4a82684c749f55f8c79342e4caafed12c",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -116791,6 +116791,28 @@
           "factory": "AppleOAuth"
         }
       },
+      "@molecule/api-oauth-discord": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "discord",
+          "module": "molecule_api.bonds.discord_oauth",
+          "factory": "DiscordOAuth"
+        }
+      },
+      "@molecule/api-oauth-facebook": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "facebook",
+          "module": "molecule_api.bonds.facebook_oauth",
+          "factory": "FacebookOAuth"
+        }
+      },
       "@molecule/api-oauth-github": {
         "requires": [
           "@molecule/api-oauth"
@@ -116822,6 +116844,17 @@
           "name": "google",
           "module": "molecule_api.bonds.google_oauth",
           "factory": "GoogleOAuth"
+        }
+      },
+      "@molecule/api-oauth-linkedin": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "linkedin",
+          "module": "molecule_api.bonds.linkedin_oauth",
+          "factory": "LinkedInOAuth"
         }
       },
       "@molecule/api-oauth-microsoft": {

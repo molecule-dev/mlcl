@@ -137,7 +137,8 @@ export function manifestChangeAffectsDocs(
  * Registry sections that are NOT documentation inputs.
  *
  * `toolchain` holds the dev-dependency versions the scaffolder writes, and
- * `toolchainEngines` holds the exact Node constraints it writes.
+ * `toolchainEngines` holds the exact Node constraints it writes. `pythonApi`
+ * holds the source pin and package metadata the Python scaffolder uses.
  * `moleculeVersions` holds the published pin per package, rewritten by every
  * release. `docs-generator.ts` reads package metadata from `packages` and the
  * framework tokens from `appFrameworks` (through `loadAppFrameworks` in
@@ -145,7 +146,7 @@ export function manifestChangeAffectsDocs(
  * sections. Comparing the rest of the document keeps every metadata edit — and
  * any section this module has not seen — in scope.
  */
-const NON_DOC_REGISTRY_SECTIONS = ['toolchain', 'toolchainEngines', 'moleculeVersions']
+const NON_DOC_REGISTRY_SECTIONS = ['toolchain', 'toolchainEngines', 'moleculeVersions', 'pythonApi']
 
 /**
  * Package entry fields that are NOT documentation inputs: `quickStart` is copied FROM the README
@@ -193,8 +194,8 @@ function registryProjection(raw: string): string {
 /**
  * Whether a registry.json edit can change any package's generated README.
  *
- * Edits limited to `toolchain`, `toolchainEngines`, or `moleculeVersions`
- * cannot. Any package-metadata change can, so it returns `true`.
+ * Changes to scaffold configuration and published version pins are ignored.
+ * Changes to package documentation inputs return `true`.
  * Missing or unparseable documents return `true` — unknown inputs widen the
  * scope, never narrow it.
  *

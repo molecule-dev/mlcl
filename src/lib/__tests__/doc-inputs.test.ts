@@ -285,6 +285,20 @@ describe('registryChangedPackages — which READMEs a registry edit can change',
     expect(registryChangedPackages(before, described)).toEqual(['@molecule/api-ai'])
   })
 
+  it('treats Python source pins and provider mappings as scaffold data', () => {
+    const before = registry({ pythonApi: { source: { rev: 'old-revision' }, packages: {} } })
+    const after = registry({
+      pythonApi: {
+        source: { rev: 'new-revision' },
+        packages: {
+          '@molecule/api-oauth-discord': { provider: { role: 'oauth', name: 'discord' } },
+        },
+      },
+    })
+    expect(registryChangedPackages(before, after)).toEqual([])
+    expect(registryChangeAffectsDocs(before, after)).toBe(false)
+  })
+
   it('names each added, removed or changed entry', () => {
     const before = registry({
       packages: { '@molecule/api-ai': ai, '@molecule/api-ai-openai': openai },
