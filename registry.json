@@ -115768,7 +115768,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "2321efbb81aabfb98b9d41bc4f1d28f612dabb75",
+      "rev": "87ee12fcd3ed2f65bb3316a92d39e1c7483ed99f",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
