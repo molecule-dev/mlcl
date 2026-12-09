@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { expect, it, vi } from 'vitest'
+
+import { createJWTAuthClient } from '@molecule/app-auth'
+import type { AppHeaderProps } from '@molecule/app-header-react'
+import { AuthProvider } from '@molecule/app-react'
+import { MemoryRouter } from '@molecule/app-routing-react-router'
+
+import { setupAppUiTailwind } from '../bonds/app-ui-tailwind.js'
+import { Header } from './Header.js'
+
+vi.mock('@molecule/app-header-react', async () => {
+  const { Link } = await import('react-router')
+  return {
+    AppHeader: ({ navigation }: AppHeaderProps) => (
+      <nav aria-label={navigation?.label}>
+        {Object.entries(navigation?.links ?? {}).map(
+          ([to, link]) =>
+            link && (
+              <Link key={to} to={to} aria-current={link['aria-current']}>
+                {link.children}
+              </Link>
+            ),
+        )}
+      </nav>
+    ),
+  }
+})
+
+vi.mock('@molecule/app-react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@molecule/app-react')>()),
+  useTranslation: () => ({ t: (key: string) => key }),
+}))
+
+vi.mock('./UserMenu.js', () => ({ UserMenu: () => null }))
+
+it('shows Account navigation after sign-in and marks it current after clicking', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  setupAppUiTailwind()
+  const client = createJWTAuthClient({
+    storage: 'memory',
+    autoRefresh: false,
+    logoutEndpoint: null,
+  })
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  const account = () => container.querySelector<HTMLAnchorElement>('a[href="/settings"]')
+
+  try {
+    await client.initialize()
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/login']} signInPath={false}>
+          <AuthProvider client={client}>
+            <Header />
+          </AuthProvider>
+        </MemoryRouter>,
+      )
+    })
+    expect(account()).toBeNull()
+
+    await act(async () => {
+      client.setSession({
+        user: { id: 'rust-header-user', email: 'rust-header@example.test' },
+        accessToken: 'rust-header-session-fixture',
+      })
+    })
+    const link = account()
+    expect(link).not.toBeNull()
+    expect(link?.hasAttribute('aria-current')).toBe(false)
+    await act(async () => {
+      link?.click()
+    })
+    expect(account()?.getAttribute('aria-current')).toBe('page')
+
+    await act(async () => {
+      await client.logout()
+    })
+    expect(account()).toBeNull()
+  } finally {
+    await act(async () => {
+      root.unmount()
+    })
+    container.remove()
+    client.destroy()
+    vi.unstubAllGlobals()
+  }
+})

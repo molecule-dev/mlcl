@@ -1130,14 +1130,19 @@ async function checkFrontendUnit(app, root) {
     // eslint-disable-next-line preserve-caught-error -- JSON parser errors can include subprocess output.
     throw new Error('The isolated Rust frontend unit check did not produce a report.')
   }
+  const unitResult = check.results.find(({ kind }) => kind === 'unit')
+  const summary = unitResult?.summary ?? ''
+  const tally = /^Tests (\d+) passed \(\d+\)$/.exec(summary)
   if (
     !outcome.failed &&
     check.ok === true &&
-    check.results.some(({ kind, status }) => kind === 'unit' && status === 'passed')
+    unitResult?.status === 'passed' &&
+    tally &&
+    Number(tally[1]) >= 2
   ) {
-    const summary = check.results.find(({ kind }) => kind === 'unit')?.summary
-    const tally = /^Tests \d+ passed \(\d+\)$/.test(summary ?? '') ? ` ${summary}.` : ''
-    console.log(`The generated React frontend passed its isolated mlcl check unit stage.${tally}`)
+    console.log(
+      `The generated React frontend passed its isolated mlcl check unit stage. ${summary}.`,
+    )
     return
   }
   const failures = await failedChecks(check)

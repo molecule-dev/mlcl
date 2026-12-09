@@ -141,8 +141,9 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
         flag: 'wx',
       })
     }
-    const header = 'src/components/Header.tsx'
-    await writeFile(join(app, header), await readFile(join(templates, `${header}.tpl`)))
+    for (const path of ['src/components/Header.tsx', 'src/components/Header.test.tsx']) {
+      await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)))
+    }
     if (install) await npmInstall(root, { preferOffline: true, wholeTree: true })
     const ignore = join(root, '.gitignore')
     if (!existsSync(ignore)) {
