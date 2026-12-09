@@ -70,12 +70,23 @@ export async function goDeliveryWiring(
       EMAIL_REQUIRE_ORIGIN: String(!capture),
       EMAIL_DEFAULT_FROM: capture ? 'no-reply@example.test' : '',
     })
-    emailSetup += capture
-      ? await readTemplate('email_capture.go')
-      : renderSettings(await readTemplate('email_sendmail.go'), {
-          SENDMAIL_PATH_ENV: emailTransport.executableEnv,
-        })
     emailHelpers = await readTemplate('email_transport_settings.go')
+    if (emailTransport.kind === 'capture') {
+      emailSetup += await readTemplate('email_capture.go')
+    } else if (emailTransport.kind === 'sendmail') {
+      emailSetup += renderSettings(await readTemplate('email_sendmail.go'), {
+        SENDMAIL_PATH_ENV: emailTransport.executableEnv,
+      })
+    } else {
+      emailSetup += renderSettings(await readTemplate('email_hosted.go'), {
+        EMAIL_KEY_ENV: emailTransport.apiKeyEnv,
+        EMAIL_API_ORIGIN: emailTransport.apiOrigin,
+        EMAIL_TRANSPORT: emailTransport.kind,
+        EMAIL_SENDER_CONFIG:
+          emailTransport.kind === 'resend' ? '\n\t\tFrom:    mailFrom.String(),' : '',
+      })
+      emailHelpers += '\n' + (await readTemplate('email_hosted_settings.go'))
+    }
   }
   const smtpSetup = smtp
     ? renderSettings(await readTemplate('smtp.go'), {
@@ -122,16 +133,20 @@ export function goDeliveryEnvironment({
     )
   }
   if (emailTransport) {
-    const capture = emailTransport.kind === 'capture'
+    const { kind } = emailTransport
+    const hosted = kind === 'resend' || kind === 'sendgrid'
     lines.push(
       '',
-      capture
+      kind === 'capture'
         ? '# Email capture records local metadata. Sender and reset origin are optional.'
-        : '# Sendmail requires a configured sender, reset origin, and local executable.',
+        : hosted
+          ? '# Hosted email requires a verified sender, HTTPS reset origin, and server-side API key.'
+          : '# Sendmail requires a configured sender, reset origin, and local executable.',
       `${emailTransport.fromEnv}=`,
       `${emailTransport.originEnv}=`,
     )
-    if (!capture) lines.push(`${emailTransport.executableEnv}=`)
+    if (kind === 'sendmail') lines.push(`${emailTransport.executableEnv}=`)
+    if ('apiKeyEnv' in emailTransport) lines.push(`${emailTransport.apiKeyEnv}=`)
   }
   if (webPush) {
     lines.push(

@@ -279,6 +279,36 @@
           "originEnv": "APP_ORIGIN"
         }
       },
+      "@molecule/api-emails-resend": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261209112724-804a1c839c90",
+        "emailTransport": {
+          "kind": "resend",
+          "path": "bonds/emails/resend",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN",
+          "apiKeyEnv": "RESEND_API_KEY",
+          "apiOrigin": "https://api.resend.com"
+        }
+      },
+      "@molecule/api-emails-sendgrid": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261209112724-804a1c839c90",
+        "emailTransport": {
+          "kind": "sendgrid",
+          "path": "bonds/emails/sendgrid",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN",
+          "apiKeyEnv": "SENDGRID_API_KEY",
+          "apiOrigin": "https://api.sendgrid.com"
+        }
+      },
       "@molecule/api-emails-sendmail": {
         "requires": [
           "@molecule/api-emails",

@@ -1855,6 +1855,22 @@ export const GoApiRegistry = z.object({
             fromEnv: GoEnvironmentName,
             originEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('resend'),
+            path: z.literal('bonds/emails/resend'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            apiKeyEnv: z.literal('RESEND_API_KEY'),
+            apiOrigin: z.literal('https://api.resend.com'),
+          }),
+          z.object({
+            kind: z.literal('sendgrid'),
+            path: z.literal('bonds/emails/sendgrid'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            apiKeyEnv: z.literal('SENDGRID_API_KEY'),
+            apiOrigin: z.literal('https://api.sendgrid.com'),
+          }),
         ])
         .optional(),
       webPush: z
