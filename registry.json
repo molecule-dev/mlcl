@@ -74,6 +74,20 @@
           "baseUrlEnv": "OPENAI_EMBEDDINGS_BASE_URL"
         }
       },
+      "@molecule/api-ai-translation": {
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
+      },
+      "@molecule/api-ai-translation-molecule": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209102245-ac9e73b68136",
+        "translation": {
+          "kind": "molecule",
+          "path": "bonds/translation/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY"
+        }
+      },
       "@molecule/api-ai-vector-store": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },

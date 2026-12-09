@@ -61,6 +61,11 @@ import {
   goStorageSearchWiring,
 } from './go-storage-search.js'
 import {
+  goTranslationEnvironment,
+  goTranslationPackage,
+  goTranslationWiring,
+} from './go-translation.js'
+import {
   goDefaultUptime,
   goUptimeEnvironment,
   goUptimePackage,
@@ -98,6 +103,7 @@ const SWAP_KINDS = [
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
+  ['translation', 'translation'],
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
   ['vectorStore', 'vector store'],
@@ -250,6 +256,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const analyticsWiring = await goAnalyticsWiring(registry.module, analytics, template)
   const embeddings = registry.packages[goEmbeddingsPackage(registry, packages) ?? '']?.embeddings
   const embeddingsWiring = await goEmbeddingsWiring(registry.module, embeddings, template)
+  const translation = registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation
+  const translationWiring = await goTranslationWiring(registry.module, translation, template)
   const remoteEmbeddings = embeddings !== undefined && !embeddingsWiring.worker
   const vectorStore = registry.packages[goVectorStorePackage(registry, packages) ?? '']?.vectorStore
   const vectorStoreWiring = await goVectorStoreWiring(registry.module, vectorStore, template)
@@ -310,6 +318,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     delivery.webPush !== undefined ||
     webSearch !== undefined ||
     embeddings !== undefined ||
+    translation !== undefined ||
     (geolocation !== undefined && 'baseUrlEnv' in geolocation) ||
     analytics?.kind === 'http' ||
     analytics?.kind === 'posthog'
@@ -398,6 +407,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{EMBEDDINGS_IMPORTS}}\n', embeddingsWiring.imports)
     .replace('{{EMBEDDINGS_SETUP}}\n', embeddingsWiring.setup)
     .replace('{{EMBEDDINGS_HELPERS}}\n', embeddingsWiring.helpers)
+    .replace('{{TRANSLATION_IMPORTS}}\n', translationWiring.imports)
+    .replace('{{TRANSLATION_SETUP}}\n', translationWiring.setup)
     .replace('{{VECTOR_STORE_IMPORTS}}\n', vectorStoreWiring.imports)
     .replace('{{VECTOR_STORE_SETUP}}\n', () => vectorStoreWiring.setup)
     .replace('{{VECTOR_STORE_BOND}}\n', () => vectorStoreWiring.bond)
@@ -547,6 +558,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goEmbeddingsEnvironment(
       registry.packages[goEmbeddingsPackage(registry, packages) ?? '']?.embeddings,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goTranslationEnvironment(
+      registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
@@ -856,7 +872,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -875,6 +891,7 @@ export async function changeGoProject(
         'rate limiter': rateLimiterPackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
+        translation: goTranslationPackage(registry, injected),
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
         'web search': goWebSearchPackage(registry, injected),
@@ -903,6 +920,8 @@ export async function changeGoProject(
     goAnalyticsPackage(registry, injected)
     goEmbeddingsPackage(registry, requested)
     goEmbeddingsPackage(registry, injected)
+    goTranslationPackage(registry, requested)
+    goTranslationPackage(registry, injected)
     goVectorStorePackage(registry, requested)
     goVectorStorePackage(registry, injected)
     goGeolocationPackage(registry, requested)

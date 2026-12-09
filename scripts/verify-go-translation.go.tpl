@@ -1,0 +1,54 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/molecule-dev/molecule/go/core/translation"
+)
+
+func TestGeneratedGoTranslation(t *testing.T) {
+	mode := os.Getenv("GO_MLCL_TRANSLATION_MODE")
+	t.Setenv(databaseEnv, filepath.Join(t.TempDir(), "go-translation.sqlite"))
+	if mode == "molecule" {
+		t.Setenv("MOLECULE_API_KEY", "")
+		if app, err := newApplication(t.Context()); err == nil || !strings.Contains(err.Error(), "MOLECULE_API_KEY") {
+			if err == nil {
+				_ = app.Close()
+			}
+			t.Fatal("hosted translation startup accepted an absent project key")
+		}
+		t.Setenv("MOLECULE_API_KEY", "mk_go-translation-fixture")
+	}
+	app, err := newApplication(t.Context())
+	if err != nil {
+		t.Fatal("could not start the generated translation fixture")
+	}
+	t.Cleanup(func() {
+		if err := app.Close(); err != nil {
+			t.Error("could not close the generated translation fixture")
+		}
+	})
+	provider, found := translation.GetProvider(app.Registry())
+	if mode == "core" {
+		if found {
+			t.Fatal("the translation core selected an unrequested provider")
+		}
+		return
+	}
+	if mode != "molecule" || !found || provider.Name() != mode {
+		t.Fatal("the generated application did not bind the selected translation provider")
+	}
+	if usage, err := provider.Usage(t.Context()); err != nil || usage.Count != 0 {
+		t.Fatal("new translation provider reported unexpected usage")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := provider.Translate(ctx, translation.Request{}); !errors.Is(err, context.Canceled) {
+		t.Fatal("translation did not honor a canceled request")
+	}
+}

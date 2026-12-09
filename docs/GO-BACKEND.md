@@ -360,6 +360,19 @@ Use `embeddings-worker/models.lock.json` to obtain the listed files from the exa
 
 Set the provider’s model path to `<model-root>` in the API environment or its private `.env`. The app verifies the bundled file sizes and SHA-256 digests before opening the database and runs the Node worker without remote model downloads. `MOLECULE_EMBEDDINGS_NODE_DIR` can point to a relocated copy of the generated worker directory and its installed dependencies. Use a deployment image with Node and the pinned worker for local inference. The app starts the worker on the first embedding call and closes it during shutdown.
 
+## Configure translation
+
+Select hosted Molecule translation at creation or inject it into an existing Go API.
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-ai-translation-molecule
+mlcl add @molecule/api-ai-translation-molecule --inject
+```
+
+Set `MOLECULE_API_KEY` in the API process environment or its private `.env`. The server requires a key at startup and scopes its use to `https://api.molecule.dev/api/v1/services`. The generated `.env.example` leaves the setting blank.
+
+Application code can call `translation.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/translation` to retrieve the configured provider. Select `@molecule/api-ai-translation` by itself to use the package's types without selecting a provider.
+
 ## Configure application caching
 
 ```sh
