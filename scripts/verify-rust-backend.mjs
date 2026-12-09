@@ -654,8 +654,11 @@ async function verifyScaffolds(browser) {
               ],
               [
                 'worker exited',
-                /worker (?:exited|terminated)|\bSIGKILL\b|\bout of memory\b|ERR_IPC_CHANNEL_CLOSED|\b(?:EAGAIN|ENOMEM)\b/i,
+                /worker (?:exited|terminated)|\bSIG(?:KILL|SEGV|ABRT|TERM)\b|\bout of memory\b|ERR_(?:IPC_CHANNEL_CLOSED|WORKER_[A-Z_]+)|\b(?:EAGAIN|ENOMEM|EPIPE)\b/i,
               ],
+              ['filesystem limit', /\b(?:ENOSPC|EMFILE|ENFILE|EROFS)\b|no space left/i],
+              ['unsupported runtime', /unsupported (?:engine|node|platform)|EBADENGINE/i],
+              ['invalid runner option', /unknown option|unexpected argument|ERR_PARSE_ARGS/i],
               ['invalid test configuration', /failed to load config|configuration error/i],
               ['unhandled test error', /unhandled (?:error|exception|rejection)/i],
               [
@@ -663,6 +666,8 @@ async function verifyScaffolds(browser) {
                 /(?:vitest|node): (?:not found|Permission denied)|\b(?:ENOENT|EACCES)\b/i,
               ],
               ['runner invocation failed', /(?:^|\n)\s*error:|ERR_TEST_FAILURE|ELIFECYCLE/i],
+              ['module syntax failure', /SyntaxError|ERR_REQUIRE_ESM|ERR_UNKNOWN_FILE_EXTENSION/i],
+              ['module initialization failure', /ReferenceError|TypeError|ERR_DLOPEN_FAILED/i],
               ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
               ['greeting before sign-in', /Greeting before sign-in/],
               ['greeting after sign-in', /Greeting after sign-in/],

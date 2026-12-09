@@ -4,5 +4,6 @@ export default defineConfig({
   test: {
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     environment: 'jsdom',
+    pool: 'threads',
   },
 })
