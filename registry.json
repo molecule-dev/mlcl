@@ -26741,11 +26741,16 @@
       ],
       "tables": [
         {
+          "name": "payment_method_customers",
+          "sqlFile": "src/__setup__/payment_method_customers.sql"
+        },
+        {
           "name": "payment_methods",
           "sqlFile": "src/__setup__/payment_methods.sql"
         }
       ],
       "setupSql": {
+        "src/__setup__/payment_method_customers.sql": "CREATE TABLE IF NOT EXISTS \"payment_method_customers\" (\n  \"userId\" uuid NOT NULL,\n  \"provider\" text NOT NULL,\n  \"customerId\" text NOT NULL,\n  PRIMARY KEY (\"userId\", \"provider\"),\n  UNIQUE (\"provider\", \"customerId\")\n);\n",
         "src/__setup__/payment_methods.sql": "CREATE TABLE IF NOT EXISTS \"payment_methods\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"userId\" UUID NOT NULL,\n  \"provider\" TEXT NOT NULL,\n  \"providerCustomerId\" TEXT NOT NULL,\n  \"providerPaymentMethodId\" TEXT NOT NULL,\n  \"last4\" TEXT NOT NULL,\n  \"brand\" TEXT NOT NULL,\n  \"expMonth\" INTEGER NOT NULL CHECK (\"expMonth\" BETWEEN 1 AND 12),\n  \"expYear\" INTEGER NOT NULL CHECK (\"expYear\" > 0),\n  \"isDefault\" BOOLEAN NOT NULL DEFAULT false,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"payment_methods_userId_idx\" ON \"payment_methods\" (\"userId\");\nCREATE INDEX IF NOT EXISTS \"payment_methods_provider_idx\" ON \"payment_methods\" (\"provider\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"payment_methods_providerPaymentMethodId_idx\"\n  ON \"payment_methods\" (\"providerPaymentMethodId\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"payment_methods_userId_default_idx\"\n  ON \"payment_methods\" (\"userId\") WHERE \"isDefault\" = true;\n"
       },
       "setupSqlVersion": "1.0.7",
