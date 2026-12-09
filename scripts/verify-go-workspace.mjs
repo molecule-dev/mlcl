@@ -66,13 +66,21 @@ export async function verifyWorkspaceAccess(
     'The owner can list both workspaces.',
   )
   await check(path, 200)
+  await error(
+    await check(root, 409, ownerAuth, 'POST', { name, slug: first.slug }),
+    'workspace.error.slugTaken',
+  )
+  await error(
+    await check(secondPath, 409, ownerAuth, 'PATCH', { slug: first.slug }),
+    'workspace.error.slugTaken',
+  )
   await error(await check(path, 403, outsiderAuth), 'workspace.error.notAMember')
   await error(await check(path, 403, memberAuth), 'workspace.error.notAMember')
   await error(await check(ownerMember, 409, ownerAuth, 'DELETE'), 'workspace.error.lastOwner')
 
-  const invite = async () => {
+  const invite = async (email = memberAccount.email) => {
     const response = await check(invites, 201, ownerAuth, 'POST', {
-      email: memberAccount.email,
+      email,
       role: 'member',
     })
     assert.ok(
@@ -90,7 +98,14 @@ export async function verifyWorkspaceAccess(
     )
     return result
   }
-  const invitation = await invite()
+  const invitation = await invite(memberAccount.email.toUpperCase())
+  const retried = await invite()
+  assert.ok(
+    invitation.email === memberAccount.email.toUpperCase() &&
+      retried.id === invitation.id &&
+      retried.email === invitation.email,
+    'Invitations preserve the original address and deduplicate across casing.',
+  )
   const claim = { token: invitation.token }
   await check(accept, 401, {}, 'POST', claim)
   await error(
@@ -125,12 +140,14 @@ export async function verifyWorkspaceAccess(
     'Update workspace role',
   )
   assert.ok(
-    promotion.userId === memberAccount.id && promotion.role === 'admin',
+    promotion.userId === memberAccount.id &&
+      promotion.role === 'admin' &&
+      promotion.joinedAt === accepted.joinedAt,
     'The owner can promote a member to admin.',
   )
   await error(
     await check(ownerMember, 403, memberAuth, 'PATCH', { role: 'member' }),
-    'workspace.error.insufficientRole',
+    'workspace.error.cannotGrantHigherRole',
   )
   await error(
     await check(invites, 403, memberAuth, 'POST', {
