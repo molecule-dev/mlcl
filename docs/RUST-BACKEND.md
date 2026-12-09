@@ -207,6 +207,12 @@ In live checks, Google issued an OAuth token for the Android Publisher scope. Th
 
 Run `mlcl add @molecule/api-realtime-ws --inject` to mount the WebSocket transport at `/api/realtime`. The React scaffold forwards the upgrade through its Vite proxy. Register authorization with `Realtime::on_join_request` for private rooms. Set `MOLECULE_REALTIME_PUBLIC_ROOMS=1` to let clients join public rooms without a guard.
 
+## Filesystem uploads
+
+Run `mlcl add @molecule/api-uploads-filesystem --inject` to bond filesystem storage and the Axum multipart parser. Set `FILE_UPLOAD_PATH` to a writable private directory. The default is `uploads` under the API's working directory. A new storage directory excludes its contents from Git. The scaffold sets a 10 MiB limit per uploaded file.
+
+Mount `receive_uploads` on a route protected by authentication. Store each returned file ID with its owner. Check ownership before opening the stored stream and serving it with `send_upload`.
+
 ## OAuth sign-in
 
 Inject the providers you want and set their credentials in the API environment.

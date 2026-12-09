@@ -404,6 +404,7 @@ async function verifyScaffolds(browser) {
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const redisRateLimit = '@molecule/api-rate-limit-redis'
   const realtimeWs = '@molecule/api-realtime-ws'
+  const filesystemUploads = '@molecule/api-uploads-filesystem'
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
@@ -436,6 +437,7 @@ async function verifyScaffolds(browser) {
   const notificationPreferences = '@molecule/api-notifications-preferences'
   const reinjectedResources = [
     realtimeWs,
+    filesystemUploads,
     '@molecule/api-resource-ai-conversation',
     '@molecule/api-resource-course',
     '@molecule/api-resource-device-auth-token',
@@ -521,6 +523,7 @@ async function verifyScaffolds(browser) {
     const oauthBefore = { ...oauth.calls }
     const roomTypeAdmin = `rust-${randomUUID()}`
     const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
+    const uploadPath = join(root, `rust-uploads-${randomUUID()}`)
     const env = {
       ...stripeDisabled,
       ...(await signingFixture(root, database, fullStack)),
@@ -528,6 +531,7 @@ async function verifyScaffolds(browser) {
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
+      FILE_UPLOAD_PATH: uploadPath,
       MOLECULE_AI_CONVERSATION_PROVIDER: '',
       MOLECULE_GRADE_ADMIN_USER_IDS: '',
       MOLECULE_INVENTORY_ADMIN_USER_IDS: '',
@@ -683,6 +687,7 @@ async function verifyScaffolds(browser) {
         })
       throw error
     }
+    assert.equal(await readFile(join(uploadPath, '.gitignore'), 'utf8'), '*\n')
     const roomTypeAdminUserId = await readFile(roomTypeAdminId, 'utf8')
     assert.match(roomTypeAdminUserId, /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i)
     // Reload the generated server with a trusted grant for the user created through its API.
@@ -854,6 +859,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(follow))
       assert.ok(state.injected.includes(reaction))
       assert.ok(state.injected.includes(realtimeWs))
+      assert.ok(state.injected.includes(filesystemUploads))
       assert.ok(state.injected.includes(notification))
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
@@ -863,13 +869,20 @@ async function verifyScaffolds(browser) {
       for (const provider of receiptPaymentProviders) {
         assert.ok(cargo.includes(`molecule-api-payments-${provider} =`))
       }
-      for (const crate of ['ai-conversation', 'course', 'device-auth-token', 'firmware']) {
+      for (const crate of [
+        'ai-conversation',
+        'course',
+        'device-auth-token',
+        'firmware',
+        'uploads-filesystem',
+      ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
       }
       const wiring = await readFile(join(api, 'src', 'molecule.rs'), 'utf8')
       assert.ok(wiring.includes('Courses::open('))
       assert.ok(wiring.includes('DeviceTokens::open('))
       assert.ok(wiring.includes('api.merge(provider.router("/realtime"))'))
+      assert.ok(wiring.includes('Filesystem::from_env(max_bytes).await?'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
