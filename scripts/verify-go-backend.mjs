@@ -669,6 +669,21 @@ function localAPI(baseURL) {
 
 async function exerciseClient(baseURL, fullStack) {
   const base = localAPI(baseURL)
+  const manifestResult = await execa('go', ['mod', 'edit', '-json'], {
+    cwd: fullStack ? join(process.cwd(), 'api') : process.cwd(),
+    env: { GOWORK: 'off' },
+    reject: false,
+  })
+  assertCLI(manifestResult, 'Read the running Go fixture module')
+  const manifest = cliReport(manifestResult, 'Running Go fixture module')
+  const runtimePin = manifest.Require?.find((entry) => entry.Path === runtimeModule)?.Version
+  const replacement =
+    manifest.Replace?.find(
+      (entry) => entry.Old.Path === runtimeModule && entry.Old.Version === runtimePin,
+    ) ?? manifest.Replace?.find((entry) => entry.Old.Path === runtimeModule && !entry.Old.Version)
+  // Local development overrides are checked against the runtime contract declared by the scaffold.
+  const runtimeVersion = replacement?.New.Version || runtimePin
+  assert.ok(runtimeVersion, 'The running client fixture uses a versioned Go runtime.')
   // Vite handles preflight before proxying. Probe Go CORS on the matching API port and keep the
   // actual auth client and resource requests on the frontend's same-origin /api proxy.
   const corsURL = fullStack ? localAPI(`http://127.0.0.1:${process.env.PORT}/api`).href : baseURL
@@ -916,6 +931,7 @@ async function exerciseClient(baseURL, fullStack) {
       outsiderAuth,
       secondUser.user.id,
       credentials.username,
+      runtimeVersion,
     )
     await verifyWorkspaceAccess(
       request,

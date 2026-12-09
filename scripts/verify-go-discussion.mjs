@@ -1,6 +1,10 @@
 /** HTTP contracts for private threads, public forums and direct messages. */
 import assert from 'node:assert/strict'
 
+import semver from 'semver'
+
+const localizedForumDenialVersion = 'v0.0.0-20261209101524-f44b7fab5c5e'
+
 export async function verifyDiscussionAccess(
   request,
   responseJSON,
@@ -9,6 +13,7 @@ export async function verifyDiscussionAccess(
   outsiderAuth,
   participantID,
   label,
+  runtimeVersion,
 ) {
   const check = async (path, status, headers = ownerAuth, method = 'GET', body) => {
     const response = await request(path, { method, headers, body })
@@ -30,6 +35,22 @@ export async function verifyDiscussionAccess(
 
   const unauthorized = 'resource.error.unauthorized'
   const unavailable = 'resource.error.notFound'
+  assert.ok(
+    semver.valid(runtimeVersion),
+    'The discussion fixture requires a valid Go runtime version.',
+  )
+  const forumUsesLocalizedDenial = semver.gte(runtimeVersion, localizedForumDenialVersion)
+  const rejectAnonymousForumWrite = async (path, body) => {
+    if (!forumUsesLocalizedDenial) {
+      await rejected(path, 401, unauthorized, {}, 'POST', body)
+      return
+    }
+    const result = await json(path, 401, {}, 'POST', body)
+    assert.ok(
+      Object.keys(result).length === 1 && result.error === 'Unauthorized.',
+      'Anonymous forum writes return the canonical localized denial.',
+    )
+  }
   const threadTitle = `go-thread-${label}`
   await rejected('/threads', 401, unauthorized, {})
   await rejected('/threads', 401, unauthorized, {}, 'POST', { title: threadTitle })
@@ -110,7 +131,7 @@ export async function verifyDiscussionAccess(
     is_pinned: true,
     status: 'locked',
   }
-  await rejected(forum, 401, unauthorized, {}, 'POST', forumInput)
+  await rejectAnonymousForumWrite(forum, forumInput)
   const publicThread = await json(forum, 201, ownerAuth, 'POST', forumInput)
   assert.ok(
     publicThread.id &&
@@ -127,7 +148,7 @@ export async function verifyDiscussionAccess(
   await check(publicPath, 404, ownerAuth, 'PUT', { status: 'locked', is_pinned: true })
   await check(publicPath, 404, outsiderAuth, 'DELETE')
   const newReply = { body: `${forumTitle}-reply`, author_id: ownerID }
-  await rejected(`${publicPath}/replies`, 401, unauthorized, {}, 'POST', newReply)
+  await rejectAnonymousForumWrite(`${publicPath}/replies`, newReply)
   const reply = await json(`${publicPath}/replies`, 201, participantAuth, 'POST', newReply)
   const replies = await json(`${publicPath}/replies`, 200, {})
   assert.ok(

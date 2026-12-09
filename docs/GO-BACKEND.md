@@ -196,7 +196,7 @@ mlcl check --steps typecheck,lint,build,unit
 
 `@molecule/api-process-lifecycle` selects the native Go `net/http` provider through the existing `@molecule/api-process-lifecycle-express` package name. You can also select that provider directly. Each app owns its provider and registers a readiness check against its database. The HTTP listener serves `/health/live` and `/health/ready` through the lifecycle provider. Readiness requires two consecutive passing probes. During shutdown, readiness returns `503` and responses ask clients to close the connection while in-flight requests finish.
 
-The generated entry point handles SIGINT and SIGTERM. It runs drain hooks, allows five seconds for routing to react to the failed readiness probe, gives HTTP requests up to 30 seconds to finish, and runs ordered shutdown hooks before closing application services. Register hooks on the provider returned by `processlifecycle.GetProvider(application.Registry())` before serving.
+The generated entry point handles SIGINT and SIGTERM. It runs drain hooks, waits for routing to react to the failed readiness probe, drains HTTP requests, and runs ordered shutdown hooks before closing application services. The current Go runtime defaults to a five-second routing wait and a 25-second HTTP drain. Use `SHUTDOWN_LB_FLIP_WAIT_MS` and `SHUTDOWN_TIMEOUT_MS` to configure those intervals. Register hooks on the provider returned by `processlifecycle.GetProvider(application.Registry())` before serving.
 
 Injection migrates the stock Go serving block and keeps the surrounding application code. If you wrote your own server startup, use the generated serving helper with an open listener and keep the application close deferred until it returns.
 
