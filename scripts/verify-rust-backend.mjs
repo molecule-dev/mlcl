@@ -27,7 +27,12 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
 const require = createRequire(import.meta.url)
-const oauthProviders = ['google', 'github', 'microsoft']
+const oauthProviders = ['google', 'github', 'microsoft', 'discord', 'facebook', 'linkedin']
+const socialOAuthScopes = {
+  discord: 'identify email',
+  facebook: 'email,public_profile',
+  linkedin: 'openid profile email',
+}
 const receiptPaymentProviders = ['apple', 'google']
 const oauthRedirectPath = '/rust-oauth-callback'
 const oauthClientId = (provider) => `rust-${provider}-scaffold-client`
@@ -365,13 +370,26 @@ async function verifyOAuth(baseURL) {
   assert.equal(logout.status, 200)
   assert.equal((await currentUser(session)).status, 401)
 
-  for (const provider of ['github', 'microsoft']) {
+  for (const provider of oauthProviders.filter((name) => name !== 'google')) {
     const start = await fetch(`${baseURL}/users/oauth/${provider}?${query}`, { redirect: 'manual' })
     assert.equal(start.status, 302)
     const location = new URL(start.headers.get('location'))
     assert.equal(location.origin, fixture.origin)
     assert.equal(location.pathname, `/${provider}/authorize`)
     assert.equal(location.searchParams.get('client_id'), oauthClientId(provider))
+    const scope = socialOAuthScopes[provider]
+    if (scope) {
+      assert.equal(location.searchParams.get('scope'), scope)
+      assert.equal(location.searchParams.get('response_type'), 'code')
+      assert.match(location.searchParams.get('state'), /^[a-f0-9]{64}$/)
+      if (provider === 'discord') {
+        assert.match(location.searchParams.get('code_challenge'), /^[\w-]{43}$/)
+        assert.equal(location.searchParams.get('code_challenge_method'), 'S256')
+      } else {
+        assert.equal(location.searchParams.has('code_challenge'), false)
+        assert.equal(location.searchParams.has('code_challenge_method'), false)
+      }
+    }
   }
 }
 

@@ -16,6 +16,9 @@ const PREVIEW_RUNTIME = '8ffe53c58d73abc1c092f6c2b611b4a470f94467'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
+const OAUTH_DISCORD = '@molecule/api-oauth-discord'
+const OAUTH_FACEBOOK = '@molecule/api-oauth-facebook'
+const OAUTH_LINKEDIN = '@molecule/api-oauth-linkedin'
 const OAUTH_GITHUB = '@molecule/api-oauth-github'
 const OAUTH_GOOGLE = '@molecule/api-oauth-google'
 const OAUTH_MICROSOFT = '@molecule/api-oauth-microsoft'
@@ -111,7 +114,10 @@ const packages = z.enum([
   SQLITE,
   POSTGRES,
   CORS,
+  OAUTH_DISCORD,
+  OAUTH_FACEBOOK,
   OAUTH_GITHUB,
+  OAUTH_LINKEDIN,
   OAUTH_GOOGLE,
   OAUTH_MICROSOFT,
   AI_ALIBABA,
@@ -756,7 +762,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     bonds.bond(MIGRATOR, migrator);
     configure_operator_permissions(&config, &bonds).await?;
     for (name, kind) in [
+        ("${OAUTH_DISCORD}", OAuthKind::Discord),
+        ("${OAUTH_FACEBOOK}", OAuthKind::Facebook),
         ("${OAUTH_GITHUB}", OAuthKind::Github),
+        ("${OAUTH_LINKEDIN}", OAuthKind::LinkedIn),
         ("${OAUTH_GOOGLE}", OAuthKind::Google),
         ("${OAUTH_MICROSOFT}", OAuthKind::Microsoft),
     ] {
@@ -1332,7 +1341,10 @@ async function checkRustPackageSupport(
 ): Promise<void> {
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
+    [OAUTH_DISCORD, 'molecule-api-oauth-external', 'Discord OAuth'],
+    [OAUTH_FACEBOOK, 'molecule-api-oauth-external', 'Facebook OAuth'],
     [OAUTH_GITHUB, 'molecule-api-oauth-external', 'GitHub OAuth'],
+    [OAUTH_LINKEDIN, 'molecule-api-oauth-external', 'LinkedIn OAuth'],
     [OAUTH_GOOGLE, 'molecule-api-oauth-external', 'Google OAuth'],
     [OAUTH_MICROSOFT, 'molecule-api-oauth-external', 'Microsoft OAuth'],
     [AI_ALIBABA, 'molecule-api-ai-openai', 'Alibaba'],
@@ -1435,7 +1447,10 @@ async function checkRustPackageSupport(
       MEDICATION,
       MEETING,
       MESSAGE,
+      OAUTH_DISCORD,
+      OAUTH_FACEBOOK,
       OAUTH_GITHUB,
+      OAUTH_LINKEDIN,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
       ORDER,

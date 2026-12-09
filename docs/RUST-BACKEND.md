@@ -235,6 +235,9 @@ Inject the providers you want and set their credentials in the API environment.
 - Google uses `mlcl add @molecule/api-oauth-google --inject`, `OAUTH_GOOGLE_CLIENT_ID`, and `OAUTH_GOOGLE_CLIENT_SECRET`.
 - GitHub uses `mlcl add @molecule/api-oauth-github --inject`, `OAUTH_GITHUB_CLIENT_ID`, and `OAUTH_GITHUB_CLIENT_SECRET`.
 - Microsoft uses `mlcl add @molecule/api-oauth-microsoft --inject`, `OAUTH_MICROSOFT_CLIENT_ID`, and `OAUTH_MICROSOFT_CLIENT_SECRET`. Set `OAUTH_MICROSOFT_TENANT_ID` to select a tenant. It defaults to `common`.
+- Discord uses `mlcl add @molecule/api-oauth-discord --inject`, `OAUTH_DISCORD_CLIENT_ID`, and `OAUTH_DISCORD_CLIENT_SECRET`.
+- Facebook uses `mlcl add @molecule/api-oauth-facebook --inject`, `OAUTH_FACEBOOK_CLIENT_ID`, and `OAUTH_FACEBOOK_CLIENT_SECRET`.
+- LinkedIn uses `mlcl add @molecule/api-oauth-linkedin --inject`, `OAUTH_LINKEDIN_CLIENT_ID`, and `OAUTH_LINKEDIN_CLIENT_SECRET`. Enable Sign In with LinkedIn using OpenID Connect for the application.
 
 Set `APP_ORIGIN` to the browser-facing HTTPS origin, or an HTTP loopback origin for local development. Register that origin with `/login` appended as the callback URL in the provider's application settings.
 
@@ -248,7 +251,7 @@ The `--scaffold` HTTP preflight signs in with the published Molecule client. It 
 
 On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. The status page probe checks public reads and verifies that writes from anonymous and unprivileged users are rejected. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
-Run the scaffold verifier from the root of an `mlcl` source checkout. It tests Google OAuth with synthetic credentials. The simulated Google endpoints run on loopback and all OAuth traffic stays local.
+Run the scaffold verifier from the root of an `mlcl` source checkout. It tests the complete Google OAuth flow with synthetic credentials and verifies the other injected providers' authorization redirects. The test endpoints run on loopback.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold
