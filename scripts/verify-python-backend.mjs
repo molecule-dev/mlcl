@@ -135,7 +135,7 @@ async function exerciseBrowser(origin) {
     page.on('pageerror', (error) => pageErrors.push(error.name))
     page.on('response', (response) => {
       const url = new URL(response.url())
-      if (url.origin === origin && url.pathname.startsWith('/api/') && response.status() >= 500) {
+      if (url.origin === origin && response.status() >= 500) {
         serverErrors.push(`${response.request().method()} ${url.pathname} ${response.status()}`)
       }
     })
@@ -155,7 +155,7 @@ async function exerciseBrowser(origin) {
     }
     const name = 'Chromium parity user'
     const updatedName = 'Chromium updated user'
-    const email = `browser-${randomUUID()}@example.test`
+    const email = `py-browser-${randomUUID()}@example.test`
     const password = randomUUID()
     await page.goto('/signup')
     await page.locator('input[autocomplete="email"]').fill(email)
@@ -179,6 +179,43 @@ async function exerciseBrowser(origin) {
       'The live database should restore the signed-in user.',
     )
     await expect(page).toHaveURL(`${origin}/`)
+
+    const taskRequest = (method, path, body) =>
+      page.evaluate(
+        async ({ method, path, body }) => {
+          const response = await fetch(path, {
+            method,
+            ...(body && {
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            }),
+          })
+          return {
+            status: response.status,
+            data: response.ok && response.status !== 204 ? await response.json() : null,
+          }
+        },
+        { method, path, body },
+      )
+    const taskTitle = `py-browser-task-${randomUUID()}`
+    const created = await taskRequest('POST', '/api/tasks', { title: taskTitle })
+    assert.equal(created.status, 201)
+    const taskPath = `/api/tasks/${created.data.id}`
+    try {
+      const read = await taskRequest('GET', taskPath)
+      assert.equal(read.status, 200)
+      assert.equal(read.data.title, taskTitle)
+      const updatedTitle = `${taskTitle}-updated`
+      const updated = await taskRequest('PUT', taskPath, { title: updatedTitle })
+      assert.equal(updated.status, 200)
+      const reread = await taskRequest('GET', taskPath)
+      assert.equal(reread.status, 200)
+      assert.equal(reread.data.title, updatedTitle)
+    } finally {
+      const deleted = await taskRequest('DELETE', taskPath)
+      assert.equal(deleted.status, 204)
+    }
+    assert.equal((await taskRequest('GET', taskPath)).status, 404)
 
     await page.goto('/settings')
     const profileName = page.locator('[data-mol-id="settings-name"]')
@@ -221,7 +258,7 @@ async function exerciseBrowser(origin) {
     await expect(page).toHaveURL(`${origin}/settings`)
     await expect(profileName).toHaveValue(updatedName)
     assert.deepEqual(pageErrors, [], 'Uncaught Chromium page errors')
-    assert.deepEqual(serverErrors, [], 'Unexpected API 5xx responses')
+    assert.deepEqual(serverErrors, [], 'Unexpected same-origin 5xx responses')
     return { chromium: browser.version(), pageErrors: 0, api5xx: 0 }
   } finally {
     await browser.close()
@@ -244,7 +281,7 @@ async function verifyBrowserClient(origin, resultPath) {
 
 /** Use the BullMQ client pinned by the TypeScript backend to exercise both directions. */
 async function exerciseQueues(project, databaseURL, redisURL) {
-  const queueName = `parity-${randomUUID()}`
+  const queueName = `py-parity-${randomUUID()}`
   const run = (lines) =>
     execa(
       'uv',
@@ -360,7 +397,8 @@ async function exerciseQueues(project, databaseURL, redisURL) {
 
 /** Confirm the generated app can create, deliver, acknowledge, and remove a test queue. */
 async function exerciseManagedQueue(project, databaseURL, label, env) {
-  const queueName = `parity-${randomUUID()}`
+  const queueName =
+    label === 'SQSQueue' ? `codex-test-py-${randomUUID()}` : `py-parity-${randomUUID()}`
   await execa(
     'uv',
     [
@@ -432,7 +470,7 @@ async function exerciseClient(baseURL, fullStack = false) {
     sessionStorage: 'memory',
   }
   const client = createJWTAuthClient(config)
-  const username = `python-${randomUUID()}`
+  const username = `py-parity-${randomUUID()}`
   const email = `${username}@example.test`
   const password = randomUUID()
   try {
@@ -794,7 +832,7 @@ async function exerciseBillingClient(baseURL) {
 }
 
 async function verifyBillingCheck(project, run, databaseURL, env = {}) {
-  const schema = `mlcl_billing_${randomUUID().replaceAll('-', '')}`
+  const schema = `"py-billing-${randomUUID()}"`
   const execute = (sql) =>
     execa(
       'uv',
@@ -2468,7 +2506,7 @@ async function verifyBrowserServices(project, env, services) {
     'async def verify():',
     '    async with app.router.lifespan_context(app):',
     '        bonds = app.state.bonds',
-    '        name = "browser_parity_" + uuid4().hex',
+    '        name = "py-browser-parity-" + uuid4().hex',
     '        if "redis" in services:',
     '            cache = Cache(bonds)',
     '            assert type(cache.get_provider()).__name__ == "RedisCache"',
@@ -2508,6 +2546,7 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
   const fullStack = join(root, 'test-stack')
   const redisURL = process.env.MOLECULE_TEST_REDIS_URL
   const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
+  const meiliKey = process.env.MOLECULE_TEST_MEILISEARCH_KEY
   const chromaURL = process.env.MOLECULE_TEST_CHROMA_URL
   const rabbitmqURL = process.env.MOLECULE_TEST_RABBITMQ_URL
   const sqsEndpoint = process.env.MOLECULE_TEST_SQS_ENDPOINT
@@ -2610,7 +2649,11 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
       )
     }
   }
-  await verifyFullStack('SQLite', {}, { database: 'sqlite', services: [] })
+  await verifyFullStack(
+    'SQLite',
+    { SQLITE_PATH: join(root, 'py-browser.sqlite') },
+    { database: 'sqlite', services: [] },
+  )
   await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
   const apiProject = join(fullStack, 'api')
   const services = []
@@ -2628,6 +2671,7 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
   if (meiliURL) {
     await swapSearch(meilisearch)
     serviceEnv.MEILISEARCH_URL = meiliURL
+    if (meiliKey !== undefined) serviceEnv.MEILISEARCH_API_KEY = meiliKey
     services.push('meilisearch')
   }
   if (chromaURL) {
@@ -2703,6 +2747,7 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
           checks: [
             'signup',
             'database-backed-session-reload',
+            'task-crud',
             'profile-update',
             'signout',
             'private-route-redirect',
@@ -2733,7 +2778,7 @@ async function verify(mode) {
     throw new Error(
       'Set MOLECULE_TEST_POSTGRESQL_URL to a disposable database before running this verification.',
     )
-  const root = await mkdtemp(join(tmpdir(), 'mlcl-python-'))
+  const root = await mkdtemp(join(tmpdir(), 'py-mlcl-'))
   const project = join(root, 'test-api')
   const run = (args, cwd = project, env = {}) => {
     // Reap orphaned workers from the check's private process groups here. Some
@@ -3400,7 +3445,7 @@ async function verify(mode) {
       receiver.once('error', reject).listen(0, '127.0.0.1', resolve),
     )
     try {
-      const endpoint = `http://127.0.0.1:${receiver.address().port}/webhook`
+      const endpoint = `http://127.0.0.1:${receiver.address().port}/py-webhook`
       let activeWebhook = captureWebhook
       for (const [provider, label] of [
         [captureWebhook, 'WebhookCapture'],
@@ -3442,8 +3487,8 @@ async function verify(mode) {
                     '    provider.transport = LocalReceiver()',
                   ]),
               '    async with app.router.lifespan_context(app):',
-              `        registration = await webhooks.register(${JSON.stringify(endpoint)}, ["project.saved"])`,
-              '        [receipt] = await webhooks.dispatch("project.saved", {"saved": True})',
+              `        registration = await webhooks.register(${JSON.stringify(endpoint)}, ["py-project.saved"])`,
+              '        [receipt] = await webhooks.dispatch("py-project.saved", {"saved": True})',
               `        assert receipt["status"] == ${provider === captureWebhook ? 200 : provider === httpWebhook ? 204 : 202}`,
               ...(provider === queueWebhook
                 ? [
@@ -3460,7 +3505,7 @@ async function verify(mode) {
       }
       assert.equal(deliveries.length, 2)
       for (const delivery of deliveries) {
-        assert.equal(delivery['x-webhook-event'], 'project.saved')
+        assert.equal(delivery['x-webhook-event'], 'py-project.saved')
         assert.match(delivery['x-webhook-signature'], /^[a-f0-9]{64}$/)
         assert.deepEqual(JSON.parse(delivery.body), { saved: true })
       }
@@ -3652,7 +3697,7 @@ async function verify(mode) {
             `        expected = ${JSON.stringify(names)}`,
             '        assert list(channels.get_all_providers()) == expected',
             '        assert channels.require_provider().name == "capture"',
-            '        sample = await channels.require_provider().send_message("sample", {"kind": "text", "text": "Recorded in development"})',
+            '        sample = await channels.require_provider().send_message("py-sample", {"kind": "text", "text": "Recorded in development"})',
             '        assert sample["messageId"].startswith("captured-")',
             '        assert Secrets(app.state.bonds).get_secret_definition("SLACK_BOT_TOKEN") is not None',
             '        for name in expected[1:]:',
@@ -5418,7 +5463,7 @@ async function verify(mode) {
             '    async with app.router.lifespan_context(app):',
             '        provider = AIVectorStore(app.state.bonds).require_provider()',
             `        assert provider.name == ${JSON.stringify(name)}`,
-            '        name = "cli_vectors_" + uuid4().hex',
+            '        name = "py-cli-vectors-" + uuid4().hex',
             '        await provider.create_collection({"name": name, "dimension": 2})',
             '        try:',
             '            await provider.upsert({"collection": name, "records": [{"id": "document", "embedding": [1, 0], "metadata": {"category": "article"}}]})',
