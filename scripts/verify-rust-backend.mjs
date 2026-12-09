@@ -1931,7 +1931,8 @@ async function verifyClient(endpoint, options) {
     const request = (path, method, data, authenticated = true) =>
       requestWithHeaders(authenticated ? refreshedHeaders : {}, path, method, data)
     const requestAsStranger = async (path, method, data) => {
-      if (!stranger) {
+      if (!stranger?.getAccessToken()) {
+        stranger?.destroy()
         stranger = createJWTAuthClient(clientOptions)
         const strangerName = `rust-${randomUUID()}`
         await stranger.register({
