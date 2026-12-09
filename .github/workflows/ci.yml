@@ -420,6 +420,8 @@ jobs:
         run: node scripts/verify-go-hosted-email-transports.mjs
       - name: Verify Go payment provider scaffolds
         run: node scripts/verify-go-payments.mjs
+      - name: Verify Go SMS and error-tracking providers
+        run: node scripts/verify-go-sms-tracking.mjs
       - name: Verify Go webhook provider scaffolds
         run: node scripts/verify-go-webhook.mjs
       - name: Verify Go translation providers

@@ -35,6 +35,8 @@ import (
 {{GEOLOCATION_IMPORTS}}
 {{HTTP_IMPORTS}}
 {{LOGGER_IMPORTS}}
+{{ERROR_TRACKING_IMPORTS}}
+{{SMS_IMPORTS}}
 {{QUEUE_IMPORTS}}
 {{UPTIME_IMPORTS}}
 {{PROCESS_LIFECYCLE_IMPORTS}}
@@ -84,6 +86,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{PROVIDER_ENV_SETUP}}
 {{PROVIDER_LIFECYCLE}}
 {{LOGGER_SETUP}}
+{{ERROR_TRACKING_SETUP}}
 {{OAUTH_SETUP}}
 {{RATE_LIMIT_SETUP}}
 {{CACHE_SETUP}}
@@ -97,6 +100,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{UPTIME_SETUP}}
 {{WEB_SEARCH_SETUP}}
 {{EMAIL_SETUP}}
+{{SMS_SETUP}}
 	pool, err := database.Open(ctx, connection)
 	if err != nil {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
@@ -154,6 +158,8 @@ func envBool(key string) (bool, error) {
 {{ANALYTICS_HELPERS}}
 {{EMBEDDINGS_HELPERS}}
 {{EMAIL_HELPERS}}
+{{ERROR_TRACKING_HELPERS}}
+{{SMS_HELPERS}}
 {{GEOLOCATION_HELPERS}}
 {{OAUTH_HELPERS}}
 {{SEARCH_HELPERS}}

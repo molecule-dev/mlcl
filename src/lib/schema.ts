@@ -1901,6 +1901,42 @@ export const GoApiRegistry = z.object({
           privateKeyEnv: GoEnvironmentName,
         })
         .optional(),
+      sms: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('twilio'),
+            path: z.literal('bonds/sms/twilio'),
+            accountSIDEnv: z.literal('TWILIO_ACCOUNT_SID'),
+            authTokenEnv: z.literal('TWILIO_AUTH_TOKEN'),
+            fromEnv: z.literal('TWILIO_FROM_NUMBER'),
+            messagingServiceSIDEnv: z.literal('TWILIO_MESSAGING_SERVICE_SID'),
+            apiOrigin: z.literal('https://api.twilio.com'),
+          }),
+          z.object({
+            kind: z.literal('vonage'),
+            path: z.literal('bonds/sms/vonage'),
+            apiKeyEnv: z.literal('VONAGE_API_KEY'),
+            apiSecretEnv: z.literal('VONAGE_API_SECRET'),
+            fromEnv: z.literal('VONAGE_FROM_NUMBER'),
+            apiOrigin: z.literal('https://rest.nexmo.com'),
+          }),
+        ])
+        .optional(),
+      errorTracking: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('console'),
+            path: z.literal('bonds/errortracking/console'),
+          }),
+          z.object({
+            kind: z.literal('sentry'),
+            path: z.literal('bonds/errortracking/sentry'),
+            dsnEnv: z.literal('SENTRY_DSN'),
+            environmentEnv: z.literal('SENTRY_ENVIRONMENT'),
+            tracesSampleRateEnv: z.literal('SENTRY_TRACES_SAMPLE_RATE'),
+          }),
+        ])
+        .optional(),
       oauth: z
         .object({
           name: z.string().regex(/^[a-z][a-z0-9]*$/),

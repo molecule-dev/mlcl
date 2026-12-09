@@ -143,6 +143,28 @@ Set `LOG_LEVEL` in the API environment or its ignored `.env` file. The applicati
 
 The request logger records the route pattern, method, status, and duration. Keep credentials and request payloads out of custom log messages and fields. Run `node scripts/verify-go-logger.mjs` from the built checkout to verify provider swaps, app-scoped levels, and request-log redaction.
 
+## Configure error tracking
+
+```sh
+mlcl add @molecule/api-error-tracking-console --inject
+mlcl swap @molecule/api-error-tracking-sentry --replace @molecule/api-error-tracking-console
+```
+
+Use a Molecule Go runtime that exposes application-scoped error tracking. The console provider sends reports to the app's selected logger. Sentry requires a canonical HTTPS project DSN in `SENTRY_DSN`. Supply a hosted organization ingest URL such as `https://examplePublicKey@o123.ingest.sentry.io/17`. `SENTRY_ENVIRONMENT` defaults to `NODE_ENV` when unset. Set `SENTRY_TRACES_SAMPLE_RATE` to a number from zero to one to enable trace sampling. The scaffold flushes the configured Sentry provider during shutdown.
+
+Retrieve the selected provider with `errortracking.GetProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/errortracking` in application code.
+
+## Configure SMS delivery
+
+```sh
+mlcl add @molecule/api-sms-twilio --inject
+mlcl swap @molecule/api-sms-vonage --replace @molecule/api-sms-twilio
+```
+
+Use a Molecule Go runtime that exposes application-scoped SMS delivery. Set the provider's credentials in the API environment or its private `.env`. Twilio uses `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`. Vonage uses `VONAGE_API_KEY`, `VONAGE_API_SECRET`, and `VONAGE_FROM_NUMBER`. Configure an approved E.164 number or alphanumeric sender ID. The scaffold uses each provider's official HTTPS endpoint.
+
+Call `sms.Send` from `github.com/molecule-dev/molecule/go/core/sms` with `application.Registry()` to deliver an SMS from application code. `node scripts/verify-go-sms-tracking.mjs` checks the generated provider bindings, swaps, and isolated loopback protocols with synthetic settings.
+
 ## Configure an outbound HTTP client
 
 ```sh

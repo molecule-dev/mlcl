@@ -36,6 +36,11 @@ import {
   goEmbeddingsWiring,
 } from './go-embeddings.js'
 import {
+  goErrorTrackingEnvironment,
+  goErrorTrackingPackage,
+  goErrorTrackingWiring,
+} from './go-error-tracking.js'
+import {
   goGeolocationEnvironment,
   goGeolocationPackage,
   goGeolocationWiring,
@@ -57,6 +62,7 @@ import {
   goProcessLifecycleWiring,
 } from './go-process-lifecycle.js'
 import { goDefaultQueue, goQueueEnvironment, goQueuePackage, goQueueWiring } from './go-queue.js'
+import { goSMSEnvironment, goSMSPackage, goSMSWiring } from './go-sms.js'
 import {
   goStorageSearchEnvironment,
   goStorageSearchSelection,
@@ -98,6 +104,7 @@ const SWAP_KINDS = [
   ['emailTransport', 'email transport'],
   ['smtp', 'email transport'],
   ['embeddings', 'embeddings'],
+  ['errorTracking', 'error tracking'],
   ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
   ['logger', 'logger'],
@@ -107,6 +114,7 @@ const SWAP_KINDS = [
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
+  ['sms', 'SMS'],
   ['translation', 'translation'],
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
@@ -252,6 +260,11 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const httpWiring = await goHTTPWiring(registry.module, http, template)
   const logger = registry.packages[goLoggerPackage(registry, packages) ?? '']?.logger
   const loggerWiring = await goLoggerWiring(registry.module, logger, template)
+  const errorTracking =
+    registry.packages[goErrorTrackingPackage(registry, packages) ?? '']?.errorTracking
+  const errorTrackingWiring = await goErrorTrackingWiring(registry.module, errorTracking, template)
+  const sms = registry.packages[goSMSPackage(registry, packages) ?? '']?.sms
+  const smsWiring = await goSMSWiring(registry.module, sms, template)
   const queue = registry.packages[goQueuePackage(registry, packages) ?? '']?.queue
   const queueWiring = await goQueueWiring(registry.module, queue, template)
   const lifecycle =
@@ -281,6 +294,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     redis ||
     cache !== undefined ||
     loggerWiring.managed ||
+    errorTrackingWiring.managed ||
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
     smtp ||
@@ -293,6 +307,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
+    errorTracking?.kind === 'sentry' ||
+    sms !== undefined ||
     queueWiring.remote ||
     storageSearch.uploads !== undefined ||
     emailDelivery ||
@@ -348,6 +364,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         services.remote ||
         emailDelivery ||
         analytics !== undefined ||
+        errorTracking?.kind === 'sentry' ||
         remoteEmbeddings ||
         payment?.kind === 'capture' ||
         chroma
@@ -356,13 +373,19 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace(
       '{{REGEXP_IMPORT}}\n',
-      services.remote || queueWiring.remote || uptime?.kind === 'molecule' || remoteVectorStore
+      services.remote ||
+        queueWiring.remote ||
+        uptime?.kind === 'molecule' ||
+        remoteVectorStore ||
+        sms !== undefined
         ? '\t"regexp"\n'
         : '',
     )
     .replace(
       '{{TIME_IMPORT}}\n',
-      managedAnalytics || embeddings || webhookWiring.usesTime ? '\t"time"\n' : '',
+      managedAnalytics || embeddings || webhookWiring.usesTime || errorTrackingWiring.managed
+        ? '\t"time"\n'
+        : '',
     )
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
@@ -413,6 +436,12 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{HTTP_BOND}}\n', httpWiring.bond)
     .replace('{{LOGGER_IMPORTS}}\n', loggerWiring.imports)
     .replace('{{LOGGER_SETUP}}\n', loggerWiring.setup)
+    .replace('{{ERROR_TRACKING_IMPORTS}}\n', errorTrackingWiring.imports)
+    .replace('{{ERROR_TRACKING_SETUP}}\n', () => errorTrackingWiring.setup)
+    .replace('{{ERROR_TRACKING_HELPERS}}\n', () => errorTrackingWiring.helpers)
+    .replace('{{SMS_IMPORTS}}\n', smsWiring.imports)
+    .replace('{{SMS_SETUP}}\n', () => smsWiring.setup)
+    .replace('{{SMS_HELPERS}}\n', () => smsWiring.helpers)
     .replace('{{QUEUE_IMPORTS}}\n', queueWiring.imports)
     .replace('{{QUEUE_SETUP}}\n', () => queueWiring.setup)
     .replace('{{QUEUE_BOND}}\n', queueWiring.bond)
@@ -560,6 +589,12 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goLoggerEnvironment(registry.packages[goLoggerPackage(registry, packages) ?? '']?.logger),
   )
+  lines.push(
+    ...goErrorTrackingEnvironment(
+      registry.packages[goErrorTrackingPackage(registry, packages) ?? '']?.errorTracking,
+    ),
+  )
+  lines.push(...goSMSEnvironment(registry.packages[goSMSPackage(registry, packages) ?? '']?.sms))
   lines.push(
     ...goQueueEnvironment(
       registry.packages[goQueuePackage(registry, packages) ?? '']?.queue,
@@ -872,6 +907,7 @@ export async function changeGoProject(
         analytics: goAnalyticsPackage(registry, injected),
         'email transport': goEmailTransportPackage(registry, injected),
         embeddings: goEmbeddingsPackage(registry, injected),
+        'error tracking': goErrorTrackingPackage(registry, injected),
         'vector store': goVectorStorePackage(registry, injected),
         geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
@@ -881,6 +917,7 @@ export async function changeGoProject(
         'rate limiter': rateLimiterPackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
+        SMS: goSMSPackage(registry, injected),
         translation: goTranslationPackage(registry, injected),
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
@@ -913,6 +950,10 @@ export async function changeGoProject(
     goAnalyticsPackage(registry, injected)
     goEmbeddingsPackage(registry, requested)
     goEmbeddingsPackage(registry, injected)
+    goErrorTrackingPackage(registry, requested)
+    goErrorTrackingPackage(registry, injected)
+    goSMSPackage(registry, requested)
+    goSMSPackage(registry, injected)
     goTranslationPackage(registry, requested)
     goTranslationPackage(registry, injected)
     goPaymentPackage(registry, requested)

@@ -323,6 +323,33 @@
           "originEnv": "APP_ORIGIN"
         }
       },
+      "@molecule/api-error-tracking": {
+        "minimumRuntime": "v0.0.0-20261209132913-9ca7d8adea06"
+      },
+      "@molecule/api-error-tracking-console": {
+        "requires": [
+          "@molecule/api-error-tracking",
+          "@molecule/api-logger"
+        ],
+        "minimumRuntime": "v0.0.0-20261209132913-9ca7d8adea06",
+        "errorTracking": {
+          "kind": "console",
+          "path": "bonds/errortracking/console"
+        }
+      },
+      "@molecule/api-error-tracking-sentry": {
+        "requires": [
+          "@molecule/api-error-tracking"
+        ],
+        "minimumRuntime": "v0.0.0-20261209132913-9ca7d8adea06",
+        "errorTracking": {
+          "kind": "sentry",
+          "path": "bonds/errortracking/sentry",
+          "dsnEnv": "SENTRY_DSN",
+          "environmentEnv": "SENTRY_ENVIRONMENT",
+          "tracesSampleRateEnv": "SENTRY_TRACES_SAMPLE_RATE"
+        }
+      },
       "@molecule/api-feature-flags": {
         "minimumRuntime": "v0.0.0-20261207100437-a8913ee838b1"
       },
@@ -1133,6 +1160,38 @@
           "defaultHost": "localhost",
           "defaultPort": 8108,
           "defaultProtocol": "http"
+        }
+      },
+      "@molecule/api-sms": {
+        "minimumRuntime": "v0.0.0-20261209112724-804a1c839c90"
+      },
+      "@molecule/api-sms-twilio": {
+        "requires": [
+          "@molecule/api-sms"
+        ],
+        "minimumRuntime": "v0.0.0-20261209132913-9ca7d8adea06",
+        "sms": {
+          "kind": "twilio",
+          "path": "bonds/sms/twilio",
+          "accountSIDEnv": "TWILIO_ACCOUNT_SID",
+          "authTokenEnv": "TWILIO_AUTH_TOKEN",
+          "fromEnv": "TWILIO_FROM_NUMBER",
+          "messagingServiceSIDEnv": "TWILIO_MESSAGING_SERVICE_SID",
+          "apiOrigin": "https://api.twilio.com"
+        }
+      },
+      "@molecule/api-sms-vonage": {
+        "requires": [
+          "@molecule/api-sms"
+        ],
+        "minimumRuntime": "v0.0.0-20261209132913-9ca7d8adea06",
+        "sms": {
+          "kind": "vonage",
+          "path": "bonds/sms/vonage",
+          "apiKeyEnv": "VONAGE_API_KEY",
+          "apiSecretEnv": "VONAGE_API_SECRET",
+          "fromEnv": "VONAGE_FROM_NUMBER",
+          "apiOrigin": "https://rest.nexmo.com"
         }
       },
       "@molecule/api-smtp": {
