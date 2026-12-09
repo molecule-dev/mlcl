@@ -12,6 +12,7 @@ import { execa } from 'execa'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-geolocation'
 const mapbox = '@molecule/api-geolocation-mapbox'
+const nominatim = '@molecule/api-geolocation-nominatim'
 const photon = '@molecule/api-geolocation-photon'
 const fixture = 'geolocation_test.go'
 const steps = ['typecheck', 'lint', 'build', 'unit']
@@ -84,6 +85,7 @@ async function check(project, env, registry, mode) {
     verify(
       packages.includes(core) &&
         packages.includes(mapbox) === (mode === 'mapbox') &&
+        packages.includes(nominatim) === (mode === 'nominatim') &&
         packages.includes(photon) === (mode === 'photon'),
       'The Go scaffold did not select exactly the requested geolocation provider.',
     )
@@ -136,6 +138,9 @@ async function verifyGeolocation() {
     PARTITIONED_COOKIES: 'false',
     MAPBOX_ACCESS_TOKEN: 'go-mapbox-fixture-key',
     MAPBOX_BASE_URL: 'http://127.0.0.1:1',
+    NOMINATIM_BASE_URL: 'http://127.0.0.1:1',
+    NOMINATIM_USER_AGENT: 'go-nominatim-fixture/1.0',
+    NOMINATIM_EMAIL: 'go-nominatim-contact@example.invalid',
     PHOTON_BASE_URL: 'http://127.0.0.1:1',
     PHOTON_LANG: '',
   }
@@ -163,8 +168,11 @@ async function verifyGeolocation() {
     )
     await unchanged(project, managed, original)
 
-    passed(await runCLI(['add', mapbox, '--inject'], project, env), 'Inject Go Mapbox geolocation')
-    await check(project, env, goApi, 'mapbox')
+    passed(
+      await runCLI(['add', nominatim, '--inject'], project, env),
+      'Inject Go Nominatim geolocation',
+    )
+    await check(project, env, goApi, 'nominatim')
     const installed = await snapshot(project, managed)
     expectFailure(
       await runCLI(['add', photon, '--inject', '--no-install'], project, env),
@@ -179,7 +187,7 @@ async function verifyGeolocation() {
     const main = join(project, 'main.go')
     await appendFile(main, '\nvar _ = goGeolocationFixtureUndefinedSymbol\n')
     const rejected = await runCLI(
-      ['swap', photon, '--replace', mapbox, '--no-interactive'],
+      ['swap', photon, '--replace', nominatim, '--no-interactive'],
       project,
       env,
     )
@@ -194,8 +202,9 @@ async function verifyGeolocation() {
     await writeFile(main, ownerFiles[0])
 
     for (const [next, previous, mode] of [
+      [mapbox, nominatim, 'mapbox'],
       [photon, mapbox, 'photon'],
-      [mapbox, photon, 'mapbox'],
+      [nominatim, photon, 'nominatim'],
     ]) {
       passed(
         await runCLI(['swap', next, '--replace', previous, '--no-interactive'], project, env),
@@ -212,8 +221,14 @@ async function verifyGeolocation() {
     await blankExample(fullStack, 'PHOTON_BASE_URL')
     await prepare(fullStack)
     await check(fullStack, env, goApi, 'photon')
+    const nominatimStack = await create(root, 'go-nominatim-react', env, nominatim, true)
+    for (const key of ['NOMINATIM_BASE_URL', 'NOMINATIM_USER_AGENT', 'NOMINATIM_EMAIL']) {
+      await blankExample(nominatimStack, key)
+    }
+    await prepare(nominatimStack)
+    await check(nominatimStack, env, goApi, 'nominatim')
     console.log(
-      'Go geolocation passed standalone and React API checks, Mapbox and Photon swaps, and scoped loopback protocols.',
+      'Go geolocation passed standalone and React API checks, Mapbox, Photon and Nominatim swaps, and scoped loopback protocols.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

@@ -295,6 +295,20 @@
           "apiKeyEnv": "MAPBOX_ACCESS_TOKEN"
         }
       },
+      "@molecule/api-geolocation-nominatim": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "minimumRuntime": "v0.0.0-20261207225239-35f9fcc4bc29",
+        "geolocation": {
+          "kind": "nominatim",
+          "path": "bonds/geolocation/nominatim",
+          "httpPath": "bonds/http/nethttp",
+          "baseUrlEnv": "NOMINATIM_BASE_URL",
+          "userAgentEnv": "NOMINATIM_USER_AGENT",
+          "emailEnv": "NOMINATIM_EMAIL"
+        }
+      },
       "@molecule/api-geolocation-photon": {
         "requires": [
           "@molecule/api-geolocation"

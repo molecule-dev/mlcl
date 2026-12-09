@@ -310,7 +310,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     delivery.webPush !== undefined ||
     webSearch !== undefined ||
     embeddings !== undefined ||
-    geolocation?.kind === 'photon' ||
+    (geolocation !== undefined && 'baseUrlEnv' in geolocation) ||
     analytics?.kind === 'http' ||
     analytics?.kind === 'posthog'
   const permissions =

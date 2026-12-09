@@ -1723,6 +1723,14 @@ export const GoApiRegistry = z.object({
             apiKeyEnv: GoEnvironmentName,
           }),
           z.object({
+            kind: z.literal('nominatim'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            baseUrlEnv: GoEnvironmentName,
+            userAgentEnv: GoEnvironmentName,
+            emailEnv: GoEnvironmentName,
+          }),
+          z.object({
             kind: z.literal('photon'),
             path: GoProviderPath,
             httpPath: GoProviderPath,

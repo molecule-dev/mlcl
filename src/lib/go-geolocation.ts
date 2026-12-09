@@ -37,8 +37,24 @@ export async function goGeolocationWiring(
       ),
     }
   }
+  const httpImports = imports + `\tgeolocationhttp "${module}/${provider.httpPath}"\n`
+  if (provider.kind === 'nominatim') {
+    return {
+      imports: httpImports,
+      setup: (await readTemplate('geolocation_nominatim.go'))
+        .replace('{{GEOLOCATION_NOMINATIM_URL_ENV}}', JSON.stringify(provider.baseUrlEnv))
+        .replace('{{GEOLOCATION_NOMINATIM_USER_AGENT_ENV}}', JSON.stringify(provider.userAgentEnv))
+        .replace('{{GEOLOCATION_NOMINATIM_EMAIL_ENV}}', JSON.stringify(provider.emailEnv)),
+      secrets: '',
+      bond: bond.replace(
+        '{{GEOLOCATION_REGISTER}}',
+        'geolocation.New(application.Registry()).SetProvider(nominatimProvider)',
+      ),
+      helpers: '',
+    }
+  }
   return {
-    imports: imports + `\tgeolocationhttp "${module}/${provider.httpPath}"\n`,
+    imports: httpImports,
     setup: (await readTemplate('geolocation_photon.go')).replace(
       '{{GEOLOCATION_PHOTON_URL_ENV}}',
       JSON.stringify(provider.baseUrlEnv),
@@ -54,6 +70,16 @@ export async function goGeolocationWiring(
 
 export function goGeolocationEnvironment(provider?: Geolocation): string[] {
   if (!provider) return []
+  if (provider.kind === 'nominatim') {
+    return [
+      '',
+      '# Nominatim requires a trusted service URL and an identifying User-Agent.',
+      `${provider.baseUrlEnv}=`,
+      `${provider.userAgentEnv}=`,
+      '# Optional contact address sent to the selected Nominatim service.',
+      `${provider.emailEnv}=`,
+    ]
+  }
   return provider.kind === 'mapbox'
     ? ['', '# Mapbox geolocation requires a server-side access token.', `${provider.apiKeyEnv}=`]
     : ['', '# Photon geolocation requires a trusted service URL.', `${provider.baseUrlEnv}=`]

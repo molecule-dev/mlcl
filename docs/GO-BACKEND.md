@@ -96,15 +96,18 @@ Run `node scripts/verify-go-vector-store.mjs` with `MOLECULE_TEST_PGVECTOR_URL` 
 
 ## Configure geolocation
 
-The Go geolocation core leaves the application unbonded until you select a provider. Mapbox and Photon both support forward and reverse geocoding, autocomplete, and distance calculations.
+The Go geolocation core leaves the application unbonded until you select a provider. Mapbox, Photon, and Nominatim support forward and reverse geocoding, autocomplete, and distance calculations.
 
 ```sh
 mlcl add @molecule/api-geolocation-mapbox --inject
 mlcl swap @molecule/api-geolocation-photon --replace @molecule/api-geolocation-mapbox --no-interactive
+mlcl swap @molecule/api-geolocation-nominatim --replace @molecule/api-geolocation-photon --no-interactive
 mlcl check --steps typecheck,lint,build,unit
 ```
 
-Set a scoped `MAPBOX_ACCESS_TOKEN` for Mapbox in the API's private `.env`. The server resolves it through the application secrets service and uses Mapbox's fixed HTTPS origin. For Photon, set `PHOTON_BASE_URL` to a trusted service you operate. Use HTTPS or a loopback HTTP address in local development. The scaffold requires an explicit endpoint and both providers refuse redirects. A React full-stack project stores its Go API settings in `api/`. Generated examples leave these settings empty.
+Set a scoped `MAPBOX_ACCESS_TOKEN` for Mapbox in the API's private `.env`. The server resolves it through the application secrets service and uses Mapbox's fixed HTTPS origin. For Photon, set `PHOTON_BASE_URL` to a trusted service you operate. For Nominatim, set `NOMINATIM_BASE_URL` to your trusted service and `NOMINATIM_USER_AGENT` to an identifying value for your app. If you set `NOMINATIM_EMAIL`, the provider includes it as a contact address in requests. Use HTTPS or a loopback HTTP address in local development. All three providers refuse redirects. A React full-stack project stores its Go API settings in `api/`. Generated examples leave these settings empty.
+
+For Nominatim autocomplete, choose an instance whose policy allows it. The OpenStreetMap public instance forbids autocomplete and limits request rates. [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)
 
 Application code can call `geolocation.New(application.Registry())` to use the typed service. Provider requests may send address or coordinate data to the selected service. Keep this choice explicit in production.
 
