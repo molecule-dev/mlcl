@@ -286,7 +286,7 @@ Run `node scripts/verify-go-uptime.mjs` from the built checkout to exercise the 
 
 ## Configure analytics
 
-Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom or a first-party HTTP sink.
+Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom, PostHog, or a first-party HTTP sink.
 
 ```sh
 mlcl add @molecule/api-analytics-axiom --inject
@@ -296,7 +296,9 @@ mlcl check --steps typecheck,lint,build,unit
 
 Set `AXIOM_TOKEN` and `AXIOM_DATASET` together in the Go API's private `.env`. Set `AXIOM_ORG_ID` only when your token requires it. Axiom uses its central HTTPS endpoint by default. `AXIOM_EDGE_URL` can select an Axiom regional HTTPS origin under `edge.axiom.co`. The app uses its secrets service to read these values. Leaving both the token and dataset empty disables sending. The application drains queued Axiom events during bounded shutdown.
 
-For the HTTP sink, set `MOLECULE_ANALYTICS_URL` to your explicit first-party HTTPS endpoint. Loopback HTTP works for local testing. Both clients refuse redirects. React full-stack projects store these settings in `api/.env`. Generated examples leave the settings empty.
+For PostHog, set `POSTHOG_API_KEY` to the project API key. `POSTHOG_HOST` defaults to `https://us.i.posthog.com`; use `https://eu.i.posthog.com` for an EU project or set your self-hosted origin. For self-hosted PostHog, configure the key and origin together in `.env` or together in the process environment. `POSTHOG_GROUP_TYPE` defaults to `company`. With a project key, the app batches events and drains them during bounded shutdown.
+
+For the HTTP sink, set `MOLECULE_ANALYTICS_URL` to your explicit first-party HTTPS endpoint. Loopback HTTP works for local testing. All three clients refuse redirects. React full-stack projects store these settings in `api/.env`. Generated examples leave the settings empty.
 
 Use `analytics.Track(ctx, application.Registry(), event)` to emit an event from app code. Review event fields before sending them to either provider. The scaffold leaves general request instrumentation up to the application.
 

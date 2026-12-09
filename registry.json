@@ -148,6 +148,25 @@
           "urlEnv": "MOLECULE_ANALYTICS_URL"
         }
       },
+      "@molecule/api-analytics-posthog": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "minimumRuntime": "v0.0.0-20261208191002-a5c50d746292",
+        "analytics": {
+          "kind": "posthog",
+          "path": "bonds/analytics/posthog",
+          "httpPath": "bonds/http/nethttp",
+          "apiKeyEnv": "POSTHOG_API_KEY",
+          "hostEnv": "POSTHOG_HOST",
+          "groupTypeEnv": "POSTHOG_GROUP_TYPE",
+          "defaultHost": "https://us.i.posthog.com",
+          "cloudOrigins": [
+            "https://us.i.posthog.com",
+            "https://eu.i.posthog.com"
+          ]
+        }
+      },
       "@molecule/api-bond": {},
       "@molecule/api-cache": {
         "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822"

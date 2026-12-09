@@ -20,20 +20,22 @@ import (
 )
 
 const (
-	analyticsFixtureToken    = "go-axiom-fixture-token"
-	analyticsFixtureDataset  = "go-analytics-dataset"
-	analyticsFixtureOrg      = "go-analytics-org"
-	analyticsFixtureCentral  = "api.axiom.co"
-	analyticsFixtureEdge     = "go-analytics.aws.edge.axiom.co"
-	analyticsFixturePath     = "/go-analytics-sink"
-	analyticsFixturePerson   = "go-analytics-person"
-	analyticsFixtureGroup    = "go-analytics-team"
-	analyticsFixtureTrack    = "go-analytics-event"
-	analyticsFixturePage     = "/go-analytics-page"
-	analyticsFixtureFinal    = "go-analytics-final"
-	analyticsFixtureRedirect = "go-analytics-redirect"
-	analyticsFixturePrivate  = "go-analytics-private-body"
-	analyticsFixtureTime     = "2026-01-02T03:04:05.123Z"
+	analyticsFixtureToken       = "go-axiom-fixture-token"
+	analyticsFixtureDataset     = "go-analytics-dataset"
+	analyticsFixtureOrg         = "go-analytics-org"
+	analyticsFixtureCentral     = "api.axiom.co"
+	analyticsFixtureEdge        = "go-analytics.aws.edge.axiom.co"
+	analyticsFixturePath        = "/go-analytics-sink"
+	analyticsFixturePerson      = "go-analytics-person"
+	analyticsFixtureGroup       = "go-analytics-team"
+	analyticsFixtureTrack       = "go-analytics-event"
+	analyticsFixturePage        = "/go-analytics-page"
+	analyticsFixtureFinal       = "go-analytics-final"
+	analyticsFixtureRedirect    = "go-analytics-redirect"
+	analyticsFixturePrivate     = "go-analytics-private-body"
+	analyticsFixtureTime        = "2026-01-02T03:04:05.123Z"
+	analyticsFixtureGroupType   = "go-analytics-team-type"
+	analyticsFixturePostHogPath = "/batch/"
 )
 
 var analyticsFixtureKeys = []string{"AXIOM_TOKEN", "AXIOM_DATASET", "AXIOM_ORG_ID", "AXIOM_EDGE_URL"}
@@ -50,7 +52,7 @@ type analyticsFixtureRecord struct {
 }
 
 type analyticsFixtureSink struct {
-	url                           string
+	url, origin, posthogKey       string
 	records                       chan analyticsFixtureRecord
 	requests, redirects, rejected atomic.Int32
 }
@@ -84,12 +86,121 @@ func TestAnalyticsProvider(t *testing.T) {
 		verifyAxiomScaffold(t, sink)
 	case "http":
 		verifyHTTPAnalyticsScaffold(t, sink)
+	case "posthog":
+		verifyPostHogScaffold(t, sink)
 	default:
 		t.Fatal("unknown analytics verifier mode")
 	}
 	if len(sink.records) != 0 || sink.rejected.Load() != 0 {
 		t.Fatal("analytics attempted an unexpected outbound request")
 	}
+}
+
+func verifyPostHogScaffold(t *testing.T, sink *analyticsFixtureSink) {
+	t.Helper()
+	if sink.posthogKey == "" {
+		t.Fatal("a synthetic PostHog project API key is required for the fixture")
+	}
+	t.Setenv("POSTHOG_HOST", sink.origin)
+	t.Run("disabled", func(t *testing.T) {
+		t.Setenv("POSTHOG_API_KEY", "")
+		application, err := newApplication(t.Context())
+		if err != nil {
+			t.Fatal("the unconfigured PostHog app did not start")
+		}
+		if err := errors.Join(
+			analytics.Track(t.Context(), application.Registry(), analytics.Event{Name: analyticsFixtureTrack, UserID: analyticsFixturePerson}),
+			application.Close(),
+		); err != nil || sink.requests.Load() != 0 {
+			t.Fatal("unconfigured PostHog did not stay inert")
+		}
+	})
+	t.Run("invalid origin", func(t *testing.T) {
+		const invalid = "http://go-posthog.invalid"
+		t.Setenv("POSTHOG_HOST", invalid)
+		expectAnalyticsStartupFailure(t, "POSTHOG_HOST", invalid)
+	})
+	t.Run("mixed credential and origin sources", func(t *testing.T) {
+		t.Setenv("POSTHOG_API_KEY", sink.posthogKey)
+		if err := os.Unsetenv("POSTHOG_API_KEY"); err != nil {
+			t.Fatal("could not select the synthetic dotenv credential")
+		}
+		expectAnalyticsStartupFailure(t, "POSTHOG_HOST", sink.origin)
+	})
+	application, err := newApplication(t.Context())
+	if err != nil {
+		t.Fatal("the generated PostHog app did not start")
+	}
+	closed := false
+	t.Cleanup(func() {
+		if !closed {
+			_ = application.Close()
+		}
+	})
+	verifyAnalyticsHealth(t, application)
+	registry := application.Registry()
+	sendAnalyticsFixtureEvents(t, registry)
+	if sink.requests.Load() != 0 {
+		t.Fatal("PostHog sent events before its batch was flushed")
+	}
+	if err := analytics.FlushForApp(t.Context(), registry); err != nil {
+		t.Fatal("PostHog could not flush the queued event batch")
+	}
+	for _, event := range []string{analyticsFixtureTrack, "$identify", "$pageview", "$groupidentify"} {
+		record := sink.next(t)
+		if record.kind != event {
+			t.Fatal("PostHog did not preserve batch event ordering")
+		}
+		properties, _ := record.payload["properties"].(map[string]any)
+		if event != "$groupidentify" && properties["distinct_id"] != analyticsFixturePerson {
+			t.Fatal("PostHog changed the scoped user identifier")
+		}
+		switch event {
+		case analyticsFixtureTrack:
+			if record.payload["timestamp"] != analyticsFixtureTime {
+				t.Fatal("PostHog did not preserve the UTC event timestamp")
+			}
+		case "$identify":
+			traits, _ := properties["$set"].(map[string]any)
+			if traits["name"] != "go-analytics-name" {
+				t.Fatal("PostHog dropped the identify traits")
+			}
+		case "$pageview":
+			if properties["$pathname"] != analyticsFixturePage {
+				t.Fatal("PostHog dropped the page path")
+			}
+		case "$groupidentify":
+			group, _ := properties["$group_set"].(map[string]any)
+			if properties["$group_type"] != analyticsFixtureGroupType || properties["$group_key"] != analyticsFixtureGroup || group["plan"] != "go-analytics-plan" {
+				t.Fatal("PostHog did not use the selected group type and scoped traits")
+			}
+		}
+	}
+	if err := analytics.Track(t.Context(), registry, analytics.Event{Name: analyticsFixtureFinal, UserID: analyticsFixturePerson}); err != nil {
+		t.Fatal("PostHog could not queue the final event")
+	}
+	closed = true
+	if err := application.Close(); err != nil || sink.next(t).kind != analyticsFixtureFinal {
+		t.Fatal("application close did not drain the final PostHog event")
+	}
+
+	t.Run("redirect", func(t *testing.T) {
+		application, err := newApplication(t.Context())
+		if err != nil {
+			t.Fatal("the generated PostHog redirect fixture did not start")
+		}
+		t.Cleanup(func() { _ = application.Close() })
+		registry := application.Registry()
+		if err := analytics.Track(t.Context(), registry, analytics.Event{Name: analyticsFixtureRedirect, UserID: analyticsFixturePerson}); err != nil {
+			t.Fatal("PostHog could not queue the redirect event")
+		}
+		if err := analytics.FlushForApp(t.Context(), registry); err == nil || strings.Contains(err.Error(), analyticsFixturePrivate) || strings.Contains(err.Error(), sink.posthogKey) {
+			t.Fatal("PostHog followed a redirect or exposed private data")
+		}
+		if sink.redirects.Load() != 1 {
+			t.Fatal("PostHog did not reach the redirect fixture")
+		}
+	})
 }
 
 func verifyAxiomScaffold(t *testing.T, sink *analyticsFixtureSink) {
@@ -299,11 +410,13 @@ func newAnalyticsFixtureSink(t *testing.T) *analyticsFixtureSink {
 		t.Fatal("invalid analytics loopback fixture")
 	}
 	sink.url = server.URL + analyticsFixturePath + "?scope=go-analytics-fixture"
+	sink.origin = server.URL
+	sink.posthogKey = os.Getenv("POSTHOG_API_KEY")
 	original := http.DefaultTransport
 	http.DefaultTransport = analyticsFixtureTransport(func(request *http.Request) (*http.Response, error) {
 		sink.requests.Add(1)
 		address := request.URL
-		allowed := (address.Scheme == target.Scheme && address.Host == target.Host && address.Path == analyticsFixturePath) ||
+		allowed := (address.Scheme == target.Scheme && address.Host == target.Host && (address.Path == analyticsFixturePath || address.Path == analyticsFixturePostHogPath)) ||
 			(address.Scheme == "https" && address.Host == analyticsFixtureCentral && address.Path == "/v1/datasets/"+analyticsFixtureDataset+"/ingest") ||
 			(address.Scheme == "https" && address.Host == analyticsFixtureEdge && address.Path == "/v1/ingest/"+analyticsFixtureDataset)
 		if !allowed {
@@ -333,6 +446,31 @@ func (sink *analyticsFixtureSink) serve(t *testing.T, w http.ResponseWriter, r *
 	if r.Method != http.MethodPost {
 		t.Error("analytics request did not use POST")
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if r.URL.Path == analyticsFixturePostHogPath {
+		var envelope struct {
+			APIKey string           `json:"api_key"`
+			Batch  []map[string]any `json:"batch"`
+		}
+		if r.Header.Get("Content-Type") != "application/json" || r.Header.Get("Authorization") != "" ||
+			json.NewDecoder(r.Body).Decode(&envelope) != nil || len(envelope.Batch) == 0 || envelope.APIKey == "" || envelope.APIKey != sink.posthogKey {
+			t.Error("PostHog did not preserve its own batch protocol and API key")
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		for _, payload := range envelope.Batch {
+			event, _ := payload["event"].(string)
+			if event == analyticsFixtureRedirect {
+				sink.redirects.Add(1)
+				w.Header().Set("Location", "/go-analytics-forbidden")
+				w.WriteHeader(http.StatusTemporaryRedirect)
+				_, _ = io.WriteString(w, analyticsFixturePrivate)
+				return
+			}
+			sink.records <- analyticsFixtureRecord{kind: event, payload: payload}
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if r.Host == analyticsFixtureCentral || r.Host == analyticsFixtureEdge {

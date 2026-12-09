@@ -42,6 +42,30 @@ export async function goAnalyticsWiring(
       helpers: '',
     }
   }
+  const managed = await readTemplate('analytics_batched_shutdown.go')
+  if (provider.kind === 'posthog') {
+    const helpers = (await readTemplate('analytics_posthog.go'))
+      .replace('{{POSTHOG_API_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
+      .replace('{{POSTHOG_HOST_ENV}}', JSON.stringify(provider.hostEnv))
+      .replace('{{POSTHOG_GROUP_TYPE_ENV}}', JSON.stringify(provider.groupTypeEnv))
+      .replace('{{POSTHOG_DEFAULT_HOST}}', JSON.stringify(provider.defaultHost))
+      .replace(
+        '{{POSTHOG_CLOUD_ORIGINS}}',
+        provider.cloudOrigins.map((origin) => JSON.stringify(origin)).join(', '),
+      )
+    return {
+      imports,
+      setup: '',
+      bond: bond.replace(
+        '{{ANALYTICS_REGISTER}}',
+        managed
+          .replace('{{OPEN_ANALYTICS_PROVIDER}}', 'openPostHogAnalytics(setting)')
+          .replace('{{ANALYTICS_SHUTDOWN_ERROR}}', '"could not drain PostHog analytics"')
+          .trimEnd(),
+      ),
+      helpers,
+    }
+  }
   imports +=
     `\tanalyticsenv "${module}/${provider.secretProviderPath}"\n` + `\t"${module}/core/secrets"\n`
   const helpers = (await readTemplate('analytics_axiom.go'))
@@ -54,7 +78,10 @@ export async function goAnalyticsWiring(
     setup: await readTemplate('analytics_axiom_secrets.go'),
     bond: bond.replace(
       '{{ANALYTICS_REGISTER}}',
-      (await readTemplate('analytics_axiom_shutdown.go')).trimEnd(),
+      managed
+        .replace('{{OPEN_ANALYTICS_PROVIDER}}', 'openAxiomAnalytics(ctx, application)')
+        .replace('{{ANALYTICS_SHUTDOWN_ERROR}}', '"could not drain Axiom analytics"')
+        .trimEnd(),
     ),
     helpers,
   }
@@ -64,6 +91,15 @@ export function goAnalyticsEnvironment(provider?: Analytics): string[] {
   if (!provider) return []
   if (provider.kind === 'http') {
     return ['', '# HTTP analytics requires an explicit first-party sink.', `${provider.urlEnv}=`]
+  }
+  if (provider.kind === 'posthog') {
+    return [
+      '',
+      '# PostHog sends events when a project API key is configured.',
+      `${provider.apiKeyEnv}=`,
+      `${provider.hostEnv}=`,
+      `${provider.groupTypeEnv}=`,
+    ]
   }
   return [
     '',

@@ -13,6 +13,7 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-analytics'
 const axiom = '@molecule/api-analytics-axiom'
 const http = '@molecule/api-analytics-http'
+const posthog = '@molecule/api-analytics-posthog'
 const fixture = 'analytics_test.go'
 const steps = ['typecheck', 'lint', 'build', 'unit']
 const owned = ['main.go', fixture, '.env', '.env.example']
@@ -88,7 +89,8 @@ async function check(project, env, registry, mode) {
     verify(
       packages.includes(core) &&
         packages.includes(axiom) === (mode === 'axiom') &&
-        packages.includes(http) === (mode === 'http'),
+        packages.includes(http) === (mode === 'http') &&
+        packages.includes(posthog) === (mode === 'posthog'),
       'The Go scaffold did not select exactly the requested analytics provider.',
     )
   }
@@ -126,6 +128,7 @@ async function verifyAnalytics() {
     AXIOM_DATASET: 'go-analytics-dataset',
     AXIOM_ORG_ID: 'go-analytics-org',
   }
+  const posthogKey = randomBytes(24).toString('hex')
   const env = {
     DATABASE_PATH: join(root, 'go-analytics.sqlite'),
     DATABASE_URL: '',
@@ -135,6 +138,9 @@ async function verifyAnalytics() {
     ...syntheticAxiom,
     AXIOM_EDGE_URL: '',
     MOLECULE_ANALYTICS_URL: 'http://127.0.0.1:1/go-analytics-sink',
+    POSTHOG_API_KEY: posthogKey,
+    POSTHOG_HOST: 'http://127.0.0.1:1',
+    POSTHOG_GROUP_TYPE: 'go-analytics-team-type',
     PHOTON_BASE_URL: 'http://127.0.0.1:1',
   }
   async function prepare(project) {
@@ -144,7 +150,8 @@ async function verifyAnalytics() {
       '\n' +
         Object.entries(syntheticAxiom)
           .map(([key, value]) => `${key}=${value}\n`)
-          .join(''),
+          .join('') +
+        `POSTHOG_API_KEY=${posthogKey}\n`,
     )
     passed(await run('go', ['mod', 'tidy'], project, env), 'Resolve analytics fixture modules')
     passed(
@@ -153,6 +160,14 @@ async function verifyAnalytics() {
     )
   }
   try {
+    const posthogApp = await create(root, 'go-analytics-posthog', env, [posthog])
+    const posthogExample = await readFile(join(posthogApp, '.env.example'), 'utf8')
+    for (const key of ['POSTHOG_API_KEY', 'POSTHOG_HOST', 'POSTHOG_GROUP_TYPE']) {
+      verify(
+        posthogExample.split('\n').includes(`${key}=`),
+        'PostHog examples must leave settings blank.',
+      )
+    }
     const project = await create(root, 'go-analytics-api', env, [core])
     await prepare(project)
     await check(project, env, goApi, 'core')
@@ -194,12 +209,19 @@ async function verifyAnalytics() {
 
     for (const [next, previous, mode] of [
       [http, axiom, 'http'],
-      [axiom, http, 'axiom'],
+      [posthog, http, 'posthog'],
+      [axiom, posthog, 'axiom'],
     ]) {
       passed(
         await runCLI(['swap', next, '--replace', previous, '--no-interactive'], project, env),
         `Swap Go analytics to ${mode}`,
       )
+      if (mode === 'posthog') {
+        passed(
+          await runCLI(['add', posthog, '--inject', '--no-install'], project, env),
+          'Reinject Go PostHog analytics',
+        )
+      }
       await check(project, env, goApi, mode)
       await unchanged(project, owned, ownerFiles)
     }
@@ -223,7 +245,7 @@ async function verifyAnalytics() {
     await prepare(fullStack)
     await check(fullStack, env, goApi, 'http')
     console.log(
-      'Go analytics passed standalone and React API checks, Axiom and HTTP swaps, and scoped loopback delivery.',
+      'Go analytics passed standalone and React API checks, Axiom, HTTP and PostHog swaps, and scoped loopback delivery.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

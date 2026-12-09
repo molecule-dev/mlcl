@@ -281,6 +281,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
   const deliveryWiring = await goDeliveryWiring(registry.module, delivery, template)
+  const managedAnalytics = analytics?.kind === 'axiom' || analytics?.kind === 'posthog'
   const smtp = delivery.smtp !== undefined
   const emailDelivery = smtp || delivery.emailTransport !== undefined
   const sendmail = delivery.emailTransport?.kind === 'sendmail'
@@ -293,7 +294,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     smtp ||
     webhookHTTP !== undefined ||
     embeddingsWiring.worker ||
-    analytics?.kind === 'axiom' ||
+    managedAnalytics ||
     vectorStore?.kind === 'pgvector'
   const usesEnvironment =
     redis ||
@@ -309,7 +310,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     webSearch !== undefined ||
     embeddings !== undefined ||
     geolocation?.kind === 'photon' ||
-    analytics?.kind === 'http'
+    analytics?.kind === 'http' ||
+    analytics?.kind === 'posthog'
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -322,7 +324,12 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
     .replace(
       '{{NET_IMPORT}}\n',
-      services.remote || emailDelivery || chroma || lifecycle || remoteEmbeddings
+      services.remote ||
+        emailDelivery ||
+        chroma ||
+        lifecycle ||
+        remoteEmbeddings ||
+        analytics?.kind === 'posthog'
         ? '\t"net"\n'
         : '',
     )
@@ -357,7 +364,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         ? '\t"regexp"\n'
         : '',
     )
-    .replace('{{TIME_IMPORT}}\n', analytics?.kind === 'axiom' || embeddings ? '\t"time"\n' : '')
+    .replace('{{TIME_IMPORT}}\n', managedAnalytics || embeddings ? '\t"time"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',

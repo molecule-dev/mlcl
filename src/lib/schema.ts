@@ -1702,6 +1702,16 @@ export const GoApiRegistry = z.object({
             httpPath: GoProviderPath,
             urlEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('posthog'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            hostEnv: GoEnvironmentName,
+            groupTypeEnv: GoEnvironmentName,
+            defaultHost: z.url(),
+            cloudOrigins: z.array(z.url()).nonempty(),
+          }),
         ])
         .optional(),
       geolocation: z

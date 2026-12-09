@@ -1,5 +1,5 @@
 func() error {
-		analyticsProvider, err := openAxiomAnalytics(ctx, application)
+		analyticsProvider, err := {{OPEN_ANALYTICS_PROVIDER}}
 		if err != nil {
 			return err
 		}
@@ -7,7 +7,7 @@ func() error {
 			shutdownContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			if err := analyticsProvider.Shutdown(shutdownContext); err != nil {
-				return errors.New("could not drain Axiom analytics")
+				return errors.New({{ANALYTICS_SHUTDOWN_ERROR}})
 			}
 			return nil
 		})
