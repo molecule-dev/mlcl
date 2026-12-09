@@ -221,6 +221,34 @@
         }
       },
       "@molecule/api-emails": {},
+      "@molecule/api-emails-capture": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261208175749-aa1101146d16",
+        "emailTransport": {
+          "kind": "capture",
+          "path": "bonds/emails/capture",
+          "sinkPath": "bonds/activity/console",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN"
+        }
+      },
+      "@molecule/api-emails-sendmail": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261207223458-40f3381e30e0",
+        "emailTransport": {
+          "kind": "sendmail",
+          "path": "bonds/emails/sendmail",
+          "executableEnv": "SENDMAIL_PATH",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN"
+        }
+      },
       "@molecule/api-feature-flags": {
         "minimumRuntime": "v0.0.0-20261207100437-a8913ee838b1"
       },

@@ -9,6 +9,7 @@ export async function goCaptureWiring(
   registry: GoApiRegistry,
   packages: string[],
   readTemplate: (name: string) => Promise<string>,
+  emailSinkPath?: string,
 ): Promise<{ imports: string; setup: string }> {
   const imports: string[] = []
   const setup: string[] = []
@@ -19,7 +20,8 @@ export async function goCaptureWiring(
       .filter((config) => config !== undefined)
     if (others.length) throw new Error(`Select one Go ${kind} capture provider.`)
     if (!capture) continue
-    let sink = sinkAliases.get(capture.sinkPath)
+    let sink =
+      capture.sinkPath === emailSinkPath ? 'emailactivity' : sinkAliases.get(capture.sinkPath)
     if (!sink) {
       sink = sinkAliases.size === 0 ? 'activitysink' : `activitysink${sinkAliases.size + 1}`
       sinkAliases.set(capture.sinkPath, sink)

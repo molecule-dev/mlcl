@@ -11,6 +11,7 @@ import (
 {{HTTP_IMPORT}}
 {{MAIL_IMPORT}}
 {{URL_IMPORT}}
+{{SENDMAIL_IMPORTS}}
 	"os"
 {{REGEXP_IMPORT}}
 	"strconv"
@@ -90,6 +91,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{QUEUE_SETUP}}
 {{UPTIME_SETUP}}
 {{WEB_SEARCH_SETUP}}
+{{EMAIL_SETUP}}
 	pool, err := database.Open(ctx, connection)
 	if err != nil {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
@@ -143,6 +145,7 @@ func envBool(key string) (bool, error) {
 {{VECTOR_STORE_HELPERS}}
 {{ANALYTICS_HELPERS}}
 {{EMBEDDINGS_HELPERS}}
+{{EMAIL_HELPERS}}
 {{GEOLOCATION_HELPERS}}
 {{OAUTH_HELPERS}}
 {{SEARCH_HELPERS}}

@@ -1,24 +1,38 @@
+import { CLI_COMMAND } from '#cli-command'
+
 import type { GoApiRegistry } from './schema.js'
 
 type GoApiPackage = GoApiRegistry['packages'][string]
 type DeliverySelection = {
   smtp: GoApiPackage['smtp']
+  emailTransport: GoApiPackage['emailTransport']
   webPush: GoApiPackage['webPush']
+}
+
+export function goEmailTransportPackage(
+  registry: GoApiRegistry,
+  packages: string[],
+): string | undefined {
+  const [selected, ...others] = packages.filter(
+    (name) => registry.packages[name]?.smtp || registry.packages[name]?.emailTransport,
+  )
+  if (others.length) {
+    throw new Error(`Select one Go email transport. Use ${CLI_COMMAND} swap to change transports.`)
+  }
+  return selected
 }
 
 export function goDeliverySelection(
   registry: GoApiRegistry,
   packages: string[],
 ): DeliverySelection {
-  const [smtp, ...otherSMTP] = packages
-    .map((name) => registry.packages[name]?.smtp)
-    .filter((value) => value !== undefined)
+  const selected = goEmailTransportPackage(registry, packages)
+  const mail = registry.packages[selected ?? '']
   const [webPush, ...otherWebPush] = packages
     .map((name) => registry.packages[name]?.webPush)
     .filter((value) => value !== undefined)
-  if (otherSMTP.length) throw new Error('Select one Go SMTP provider.')
   if (otherWebPush.length) throw new Error('Select one Go Web Push provider.')
-  return { smtp, webPush }
+  return { smtp: mail?.smtp, emailTransport: mail?.emailTransport, webPush }
 }
 
 function renderSettings(template: string, names: Record<string, string>): string {
@@ -27,16 +41,42 @@ function renderSettings(template: string, names: Record<string, string>): string
 
 export async function goDeliveryWiring(
   module: string,
-  { smtp, webPush }: DeliverySelection,
+  { smtp, emailTransport, webPush }: DeliverySelection,
   readTemplate: (name: string) => Promise<string>,
-): Promise<{ imports: string; smtpSetup: string; pushSetup: string }> {
+): Promise<{
+  imports: string
+  emailSetup: string
+  emailHelpers: string
+  smtpSetup: string
+  pushSetup: string
+}> {
   const imports = [
     smtp && `\tsmtpbackend "${module}/${smtp.path}"\n`,
+    emailTransport && `\temailbackend "${module}/${emailTransport.path}"\n`,
+    emailTransport?.kind === 'capture' &&
+      `\temailactivity "${module}/${emailTransport.sinkPath}"\n`,
     webPush &&
       `\twebpushbackend "${module}/${webPush.path}"\n\t"${module}/core/pushnotifications"\n`,
   ]
     .filter(Boolean)
     .join('')
+  let emailSetup = ''
+  let emailHelpers = ''
+  if (emailTransport) {
+    const capture = emailTransport.kind === 'capture'
+    emailSetup = renderSettings(await readTemplate('email_transport.go'), {
+      EMAIL_FROM_ENV: emailTransport.fromEnv,
+      EMAIL_ORIGIN_ENV: emailTransport.originEnv,
+      EMAIL_REQUIRE_ORIGIN: String(!capture),
+      EMAIL_DEFAULT_FROM: capture ? 'no-reply@example.test' : '',
+    })
+    emailSetup += capture
+      ? await readTemplate('email_capture.go')
+      : renderSettings(await readTemplate('email_sendmail.go'), {
+          SENDMAIL_PATH_ENV: emailTransport.executableEnv,
+        })
+    emailHelpers = await readTemplate('email_transport_settings.go')
+  }
   const smtpSetup = smtp
     ? renderSettings(await readTemplate('smtp.go'), {
         SMTP_HOST_ENV: smtp.hostEnv,
@@ -56,10 +96,14 @@ export async function goDeliveryWiring(
         PUSH_PRIVATE_KEY_ENV: webPush.privateKeyEnv,
       })
     : ''
-  return { imports, smtpSetup, pushSetup }
+  return { imports, emailSetup, emailHelpers, smtpSetup, pushSetup }
 }
 
-export function goDeliveryEnvironment({ smtp, webPush }: DeliverySelection): string[] {
+export function goDeliveryEnvironment({
+  smtp,
+  emailTransport,
+  webPush,
+}: DeliverySelection): string[] {
   const lines: string[] = []
   if (smtp) {
     lines.push(
@@ -76,6 +120,18 @@ export function goDeliveryEnvironment({ smtp, webPush }: DeliverySelection): str
         smtp.originEnv,
       ].map((name) => `${name}=`),
     )
+  }
+  if (emailTransport) {
+    const capture = emailTransport.kind === 'capture'
+    lines.push(
+      '',
+      capture
+        ? '# Email capture records local metadata. Sender and reset origin are optional.'
+        : '# Sendmail requires a configured sender, reset origin, and local executable.',
+      `${emailTransport.fromEnv}=`,
+      `${emailTransport.originEnv}=`,
+    )
+    if (!capture) lines.push(`${emailTransport.executableEnv}=`)
   }
   if (webPush) {
     lines.push(

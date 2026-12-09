@@ -23,7 +23,12 @@ import { z } from 'zod'
 import { goAnalyticsEnvironment, goAnalyticsPackage, goAnalyticsWiring } from './go-analytics.js'
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
-import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
+import {
+  goDeliveryEnvironment,
+  goDeliverySelection,
+  goDeliveryWiring,
+  goEmailTransportPackage,
+} from './go-delivery.js'
 import { prepareGoEmbeddingWorker } from './go-embedding-worker.js'
 import {
   goEmbeddingsEnvironment,
@@ -82,6 +87,8 @@ const SWAP_KINDS = [
   ['database', 'database'],
   ['analytics', 'analytics'],
   ['cache', 'cache'],
+  ['emailTransport', 'email transport'],
+  ['smtp', 'email transport'],
   ['embeddings', 'embeddings'],
   ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
@@ -259,12 +266,19 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
-  const captureWiring = await goCaptureWiring(registry, packages, template)
+  const delivery = goDeliverySelection(registry, packages)
+  const captureWiring = await goCaptureWiring(
+    registry,
+    packages,
+    template,
+    delivery.emailTransport?.kind === 'capture' ? delivery.emailTransport.sinkPath : undefined,
+  )
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
-  const delivery = goDeliverySelection(registry, packages)
   const deliveryWiring = await goDeliveryWiring(registry.module, delivery, template)
   const smtp = delivery.smtp !== undefined
+  const emailDelivery = smtp || delivery.emailTransport !== undefined
+  const sendmail = delivery.emailTransport?.kind === 'sendmail'
   const managedProviders =
     redis ||
     cache !== undefined ||
@@ -282,7 +296,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     logger !== undefined ||
     queueWiring.remote ||
     storageSearch.uploads !== undefined ||
-    smtp ||
+    emailDelivery ||
     services.remote ||
     oauth.imports !== '' ||
     delivery.webPush !== undefined ||
@@ -302,7 +316,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
     .replace(
       '{{NET_IMPORT}}\n',
-      services.remote || smtp || chroma || lifecycle || remoteEmbeddings ? '\t"net"\n' : '',
+      services.remote || emailDelivery || chroma || lifecycle || remoteEmbeddings
+        ? '\t"net"\n'
+        : '',
     )
     .replace('{{HTTP_IMPORT}}\n', chroma || lifecycle ? '\t"net/http"\n' : '')
     .replace(
@@ -311,14 +327,18 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         ? '\t"crypto/sha256"\n\t"encoding/hex"\n'
         : vectorStoreWiring.stdImports,
     )
-    .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
+    .replace('{{MAIL_IMPORT}}\n', emailDelivery ? '\t"net/mail"\n' : '')
+    .replace(
+      '{{SENDMAIL_IMPORTS}}\n',
+      sendmail && !embeddingsWiring.worker ? '\t"os/exec"\n\t"path/filepath"\n' : '',
+    )
     .replace(
       '{{URL_IMPORT}}\n',
       redis ||
         cache?.kind === 'redis' ||
         (queueWiring.remote && queue?.kind !== 'sqs') ||
         services.remote ||
-        smtp ||
+        emailDelivery ||
         analytics !== undefined ||
         remoteEmbeddings ||
         chroma
@@ -396,6 +416,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{SEARCH_HELPERS}}\n', () => services.searchHelpers)
     .replace('{{DELIVERY_IMPORTS}}\n', deliveryWiring.imports)
     .replace('{{SMTP_SETUP}}\n', () => deliveryWiring.smtpSetup)
+    .replace('{{EMAIL_SETUP}}\n', () => deliveryWiring.emailSetup)
+    .replace('{{EMAIL_HELPERS}}\n', () => deliveryWiring.emailHelpers)
     .replace('{{PUSH_SETUP}}\n', () => deliveryWiring.pushSetup)
     .replace('{{FLAG_SETUP}}\n', flags ? await template('feature_flags.go') : '')
     .replace(
@@ -815,7 +837,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store or web search provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store or web search provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -824,6 +846,7 @@ export async function changeGoProject(
         database,
         cache: goCachePackage(registry, injected),
         analytics: goAnalyticsPackage(registry, injected),
+        'email transport': goEmailTransportPackage(registry, injected),
         embeddings: goEmbeddingsPackage(registry, injected),
         'vector store': goVectorStorePackage(registry, injected),
         geolocation: goGeolocationPackage(registry, injected),

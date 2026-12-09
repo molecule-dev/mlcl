@@ -1798,6 +1798,24 @@ export const GoApiRegistry = z.object({
           originEnv: GoEnvironmentName,
         })
         .optional(),
+      emailTransport: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('capture'),
+            path: GoProviderPath,
+            sinkPath: GoProviderPath,
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('sendmail'),
+            path: GoProviderPath,
+            executableEnv: GoEnvironmentName,
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       webPush: z
         .object({
           path: GoProviderPath,

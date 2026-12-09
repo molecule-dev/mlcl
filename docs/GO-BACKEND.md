@@ -399,6 +399,21 @@ Web Push requires `VAPID_EMAIL` and a matching `VAPID_PUBLIC_KEY` and `VAPID_PRI
 
 Run `node scripts/verify-go-delivery.mjs` from the built MLCL checkout to verify a generated SQLite API. Set `MOLECULE_TEST_MAILPIT_URL` to the Mailpit API origin on `127.0.0.1`. The verifier uses SMTP port `1025` unless you set `MOLECULE_TEST_MAILPIT_SMTP_PORT`.
 
+### Use capture or sendmail for Go email
+
+Choose one Go email transport with `--packages` or `add --inject`. Use `swap` to change between capture, sendmail, and `@molecule/api-smtp`.
+
+```sh
+mlcl add @molecule/api-emails-capture --inject
+mlcl swap @molecule/api-emails-sendmail --replace @molecule/api-emails-capture
+```
+
+Capture intercepts the message and writes a local activity event with the status and message ID. Recipients, subjects, bodies, and password reset codes stay out of the event. `EMAIL_FROM` defaults to `no-reply@example.test`. Set `APP_ORIGIN` to a valid reset origin when configuring the reset link.
+
+Sendmail queues messages through a compatible local mail transfer agent. Set `EMAIL_FROM` and `APP_ORIGIN` in the API environment or private `.env`. Use HTTPS for the reset page origin, or loopback HTTP for local development. Set `SENDMAIL_PATH` to an absolute executable path when using a binary other than `/usr/sbin/sendmail`. The API checks the path at startup and invokes the binary when sending mail.
+
+Run `node scripts/verify-go-email-transports.mjs` from the built checkout to verify capture, swaps, and the sendmail envelope and message with a fake local executable.
+
 ## Enable notifications and configure rate limiting
 
 ```sh
