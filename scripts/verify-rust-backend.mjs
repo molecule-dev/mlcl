@@ -638,7 +638,33 @@ async function verifyScaffolds(browser) {
     if (check.ok !== true) {
       const failedSteps = check.results
         .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
-        .map(({ name, status }) => `${name} ${status}`)
+        .map(({ name, status, errors, errorTotal, summary }) => {
+          const recognized = [
+            ['assertion failure', /\bAssertionError\b/],
+            ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
+            [
+              'dependency resolution failure',
+              /cannot find (?:module|package)|failed to resolve import/i,
+            ],
+            ['worker exited', /worker (?:exited|terminated)|\bSIGKILL\b|\bout of memory\b/i],
+            ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
+          ].flatMap(([label, pattern]) =>
+            errors.some((error) => pattern.test(error)) ? [label] : [],
+          )
+          const tally = /^Tests (?:\d+ (?:failed|passed|skipped|todo) )+\(\d+\)$/.test(
+            summary ?? '',
+          )
+            ? summary
+            : undefined
+          const detail = [
+            errorTotal > 0 ? `${errorTotal} reported errors` : undefined,
+            tally,
+            ...recognized,
+          ]
+            .filter(Boolean)
+            .join(', ')
+          return `${name} ${status}${detail ? ` (${detail})` : ''}`
+        })
       throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
     }
     if (meilisearch) {
