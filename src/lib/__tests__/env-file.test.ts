@@ -11,6 +11,8 @@ import {
   renderEnvSecretLines,
   resolveDatabaseUrlValue,
 } from '../env-file.js'
+import { getRawRegistry } from '../registry.js'
+import { envVariablesLeftToSet } from '../scaffold.js'
 import type { MoleculeSecret } from '../schema.js'
 
 // ---------------------------------------------------------------------------
@@ -369,5 +371,23 @@ describe('appendSecretsToEnvFile', () => {
     expect(preview.created).toBe(true)
     expect(preview.appended).toHaveLength(2)
     await expect(readFile(join(dir, '.env'), 'utf-8')).rejects.toThrow()
+  })
+
+  it('auto-configures all three VAPID vars for @molecule/api-push-notifications-web-push', async () => {
+    const dir = await createTempDir()
+    const secrets = getRawRegistry().packages['@molecule/api-push-notifications-web-push']?.secrets
+    expect(secrets?.map((s) => s.name)).toEqual([
+      'VAPID_PUBLIC_KEY',
+      'VAPID_PRIVATE_KEY',
+      'VAPID_EMAIL',
+    ])
+
+    expect(envVariablesLeftToSet(secrets!, 'api')).toEqual([])
+
+    await appendSecretsToEnvFile(dir, secrets!, 'api')
+    const content = await readFile(join(dir, '.env'), 'utf-8')
+    expect(content).toMatch(/^VAPID_PUBLIC_KEY=[A-Za-z0-9_-]{80,}$/m)
+    expect(content).toMatch(/^VAPID_PRIVATE_KEY=[A-Za-z0-9_-]{40,}$/m)
+    expect(content).toMatch(/^VAPID_EMAIL=mailto:.+@.+$/m)
   })
 })

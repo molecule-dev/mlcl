@@ -462,8 +462,10 @@ const SECRET_META = {
   },
   VAPID_EMAIL: {
     label: 'Web Push contact email',
-    instructions: 'Contact address sent to push services with each request (mailto: form).',
+    instructions:
+      'Contact address sent to push services with each request (mailto: form). Auto-configured by default; set your own for production.',
     example: 'mailto:you@example.com',
+    provisioned: true,
   },
 
   // --- Notifications / chat channels ---------------------------------------
