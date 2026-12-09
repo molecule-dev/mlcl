@@ -2542,8 +2542,38 @@ async function verifyBrowserServices(project, env, services) {
   })
 }
 
+async function changeBrowserArticleIndex(project, env, index, operation) {
+  const code = [
+    'import asyncio',
+    'from app import app',
+    'from molecule_api.bonds.json_http import VendorError',
+    'from molecule_api.resources import article_search',
+    'from molecule_api.search import Search',
+    'async def run():',
+    '    async with app.router.lifespan_context(app):',
+    '        search = Search(app.state.bonds)',
+    `        index = ${JSON.stringify(index)}`,
+    ...(operation === 'create'
+      ? ['        await search.create_index(index, article_search._SCHEMA)']
+      : [
+          '        try:',
+          '            await search.delete_index(index)',
+          '        except VendorError as error:',
+          '            if error.status != 404:',
+          '                raise',
+        ]),
+    'asyncio.run(run())',
+  ].join('\n')
+  await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', code], {
+    cwd: project,
+    env,
+  })
+}
+
 async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
   const fullStack = join(root, 'test-stack')
+  const apiProject = join(fullStack, 'api')
+  const articleIndex = `py-articles-${randomUUID()}`
   const redisURL = process.env.MOLECULE_TEST_REDIS_URL
   const meiliURL = process.env.MOLECULE_TEST_MEILISEARCH_URL
   const meiliKey = process.env.MOLECULE_TEST_MEILISEARCH_KEY
@@ -2578,6 +2608,14 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
     await readFile(join(fullStack, 'api', 'molecule_generated.py'), 'utf8'),
     /"activity-capture": _activity_capture_provider\.ActivityCapture\(\)/,
   )
+  const appPath = join(apiProject, 'app.py')
+  const appSource = await readFile(appPath, 'utf8')
+  await writeFile(
+    appPath,
+    `from molecule_api.resources import article_search\n\n${appSource}\n` +
+      `# Keep this integration fixture out of the application's default index.\n` +
+      `article_search._INDEX = ${JSON.stringify(articleIndex)}\n`,
+  )
   const browserKeyDigest = await encryptionKeyDigest(join(fullStack, 'api'))
   assert.ok(
     !initialKeyDigest || browserKeyDigest !== initialKeyDigest,
@@ -2608,6 +2646,7 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
   )
   await run(['check', '--steps', 'typecheck,lint,build,unit'], fullStack)
   const browserRuns = []
+  let search = postgresSearch
   const verifyFullStack = async (label, env = {}, browserRun) => {
     const apiPort = await availablePort()
     const appPort = await availablePort()
@@ -2616,28 +2655,34 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
     const command = browserRun
       ? [process.execPath, file, '--browser-client', origin, resultPath]
       : [process.execPath, file, '--full-client', `${origin}/api`]
-    await run(
-      [
-        'check',
-        '--steps',
-        'serve',
-        '--start',
-        'dev',
-        '--ready',
-        `${origin}/health/ready`,
-        '--run',
-        command.map(shellWord).join(' '),
-      ],
-      fullStack,
-      {
-        ...env,
-        PORT: String(apiPort),
-        UVICORN_PORT: String(apiPort),
-        VITE_PORT: String(appPort),
-        VITE_HOST: '127.0.0.1',
-        BROWSER: 'none',
-      },
-    )
+    const externalSearch = [meilisearch, typesense, elasticsearch].includes(search)
+    try {
+      if (externalSearch) await changeBrowserArticleIndex(apiProject, env, articleIndex, 'create')
+      await run(
+        [
+          'check',
+          '--steps',
+          'serve',
+          '--start',
+          'dev',
+          '--ready',
+          `${origin}/health/ready`,
+          '--run',
+          command.map(shellWord).join(' '),
+        ],
+        fullStack,
+        {
+          ...env,
+          PORT: String(apiPort),
+          UVICORN_PORT: String(apiPort),
+          VITE_PORT: String(appPort),
+          VITE_HOST: '127.0.0.1',
+          BROWSER: 'none',
+        },
+      )
+    } finally {
+      if (externalSearch) await changeBrowserArticleIndex(apiProject, env, articleIndex, 'delete')
+    }
     console.log(
       `Generated React app and original Molecule auth client passed through the Python ${label} proxy.`,
     )
@@ -2655,10 +2700,8 @@ async function verifyFullStackMatrix(root, run, url, initialKeyDigest) {
     { database: 'sqlite', services: [] },
   )
   await run(['swap', postgresql, '--replace', sqlite, '--no-interactive'], fullStack)
-  const apiProject = join(fullStack, 'api')
   const services = []
   const serviceEnv = { DATABASE_URL: url }
-  let search = postgresSearch
   const swapSearch = async (target) => {
     await run(['swap', target, '--replace', search, '--no-interactive'], fullStack)
     search = target
