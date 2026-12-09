@@ -607,6 +607,7 @@ async function verifyScaffolds(browser) {
         VITE_PORT: String(vitePort),
         VITE_HOST: '127.0.0.1',
         VITE_API_URL: '',
+        VITEST_MAX_WORKERS: '1',
         BROWSER: 'none',
         APP_BASE: frontend,
       }),
@@ -632,48 +633,63 @@ async function verifyScaffolds(browser) {
         },
       ]),
     }
-    const check = JSON.parse(
-      await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project, env),
-    )
-    if (check.ok !== true) {
-      const failedSteps = check.results
-        .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
-        .map(({ name, status, errors, errorTotal, summary }) => {
-          const recognized = [
-            ['assertion failure', /\bAssertionError\b/],
-            ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
-            [
-              'dependency resolution failure',
-              /cannot find (?:module|package)|failed to resolve import/i,
-            ],
-            ['worker exited', /worker (?:exited|terminated)|\bSIGKILL\b|\bout of memory\b/i],
-            ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
-            ['greeting before sign-in', /Greeting before sign-in/],
-            ['greeting after sign-in', /Greeting after sign-in/],
-            ['greeting after changing profile', /Greeting after changing profile/],
-            ['greeting after sign-out', /Greeting after sign-out/],
-          ].flatMap(([label, pattern]) =>
-            errors.some((error) => pattern.test(error)) ? [label] : [],
-          )
-          const tally = /^Tests (?:\d+ (?:failed|passed|skipped|todo) )+\(\d+\)$/.test(
-            summary ?? '',
-          )
-            ? summary
-            : undefined
-          const detail = [
-            errorTotal > 0 ? `${errorTotal} reported errors` : undefined,
-            tally,
-            ...recognized,
-          ]
-            .filter(Boolean)
-            .join(', ')
-          return `${name} ${status}${detail ? ` (${detail})` : ''}`
-        })
+    const results = []
+    const stages = fullStack ? ['typecheck,lint,build', 'unit'] : ['typecheck,lint,build,unit']
+    for (const steps of stages) {
+      const check = JSON.parse(await run(['check', '--steps', steps, '--json'], project, env))
+      results.push(...check.results)
+      if (check.ok === true) continue
+      const failedSteps = await Promise.all(
+        check.results
+          .filter(({ status }) => ['failed', 'timeout', 'error'].includes(status))
+          .map(async ({ name, status, errors, errorTotal, summary, logPath }) => {
+            const log = logPath ? await readFile(logPath, 'utf8').catch(() => '') : ''
+            const source = stripVTControlCharacters([...errors, log].join('\n'))
+            const recognized = [
+              ['assertion failure', /\bAssertionError\b/],
+              ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
+              [
+                'dependency resolution failure',
+                /cannot find (?:module|package)|failed to resolve import/i,
+              ],
+              [
+                'worker exited',
+                /worker (?:exited|terminated)|\bSIGKILL\b|\bout of memory\b|ERR_IPC_CHANNEL_CLOSED|\b(?:EAGAIN|ENOMEM)\b/i,
+              ],
+              ['invalid test configuration', /failed to load config|configuration error/i],
+              ['unhandled test error', /unhandled (?:error|exception|rejection)/i],
+              [
+                'test launcher unavailable',
+                /(?:vitest|node): (?:not found|Permission denied)|\b(?:ENOENT|EACCES)\b/i,
+              ],
+              ['runner invocation failed', /(?:^|\n)\s*error:|ERR_TEST_FAILURE|ELIFECYCLE/i],
+              ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
+              ['greeting before sign-in', /Greeting before sign-in/],
+              ['greeting after sign-in', /Greeting after sign-in/],
+              ['greeting after changing profile', /Greeting after changing profile/],
+              ['greeting after sign-out', /Greeting after sign-out/],
+            ].flatMap(([label, pattern]) => (pattern.test(source) ? [label] : []))
+            const tally = /^Tests (?:\d+ (?:failed|passed|skipped|todo) )+\(\d+\)$/.test(
+              summary ?? '',
+            )
+              ? summary
+              : undefined
+            const detail = [
+              errorTotal > 0 ? `${errorTotal} reported errors` : undefined,
+              tally,
+              ...recognized,
+              log.length === 0 ? 'empty check log' : undefined,
+            ]
+              .filter(Boolean)
+              .join(', ')
+            return `${name} ${status}${detail ? ` (${detail})` : ''}`
+          }),
+      )
       throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
     }
     if (meilisearch) {
       const unitLogs = await Promise.all(
-        check.results
+        results
           .filter(({ kind, status }) => kind === 'unit' && status === 'passed')
           .map(({ logPath }) => readFile(logPath, 'utf8')),
       )
