@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'b7c176999f17c875aba64fb7e3b37185d6b822b8'
+const PREVIEW_RUNTIME = '1d8bb035384d24448a05106b7ead7c5a5fc5b81c'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -270,6 +270,7 @@ molecule-api-booking = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
 molecule-api-cart = { ${runtime} }
 molecule-api-comment = { ${runtime} }
+molecule-api-config-env = { ${runtime} }
 molecule-api-course = { ${runtime} }
 molecule-api-device-auth-token = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
@@ -351,6 +352,7 @@ use std::sync::Arc;
 use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
+use molecule_api::config::CONFIG;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
 use molecule_api::jwt::{Algorithm, JWT};
@@ -665,6 +667,20 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
     let bonds = Arc::new(Registry::default());
     config.expect_bonds(&bonds);
+    let settings = bonds.get_or_bond(CONFIG, Arc::new(molecule_api_config_env::Env::default()));
+    if !bonds.is_bonded(JWT) {
+        let signer = match JsonWebToken::configured_rsa(settings.as_ref())? {
+            Some(signer) => signer,
+            None => {
+                let signing_key = settings.get("MOLECULE_SESSION_KEY")
+                    .ok_or_else(|| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
+                JsonWebToken::hmac(Algorithm::HS256, signing_key.expose().as_bytes())?
+            }
+        };
+        bonds.get_or_bond(JWT, Arc::new(signer));
+    }
+    let passwords = bonds.get_or_bond(PASSWORD, Arc::new(Bcrypt::from_environment()));
+    let two_factor = bonds.get_or_bond(TWO_FACTOR, Arc::new(molecule_api_two_factor::Totp));
     bonds.bond(DATABASE, Arc::clone(&database));
     bonds.bond(MIGRATOR, migrator);
     configure_operator_permissions(&config, &bonds).await?;
@@ -746,14 +762,6 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let address = std::env::var("MOLECULE_LISTEN_ADDR")
         .unwrap_or_else(|_| "${listenAddress}".to_owned());
     let listener = TcpListener::bind(address).await?;
-    if !bonds.is_bonded(JWT) {
-        let signing_key = std::env::var("MOLECULE_SESSION_KEY")
-            .map_err(|_| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
-        let signer = JsonWebToken::hmac(Algorithm::HS256, signing_key.as_bytes())?;
-        bonds.get_or_bond(JWT, Arc::new(signer));
-    }
-    let passwords = bonds.get_or_bond(PASSWORD, Arc::new(Bcrypt::from_environment()));
-    let two_factor = bonds.get_or_bond(TWO_FACTOR, Arc::new(molecule_api_two_factor::Totp));
     let auth = Auth::with_jwt_registry(
         Arc::clone(&database),
         Arc::clone(&bonds),
@@ -1122,6 +1130,8 @@ export async function createRustProject(
       '.env.example':
         '# Set DATABASE_URL when running PostgreSQL.\n' +
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
+        '# For RSA signing, set JWT_PRIVATE_KEY with optional JWT_PUBLIC_KEY, or mount PEM files under JWT_KEYS_DIR/NODE_ENV.\n' +
+        '# JWT_ALGORITHM=RS256\n' +
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
         '# Set MOLECULE_AI_CONVERSATION_PROVIDER to the name of an injected AI provider for chat generation.\n' +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +

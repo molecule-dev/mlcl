@@ -11,6 +11,8 @@ A standalone project runs with `cargo run --locked` and listens on `127.0.0.1:30
 
 The scaffold generates a session signing key in the API’s ignored `.env` file. Keep the same `MOLECULE_SESSION_KEY` across replicas. Use HTTPS for production requests.
 
+To use RSA session signing, set `JWT_PRIVATE_KEY` with optional `JWT_PUBLIC_KEY`, or mount `jwt_private_key.pem` and the optional `jwt_public_key.pem` in `JWT_KEYS_DIR/{NODE_ENV}`. The public key is derived when omitted. `JWT_ALGORITHM` defaults to `RS256`. Keep the same signing keys and algorithm across replicas.
+
 The account routes use the application's `JWT`, `PASSWORD`, and `TWO_FACTOR` bonds. Register a replacement provider before creating `Auth` to apply it to account routes and application code that uses the same registry.
 
 The scaffold uses SQLite by default. To switch to PostgreSQL, run `mlcl swap @molecule/api-database-postgresql` and set `DATABASE_URL` in the API environment. The swap updates the project configuration and leaves data migration to the application. PostgreSQL startup opens the target database before applying migrations. If the database is missing, startup creates it when the configured PostgreSQL role has permission to do so. Connections to existing databases use the role's normal privileges. To load the standard CORS origin settings at startup, run `mlcl add @molecule/api-middleware-cors-express --inject`.

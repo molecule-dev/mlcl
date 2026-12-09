@@ -1,6 +1,13 @@
 /** Exercise Rust scaffolds with the published Molecule client and Chromium. */
 import assert from 'node:assert/strict'
-import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
+import {
+  createHash,
+  createHmac,
+  generateKeyPairSync,
+  randomBytes,
+  randomUUID,
+  verify as verifySignature,
+} from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -25,6 +32,56 @@ const receiptPaymentProviders = ['apple', 'google']
 const oauthRedirectPath = '/rust-oauth-callback'
 const oauthClientId = (provider) => `rust-${provider}-scaffold-client`
 const roomTypePath = '/room-types'
+
+async function signingFixture(root, database, fullStack) {
+  const settings = {
+    JWT_PRIVATE_KEY: '',
+    JWT_PUBLIC_KEY: '',
+    JWT_KEYS_DIR: '',
+    JWT_ALGORITHM: '',
+    MOLECULE_TEST_JWT_ALGORITHM: 'HS256',
+    MOLECULE_TEST_JWT_PUBLIC_KEY: '',
+  }
+  if (database !== 'postgresql') return settings
+
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+  })
+  settings.JWT_ALGORITHM = 'RS384'
+  settings.MOLECULE_TEST_JWT_ALGORITHM = 'RS384'
+  settings.MOLECULE_TEST_JWT_PUBLIC_KEY = publicKey
+  if (fullStack) {
+    const directory = await mkdtemp(join(root, 'rust-jwt-'))
+    const profile = join(directory, 'development')
+    await mkdir(profile, { mode: 0o700 })
+    await writeFile(join(profile, 'jwt_private_key.pem'), privateKey, { flag: 'wx', mode: 0o600 })
+    settings.JWT_KEYS_DIR = directory
+  } else {
+    settings.JWT_PRIVATE_KEY = privateKey.replaceAll('\n', '\\n')
+  }
+  return settings
+}
+
+function verifySigningAlgorithm(token) {
+  const expected = process.env.MOLECULE_TEST_JWT_ALGORITHM
+  if (!expected) return
+  const [header, payload, signature] = token.split('.')
+  assert.equal(JSON.parse(Buffer.from(header, 'base64url').toString()).alg, expected)
+  const publicKey = process.env.MOLECULE_TEST_JWT_PUBLIC_KEY
+  if (publicKey) {
+    assert.ok(
+      verifySignature(
+        'RSA-SHA384',
+        Buffer.from(`${header}.${payload}`),
+        publicKey,
+        Buffer.from(signature, 'base64url'),
+      ),
+      'The session signature must verify with the fixture public key.',
+    )
+  }
+}
 
 async function installMigrationFixture(api) {
   const table = `rust-migration-${randomUUID()}`
@@ -461,6 +518,7 @@ async function verifyScaffolds(browser) {
     const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
     const env = {
       ...stripeDisabled,
+      ...(await signingFixture(root, database, fullStack)),
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
@@ -803,6 +861,7 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('Courses::open('))
       assert.ok(wiring.includes('DeviceTokens::open('))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
+      assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
       assert.ok(wiring.includes('auth.bond_device_service(&bonds)'))
       await run(['add', ...reinjectedResources, '--inject'], project)
@@ -1531,6 +1590,7 @@ async function verifyClient(endpoint, options) {
     phase = 'current device'
     const token = client.getAccessToken()
     assert.ok(typeof token === 'string' && token.length > 0)
+    verifySigningAlgorithm(token)
     const headers = { authorization: `Bearer ${token}` }
     const devices = await fetch(`${baseURL}/devices`, { headers })
     assert.equal(devices.status, 200)
@@ -1540,6 +1600,7 @@ async function verifyClient(endpoint, options) {
     assert.equal((await client.refresh()).user.id, user.id)
     const refreshed = client.getAccessToken()
     assert.ok(typeof refreshed === 'string' && refreshed.length > 0)
+    verifySigningAlgorithm(refreshed)
     const refreshedHeaders = { authorization: `Bearer ${refreshed}` }
     const profile = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
     assert.equal(profile.status, 200)
