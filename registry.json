@@ -28076,18 +28076,18 @@
         },
         {
           "method": "get",
-          "path": "/resource-share-links/:resourceType/:resourceId",
-          "handler": "listLinks",
-          "middlewares": [
-            "authenticate"
-          ]
-        },
-        {
-          "method": "get",
           "path": "/resource-share-links/resolve/:slug",
           "handler": "resolveLink",
           "middlewares": [
             "rateLimitResolveLink"
+          ]
+        },
+        {
+          "method": "get",
+          "path": "/resource-share-links/:resourceType/:resourceId",
+          "handler": "listLinks",
+          "middlewares": [
+            "authenticate"
           ]
         }
       ],
