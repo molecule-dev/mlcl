@@ -117,7 +117,7 @@ async function check(project, environment, registry, mode) {
     const results = report.results?.filter(({ kind }) => kind === step)
     verify(
       results?.length && results.every(({ status }) => status === 'passed'),
-      `The Go web search ${mode} ${step} did not pass.`,
+      `The Go web search ${mode} ${step} did not pass (${results?.map(({ status }) => status).join(', ') || 'missing result'}).`,
     )
   }
 }
@@ -141,6 +141,10 @@ async function verifyWebSearch() {
     passed(
       await run('go', ['mod', 'tidy'], project, environment),
       'Resolve web search fixture modules',
+    )
+    passed(
+      await run('go', ['test', '-run', '^$', './...'], project, environment),
+      'Compile the web search fixture',
     )
   }
   try {
