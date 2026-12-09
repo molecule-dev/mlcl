@@ -11,6 +11,7 @@ import semver from 'semver'
 import { z } from 'zod'
 
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
+import { goCaptureWiring } from './go-capture.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
 import { goDefaultHTTP, goHTTPEnvironment, goHTTPPackage, goHTTPWiring } from './go-http.js'
 import {
@@ -31,7 +32,6 @@ import {
   goUptimePackage,
   goUptimeWiring,
 } from './go-uptime.js'
-import { goWebhookWiring } from './go-webhook.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -202,7 +202,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const queueWiring = await goQueueWiring(registry.module, queue, template)
   const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
-  const webhookWiring = await goWebhookWiring(registry, packages, template)
+  const captureWiring = await goCaptureWiring(registry, packages, template)
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
   const delivery = goDeliverySelection(registry, packages)
@@ -282,8 +282,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{UPTIME_SETUP}}\n', () => uptimeWiring.setup)
     .replace('{{UPTIME_BOND}}\n', uptimeWiring.bond)
     .replace('{{UPTIME_CLOSE}}\n', uptimeWiring.close)
-    .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
-    .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
+    .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
+    .replace('{{CAPTURE_SETUP}}\n', captureWiring.setup)
     .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)
     .replace('{{UPLOADS_SETUP}}\n', services.uploadsSetup)
     .replace('{{SEARCH_SETUP}}\n', services.searchSetup)

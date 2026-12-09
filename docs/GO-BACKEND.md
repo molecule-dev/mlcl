@@ -120,6 +120,18 @@ Give each deployment its own queue scope and share it with its replicas. Scopes 
 
 Run `node scripts/verify-go-queue.mjs` from the built checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` set to loopback services. The verifier creates temporary SQLite files and owns only its dedicated `go-` namespaces and queues.
 
+## Capture channel messages during development
+
+```sh
+mlcl add @molecule/api-channel-capture --inject
+```
+
+Select channel capture at creation with `--packages` or inject it into an existing Go app. It includes `@molecule/api-channel`. Go code obtains the app's provider with `channel.RequireProvider(application.Registry())`. Selecting the core alone leaves provider configuration to the application.
+
+Capture intercepts sends locally and returns synthetic message receipts. The console activity sink records receipt metadata through the app logger when configured. Recipients, message text, buttons, and attachment details stay outside the capture log. Capture provides no inbound authentication capability. Use `channel.DecodeVerified` when handling inbound requests from a configured delivery provider.
+
+Run `node scripts/verify-go-channel.mjs` to verify local capture alongside webhook capture and logging in a generated SQLite app.
+
 ## Capture webhooks during development
 
 ```sh

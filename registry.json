@@ -50,6 +50,19 @@
           "urlEnv": "REDIS_URL"
         }
       },
+      "@molecule/api-channel": {
+        "minimumRuntime": "v0.0.0-20261208153530-397ea8668465"
+      },
+      "@molecule/api-channel-capture": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "minimumRuntime": "v0.0.0-20261208180402-8156b4c60708",
+        "channelCapture": {
+          "path": "bonds/channel/capture",
+          "sinkPath": "bonds/activity/console"
+        }
+      },
       "@molecule/api-database": {},
       "@molecule/api-database-postgresql": {
         "requires": [
