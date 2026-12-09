@@ -68,6 +68,7 @@ import {
 } from './go-process-lifecycle.js'
 import { goDefaultQueue, goQueueEnvironment, goQueuePackage, goQueueWiring } from './go-queue.js'
 import { goSMSEnvironment, goSMSPackage, goSMSWiring } from './go-sms.js'
+import { goSpeechEnvironment, goSpeechPackage, goSpeechWiring } from './go-speech.js'
 import {
   goStorageSearchEnvironment,
   goStorageSearchSelection,
@@ -126,6 +127,7 @@ const SWAP_KINDS = [
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
   ['sms', 'SMS'],
+  ['speech', 'speech'],
   ['translation', 'translation'],
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
@@ -292,6 +294,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
+  const speech = registry.packages[goSpeechPackage(registry, packages) ?? '']?.speech
+  const speechWiring = await goSpeechWiring(registry.module, speech, template)
   const summarization = goSummarizationProvider(registry, packages)
   const summarizationWiring = await goSummarizationWiring(registry.module, summarization, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
@@ -325,6 +329,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const usesEnvironment =
     redis ||
     summarization !== undefined ||
+    speech !== undefined ||
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
@@ -479,6 +484,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{WEB_SEARCH_IMPORTS}}\n', webSearchWiring.imports)
     .replace('{{WEB_SEARCH_SETUP}}\n', () => webSearchWiring.setup)
     .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
+    .replace('{{SPEECH_IMPORTS}}\n', speechWiring.imports)
+    .replace('{{SPEECH_SETUP}}\n', () => speechWiring.setup)
     .replace('{{SUMMARIZATION_IMPORTS}}\n', summarizationWiring.imports)
     .replace('{{SUMMARIZATION_SETUP}}\n', () => summarizationWiring.setup)
     .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
@@ -575,6 +582,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   )
   lines.push(
     ...goUptimeEnvironment(registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime),
+  )
+  lines.push(
+    ...goSpeechEnvironment(
+      registry.packages[goSpeechPackage(registry, packages) ?? '']?.speech,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
     ...goSummarizationEnvironment(goSummarizationProvider(registry, packages)).filter(
@@ -932,7 +944,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, OAuth, payments, queue, rate limiter, permissions, search, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, OAuth, payments, queue, rate limiter, permissions, search, speech, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -955,6 +967,7 @@ export async function changeGoProject(
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
         SMS: goSMSPackage(registry, injected),
+        speech: goSpeechPackage(registry, injected),
         translation: goTranslationPackage(registry, injected),
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
@@ -1003,6 +1016,8 @@ export async function changeGoProject(
     goGeolocationPackage(registry, injected)
     goWebSearchPackage(registry, requested)
     goWebSearchPackage(registry, injected)
+    goSpeechPackage(registry, requested)
+    goSpeechPackage(registry, injected)
     goSummarizationProvider(registry, requested)
     goSummarizationProvider(registry, injected)
     goWebhookPackage(registry, requested)

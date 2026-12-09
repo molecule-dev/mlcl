@@ -320,6 +320,24 @@ Select `@molecule/api-uptime-molecule` to use the hosted probe and scheduled-mon
 
 Run `node scripts/verify-go-uptime.mjs` from the built checkout to exercise the generated SQLite app, default Fetch guard, and hosted swaps against a loopback service with a synthetic credential.
 
+## Configure speech
+
+Select a speech provider when creating a Go API or inject it into an existing app.
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-ai-speech-molecule
+mlcl add @molecule/api-ai-speech-molecule --inject
+mlcl check
+```
+
+The hosted provider requires `MOLECULE_API_KEY` with `broker` or `broker:speech` scope. The OpenAI provider requires `OPENAI_API_KEY`. Set the selected key in the Go API environment or private `.env` before starting the app. Each provider uses its official HTTPS endpoint.
+
+```sh
+mlcl swap @molecule/api-ai-speech-openai --replace @molecule/api-ai-speech-molecule
+```
+
+Retrieve the provider with `aispeech.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aispeech`. Both providers support `aispeech.Synthesizer` and `aispeech.Transcriber`. OpenAI also supports `aispeech.Translator`. Select `@molecule/api-ai-speech` alone to use the core API without configuring a provider.
+
 ## Configure summarization
 
 Select hosted Molecule summarization when creating a Go API or inject it into an existing app.

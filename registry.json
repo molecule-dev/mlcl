@@ -89,6 +89,31 @@
           "servicesURL": "https://api.molecule.dev/api/v1/services"
         }
       },
+      "@molecule/api-ai-speech": {
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
+      },
+      "@molecule/api-ai-speech-molecule": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195",
+        "speech": {
+          "kind": "molecule",
+          "path": "bonds/aispeech/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY"
+        }
+      },
+      "@molecule/api-ai-speech-openai": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195",
+        "speech": {
+          "kind": "openai",
+          "path": "bonds/aispeech/openai",
+          "apiKeyEnv": "OPENAI_API_KEY"
+        }
+      },
       "@molecule/api-ai-summarization": {
         "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
       },

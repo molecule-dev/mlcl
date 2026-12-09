@@ -1804,6 +1804,13 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      speech: z
+        .object({
+          kind: z.enum(['molecule', 'openai']),
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
       summarization: z
         .object({
           path: GoProviderPath,
