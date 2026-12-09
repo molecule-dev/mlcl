@@ -11,7 +11,7 @@ A standalone project runs with `cargo run --locked` and listens on `127.0.0.1:30
 
 The scaffold generates a session signing key in the API’s ignored `.env` file. Keep the same `MOLECULE_SESSION_KEY` across replicas. Use HTTPS for production requests.
 
-To use RSA session signing, set `JWT_PRIVATE_KEY` with optional `JWT_PUBLIC_KEY`, or mount `jwt_private_key.pem` and the optional `jwt_public_key.pem` in `JWT_KEYS_DIR/{NODE_ENV}`. The public key is derived when omitted. `JWT_ALGORITHM` defaults to `RS256`. Keep the same signing keys and algorithm across replicas.
+For asymmetric session signing, set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`, or mount `jwt_private_key.pem` and `jwt_public_key.pem` in `JWT_KEYS_DIR/{NODE_ENV}`. `JWT_ALGORITHM` defaults to `RS256`. RSA can derive the public key from the private key. `ES256`, `ES384`, and `ES512` require matching private and public keys. Keep the same signing keys and algorithm across replicas.
 
 Set `JWT_EXPIRES_TIME` in whole seconds to change the signed session and cookie lifetime. The default is seven days.
 Set `JWT_REFRESH_TIME` in milliseconds to change how old a valid session must be before `GET /users/me` renews it. The default is 30 minutes. For browser sessions, the API renews the HttpOnly cookie and retains the user and device identities.

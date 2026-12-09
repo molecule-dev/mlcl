@@ -51,19 +51,22 @@ async function signingFixture(root, database, fullStack) {
   }
   if (database !== 'postgresql') return settings
 
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-    modulusLength: 2048,
+  const encoding = {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' },
-  })
-  settings.JWT_ALGORITHM = 'RS384'
-  settings.MOLECULE_TEST_JWT_ALGORITHM = 'RS384'
+  }
+  const { privateKey, publicKey } = fullStack
+    ? generateKeyPairSync('ec', { namedCurve: 'secp521r1', ...encoding })
+    : generateKeyPairSync('rsa', { modulusLength: 2048, ...encoding })
+  settings.JWT_ALGORITHM = fullStack ? 'ES512' : 'RS384'
+  settings.MOLECULE_TEST_JWT_ALGORITHM = settings.JWT_ALGORITHM
   settings.MOLECULE_TEST_JWT_PUBLIC_KEY = publicKey
   if (fullStack) {
     const directory = await mkdtemp(join(root, 'rust-jwt-'))
     const profile = join(directory, 'development')
     await mkdir(profile, { mode: 0o700 })
     await writeFile(join(profile, 'jwt_private_key.pem'), privateKey, { flag: 'wx', mode: 0o600 })
+    await writeFile(join(profile, 'jwt_public_key.pem'), publicKey, { flag: 'wx', mode: 0o600 })
     settings.JWT_KEYS_DIR = directory
   } else {
     settings.JWT_PRIVATE_KEY = privateKey.replaceAll('\n', '\\n')
@@ -80,11 +83,12 @@ function verifySigningContract(token) {
   assert.equal(claims.exp - claims.iat, Number(process.env.JWT_EXPIRES_TIME))
   const publicKey = process.env.MOLECULE_TEST_JWT_PUBLIC_KEY
   if (publicKey) {
+    const ec = expected === 'ES512'
     assert.ok(
       verifySignature(
-        'RSA-SHA384',
+        ec ? 'sha512' : 'RSA-SHA384',
         Buffer.from(`${header}.${payload}`),
-        publicKey,
+        ec ? { key: publicKey, dsaEncoding: 'ieee-p1363' } : publicKey,
         Buffer.from(signature, 'base64url'),
       ),
       'The session signature must verify with the fixture public key.',
@@ -1022,7 +1026,7 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('bonds.expect_bond(FX_RATES)'))
       assert.ok(wiring.includes('bonds.expect_bond(SEARCH)'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
-      assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
+      assert.ok(wiring.includes('JsonWebToken::configured_asymmetric(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
       assert.ok(wiring.includes('auth.bond_device_service(&bonds)'))
       await run(

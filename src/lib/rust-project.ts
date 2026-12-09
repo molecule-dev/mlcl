@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '99bf8a62cc98e36c9ded141745eea64fd928bcb4'
+const PREVIEW_RUNTIME = '79c68bb16335e13c7632167e08f6b6035add5bb4'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -747,7 +747,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.expect_bonds(&bonds);
     let settings = bonds.get_or_bond(CONFIG, environment);
     if !bonds.is_bonded(JWT) {
-        let signer = match JsonWebToken::configured_rsa(settings.as_ref())? {
+        let signer = match JsonWebToken::configured_asymmetric(settings.as_ref())? {
             Some(signer) => signer,
             None => {
                 let signing_key = settings.get("MOLECULE_SESSION_KEY")
@@ -1291,7 +1291,8 @@ export async function createRustProject(
       '.env.example':
         '# Set DATABASE_URL when running PostgreSQL.\n' +
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
-        '# For RSA signing, set JWT_PRIVATE_KEY with optional JWT_PUBLIC_KEY, or mount PEM files under JWT_KEYS_DIR/NODE_ENV.\n' +
+        '# For asymmetric signing, set JWT_PRIVATE_KEY and JWT_PUBLIC_KEY or mount PEM files under JWT_KEYS_DIR/NODE_ENV.\n' +
+        '# RSA can derive the public key. ES256, ES384, and ES512 require both keys.\n' +
         '# JWT_ALGORITHM=RS256\n' +
         '# JWT_EXPIRES_TIME=604800\n' +
         '# JWT_REFRESH_TIME=1800000\n' +
