@@ -412,6 +412,8 @@ jobs:
         run: node scripts/verify-go-speech.mjs
       - name: Verify Go summarization scaffolds
         run: node scripts/verify-go-summarization.mjs
+      - name: Verify Go video generation scaffolds
+        run: node scripts/verify-go-video-generation.mjs
       - name: Verify Go web search providers
         run: node scripts/verify-go-web-search.mjs
       - name: Verify Go geolocation providers

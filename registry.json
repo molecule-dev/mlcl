@@ -195,6 +195,19 @@
           "namespaceEnv": "VECTOR_STORE_NAMESPACE"
         }
       },
+      "@molecule/api-ai-video-generation": {
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
+      },
+      "@molecule/api-ai-video-generation-minimax": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195",
+        "videoGeneration": {
+          "path": "bonds/aivideo/minimax",
+          "apiKeyEnv": "MINIMAX_API_KEY"
+        }
+      },
       "@molecule/api-analytics": {
         "minimumRuntime": "v0.0.0-20261208113151-4626700c72e5"
       },

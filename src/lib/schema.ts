@@ -1817,6 +1817,12 @@ export const GoApiRegistry = z.object({
           apiKeyEnv: GoEnvironmentName,
         })
         .optional(),
+      videoGeneration: z
+        .object({
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
       uploads: z
         .union([
           z.object({

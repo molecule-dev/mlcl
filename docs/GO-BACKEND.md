@@ -352,6 +352,20 @@ Set `MOLECULE_API_KEY` in the Go API environment or its private `.env` to a Mole
 
 Retrieve the provider with `aisummary.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aisummary`. Select `@molecule/api-ai-summarization` alone to use the core API without configuring a provider.
 
+## Configure video generation
+
+Select MiniMax when creating a Go API or inject it into an existing app.
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-ai-video-generation-minimax
+mlcl add @molecule/api-ai-video-generation-minimax --inject
+mlcl check
+```
+
+Set `MINIMAX_API_KEY` in the API process environment or private `.env` before starting the app. The scaffold sends the key only to the official MiniMax endpoint and defaults to `MiniMax-H3`. To select another supported model, set `GenerateParams.Model` when submitting a job. The generated `.env.example` leaves the key blank.
+
+Retrieve the provider with `aivideo.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aivideo`. Call `Generate` to submit an asynchronous job and `GetStatus` to retrieve its current state and completed video URL. Select `@molecule/api-ai-video-generation` alone to use the core API without configuring a provider.
+
 ## Configure analytics
 
 Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom, PostHog, or a first-party HTTP sink.

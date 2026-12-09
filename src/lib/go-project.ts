@@ -95,6 +95,11 @@ import {
   goVectorStorePackage,
   goVectorStoreWiring,
 } from './go-vector-store.js'
+import {
+  goVideoGenerationEnvironment,
+  goVideoGenerationProvider,
+  goVideoGenerationWiring,
+} from './go-video-generation.js'
 import { goWebSearchEnvironment, goWebSearchPackage, goWebSearchWiring } from './go-web-search.js'
 import { goWebhookPackage, goWebhookWiring } from './go-webhook.js'
 import { withProjectLock } from './project-lock.js'
@@ -298,6 +303,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const speechWiring = await goSpeechWiring(registry.module, speech, template)
   const summarization = goSummarizationProvider(registry, packages)
   const summarizationWiring = await goSummarizationWiring(registry.module, summarization, template)
+  const videoGeneration = goVideoGenerationProvider(registry, packages)
+  const videoWiring = await goVideoGenerationWiring(registry.module, videoGeneration, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
   const webhookWiring = await goWebhookWiring(registry.module, selectedWebhook, template)
   const delivery = goDeliverySelection(registry, packages)
@@ -330,6 +337,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     redis ||
     summarization !== undefined ||
     speech !== undefined ||
+    videoGeneration !== undefined ||
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
@@ -488,6 +496,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{SPEECH_SETUP}}\n', () => speechWiring.setup)
     .replace('{{SUMMARIZATION_IMPORTS}}\n', summarizationWiring.imports)
     .replace('{{SUMMARIZATION_SETUP}}\n', () => summarizationWiring.setup)
+    .replace('{{VIDEO_GENERATION_IMPORTS}}\n', videoWiring.imports)
+    .replace('{{VIDEO_GENERATION_SETUP}}\n', () => videoWiring.setup)
     .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
     .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
@@ -590,6 +600,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   )
   lines.push(
     ...goSummarizationEnvironment(goSummarizationProvider(registry, packages)).filter(
+      (line) => !line.endsWith('=') || !lines.includes(line),
+    ),
+  )
+  lines.push(
+    ...goVideoGenerationEnvironment(goVideoGenerationProvider(registry, packages)).filter(
       (line) => !line.endsWith('=') || !lines.includes(line),
     ),
   )
@@ -1020,6 +1035,8 @@ export async function changeGoProject(
     goSpeechPackage(registry, injected)
     goSummarizationProvider(registry, requested)
     goSummarizationProvider(registry, injected)
+    goVideoGenerationProvider(registry, requested)
+    goVideoGenerationProvider(registry, injected)
     goWebhookPackage(registry, requested)
     goWebhookPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
