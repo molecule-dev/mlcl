@@ -399,6 +399,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         services.remote ||
         emailDelivery ||
         analytics !== undefined ||
+        logger?.kind === 'axiom' ||
         errorTracking?.kind === 'sentry' ||
         remoteEmbeddings ||
         payment?.kind === 'capture' ||
@@ -418,7 +419,11 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace(
       '{{TIME_IMPORT}}\n',
-      managedAnalytics || embeddings || webhookWiring.usesTime || errorTrackingWiring.managed
+      managedAnalytics ||
+        embeddings ||
+        webhookWiring.usesTime ||
+        errorTrackingWiring.managed ||
+        logger?.kind === 'axiom'
         ? '\t"time"\n'
         : '',
     )
@@ -650,7 +655,9 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   )
   lines.push(...goHTTPEnvironment(registry.packages[goHTTPPackage(registry, packages) ?? '']?.http))
   lines.push(
-    ...goLoggerEnvironment(registry.packages[goLoggerPackage(registry, packages) ?? '']?.logger),
+    ...goLoggerEnvironment(
+      registry.packages[goLoggerPackage(registry, packages) ?? '']?.logger,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
     ...goErrorTrackingEnvironment(

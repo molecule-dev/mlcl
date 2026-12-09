@@ -11,7 +11,7 @@ import { execa } from 'execa'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-logger'
-const modes = ['console', 'pino', 'winston']
+const modes = ['console', 'pino', 'winston', 'axiom']
 const fixture = 'logger_provider_test.go'
 const steps = ['typecheck', 'lint', 'build', 'unit']
 const ownedFiles = ['main.go', fixture, '.env', '.env.example']
@@ -160,6 +160,10 @@ async function verifyLogger() {
     SECURE_COOKIES: 'false',
     PARTITIONED_COOKIES: 'false',
     LOG_LEVEL: '',
+    AXIOM_TOKEN: '',
+    AXIOM_DATASET: '',
+    AXIOM_ORG_ID: '',
+    AXIOM_EDGE_URL: '',
   }
   try {
     const injectable = join(root, 'go-logger-injection')
@@ -182,6 +186,22 @@ async function verifyLogger() {
       'The logger example must have one blank optional log level setting.',
     )
 
+    const axiomCombined = join(root, 'go-logger-axiom-combined')
+    await create(root, axiomCombined, env, [provider('axiom'), '@molecule/api-analytics-axiom'])
+    await selected(axiomCombined, env, 'axiom', goApi)
+    const axiomExample = (await readFile(join(axiomCombined, '.env.example'), 'utf8')).split('\n')
+    for (const key of ['AXIOM_TOKEN', 'AXIOM_DATASET', 'AXIOM_ORG_ID', 'AXIOM_EDGE_URL']) {
+      verify(
+        axiomExample.filter((line) => line.startsWith(`${key}=`)).join('\n') === `${key}=`,
+        'Combined Axiom logging and analytics must have one blank setting per key.',
+      )
+    }
+    passed(
+      await run('go', ['mod', 'tidy'], axiomCombined, env),
+      'Resolve the combined Axiom modules',
+    )
+    passed(await run('go', ['test', './...'], axiomCombined, env), 'Compile combined Axiom wiring')
+
     await create(root, project, env, [core])
     await selected(project, env, 'console', goApi)
     await appendFile(join(project, 'main.go'), '\n// Application-owned code.\n')
@@ -200,7 +220,8 @@ async function verifyLogger() {
     for (const [previous, next] of [
       ['console', 'pino'],
       ['pino', 'winston'],
-      ['winston', 'console'],
+      ['winston', 'axiom'],
+      ['axiom', 'console'],
     ]) {
       const result = await runCLI(
         ['swap', provider(next), '--replace', provider(previous), '--no-interactive'],
@@ -214,7 +235,10 @@ async function verifyLogger() {
     }
     await unchanged(project, managedFiles, original)
     console.log(
-      'Go SQLite passed console, Pino and Winston swaps, scoped levels, and request-log redaction.',
+      'Go SQLite passed console, Pino, Winston and Axiom swaps, scoped levels, and request-log redaction.',
+    )
+    console.log(
+      'Go Axiom logger passed synthetic local ingestion, origin refusal and shutdown drain.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

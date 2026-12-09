@@ -30,16 +30,38 @@ export async function goLoggerWiring(
   readTemplate: (name: string) => Promise<string>,
 ): Promise<{ imports: string; setup: string; managed: boolean }> {
   if (!logger) return { imports: '', setup: '', managed: false }
-  const provider = await readTemplate(`logger_${logger.kind}.go`)
+  let imports = `\tloggerbackend "${module}/${logger.path}"\n\t"${module}/core/logger"\n`
+  let provider = await readTemplate(`logger_${logger.kind}.go`)
+  if (logger.kind === 'axiom') {
+    imports += `\tloggerhttpclient "${module}/${logger.httpPath}"\n`
+    provider = provider
+      .replaceAll('{{AXIOM_TOKEN_ENV}}', JSON.stringify(logger.tokenEnv))
+      .replaceAll('{{AXIOM_DATASET_ENV}}', JSON.stringify(logger.datasetEnv))
+      .replaceAll('{{AXIOM_ORG_ENV}}', JSON.stringify(logger.organizationEnv))
+      .replaceAll('{{AXIOM_EDGE_ENV}}', JSON.stringify(logger.edgeUrlEnv))
+      .replace('{{AXIOM_DEFAULT_ORIGIN}}', JSON.stringify(logger.defaultOrigin))
+      .replace('{{AXIOM_EDGE_SUFFIX}}', JSON.stringify(logger.edgeHostSuffix))
+  }
   const gate = (await readTemplate('logger_gate.go')).replace('{{LOG_LEVEL_ENV}}', logger.levelEnv)
   return {
-    imports: `\tloggerbackend "${module}/${logger.path}"\n\t"${module}/core/logger"\n`,
+    imports,
     setup: provider + gate,
-    managed: logger.kind === 'winston',
+    managed: logger.kind === 'winston' || logger.kind === 'axiom',
   }
 }
 
 export function goLoggerEnvironment(logger?: Logger): string[] {
   if (!logger) return []
-  return ['', '# Minimum log level. Defaults to info.', `${logger.levelEnv}=`]
+  const settings = ['', '# Minimum log level. Defaults to info.', `${logger.levelEnv}=`]
+  if (logger.kind === 'axiom') {
+    settings.push(
+      '',
+      '# Axiom sends logs when its token and dataset are configured.',
+      `${logger.tokenEnv}=`,
+      `${logger.datasetEnv}=`,
+      `${logger.organizationEnv}=`,
+      `${logger.edgeUrlEnv}=`,
+    )
+  }
+  return settings
 }

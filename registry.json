@@ -499,6 +499,24 @@
         "minimumRuntime": "v0.0.0-20261208141135-cf49c0f11f47",
         "defaultLoggerProvider": "@molecule/api-logger-console"
       },
+      "@molecule/api-logger-axiom": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "minimumRuntime": "v0.0.0-20261208191002-a5c50d746292",
+        "logger": {
+          "kind": "axiom",
+          "path": "bonds/logger/axiom",
+          "levelEnv": "LOG_LEVEL",
+          "httpPath": "bonds/http/nethttp",
+          "tokenEnv": "AXIOM_TOKEN",
+          "datasetEnv": "AXIOM_DATASET",
+          "organizationEnv": "AXIOM_ORG_ID",
+          "edgeUrlEnv": "AXIOM_EDGE_URL",
+          "defaultOrigin": "https://api.axiom.co",
+          "edgeHostSuffix": ".edge.axiom.co"
+        }
+      },
       "@molecule/api-logger-console": {
         "requires": [
           "@molecule/api-logger"

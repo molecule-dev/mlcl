@@ -135,9 +135,12 @@ The scaffold bonds the selected provider to `application.Registry()` through `co
 mlcl add @molecule/api-logger --inject
 mlcl swap @molecule/api-logger-pino --replace @molecule/api-logger-console
 mlcl swap @molecule/api-logger-winston --replace @molecule/api-logger-pino
+mlcl swap @molecule/api-logger-axiom --replace @molecule/api-logger-winston
 ```
 
-Select `@molecule/api-logger` at creation with `--packages` or inject it into an existing Go app. The scaffold selects the text console logger by default. Pino and Winston produce structured JSON. All three write to standard error.
+Select `@molecule/api-logger` at creation with `--packages` or inject it into an existing Go app. The scaffold selects the text console logger by default. Pino and Winston produce structured JSON. Axiom writes text to standard error and can send structured logs to a dataset.
+
+Set both `AXIOM_TOKEN` and `AXIOM_DATASET` in the API environment or its ignored `.env` file to enable Axiom ingestion. Leave both blank for console-only logs. Set `AXIOM_ORG_ID` when a personal token needs an organization. `AXIOM_EDGE_URL` optionally selects an official regional HTTPS ingest origin. The scaffold rejects redirects and drains its Axiom queue during shutdown.
 
 Set `LOG_LEVEL` in the API environment or its ignored `.env` file. The application uses `info` when the value is missing or unrecognized. Supported levels are `trace`, `debug`, `info`, `warn`, `error`, and `silent`. Go code can log through `logger.NewBondProxy(application.Registry(), nil)`. To adjust the level at runtime, use `bond.Get[logger.Logger]` with `logger.Category` and call `SetLevel` on the registered `*logger.Proxy`.
 

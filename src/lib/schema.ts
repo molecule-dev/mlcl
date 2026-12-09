@@ -1617,11 +1617,25 @@ export const GoApiRegistry = z.object({
         .optional(),
       defaultLoggerProvider: z.string().optional(),
       logger: z
-        .object({
-          kind: z.enum(['console', 'pino', 'winston']),
-          path: GoProviderPath,
-          levelEnv: GoEnvironmentName,
-        })
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.enum(['console', 'pino', 'winston']),
+            path: GoProviderPath,
+            levelEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('axiom'),
+            path: GoProviderPath,
+            levelEnv: GoEnvironmentName,
+            httpPath: GoProviderPath,
+            tokenEnv: GoEnvironmentName,
+            datasetEnv: GoEnvironmentName,
+            organizationEnv: GoEnvironmentName,
+            edgeUrlEnv: GoEnvironmentName,
+            defaultOrigin: z.string().regex(/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+$/),
+            edgeHostSuffix: z.string().regex(/^\.[a-z0-9]+(?:\.[a-z0-9]+)+$/),
+          }),
+        ])
         .optional(),
       defaultProcessLifecycleProvider: z.string().optional(),
       processLifecycle: z.object({ kind: z.literal('nethttp'), path: GoProviderPath }).optional(),
