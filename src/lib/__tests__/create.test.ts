@@ -108,7 +108,7 @@ describe('Template file inventory', () => {
     }
   })
 
-  it('React has 20 template files', async () => {
+  it('ships the expected React template files', async () => {
     const files = await listTemplateFiles('react')
     expect(files).toEqual([
       'App.tsx.tpl',
@@ -116,6 +116,7 @@ describe('Template file inventory', () => {
       'components/AppLayout.tsx.tpl',
       'components/AuthGuard.tsx.tpl',
       'components/FloatingInput.tsx.tpl',
+      'components/Header.test.tsx.tpl',
       'components/Header.tsx.tpl',
       'components/Icon.tsx.tpl',
       'components/UserMenu.tsx.tpl',

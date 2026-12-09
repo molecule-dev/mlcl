@@ -29,6 +29,7 @@ import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
 import { withProjectLock } from '../lib/project-lock.js'
+import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
 import { detectRustProject, swapRustProvider } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
@@ -90,6 +91,16 @@ export default class Swap extends Command {
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
+    const pythonRoot = detectPythonProject(process.cwd())
+    if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
+      if (!args.molecule) this.error('Name the Python provider to swap in.')
+      await changePythonProject(pythonRoot, [args.molecule], 'swap', {
+        replace: flags.replace,
+        install: flags.install,
+      })
+      this.log(`Wired ${args.molecule} in ${pythonRoot}`)
+      return
+    }
     const target = await this.resolveTarget(args, flags)
     if ('rustPath' in target) {
       await swapRustProvider(target.rustPath, args.molecule, flags.replace)

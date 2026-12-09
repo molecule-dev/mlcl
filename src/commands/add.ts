@@ -45,6 +45,7 @@ import {
   serviceWorkerPackageFor,
 } from '../lib/peer-closure.js'
 import { withProjectLocks } from '../lib/project-lock.js'
+import { changePythonProject, detectPythonProject, isPythonProject } from '../lib/python-project.js'
 import {
   getMoleculeVersion,
   getPackageStack,
@@ -182,8 +183,34 @@ export default class Add extends Command {
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Add)
     assertProjectRuntime(process.cwd(), flags.runtime)
-    const named = (argv as string[]).filter((argument) => argument.length > 0)
+    let named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
+
+    const pythonRoot = detectPythonProject(process.cwd())
+    if (
+      pythonRoot &&
+      (flags.capability || !named.every((name) => name.startsWith('@molecule/app-')))
+    ) {
+      if (flags.capability || flags.dev) this.error('Name the Python packages to add directly.')
+      const frontend = named.filter((name) => name.startsWith('@molecule/app-'))
+      const packages = named
+        .filter((name) => !frontend.includes(name))
+        .map((argument) => {
+          const { name, requestedVersion } = parseAddArgument(argument)
+          if (requestedVersion)
+            this.error('Python package versions are selected by the Molecule registry.')
+          return name
+        })
+      await changePythonProject(pythonRoot, packages, 'add', {
+        inject: flags.inject,
+        install: !flags['no-install'],
+      })
+      this.log(
+        `${flags.inject ? 'Installed and wired' : 'Added'} ${packages.join(', ')} in ${pythonRoot}`,
+      )
+      if (!frontend.length) return
+      named = frontend
+    }
 
     p.intro(chalk.bgCyan(` ${t('commands.add.labels.intro')} `))
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
@@ -451,7 +478,8 @@ export default class Add extends Command {
   private workspaceOf({ name, stack }: AddRequest): string {
     const root = process.cwd()
     const isFullStackRoot =
-      existsSync(join(root, 'api', 'package.json')) && existsSync(join(root, 'app', 'package.json'))
+      (existsSync(join(root, 'api', 'package.json')) || isPythonProject(join(root, 'api'))) &&
+      existsSync(join(root, 'app', 'package.json'))
     if (!isFullStackRoot) return root
     if (stack === 'tooling') {
       p.cancel(t('commands.add.errors.toolingAtRoot', { name }))
