@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, python-backend]
+    branches: [main]
 
 # Supersede, don't stack. Without this, every push starts a full build + test run
 # that goes to completion even after newer commits have landed, so several run at
@@ -12,7 +12,7 @@ on:
 # newest commit's result is meaningful. Nothing here publishes or deploys, so
 # there is no irreversible work to protect — cancel freely.
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository)) && 'python-backend' || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -130,17 +130,10 @@ jobs:
         with:
           path: mlcl
           fetch-depth: 0
-      - name: Resolve the Molecule source pinned by this Python backend
-        id: python-source
-        if: ${{ github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository) }}
-        run: |
-          revision=$(jq -er '.pythonApi.source.rev | select(test("^[0-9a-f]{40}$"))' mlcl/registry.json)
-          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
         with:
           repository: molecule-dev/molecule
-          ref: ${{ steps.python-source.outputs.revision || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:
@@ -337,17 +330,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: mlcl
-      - name: Resolve the Molecule source pinned by this Python backend
-        id: python-source
-        if: ${{ github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository) }}
-        run: |
-          revision=$(jq -er '.pythonApi.source.rev | select(test("^[0-9a-f]{40}$"))' mlcl/registry.json)
-          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
       - name: Check out molecule (public export source of truth — no token needed)
         uses: actions/checkout@v7
         with:
           repository: molecule-dev/molecule
-          ref: ${{ steps.python-source.outputs.revision || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:

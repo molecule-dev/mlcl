@@ -21,7 +21,7 @@ mlcl check --steps typecheck,lint,build,unit
 
 The CLI pins the Python distribution to the Molecule source revision recorded in `registry.json` and refreshes the generated pin when it changes the project's packages. For work across the two repos, set `MLCL_PYTHON_SOURCE` to the checkout's `python/` directory before creating a project. Package changes preserve that editable source.
 
-The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/python-backend/python/PARITY.md) shows which package behaviors have verification. The published Molecule auth client uses the same user and device routes with either database provider.
+The [Molecule Python parity scorecard](https://github.com/molecule-dev/molecule/blob/main/python/PARITY.md) shows which package behaviors have verification. The published Molecule auth client uses the same user and device routes with either database provider.
 
 Add `@molecule/api-resource-bookmark` or `@molecule/api-resource-feature-flag` with `--inject` for the authenticated `/api/bookmarks` and `/api/flags` routes. To evaluate application-wide flags from Python, install `@molecule/api-feature-flags-database` and use `FeatureFlags(app.state.bonds)`. The provider follows the active database when it is swapped and keeps its flag definitions in `molecule_feature_flags`.
 
