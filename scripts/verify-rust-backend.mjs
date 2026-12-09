@@ -1195,17 +1195,27 @@ async function verifyBrowserProject(output) {
       commentStep,
       realtimeStep,
       'Sign out and check the private route guards',
-      'Reject an incorrect password and sign in with the correct one',
+      'Reject an incorrect password on the login page',
+      'Sign in with the updated password',
     ]
     const step = result?.steps?.find(({ title, error }) => error && allowedSteps.includes(title))
     const message =
       typeof step?.error?.message === 'string' ? stripVTControlCharacters(step.error.message) : ''
     const statusMismatch = /Expected:\s*(\d{3})\s+Received:\s*(\d{3})\b/.exec(message)
+    const checks = [
+      'Incorrect password alert',
+      'No cookie after incorrect password',
+      'Redirect after correct password',
+      'Profile after correct password',
+      'Cookie after correct password',
+    ]
+    const check = checks.find((label) => message.includes(label))
     const reason = statusMismatch
       ? ` (expected HTTP ${statusMismatch[1]}, received ${statusMismatch[2]})`
-      : /\b(?:timed out|timeout(?:error|\s+\d+ms))\b/i.test(message)
-        ? ' (timeout)'
-        : ''
+      : [check, /\b(?:timed out|timeout(?:error|:?\s+\d+ms))\b/i.test(message) ? 'timeout' : '']
+          .filter(Boolean)
+          .map((item) => ` (${item})`)
+          .join('')
     await writeResult({
       failure: step
         ? `${step.title}${reason}`

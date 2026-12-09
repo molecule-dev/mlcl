@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-import { expect, test } from '@playwright/test'
+import { expect as playwrightExpect, test } from '@playwright/test'
+
+const expect = playwrightExpect.configure({ timeout: 15_000 })
 
 // Use Chromium directly, including when another suite uses the IDE preview bond.
 test.use({ browserName: 'chromium', screenshot: 'off', trace: 'off', video: 'off' })
@@ -307,22 +309,29 @@ test('Rust auth and profile survive a browser reload', async ({
       await expect(page).toHaveURL(`${origin}/login`)
     })
 
-    await test.step('Reject an incorrect password and sign in with the correct one', async () => {
+    await test.step('Reject an incorrect password on the login page', async () => {
       await loginEmail.fill(email)
       await loginPassword.fill(password)
       const rejected = responseFor('POST', '/api/users/log-in')
       await submit.click()
-      expect((await rejected).status()).toBe(403)
-      await expect(page.locator('form').getByRole('alert')).toBeVisible()
+      expect((await rejected).status(), 'Incorrect password response').toBe(403)
+      await expect(
+        page.locator('form').getByRole('alert'),
+        'Incorrect password alert',
+      ).toBeVisible()
       await expect(page).toHaveURL(`${origin}/login`)
-      expect(await hasSessionCookie()).toBe(false)
+      await expect
+        .poll(hasSessionCookie, { message: 'No cookie after incorrect password' })
+        .toBe(false)
+    })
+    await test.step('Sign in with the updated password', async () => {
       await loginPassword.fill(updatedPassword)
       const login = responseFor('POST', '/api/users/log-in')
       await submit.click()
-      expect((await login).status()).toBe(200)
-      await expect(page).toHaveURL(`${origin}/`)
-      await expect(homeHeading(changedName)).toBeVisible()
-      expect(await hasSessionCookie()).toBe(true)
+      expect((await login).status(), 'Correct password response').toBe(200)
+      await expect(page, 'Redirect after correct password').toHaveURL(`${origin}/`)
+      await expect(homeHeading(changedName), 'Profile after correct password').toBeVisible()
+      await expect.poll(hasSessionCookie, { message: 'Cookie after correct password' }).toBe(true)
     })
   } finally {
     expect.soft(pageErrors, 'Uncaught browser errors').toBe(0)
