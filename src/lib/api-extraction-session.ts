@@ -150,20 +150,9 @@ export function createApiExtractionSession(
       // including TSX, declaration files and unimported global scripts/tests.
       const rootNames = project.getFileSystem().globSync([join(srcDir, '**/*.{ts,tsx}')])
       if (!rootNames.includes(indexPath)) return undefined
-      // Framework packages choose their own JSX types even when they leave JSX
-      // untransformed. The generic defaults otherwise infer these returns as any.
-      const { config } = ts.readConfigFile(join(packageDir, 'tsconfig.json'), host.readFile)
-      const jsxImportSource = config?.compilerOptions?.jsxImportSource
-      const options =
-        typeof jsxImportSource === 'string'
-          ? { ...compilerOptions, jsxImportSource }
-          : compilerOptions
-      const program = ts.createProgram({ rootNames, options, host })
+      const program = ts.createProgram({ rootNames, options: compilerOptions, host })
       const index = program.getSourceFile(indexPath)!
-      return createWrappedNode(index, {
-        typeChecker: program.getTypeChecker(),
-        compilerOptions: options,
-      })
+      return createWrappedNode(index, { typeChecker: program.getTypeChecker(), compilerOptions })
     },
   }
 }
