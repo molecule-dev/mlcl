@@ -122048,6 +122048,7 @@
       "cors@2.8.6": ">= 0.10",
       "country-flag-icons@1.6.20": null,
       "cropperjs@1.6.2": null,
+      "decimal.js@10.6.0": null,
       "dompurify@3.5.1": null,
       "e2b@2.64.0": ">=22.19.0",
       "engine.io@6.6.13": ">=10.2.0",
