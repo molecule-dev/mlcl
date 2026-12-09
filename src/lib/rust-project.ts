@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '1d8bb035384d24448a05106b7ead7c5a5fc5b81c'
+const PREVIEW_RUNTIME = 'd67d2dfb7b2111cb8f27fdd0a08105c4c8257a98'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -355,7 +355,7 @@ use molecule_api::bond::Registry;
 use molecule_api::config::CONFIG;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
-use molecule_api::jwt::{Algorithm, JWT};
+use molecule_api::jwt::{Algorithm, JWT, configured_expiry};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
 use molecule_api::oauth::OAUTH;
@@ -675,6 +675,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let signing_key = settings.get("MOLECULE_SESSION_KEY")
                     .ok_or_else(|| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
                 JsonWebToken::hmac(Algorithm::HS256, signing_key.expose().as_bytes())?
+                    .with_expiry(configured_expiry(settings.as_ref())?)?
             }
         };
         bonds.get_or_bond(JWT, Arc::new(signer));
@@ -1132,6 +1133,7 @@ export async function createRustProject(
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
         '# For RSA signing, set JWT_PRIVATE_KEY with optional JWT_PUBLIC_KEY, or mount PEM files under JWT_KEYS_DIR/NODE_ENV.\n' +
         '# JWT_ALGORITHM=RS256\n' +
+        '# JWT_EXPIRES_TIME=604800\n' +
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
         '# Set MOLECULE_AI_CONVERSATION_PROVIDER to the name of an injected AI provider for chat generation.\n' +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +

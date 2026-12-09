@@ -60,7 +60,16 @@ test('Rust auth and profile survive a browser reload', async ({
       await page.locator('#signup-name').fill(fixture)
       const registration = responseFor('POST', '/api/users')
       await submit.click()
-      expect((await registration).status()).toBe(201)
+      const registered = await registration
+      expect(registered.status()).toBe(201)
+      const lifetime = Number(process.env.JWT_EXPIRES_TIME)
+      if (Number.isInteger(lifetime) && lifetime > 0) {
+        const definition = (await registered.headerValues('set-cookie')).find((cookie) =>
+          /^(?:__Host-)?token=/.test(cookie),
+        )
+        const maxAge = definition?.match(/;\s*Max-Age=(\d+)(?:;|$)/i)?.[1]
+        expect(Number(maxAge)).toBe(lifetime)
+      }
       await expect(page).toHaveURL(`${origin}/`)
       await expect(homeHeading(fixture)).toBeVisible()
       expect(await hasSessionCookie()).toBe(true)

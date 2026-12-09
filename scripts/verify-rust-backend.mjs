@@ -39,6 +39,7 @@ async function signingFixture(root, database, fullStack) {
     JWT_PUBLIC_KEY: '',
     JWT_KEYS_DIR: '',
     JWT_ALGORITHM: '',
+    JWT_EXPIRES_TIME: database === 'postgresql' ? '1200' : '900',
     MOLECULE_TEST_JWT_ALGORITHM: 'HS256',
     MOLECULE_TEST_JWT_PUBLIC_KEY: '',
   }
@@ -64,11 +65,13 @@ async function signingFixture(root, database, fullStack) {
   return settings
 }
 
-function verifySigningAlgorithm(token) {
+function verifySigningContract(token) {
   const expected = process.env.MOLECULE_TEST_JWT_ALGORITHM
   if (!expected) return
   const [header, payload, signature] = token.split('.')
   assert.equal(JSON.parse(Buffer.from(header, 'base64url').toString()).alg, expected)
+  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString())
+  assert.equal(claims.exp - claims.iat, Number(process.env.JWT_EXPIRES_TIME))
   const publicKey = process.env.MOLECULE_TEST_JWT_PUBLIC_KEY
   if (publicKey) {
     assert.ok(
@@ -1590,7 +1593,7 @@ async function verifyClient(endpoint, options) {
     phase = 'current device'
     const token = client.getAccessToken()
     assert.ok(typeof token === 'string' && token.length > 0)
-    verifySigningAlgorithm(token)
+    verifySigningContract(token)
     const headers = { authorization: `Bearer ${token}` }
     const devices = await fetch(`${baseURL}/devices`, { headers })
     assert.equal(devices.status, 200)
@@ -1600,7 +1603,7 @@ async function verifyClient(endpoint, options) {
     assert.equal((await client.refresh()).user.id, user.id)
     const refreshed = client.getAccessToken()
     assert.ok(typeof refreshed === 'string' && refreshed.length > 0)
-    verifySigningAlgorithm(refreshed)
+    verifySigningContract(refreshed)
     const refreshedHeaders = { authorization: `Bearer ${refreshed}` }
     const profile = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
     assert.equal(profile.status, 200)
