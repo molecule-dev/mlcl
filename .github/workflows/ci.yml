@@ -309,3 +309,5 @@ jobs:
         run: node scripts/verify-go-storage-search.mjs
         env:
           MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      - name: Verify Go web search providers
+        run: node scripts/verify-go-web-search.mjs

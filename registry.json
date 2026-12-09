@@ -837,6 +837,31 @@
           "keyPattern": "^(mk_|mbk_)[A-Za-z0-9._~+/-]+=*$"
         }
       },
+      "@molecule/api-web-search": {
+        "minimumRuntime": "v0.0.0-20261208103852-53d5d8b82fc5"
+      },
+      "@molecule/api-web-search-brave": {
+        "requires": [
+          "@molecule/api-web-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261209005625-db9dd20adedf",
+        "webSearch": {
+          "kind": "brave",
+          "path": "bonds/websearch/brave",
+          "apiKeyEnv": "BRAVE_SEARCH_API_KEY"
+        }
+      },
+      "@molecule/api-web-search-molecule": {
+        "requires": [
+          "@molecule/api-web-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261208103852-53d5d8b82fc5",
+        "webSearch": {
+          "kind": "molecule",
+          "path": "bonds/websearch/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY"
+        }
+      },
       "@molecule/api-webhook": {
         "minimumRuntime": "v0.0.0-20261208154016-e3a151451b3f"
       },

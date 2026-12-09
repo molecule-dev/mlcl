@@ -27,6 +27,7 @@ import (
 {{LOGGER_IMPORTS}}
 {{QUEUE_IMPORTS}}
 {{UPTIME_IMPORTS}}
+{{WEB_SEARCH_IMPORTS}}
 {{CAPTURE_IMPORTS}}
 {{STORAGE_SEARCH_IMPORTS}}
 {{DELIVERY_IMPORTS}}
@@ -77,6 +78,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{HTTP_SETUP}}
 {{QUEUE_SETUP}}
 {{UPTIME_SETUP}}
+{{WEB_SEARCH_SETUP}}
 	pool, err := database.Open(ctx, connection)
 	if err != nil {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
@@ -105,6 +107,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{HTTP_BOND}}
 {{QUEUE_BOND}}
 {{UPTIME_BOND}}
+{{WEB_SEARCH_BOND}}
 	return {{APPLICATION_RETURN}}, nil
 }
 

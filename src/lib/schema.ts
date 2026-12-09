@@ -1630,6 +1630,13 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       defaultUptimeProvider: z.string().optional(),
+      webSearch: z
+        .object({
+          kind: z.enum(['brave', 'molecule']),
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
       webhookCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
       channelCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
       uptime: z

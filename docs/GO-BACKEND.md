@@ -73,6 +73,22 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure public web search
+
+Select a provider explicitly. The Go web search core alone leaves the application's web search bond unconfigured.
+
+```sh
+mlcl add @molecule/api-web-search-brave --inject
+mlcl swap @molecule/api-web-search-molecule --replace @molecule/api-web-search-brave --no-interactive
+mlcl check --steps typecheck,lint,build,unit
+```
+
+Set `BRAVE_SEARCH_API_KEY` for Brave or `MOLECULE_API_KEY` for hosted Molecule in the Go API's private `.env`. The hosted project key needs the `broker` or `broker:web-search` scope. For a React full-stack project the Go API lives in `api/`. The selected provider requires its key at startup. Generated examples leave the key empty, and adding or swapping a provider preserves the app's environment files.
+
+The scaffold bonds the selected provider to `application.Registry()` through `core/websearch`. Call `websearch.RequireProvider(application.Registry())` from server code, then pass a query and `websearch.Options` to `Search`. Treat returned titles, links, and descriptions as untrusted data. The generated provider uses the service's public HTTPS endpoint and refuses redirects.
+
+`node scripts/verify-go-web-search.mjs` checks both providers against isolated loopback stubs using synthetic keys. It checks the standalone swap, the generated React Go API, request formats, credential errors, redirects, and rate limiting.
+
 ## Configure logging
 
 ```sh

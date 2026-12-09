@@ -32,6 +32,7 @@ import {
   goUptimePackage,
   goUptimeWiring,
 } from './go-uptime.js'
+import { goWebSearchEnvironment, goWebSearchPackage, goWebSearchWiring } from './go-web-search.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -54,6 +55,7 @@ const SWAP_KINDS = [
   ['search', 'search'],
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
+  ['webSearch', 'web search'],
 ] as const
 const STATE = z.object({
   version: z.literal(1),
@@ -202,6 +204,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const queueWiring = await goQueueWiring(registry.module, queue, template)
   const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
+  const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
+  const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
   const captureWiring = await goCaptureWiring(registry, packages, template)
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
@@ -225,7 +229,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     smtp ||
     services.remote ||
     oauth.imports !== '' ||
-    delivery.webPush !== undefined
+    delivery.webPush !== undefined ||
+    webSearch !== undefined
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -282,6 +287,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{UPTIME_SETUP}}\n', () => uptimeWiring.setup)
     .replace('{{UPTIME_BOND}}\n', uptimeWiring.bond)
     .replace('{{UPTIME_CLOSE}}\n', uptimeWiring.close)
+    .replace('{{WEB_SEARCH_IMPORTS}}\n', webSearchWiring.imports)
+    .replace('{{WEB_SEARCH_SETUP}}\n', () => webSearchWiring.setup)
+    .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
     .replace('{{CAPTURE_SETUP}}\n', captureWiring.setup)
     .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)
@@ -381,6 +389,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   )
   lines.push(
     ...goUptimeEnvironment(registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime),
+  )
+  lines.push(
+    ...goWebSearchEnvironment(
+      registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(...goHTTPEnvironment(registry.packages[goHTTPPackage(registry, packages) ?? '']?.http))
   lines.push(
@@ -635,7 +648,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, cache, HTTP client, logger, queue, rate limiter, permissions, search, uploads or uptime provider to swap in.',
+          'Select a supported Go database, cache, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime or web search provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -651,6 +664,7 @@ export async function changeGoProject(
         search: storage.searchPackage,
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
+        'web search': goWebSearchPackage(registry, injected),
       }
       const current = active[kind]
       if (!current)
@@ -671,6 +685,8 @@ export async function changeGoProject(
     }
     goCachePackage(registry, requested)
     goCachePackage(registry, injected)
+    goWebSearchPackage(registry, requested)
+    goWebSearchPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
     goStorageSearchSelection(registry, injected, databasePackage(registry, injected))
     if (operation === 'add' && !options.inject) {
