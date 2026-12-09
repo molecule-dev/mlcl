@@ -1627,6 +1627,13 @@ export const GoApiRegistry = z.object({
             urlEnv: GoEnvironmentName,
             scopeEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('sqs'),
+            path: GoProviderPath,
+            regionEnv: GoEnvironmentName,
+            accountEnv: GoEnvironmentName,
+            scopeEnv: GoEnvironmentName,
+          }),
         ])
         .optional(),
       defaultUptimeProvider: z.string().optional(),

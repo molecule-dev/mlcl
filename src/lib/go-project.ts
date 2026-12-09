@@ -275,7 +275,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
       '{{URL_IMPORT}}\n',
       redis ||
         cache?.kind === 'redis' ||
-        queueWiring.remote ||
+        (queueWiring.remote && queue?.kind !== 'sqs') ||
         services.remote ||
         smtp ||
         analytics !== undefined ||

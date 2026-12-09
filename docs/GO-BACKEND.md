@@ -166,9 +166,19 @@ Select `@molecule/api-queue` at creation with `--packages` or inject it into an 
 | `@molecule/api-queue-redis`    | `REDIS_URL` (`redis://` or `rediss://`) and `QUEUE_REDIS_NAMESPACE`.  |
 | `@molecule/api-queue-rabbitmq` | `RABBITMQ_URL` (`amqp://` or `amqps://`) and `QUEUE_RABBITMQ_PREFIX`. |
 
-Give each deployment its own queue scope and share it with its replicas. Scopes start with a letter or digit and can include up to 80 letters, digits, underscores, and hyphens. The RabbitMQ scaffold appends a period to the scope. For example, a scope of `orders` permits `orders.process-payment`. Use a broker account with permissions limited to that application's queues. Put connection settings in the API environment or its ignored `.env` file. Remote providers check the connection at startup. Drain outstanding jobs before swapping providers.
+Give each deployment its own queue scope and share it with its replicas. Redis and RabbitMQ scopes start with a letter or digit and can include up to 80 letters, digits, underscores, and hyphens. The RabbitMQ scaffold appends a period to the scope. For example, a scope of `orders` permits `orders.process-payment`. Use a broker account with permissions limited to that application's queues. Put connection settings in the API environment or its ignored `.env` file. Redis and RabbitMQ check the connection at startup. Drain outstanding jobs before swapping providers.
 
 Run `node scripts/verify-go-queue.mjs` from the built checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` set to loopback services. The verifier creates temporary SQLite files and owns only its dedicated `go-` namespaces and queues.
+
+### Use Amazon SQS
+
+Select `@molecule/api-queue-sqs` with `mlcl create --packages` or run `mlcl add @molecule/api-queue-sqs --inject` if the app has no queue provider. For an app using memory, run `mlcl swap @molecule/api-queue-sqs --replace @molecule/api-queue-memory`.
+
+Set `AWS_REGION` to the queues' AWS region and `QUEUE_SQS_ACCOUNT_ID` to the 12-digit owner account. Set `QUEUE_SQS_PREFIX` to a prefix unique to the deployment. Use up to 64 ASCII letters, digits, hyphens or underscores. Start with a letter or digit and end with a hyphen or underscore. Pass the full scoped queue name when opening a queue. For example, `orders-production-` permits `orders-production-delivery`.
+
+The AWS SDK uses its default credential chain. Give the deployment an AWS role or profile limited to the queues it uses. The scaffold validates the settings at startup and resolves queues on demand. Provision queues in the configured account and region before starting workers. The scaffold leaves automatic queue creation disabled and starts with an empty settings example.
+
+Run `node scripts/verify-go-sqs.mjs` from the built checkout to exercise the generated SQLite app, both swap directions, and scoped SQS operations against a loopback fixture with synthetic AWS credentials.
 
 ## Capture channel messages during development
 

@@ -33,9 +33,14 @@ export async function goQueueWiring(
   let setup = await readTemplate(`queue_${queue.kind}.go`)
   const remote = queue.kind !== 'memory'
   if (remote) {
-    setup = setup
-      .replaceAll('{{QUEUE_URL_ENV}}', queue.urlEnv)
-      .replaceAll('{{QUEUE_SCOPE_ENV}}', queue.scopeEnv)
+    setup = setup.replaceAll('{{QUEUE_SCOPE_ENV}}', queue.scopeEnv)
+    if (queue.kind === 'sqs') {
+      setup = setup
+        .replaceAll('{{QUEUE_REGION_ENV}}', queue.regionEnv)
+        .replaceAll('{{QUEUE_ACCOUNT_ENV}}', queue.accountEnv)
+    } else {
+      setup = setup.replaceAll('{{QUEUE_URL_ENV}}', queue.urlEnv)
+    }
   }
   return {
     imports: `\tqueuebackend "${module}/${queue.path}"\n\t"${module}/core/queue"\n`,
@@ -47,6 +52,16 @@ export async function goQueueWiring(
 
 export function goQueueEnvironment(queue?: Queue): string[] {
   if (!queue || queue.kind === 'memory') return []
+  if (queue.kind === 'sqs') {
+    return [
+      '',
+      '# The AWS SDK uses its default credential chain. Use a deployment role with scoped access.',
+      `${queue.regionEnv}=`,
+      `${queue.accountEnv}=`,
+      '# Use a queue-name prefix unique to this app and end it with a hyphen or underscore.',
+      `${queue.scopeEnv}=`,
+    ]
+  }
   return [
     '',
     '# Use a queue scope shared only by replicas of this application.',

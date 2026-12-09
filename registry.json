@@ -417,6 +417,19 @@
           "scopeEnv": "QUEUE_REDIS_NAMESPACE"
         }
       },
+      "@molecule/api-queue-sqs": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "minimumRuntime": "v0.0.0-20261208213855-ea59c1e9f21c",
+        "queue": {
+          "kind": "sqs",
+          "path": "bonds/queue/sqs",
+          "regionEnv": "AWS_REGION",
+          "accountEnv": "QUEUE_SQS_ACCOUNT_ID",
+          "scopeEnv": "QUEUE_SQS_PREFIX"
+        }
+      },
       "@molecule/api-rate-limit": {
         "minimumRuntime": "v0.0.0-20261207102959-ebb27d775193"
       },
