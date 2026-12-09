@@ -57,9 +57,9 @@ type analyticsFixtureRecord struct {
 }
 
 type analyticsFixtureSink struct {
-	url, origin, posthogKey       string
-	records                       chan analyticsFixtureRecord
-	requests, redirects, rejected atomic.Int32
+	url, origin, posthogKey, mixpanelToken string
+	records                                chan analyticsFixtureRecord
+	requests, redirects, rejected          atomic.Int32
 }
 
 func TestAnalyticsProvider(t *testing.T) {
@@ -91,6 +91,8 @@ func TestAnalyticsProvider(t *testing.T) {
 		verifyAxiomScaffold(t, sink)
 	case "http":
 		verifyHTTPAnalyticsScaffold(t, sink)
+	case "mixpanel":
+		verifyMixpanelScaffold(t, sink)
 	case "posthog":
 		verifyPostHogScaffold(t, sink)
 	default:
@@ -98,6 +100,74 @@ func TestAnalyticsProvider(t *testing.T) {
 	}
 	if len(sink.records) != 0 || sink.rejected.Load() != 0 {
 		t.Fatal("analytics attempted an unexpected outbound request")
+	}
+}
+
+func verifyMixpanelScaffold(t *testing.T, sink *analyticsFixtureSink) {
+	t.Helper()
+	if sink.mixpanelToken == "" {
+		t.Fatal("Mixpanel needs a synthetic project token")
+	}
+	t.Run("keyless startup", func(t *testing.T) {
+		t.Setenv("MIXPANEL_TOKEN", "")
+		application, err := newApplication(t.Context())
+		if err != nil {
+			t.Fatal("Mixpanel prevented unconfigured startup")
+		}
+		t.Cleanup(func() { _ = application.Close() })
+		verifyAnalyticsHealth(t, application)
+		sendAnalyticsFixtureEvents(t, application.Registry())
+		if sink.requests.Load() != 0 {
+			t.Fatal("unconfigured Mixpanel sent traffic")
+		}
+	})
+	for _, invalid := range []string{"http://api.mixpanel.com", "https://api.mixpanel.com.go-analytics.invalid", "https://api.mixpanel.com/track"} {
+		t.Setenv("MIXPANEL_HOST", invalid)
+		expectAnalyticsStartupFailure(t, "MIXPANEL_HOST", invalid)
+	}
+	for _, test := range []struct{ setting, host string }{
+		{"", "api.mixpanel.com"},
+		{"https://api-eu.mixpanel.com/", "api-eu.mixpanel.com"},
+		{"api-in.mixpanel.com", "api-in.mixpanel.com"},
+	} {
+		t.Run(test.host, func(t *testing.T) {
+			t.Setenv("MIXPANEL_HOST", test.setting)
+			application, err := newApplication(t.Context())
+			if err != nil {
+				t.Fatal("the selected Mixpanel origin did not start")
+			}
+			t.Cleanup(func() { _ = application.Close() })
+			verifyAnalyticsHealth(t, application)
+			registry := application.Registry()
+			sendAnalyticsFixtureEvents(t, registry)
+			track, person, page, group := sink.next(t), sink.next(t), sink.next(t), sink.next(t)
+			for _, record := range []analyticsFixtureRecord{track, person, page, group} {
+				if record.host != test.host {
+					t.Fatal("Mixpanel used the wrong regional origin")
+				}
+			}
+			trackProperties, _ := track.payload["properties"].(map[string]any)
+			pageProperties, _ := page.payload["properties"].(map[string]any)
+			personTraits, _ := person.payload["$set"].(map[string]any)
+			groupTraits, _ := group.payload["$set"].(map[string]any)
+			if track.kind != "/track" || track.payload["event"] != analyticsFixtureTrack || trackProperties["distinct_id"] != analyticsFixturePerson ||
+				person.kind != "/engage" || person.payload["$distinct_id"] != analyticsFixturePerson || personTraits["$name"] != "go-analytics-name" ||
+				page.kind != "/track" || pageProperties["page_path"] != analyticsFixturePage ||
+				group.kind != "/groups" || group.payload["$group_id"] != analyticsFixtureGroup || group.payload["$group_key"] != analyticsFixtureGroupType ||
+				groupTraits["plan"] != "go-analytics-plan" {
+				t.Fatal("Mixpanel changed the event, person, page or group contract")
+			}
+			if err := analytics.FlushForApp(t.Context(), registry); err != nil || len(sink.records) != 0 {
+				t.Fatal("Mixpanel did not deliver analytics synchronously")
+			}
+			if err := analytics.Track(t.Context(), registry, analytics.Event{Name: analyticsFixtureRedirect}); err == nil ||
+				strings.Contains(err.Error(), analyticsFixturePrivate) || strings.Contains(err.Error(), sink.mixpanelToken) {
+				t.Fatal("Mixpanel followed a redirect or exposed private configuration")
+			}
+		})
+	}
+	if sink.redirects.Load() != 3 {
+		t.Fatal("Mixpanel did not exercise each regional redirect fixture")
 	}
 }
 
@@ -491,13 +561,15 @@ func newAnalyticsFixtureSink(t *testing.T) *analyticsFixtureSink {
 	sink.url = server.URL + analyticsFixturePath + "?scope=go-analytics-fixture"
 	sink.origin = server.URL
 	sink.posthogKey = os.Getenv("POSTHOG_API_KEY")
+	sink.mixpanelToken = os.Getenv("MIXPANEL_TOKEN")
 	original := http.DefaultTransport
 	http.DefaultTransport = analyticsFixtureTransport(func(request *http.Request) (*http.Response, error) {
 		sink.requests.Add(1)
 		address := request.URL
 		allowed := (address.Scheme == target.Scheme && address.Host == target.Host && (address.Path == analyticsFixturePath || address.Path == analyticsFixturePostHogPath)) ||
 			(address.Scheme == "https" && address.Host == analyticsFixtureCentral && address.Path == "/v1/datasets/"+analyticsFixtureDataset+"/ingest") ||
-			(address.Scheme == "https" && address.Host == analyticsFixtureEdge && address.Path == "/v1/ingest/"+analyticsFixtureDataset)
+			(address.Scheme == "https" && address.Host == analyticsFixtureEdge && address.Path == "/v1/ingest/"+analyticsFixtureDataset) ||
+			(address.Scheme == "https" && mixpanelFixtureHost(address.Host) && (address.Path == "/track" || address.Path == "/engage" || address.Path == "/groups"))
 		if !allowed {
 			sink.rejected.Add(1)
 			return nil, errors.New("unexpected analytics destination or redirect")
@@ -508,6 +580,43 @@ func newAnalyticsFixtureSink(t *testing.T) *analyticsFixtureSink {
 	})
 	t.Cleanup(func() { http.DefaultTransport = original })
 	return sink
+}
+
+func mixpanelFixtureHost(host string) bool {
+	return host == "api.mixpanel.com" || host == "api-eu.mixpanel.com" || host == "api-in.mixpanel.com"
+}
+
+func (sink *analyticsFixtureSink) serveMixpanel(t *testing.T, w http.ResponseWriter, r *http.Request) {
+	t.Helper()
+	var batch []map[string]any
+	if r.Header.Get("Content-Type") != "application/json" || r.Header.Get("Authorization") != "" ||
+		r.URL.Query().Get("ip") != "0" || r.URL.Query().Get("verbose") != "1" ||
+		json.NewDecoder(r.Body).Decode(&batch) != nil || len(batch) != 1 {
+		t.Error("Mixpanel did not use the expected native ingestion format")
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	payload := batch[0]
+	token := payload["$token"]
+	if r.URL.Path == "/track" {
+		properties, _ := payload["properties"].(map[string]any)
+		token = properties["token"]
+	}
+	if sink.mixpanelToken == "" || token != sink.mixpanelToken {
+		t.Error("Mixpanel did not use the selected fixture credential")
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if payload["event"] == analyticsFixtureRedirect {
+		sink.redirects.Add(1)
+		w.Header().Set("Location", "https://go-analytics.invalid/forbidden")
+		w.WriteHeader(http.StatusTemporaryRedirect)
+		_, _ = io.WriteString(w, analyticsFixturePrivate)
+		return
+	}
+	sink.records <- analyticsFixtureRecord{host: r.Host, kind: r.URL.Path, payload: payload}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = io.WriteString(w, `{"status":1}`)
 }
 
 func (sink *analyticsFixtureSink) next(t *testing.T) analyticsFixtureRecord {
@@ -525,6 +634,10 @@ func (sink *analyticsFixtureSink) serve(t *testing.T, w http.ResponseWriter, r *
 	if r.Method != http.MethodPost {
 		t.Error("analytics request did not use POST")
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if mixpanelFixtureHost(r.Host) {
+		sink.serveMixpanel(t, w, r)
 		return
 	}
 	if r.URL.Path == analyticsFixturePostHogPath {

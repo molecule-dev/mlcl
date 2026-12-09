@@ -1771,6 +1771,16 @@ export const GoApiRegistry = z.object({
             urlEnv: GoEnvironmentName,
           }),
           z.object({
+            kind: z.literal('mixpanel'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            tokenEnv: GoEnvironmentName,
+            hostEnv: GoEnvironmentName,
+            groupTypeEnv: GoEnvironmentName,
+            defaultHost: z.url(),
+            cloudOrigins: z.array(z.url()).nonempty(),
+          }),
+          z.object({
             kind: z.literal('posthog'),
             path: GoProviderPath,
             httpPath: GoProviderPath,

@@ -371,7 +371,7 @@ Retrieve the provider with `aivideo.RequireProvider(application.Registry())` fro
 
 ## Configure analytics
 
-Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom, PostHog, or a first-party HTTP sink.
+Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom, Mixpanel, PostHog, or a first-party HTTP sink.
 
 ```sh
 mlcl add @molecule/api-analytics-axiom --inject
@@ -383,9 +383,11 @@ Set `AXIOM_TOKEN` and `AXIOM_DATASET` together in the Go API's private `.env`. S
 
 For PostHog, set `POSTHOG_API_KEY` to the project API key. `POSTHOG_HOST` defaults to `https://us.i.posthog.com`; use `https://eu.i.posthog.com` for an EU project or set your self-hosted origin. For self-hosted PostHog, configure the key and origin together in `.env` or together in the process environment. `POSTHOG_GROUP_TYPE` defaults to `company`. With a project key, the app batches events and drains them during bounded shutdown.
 
-For the HTTP sink, set `MOLECULE_ANALYTICS_URL` to your explicit first-party HTTPS endpoint. Loopback HTTP works for local testing. All three clients refuse redirects. React full-stack projects store these settings in `api/.env`. Generated examples leave the settings empty.
+For Mixpanel, set `MIXPANEL_TOKEN` to the project token. `MIXPANEL_HOST` defaults to `https://api.mixpanel.com`. Select `https://api-eu.mixpanel.com` or `https://api-in.mixpanel.com` for a regional project. `MIXPANEL_GROUP_TYPE` defaults to `company`. Events are sent immediately when the token is set.
 
-Use `analytics.Track(ctx, application.Registry(), event)` to emit an event from app code. Review event fields before sending them to either provider. The scaffold leaves general request instrumentation up to the application.
+For the HTTP sink, set `MOLECULE_ANALYTICS_URL` to your explicit first-party HTTPS endpoint. Loopback HTTP works for local testing. All four clients refuse redirects. React full-stack projects store these settings in `api/.env`. Generated examples leave the settings empty.
+
+Use `analytics.Track(ctx, application.Registry(), event)` to emit an event from app code. The scaffold leaves general request instrumentation up to the application.
 
 `node scripts/verify-go-analytics.mjs` checks generated apps, provider swaps, Axiom shutdown and loopback protocols with synthetic events.
 

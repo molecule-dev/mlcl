@@ -355,8 +355,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     imageGeneration !== undefined ||
     payment !== undefined ||
     (geolocation !== undefined && 'baseUrlEnv' in geolocation) ||
-    analytics?.kind === 'http' ||
-    analytics?.kind === 'posthog'
+    (analytics !== undefined && analytics.kind !== 'axiom')
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -398,7 +397,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         (queueWiring.remote && queue?.kind !== 'sqs') ||
         services.remote ||
         emailDelivery ||
-        analytics !== undefined ||
+        (analytics !== undefined && analytics.kind !== 'mixpanel') ||
         logger?.kind === 'axiom' ||
         errorTracking?.kind === 'sentry' ||
         remoteEmbeddings ||

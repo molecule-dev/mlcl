@@ -42,6 +42,28 @@ export async function goAnalyticsWiring(
       helpers: '',
     }
   }
+  if (provider.kind === 'mixpanel') {
+    const helpers = (await readTemplate('analytics_mixpanel.go'))
+      .replace('{{MIXPANEL_TOKEN_ENV}}', JSON.stringify(provider.tokenEnv))
+      .replace('{{MIXPANEL_HOST_ENV}}', JSON.stringify(provider.hostEnv))
+      .replace('{{MIXPANEL_GROUP_TYPE_ENV}}', JSON.stringify(provider.groupTypeEnv))
+      .replace('{{MIXPANEL_DEFAULT_HOST}}', JSON.stringify(provider.defaultHost))
+      .replace(
+        '{{MIXPANEL_CLOUD_ORIGINS}}',
+        provider.cloudOrigins.map((origin) => JSON.stringify(origin)).join(', '),
+      )
+    return {
+      imports,
+      setup:
+        '\tanalyticsProvider, err := openMixpanelAnalytics(setting)\n' +
+        '\tif err != nil {\n\t\treturn nil, err\n\t}\n',
+      bond: bond.replace(
+        '{{ANALYTICS_REGISTER}}',
+        'analytics.SetProvider(application.Registry(), analyticsProvider)',
+      ),
+      helpers,
+    }
+  }
   const managed = await readTemplate('analytics_batched_shutdown.go')
   if (provider.kind === 'posthog') {
     const helpers = (await readTemplate('analytics_posthog.go'))
@@ -91,6 +113,15 @@ export function goAnalyticsEnvironment(provider?: Analytics): string[] {
   if (!provider) return []
   if (provider.kind === 'http') {
     return ['', '# HTTP analytics requires an explicit first-party sink.', `${provider.urlEnv}=`]
+  }
+  if (provider.kind === 'mixpanel') {
+    return [
+      '',
+      '# Mixpanel analytics sends events when a project token is configured.',
+      `${provider.tokenEnv}=`,
+      `${provider.hostEnv}=`,
+      `${provider.groupTypeEnv}=`,
+    ]
   }
   if (provider.kind === 'posthog') {
     return [

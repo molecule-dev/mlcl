@@ -267,6 +267,26 @@
           "urlEnv": "MOLECULE_ANALYTICS_URL"
         }
       },
+      "@molecule/api-analytics-mixpanel": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "minimumRuntime": "v0.0.0-20261209204222-817fe8212e53",
+        "analytics": {
+          "kind": "mixpanel",
+          "path": "bonds/analytics/mixpanel",
+          "httpPath": "bonds/http/nethttp",
+          "tokenEnv": "MIXPANEL_TOKEN",
+          "hostEnv": "MIXPANEL_HOST",
+          "groupTypeEnv": "MIXPANEL_GROUP_TYPE",
+          "defaultHost": "https://api.mixpanel.com",
+          "cloudOrigins": [
+            "https://api.mixpanel.com",
+            "https://api-eu.mixpanel.com",
+            "https://api-in.mixpanel.com"
+          ]
+        }
+      },
       "@molecule/api-analytics-posthog": {
         "requires": [
           "@molecule/api-analytics"
