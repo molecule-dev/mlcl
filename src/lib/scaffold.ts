@@ -8764,6 +8764,8 @@ export function HomeScreen(): React.ReactElement {
     `node_modules/
 /dist/
 ${ENV_SECRETS_GITIGNORE}
+*.log
+.DS_Store
 /.expo/
 /ios/
 /android/

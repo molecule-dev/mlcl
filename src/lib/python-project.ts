@@ -490,7 +490,7 @@ export async function createPythonProject(
     const existingIgnore = (await readOptional(ignore))?.toString() ?? ''
     await atomicWrite(
       ignore,
-      `${existingIgnore.trimEnd()}\n.env\n.env.local\n.venv/\n__pycache__/\ndata/\n`.trimStart(),
+      `${existingIgnore.trimEnd()}\n.env*\n!.env.example\n*.log\n.DS_Store\n.mol-*\n.venv/\n__pycache__/\ndata/\n`.trimStart(),
     )
     await writeFile(
       join(root, '.env'),

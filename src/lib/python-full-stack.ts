@@ -11,7 +11,12 @@ import { z } from 'zod'
 
 import { npmInstall } from './npm-install.js'
 import { createPythonProject } from './python-project.js'
-import { CONCURRENTLY_VERSION, ensureRootNpmrc, FULL_STACK_DEV_SCRIPT } from './scaffold.js'
+import {
+  CONCURRENTLY_VERSION,
+  ensureRootNpmrc,
+  ENV_SECRETS_GITIGNORE,
+  FULL_STACK_DEV_SCRIPT,
+} from './scaffold.js'
 
 const CLI_PATH = fileURLToPath(new URL('../../bin/run.js', import.meta.url))
 const frontendResult = z.object({
@@ -108,7 +113,11 @@ export async function createPythonFullStack(options: PythonFullStackOptions): Pr
     const python = await createPythonProject(api, `${name}-api`, apiPackages, install, true)
     const ignore = join(root, '.gitignore')
     if (!existsSync(ignore)) {
-      await writeFile(ignore, 'node_modules/\n', { flag: 'wx' })
+      await writeFile(
+        ignore,
+        `node_modules/\n${ENV_SECRETS_GITIGNORE}\n*.log\n.DS_Store\n.mol-*\n`,
+        { flag: 'wx' },
+      )
       created.push(ignore)
     }
     return {

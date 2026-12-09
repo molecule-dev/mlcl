@@ -38,16 +38,18 @@ const SECRET_ENV_FILES = [
 ]
 const TRACKED_ENV_FILES = ['.env.example']
 
-// molecule.dev platform runtime markers the sandbox writes into the project
-// root (`/workspace`) — install progress markers (import-repo.ts) and the boot
-// timeline (dev-server-cmd.ts). Never project source; every scaffolded
-// `.gitignore` must ignore the whole `.mol-*` family (`*.log` alone leaves the
-// `.pending`/`.exit` markers tracked).
+// molecule.dev platform runtime markers and logs the sandbox writes into the
+// project root (`/workspace`) — install progress markers (import-repo.ts), the
+// boot timeline (dev-server-cmd.ts), and the API fatal error log
+// (`.api-errors.log`). Never project source; every scaffolded `.gitignore` must
+// ignore both `.mol-*` and `*.log` (`*.log` alone leaves `.pending`/`.exit`
+// markers tracked, and `.mol-*` alone leaves `.api-errors.log` tracked).
 const MOL_MARKER_FILES = [
   '.mol-install-my-repo.pending',
   '.mol-install-my-repo.exit',
   '.mol-install-my-repo.log',
   '.mol-boot-timeline.log',
+  '.api-errors.log',
 ]
 
 let workdir: string
@@ -192,5 +194,14 @@ describe('SEC1 — .env* secrets protection in scaffolded .gitignore', () => {
     const content = await readFile(join(projectPath, '.gitignore'), 'utf-8')
     await expectEnvSemantics(content, 'react-native scaffold .gitignore')
     await expectMolMarkersIgnored(content, 'react-native scaffold .gitignore')
+  })
+
+  it('the Python API scaffold emits a .env*-, *.log-, and .mol-*-protected .gitignore', async () => {
+    const { createPythonProject } = await import('../python-project.js')
+    const projectPath = join(workdir, 'py-api')
+    await createPythonProject(projectPath, 'py-api', [], false)
+    const content = await readFile(join(projectPath, '.gitignore'), 'utf-8')
+    await expectEnvSemantics(content, 'python api scaffold .gitignore')
+    await expectMolMarkersIgnored(content, 'python api scaffold .gitignore')
   })
 })
