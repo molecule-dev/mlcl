@@ -213,6 +213,10 @@ Run `mlcl add @molecule/api-uploads-filesystem --inject` to bond filesystem stor
 
 Mount `receive_uploads` on a route protected by authentication. Store each returned file ID with its owner. Check ownership before opening the stored stream and serving it with `send_upload`.
 
+## Database audit log
+
+Run `mlcl add @molecule/api-audit-database --inject` to use the application's database for the audit log. Startup creates the `audit_log` table and bonds the `AUDIT` provider. Resolve it with `bonds.require(molecule_api::audit::AUDIT)?` and call `log`, `query`, or `export`. Keep credentials out of event details.
+
 ## OAuth sign-in
 
 Inject the providers you want and set their credentials in the API environment.

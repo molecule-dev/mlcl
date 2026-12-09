@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '4c4066b27a45f2e1bbc545e1badfae63197f761e'
+const PREVIEW_RUNTIME = 'ac7f795182d889b9c9f25454d89b66d732e0e351'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -51,6 +51,7 @@ const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const REALTIME_WS = '@molecule/api-realtime-ws'
 const UPLOADS_FILESYSTEM = '@molecule/api-uploads-filesystem'
+const AUDIT_DATABASE = '@molecule/api-audit-database'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FIRMWARE = '@molecule/api-resource-firmware'
 const FOLLOW = '@molecule/api-resource-follow'
@@ -141,6 +142,7 @@ const packages = z.enum([
   RATE_LIMIT_REDIS,
   REALTIME_WS,
   UPLOADS_FILESYSTEM,
+  AUDIT_DATABASE,
   FEATURE_FLAG,
   FIRMWARE,
   FOLLOW,
@@ -268,6 +270,7 @@ molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
 molecule-api-article = { ${runtime} }
+molecule-api-audit = { ${runtime} }
 molecule-api-auth = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
 molecule-api-booking = { ${runtime} }
@@ -358,6 +361,7 @@ use std::sync::Arc;
 
 use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
+use molecule_api::audit::AUDIT;
 use molecule_api::bond::Registry;
 use molecule_api::config::CONFIG;
 use molecule_api::database::{DATABASE, Database};
@@ -381,6 +385,7 @@ use molecule_api_ai_conversation::{ConversationRoutes, Conversations};
 use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
 use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
+use molecule_api_audit::DatabaseAudit;
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
@@ -474,6 +479,9 @@ impl Config {
         if self.includes("${UPLOADS_FILESYSTEM}") {
             bonds.expect_bond(UPLOADS);
             bonds.expect_bond(UPLOAD_PARSER_FACTORY);
+        }
+        if self.includes("${AUDIT_DATABASE}") {
+            bonds.expect_bond(AUDIT);
         }
     }
 }
@@ -759,6 +767,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let storage = Filesystem::from_env(max_bytes).await?;
         bonds.bond(UPLOADS, Arc::new(storage));
         bonds.bond(UPLOAD_PARSER_FACTORY, Arc::new(AxumUploadParser));
+    }
+    if config.includes("${AUDIT_DATABASE}") {
+        let audit = DatabaseAudit::open(bonds.require(DATABASE)?).await?;
+        bonds.bond(AUDIT, Arc::new(audit));
     }
     bonds.validate_bonds()?;
     let migrations = Path::new("migrations");
@@ -1254,6 +1266,7 @@ async function checkRustPackageSupport(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [REALTIME_WS, 'molecule-api-realtime', 'WebSocket realtime'],
     [UPLOADS_FILESYSTEM, 'molecule-api-uploads-filesystem', 'filesystem uploads'],
+    [AUDIT_DATABASE, 'molecule-api-audit', 'database audit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
@@ -1331,6 +1344,7 @@ async function checkRustPackageSupport(
       RATE_LIMIT_REDIS,
       REALTIME_WS,
       UPLOADS_FILESYSTEM,
+      AUDIT_DATABASE,
       READINGS,
       REPUTATION,
       REVIEW,

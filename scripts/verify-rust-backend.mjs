@@ -405,6 +405,7 @@ async function verifyScaffolds(browser) {
   const redisRateLimit = '@molecule/api-rate-limit-redis'
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
+  const auditDatabase = '@molecule/api-audit-database'
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
@@ -438,6 +439,7 @@ async function verifyScaffolds(browser) {
   const reinjectedResources = [
     realtimeWs,
     filesystemUploads,
+    auditDatabase,
     '@molecule/api-resource-ai-conversation',
     '@molecule/api-resource-course',
     '@molecule/api-resource-device-auth-token',
@@ -860,6 +862,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(reaction))
       assert.ok(state.injected.includes(realtimeWs))
       assert.ok(state.injected.includes(filesystemUploads))
+      assert.ok(state.injected.includes(auditDatabase))
       assert.ok(state.injected.includes(notification))
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
@@ -875,6 +878,7 @@ async function verifyScaffolds(browser) {
         'device-auth-token',
         'firmware',
         'uploads-filesystem',
+        'audit',
       ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
       }
@@ -883,6 +887,8 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('DeviceTokens::open('))
       assert.ok(wiring.includes('api.merge(provider.router("/realtime"))'))
       assert.ok(wiring.includes('Filesystem::from_env(max_bytes).await?'))
+      assert.ok(wiring.includes('DatabaseAudit::open(bonds.require(DATABASE)?).await?'))
+      assert.ok(wiring.includes('bonds.expect_bond(AUDIT)'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
