@@ -1028,6 +1028,7 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_asymmetric(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
+      assert.ok(wiring.includes('RedisRateLimit::lazy_with_settings('))
       assert.ok(wiring.includes('auth.bond_device_service(&bonds)'))
       await run(
         ['add', ...reinjectedResources, ...(meilisearch ? [searchMeilisearch] : []), '--inject'],

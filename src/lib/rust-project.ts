@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '79c68bb16335e13c7632167e08f6b6035add5bb4'
+const PREVIEW_RUNTIME = 'c02980a765809874ad1dd1e6b37906cb474e0df4'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -452,7 +452,7 @@ use molecule_api_permissions_custom::CustomPermissions;
 use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
 use molecule_api_project::{Dialect as ProjectDialect, ProjectStore, Projects};
 use molecule_api_property::{Dialect as PropertyDialect, PropertyResource, PropertyStore};
-use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as RedisRateLimit};
+use molecule_api_rate_limit::{Memory as MemoryRateLimit, Redis as RedisRateLimit, RedisOptions};
 use molecule_api_realtime::{Realtime, ws::{Options as WsOptions, Ws}};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
@@ -807,15 +807,20 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         bonds.bond_named(AI, "zhipu", Arc::new(Zhipu::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${RATE_LIMIT_REDIS}") {
-        let url = std::env::var("REDIS_URL")
-            .map_err(|_| io::Error::other("set REDIS_URL for the Redis rate limiter"))?;
-        let prefix = std::env::var("MOLECULE_RATE_LIMIT_PREFIX").unwrap_or_else(|_| {
-            concat!(env!("CARGO_PKG_NAME"), ":rate-limit:").to_owned()
-        });
+        let url = settings.get("REDIS_URL")
+            .filter(|value| !value.expose().trim().is_empty())
+            .ok_or_else(|| io::Error::other("set REDIS_URL for the Redis rate limiter"))?;
+        let prefix = settings.get("MOLECULE_RATE_LIMIT_PREFIX")
+            .map(|prefix| prefix.expose().to_owned())
+            .unwrap_or_else(|| concat!(env!("CARGO_PKG_NAME"), ":rate-limit:").to_owned());
         if prefix.trim().is_empty() {
             return Err(io::Error::other("MOLECULE_RATE_LIMIT_PREFIX must be nonempty").into());
         }
-        let limiter = RedisRateLimit::open(&url, &prefix, FailMode::Closed, Default::default()).await?;
+        let limiter = RedisRateLimit::lazy_with_settings(
+            RedisOptions { url: Some(url), key_prefix: Some(prefix), ..RedisOptions::default() },
+            Default::default(),
+            |key| settings.get(key),
+        )?;
         bonds.bond(RATE_LIMIT, Arc::new(limiter));
     } else if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
@@ -1306,6 +1311,7 @@ export async function createRustProject(
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
+        '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
         '# MOLECULE_REALTIME_PUBLIC_ROOMS=0\n' +
         '# FILE_UPLOAD_PATH=uploads\n' +
         '# Set MOLECULE_GRADE_ADMIN_USER_IDS to a comma-separated list of grade admin user UUIDs.\n' +
