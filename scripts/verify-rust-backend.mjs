@@ -1219,7 +1219,8 @@ async function verifyBrowserProject(output) {
       'Change the password and keep the active browser session',
       commentStep,
       realtimeStep,
-      'Sign out and check the private route guards',
+      'Sign out and clear the browser session',
+      'Require sign-in after browsing to private routes',
       'Reject an incorrect password on the login page',
       'Sign in with the updated password',
     ]
@@ -1228,6 +1229,14 @@ async function verifyBrowserProject(output) {
       typeof step?.error?.message === 'string' ? stripVTControlCharacters(step.error.message) : ''
     const statusMismatch = /Expected:\s*(\d{3})\s+Received:\s*(\d{3})\b/.exec(message)
     const checks = [
+      'Sign-out response',
+      'Sign-out clears the session cookie',
+      'Redirect after sign-out',
+      'No cookie after sign-out',
+      'Private settings redirect',
+      'Settings redirect renders login',
+      'Private home redirect',
+      'Home redirect renders login',
       'Incorrect password alert',
       'No cookie after incorrect password',
       'Redirect after correct password',

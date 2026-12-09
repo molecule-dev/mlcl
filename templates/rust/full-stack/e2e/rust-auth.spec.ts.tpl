@@ -296,17 +296,29 @@ test('Rust auth and profile survive a browser reload', async ({
       })
     }
 
-    await test.step('Sign out and check the private route guards', async () => {
+    await test.step('Sign out and clear the browser session', async () => {
       await accountMenu.click()
       const logout = responseFor('POST', '/api/users/logout')
       await page.locator('[data-mol-id="user-menu-logout"]').click()
-      expect((await logout).status()).toBe(200)
-      await expect(page).toHaveURL(`${origin}/login`)
-      expect(await hasSessionCookie()).toBe(false)
+      const response = await logout
+      expect(response.status(), 'Sign-out response').toBe(200)
+      expect(
+        (await response.headerValues('set-cookie')).some(
+          (cookie) => /^(?:__Host-)?token=/.test(cookie) && /;\s*Max-Age=0(?:;|$)/i.test(cookie),
+        ),
+        'Sign-out clears the session cookie',
+      ).toBe(true)
+      await expect(page, 'Redirect after sign-out').toHaveURL(`${origin}/login`)
+      await expect.poll(hasSessionCookie, { message: 'No cookie after sign-out' }).toBe(false)
+    })
+
+    await test.step('Require sign-in after browsing to private routes', async () => {
       await page.goto('/settings')
-      await expect(page).toHaveURL(`${origin}/login`)
+      await expect(page, 'Private settings redirect').toHaveURL(`${origin}/login`)
+      await expect(loginEmail, 'Settings redirect renders login').toBeVisible()
       await page.goto('/')
-      await expect(page).toHaveURL(`${origin}/login`)
+      await expect(page, 'Private home redirect').toHaveURL(`${origin}/login`)
+      await expect(loginEmail, 'Home redirect renders login').toBeVisible()
     })
 
     await test.step('Reject an incorrect password on the login page', async () => {
