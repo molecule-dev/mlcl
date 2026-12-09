@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '8c23f9feb044b17dcdc1839108af1cc2720bb933'
+const PREVIEW_RUNTIME = '4ed45019e4c1503cf8713df38a0dda1f74a8eb11'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -1066,7 +1066,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         bonds.bond_named(AI, "openai", Arc::new(OpenAi::from_env()?));
     }
     if config.injected.iter().any(|name| name == "${AI_XAI}") {
-        bonds.bond_named(AI, "xai", Arc::new(Xai::from_env()?));
+        bonds.bond_named(AI, "xai", Arc::new(Xai::from_optional_env()?));
     }
     if config.includes("${AI_ZHIPU}") {
         bonds.bond_named(AI, "zhipu", Arc::new(Zhipu::from_env()?));
