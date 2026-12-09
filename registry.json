@@ -855,7 +855,7 @@
         "requires": [
           "@molecule/api-web-search"
         ],
-        "minimumRuntime": "v0.0.0-20261208103852-53d5d8b82fc5",
+        "minimumRuntime": "v0.0.0-20261208133933-2dfafd747a04",
         "webSearch": {
           "kind": "molecule",
           "path": "bonds/websearch/molecule",
